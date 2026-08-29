@@ -149,7 +149,7 @@ export function WordPullOnlineHost({ matchId }: { matchId?: string }) {
           <h2>Match Tidak Dapat Dimuat</h2>
           <p>{online.error || 'Periksa koneksi lalu coba lagi.'}</p>
           <div className="online-actions">
-            <button className="primary-button" onClick={() => void online.refresh()}>Coba Lagi</button>
+            <button className="primary-button" onClick={() => void online.refresh(true)}>Coba Lagi</button>
             {online.status === 'guest' && <a className="secondary-button" href={loginUrl}>Masuk UtiClass</a>}
           </div>
         </section>

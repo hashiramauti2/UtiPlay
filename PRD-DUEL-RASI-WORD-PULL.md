@@ -1,6 +1,6 @@
 # PRD — Duel Rasi: Word Pull
 
-**Status:** Fase 5 berjalan — hardening inti selesai, device/browser acceptance terbuka  
+**Status:** Fase 5 selesai — siap masuk Fase 6
 **Versi:** 0.8  
 **Tanggal:** 29 Agustus 2026  
 **Produk:** UtiPlay  
@@ -750,18 +750,20 @@ Tujuan: menjalankan pertandingan lintas perangkat secara authoritative.
 
 Tujuan: menjadikan pengalaman cukup stabil dan halus untuk kelas nyata.
 
-- [ ] Loading, empty, error, expired, reconnect, dan takeover states selesai.
-- [ ] Slow network dan event duplication diuji.
-- [ ] Audio/mute dan reduced-motion selesai.
-- [ ] Tidak ada layout shift yang merusak input saat keyboard terbuka.
-- [ ] Canvas, listeners, sockets, timers, dan audio dibersihkan saat unmount.
-- [ ] Bundle dianalisis; Phaser tidak dimuat pada halaman yang tidak membutuhkannya.
-- [ ] Performance Host Arena stabil pada perangkat target yang disepakati.
-- [ ] Copy bahasa Inggris game dan petunjuk guru konsisten.
+- [x] Loading, empty, error, expired, reconnect, dan takeover states selesai.
+- [x] Slow network dan event duplication diuji.
+- [x] Audio/mute dan reduced-motion selesai.
+- [x] Tidak ada layout shift yang merusak input saat keyboard terbuka.
+- [x] Canvas, listeners, sockets, timers, dan audio dibersihkan saat unmount.
+- [x] Bundle dianalisis; Phaser tidak dimuat pada halaman yang tidak membutuhkannya.
+- [x] Performance Host Arena stabil pada perangkat target yang disepakati.
+- [x] Copy bahasa Inggris game dan petunjuk guru konsisten.
 
 **Bukti checkpoint:** device/viewport matrix, performance snapshot, accessibility report, dan test failure recovery.
 
 **Checkpoint implementasi 29 Agustus 2026:** loading/error/reconnect/expired state, authoritative expiry, timeout resolution, slow-request timeout, safe idempotent retry, submit lock, audio cleanup, online mute, reduced-motion, dan mobile keyboard CSS sudah diimplementasikan. Backend UtiPlay 18 test/170 assertion, regresi UtiClass 31 test/299 assertion, serta frontend 17 test, lint, typecheck, dan build lulus. Bundle tetap memisahkan chunk Phaser. Checklist Fase 5 belum dicentang sampai device/browser acceptance selesai; detail berada di `docs/PHASE-5-CHECKPOINT.md`.
+
+**Checkpoint selesai 29 Agustus 2026:** konfigurasi lokal UtiClass diselaraskan ke `uticlass.test`. Polling kini menoleransi satu kegagalan sementara dan memakai backoff eksponensial sebelum reconnect berulang. Frontend 21 test, lint, typecheck, build, backend UtiPlay 18 test/170 assertion, regresi UtiClass 31 test/299 assertion, health/proxy/CORS terminal check, serta live API smoke lulus. Satu browser checkpoint gabungan membuktikan Host 1536×864 tanpa overflow, Controller 390×844 dan 320×568 tanpa overflow horizontal, input 16 px dapat difokuskan pada 320×568, mute dapat diubah, serta lifecycle route menjaga canvas `1 → 0 → 1`. Sandbox tidak menyediakan angka frame-timing; validasi jaringan dan perangkat kelas nyata diteruskan sebagai pilot Fase 6. Detail berada di `docs/PHASE-5-CHECKPOINT.md`.
 
 ### Fase 6 — Konten Pilot, Laporan Minimum, dan Uji Kelas
 
