@@ -27,7 +27,19 @@ export function WordPullController({ team }: { team: TeamId }) {
 
   return (
     <main className={`game-shell controller-view team-${team}`}>
-      <header className="topbar"><a className="wordmark" href="/">Uti<span>Play</span></a><div className="view-switch"><a href="?view=host">Host Arena</a><a className="active" href={`?view=controller&team=${team}`}>Controller</a></div><div className="topbar-actions"><button className="audio-toggle" type="button" onClick={toggleMuted} aria-pressed={muted} aria-label={muted ? 'Aktifkan suara' : 'Matikan suara'}>{muted ? 'Suara mati' : 'Suara aktif'}</button><span className="connection"><i /> Mock lokal</span></div></header>
+      <header className="topbar">
+        <a className="wordmark" href="/">Uti<span>Play</span></a>
+        <div className="view-switch">
+          <a href="?view=host">Host Arena</a>
+          <a className="active" href={`?view=controller&team=${team}`}>Controller</a>
+        </div>
+        <div className="topbar-actions">
+          <button className={`btn-chip ${!muted ? 'active' : ''}`} type="button" onClick={toggleMuted} aria-pressed={muted} aria-label={muted ? 'Aktifkan suara' : 'Matikan suara'}>
+            {muted ? '🔇 Suara mati' : '🔊 Suara aktif'}
+          </button>
+          <span className="connection-chip"><i /> Mock lokal</span>
+        </div>
+      </header>
       <section className="controller-card">
         <div className="controller-heading"><img src={TEAM_MASCOTS[team].src} alt={`${TEAM_MASCOTS[team].name}, ${TEAM_MASCOTS[team].role}`} /><div><p className="eyebrow">TEAM CONTROLLER</p><h1>Tim {teamNames[team]}</h1><p className="subcopy">Masukkan kata bahasa Inggris yang sesuai dengan gambar di arena.</p></div></div>
         <div className="controller-status"><span className={`team-orb ${team}`} /> <strong>{statusLabel}</strong><span>{state.timeLeft}s</span></div>

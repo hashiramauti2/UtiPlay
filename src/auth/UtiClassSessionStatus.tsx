@@ -39,16 +39,49 @@ export function UtiClassSessionStatus() {
   }, [])
 
   if (state.status === 'authenticated') {
-    return <div className="identity-status is-authenticated" role="status"><span aria-hidden="true">✓</span><div><strong>{state.session.user.name}</strong><small>Akun UtiClass · {state.session.user.role}</small></div></div>
+    return (
+      <div className="identity-status is-authenticated" role="status">
+        <span className="identity-avatar" aria-hidden="true">✓</span>
+        <div className="identity-info">
+          <strong>{state.session.user.name}</strong>
+          <small>Akun UtiClass · {state.session.user.role}</small>
+        </div>
+      </div>
+    )
   }
 
   if (state.status === 'guest') {
-    return <div className="identity-status" role="status"><span aria-hidden="true">↗</span><div><strong>Masuk dengan UtiClass</strong><small>Tidak perlu membuat akun baru</small></div><a href={loginUrl}>Buka login</a></div>
+    return (
+      <div className="identity-status" role="status">
+        <span className="identity-avatar" aria-hidden="true">↗</span>
+        <div className="identity-info">
+          <strong>Masuk UtiClass</strong>
+          <small>Masuk untuk simpan skor</small>
+        </div>
+        <a href={loginUrl}>Buka</a>
+      </div>
+    )
   }
 
   if (state.status === 'unavailable') {
-    return <div className="identity-status is-unavailable" role="status"><span aria-hidden="true">!</span><div><strong>UtiClass belum terhubung</strong><small>Mode mock lokal tetap dapat dipakai</small></div></div>
+    return (
+      <div className="identity-status is-unavailable" role="status">
+        <span className="identity-avatar" aria-hidden="true">!</span>
+        <div className="identity-info">
+          <strong>Offline / Mock</strong>
+          <small>Server belum terhubung</small>
+        </div>
+      </div>
+    )
   }
 
-  return <div className="identity-status" role="status"><span className="identity-spinner" aria-hidden="true" /><div><strong>Memeriksa akun UtiClass…</strong><small>One-time secure handoff</small></div></div>
+  return (
+    <div className="identity-status is-loading" role="status" aria-busy="true">
+      <span className="identity-avatar identity-spinner" aria-hidden="true" />
+      <div className="identity-info">
+        <strong>Memeriksa sesi…</strong>
+        <small>UtiClass Single Sign-On</small>
+      </div>
+    </div>
+  )
 }

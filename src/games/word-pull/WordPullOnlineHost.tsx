@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import { UtiClassSessionStatus } from '../../auth/UtiClassSessionStatus'
 import { utiplayApi, type MatchSnapshot } from '../../services/utiplay-api'
 import { MatchQrCode } from './MatchQrCode'
-import { TARGET_PULLS } from './mock-match'
 import { OnlinePromptImage } from './OnlinePromptImage'
 import { TEAM_MASCOTS } from './mascots'
 import { useAudioPreference } from './use-audio-preference'
@@ -97,18 +96,140 @@ export function WordPullOnlineHost({ matchId }: { matchId?: string }) {
   const loadingMatch = Boolean(requestedMatchId && !snapshot && online.status === 'loading')
   const failedMatch = Boolean(requestedMatchId && !snapshot && online.status !== 'loading')
 
-  return <main className="game-shell host-view online-view">
-    <header className="topbar"><a className="wordmark" href="/">Uti<span>Play</span></a><div className="view-switch"><a href="?view=host">Mock lokal</a><a className="active" href="?view=host&online=1">Match UtiClass</a></div><div className="topbar-actions"><button className="audio-toggle" type="button" onClick={toggleMuted} aria-pressed={muted} aria-label={muted ? 'Aktifkan suara' : 'Matikan suara'}>{muted ? 'Suara mati' : 'Suara aktif'}</button><span className={`connection connection-${online.status}`}><i /> {online.status === 'reconnecting' ? 'Menyambungkan ulang…' : 'Session UtiClass'}</span></div><UtiClassSessionStatus /></header>
-    <section className="arena-header"><div><p className="eyebrow">DUEL RASI · WORD PULL · ONLINE</p><h1>{showArena ? 'Host Arena' : snapshot ? 'Lobby pertandingan' : loadingMatch ? 'Memuat pertandingan' : failedMatch ? 'Pertandingan belum tersedia' : 'Buat match kelas'}</h1><p className="subcopy">{showArena ? 'Pantau prompt dan posisi Word Star dari layar utama.' : snapshot ? 'Tampilkan QR, tunggu dua tim, lalu mulai dari Host.' : loadingMatch ? 'Mengambil snapshot authoritative terbaru dari UtiClass.' : 'Gunakan akun UtiClass untuk membuat pertandingan authoritative.'}</p></div>{snapshot && <div className={`phase-badge phase-${snapshot.match.status}`}>{snapshot.match.status.toUpperCase()}</div>}</section>
-    {loadingMatch ? <section className="arena-card online-state-card" aria-busy="true"><span className="state-spinner" aria-hidden="true" /><h2>Memulihkan match…</h2><p>PIN, slot tim, ronde, dan posisi Word Star sedang disinkronkan.</p></section> : failedMatch ? <section className="arena-card online-state-card"><span className="state-icon" aria-hidden="true">!</span><h2>Match tidak dapat dimuat</h2><p>{online.error || 'Periksa koneksi lalu coba lagi.'}</p><div className="online-actions"><button className="primary-button" onClick={() => void online.refresh()}>Coba lagi</button>{online.status === 'guest' && <a className="secondary-button" href={loginUrl}>Masuk UtiClass</a>}</div></section> : !snapshot ? <section className="arena-card online-create-card"><div className="online-icon">✦</div><h2>Host Arena UtiClass</h2><p>Match akan memakai pack Starter Picture Words dan target lima tarikan.</p><button className="primary-button" onClick={() => void create()} disabled={creating}>{creating ? 'Menyiapkan match…' : 'Buat match baru'}</button>{(actionError || online.error) && <p className="online-error" role="alert">{actionError || online.error} <a href={loginUrl}>Masuk UtiClass</a></p>}</section> : showArena ? <section className="arena-card online-arena-card" data-testid="online-host-arena">
-      {online.status === 'reconnecting' && <div className="connection-banner" role="status">Koneksi terputus. Arena mempertahankan snapshot terakhir sampai server tersambung kembali.</div>}
-      <div className="round-meta"><span>Ronde {snapshot.round?.sequence ?? '—'}</span><span>Target {snapshot.match.target_pulls} tarikan</span></div>
-      <div className="prompt-panel"><div className="prompt-art online-host-prompt">{snapshot.round?.prompt ? <OnlinePromptImage assetId={snapshot.round.prompt.asset_id} src={snapshot.round.prompt.image_url} alt={snapshot.round.prompt.alt_text} /> : <span aria-hidden="true">✦</span>}</div><div><p className="prompt-kicker">PICTURE TO ENGLISH WORD</p><h2>{snapshot.round?.prompt?.alt_text || 'Ronde berikutnya sedang disiapkan.'}</h2><p className="prompt-note">Jawaban diketik melalui Team Controller.</p></div></div>
-      <WordPullPhaserArena pullPosition={snapshot.match.pull_position} phase={arenaPhase(snapshot)} />
-      <div className="pull-track" aria-label={`Word Star posisi ${snapshot.match.pull_position}; target ${snapshot.match.target_pulls} ke tiap sisi`}><div className="team-label aurora-label"><strong>AURORA</strong><span>✦</span></div><div className="track-line">{Array.from({ length: TARGET_PULLS * 2 + 1 }, (_, index) => { const position = index - TARGET_PULLS; return <span key={position} className={position === snapshot.match.pull_position ? 'node reached' : 'node'} /> })}<span className="star" style={{ left: `${((snapshot.match.pull_position + TARGET_PULLS) / (TARGET_PULLS * 2)) * 100}%` }}>✦</span></div><div className="team-label solar-label"><strong>SOLAR</strong><span>✦</span></div></div>
-      <div className="mascots"><div className="mascot aurora"><img src={TEAM_MASCOTS.aurora.src} alt="Aurora, rubah penjaga nebula" /><strong>Aurora</strong><small>Controller 1</small></div><p className="arena-message" role="status" aria-live="polite">{arenaMessage(snapshot)}</p><div className="mascot solar"><img src={TEAM_MASCOTS.solar.src} alt="Solar, singa penjaga matahari" /><strong>Solar</strong><small>Controller 2</small></div></div>
-      <div className="online-actions">{snapshot.match.status === 'playing' && <button className="secondary-button" onClick={() => void action('pause')}>Pause</button>}{snapshot.match.status === 'paused' && <button className="primary-button" onClick={() => void action('resume')}>Lanjutkan</button>}{!['finished', 'cancelled'].includes(snapshot.match.status) && <button className="secondary-button" onClick={() => void action('end')}>Akhiri</button>}{['finished', 'cancelled'].includes(snapshot.match.status) && <button className="primary-button" onClick={() => void action('rematch')}>Rematch</button>}</div>
-      {(actionError || online.error) && <p className="online-error" role="alert">{actionError || online.error}</p>}
-    </section> : <section className="arena-card online-lobby-card"><div className="lobby-grid"><div><p className="prompt-kicker">MATCH PIN</p><strong className="match-pin">{snapshot.join?.pin || '••••••'}</strong><p className="prompt-note">Bagikan PIN atau QR ini kepada controller.</p><MatchQrCode matchId={snapshot.match.id} pin={snapshot.join?.pin || ''} /></div><div><p className="prompt-kicker">TEAM SLOTS</p><div className="slot-list">{teams.map((team) => <div key={team.team} className={`slot-card ${team.team}`}><img src={TEAM_MASCOTS[team.team].src} alt="" /><div><strong>{team.display_name}</strong><span>{team.occupied ? team.is_ready ? 'Ready' : 'Bergabung' : 'Menunggu controller'}</span></div><b>{team.is_ready ? '✓' : '—'}</b></div>)}</div><div className="online-actions"><button className="primary-button" onClick={() => void action('start')} disabled={teams.some((team) => !team.occupied || !team.is_ready)}>Mulai countdown</button><button className="secondary-button" onClick={() => void action('end')}>Akhiri</button></div>{(actionError || online.error) && <p className="online-error" role="alert">{actionError || online.error}</p>}</div></div></section>}
-  </main>
+  function toggleFullscreen() {
+    if (!document.fullscreenElement) {
+      void document.documentElement.requestFullscreen().catch(() => {})
+    } else {
+      void document.exitFullscreen().catch(() => {})
+    }
+  }
+
+  return (
+    <main className="game-shell host-view online-view">
+      <header className="topbar">
+        <a className="wordmark" href="/">Uti<span>Play</span></a>
+        <div className="view-switch">
+          <a href="?view=host">Mock lokal</a>
+          <a className="active" href="?view=host&online=1">Match UtiClass</a>
+        </div>
+        <div className="topbar-actions">
+          <button className="btn-chip" type="button" onClick={toggleFullscreen} aria-label="Layar penuh">
+            ⛶ Layar penuh
+          </button>
+          <button className={`btn-chip ${!muted ? 'active' : ''}`} type="button" onClick={toggleMuted} aria-pressed={muted} aria-label={muted ? 'Aktifkan suara' : 'Matikan suara'}>
+            {muted ? '🔇 Suara mati' : '🔊 Suara aktif'}
+          </button>
+          <span className={`connection-chip ${online.status === 'reconnecting' ? 'warning' : ''}`}>
+            <i /> {online.status === 'reconnecting' ? 'Menyambungkan…' : 'UtiClass Live'}
+          </span>
+          <UtiClassSessionStatus />
+        </div>
+      </header>
+
+      <section className="arena-header">
+        <div>
+          <p className="eyebrow">DUEL RASI · WORD PULL · ONLINE</p>
+          <h1>{showArena ? 'Host Arena' : snapshot ? 'Lobby Pertandingan' : loadingMatch ? 'Memuat Match…' : failedMatch ? 'Match Belum Tersedia' : 'Buat Match Kelas'}</h1>
+          <p className="subcopy">{showArena ? 'Pantau prompt dan posisi Word Star dari layar utama.' : snapshot ? 'Tampilkan QR dan PIN di proyektor kelas, tunggu dua tim siap, lalu mulai pertandingan.' : loadingMatch ? 'Mengambil snapshot authoritative terbaru dari UtiClass.' : 'Gunakan akun UtiClass untuk membuat pertandingan authoritative.'}</p>
+        </div>
+        {snapshot && <div className={`phase-badge phase-${snapshot.match.status}`}>{snapshot.match.status.toUpperCase()}</div>}
+      </section>
+
+      {loadingMatch ? (
+        <section className="arena-card online-state-card" aria-busy="true">
+          <span className="state-spinner" aria-hidden="true" />
+          <h2>Memulihkan Match…</h2>
+          <p>PIN, slot tim, ronde, dan posisi Word Star sedang disinkronkan.</p>
+        </section>
+      ) : failedMatch ? (
+        <section className="arena-card online-state-card">
+          <span className="state-icon" aria-hidden="true">!</span>
+          <h2>Match Tidak Dapat Dimuat</h2>
+          <p>{online.error || 'Periksa koneksi lalu coba lagi.'}</p>
+          <div className="online-actions">
+            <button className="primary-button" onClick={() => void online.refresh()}>Coba Lagi</button>
+            {online.status === 'guest' && <a className="secondary-button" href={loginUrl}>Masuk UtiClass</a>}
+          </div>
+        </section>
+      ) : !snapshot ? (
+        <section className="arena-card online-create-card">
+          <div className="online-icon">✦</div>
+          <h2>Host Arena UtiClass</h2>
+          <p>Match akan memakai pack Starter Picture Words dan target lima tarikan.</p>
+          <button className="primary-button" onClick={() => void create()} disabled={creating}>
+            {creating ? 'Menyiapkan match…' : 'Buat Match Baru'}
+          </button>
+          {(actionError || online.error) && <p className="online-error" role="alert">{actionError || online.error} <a href={loginUrl}>Masuk UtiClass</a></p>}
+        </section>
+      ) : showArena ? (
+        <section className="arena-card online-arena-card" data-testid="online-host-arena">
+          {online.status === 'reconnecting' && <div className="connection-banner" role="status">Koneksi terputus. Arena mempertahankan snapshot terakhir sampai server tersambung kembali.</div>}
+          <div className="round-meta">
+            <span>Ronde {snapshot.round?.sequence ?? '—'}</span>
+            <span>Target {snapshot.match.target_pulls} Tarikan</span>
+          </div>
+          <div className="prompt-panel">
+            <div className="prompt-art online-host-prompt">
+              {snapshot.round?.prompt ? <OnlinePromptImage assetId={snapshot.round.prompt.asset_id} src={snapshot.round.prompt.image_url} alt={snapshot.round.prompt.alt_text} /> : <span aria-hidden="true">✦</span>}
+            </div>
+            <div>
+              <p className="prompt-kicker">PICTURE TO ENGLISH WORD</p>
+              <h2>{snapshot.round?.prompt?.alt_text || 'Ronde berikutnya sedang disiapkan.'}</h2>
+              <p className="prompt-note">Jawaban diketik melalui Team Controller masing-masing.</p>
+            </div>
+          </div>
+          <WordPullPhaserArena pullPosition={snapshot.match.pull_position} phase={arenaPhase(snapshot)} />
+          <p className="arena-message" role="status" aria-live="polite">{arenaMessage(snapshot)}</p>
+          <div className="online-actions">
+            {snapshot.match.status === 'playing' && <button className="secondary-button" onClick={() => void action('pause')}>Pause</button>}
+            {snapshot.match.status === 'paused' && <button className="primary-button" onClick={() => void action('resume')}>Lanjutkan</button>}
+            {!['finished', 'cancelled'].includes(snapshot.match.status) && <button className="secondary-button" onClick={() => void action('end')}>Akhiri</button>}
+            {['finished', 'cancelled'].includes(snapshot.match.status) && <button className="primary-button" onClick={() => void action('rematch')}>Rematch</button>}
+          </div>
+          {(actionError || online.error) && <p className="online-error" role="alert">{actionError || online.error}</p>}
+        </section>
+      ) : (
+        <section className="arena-card online-lobby-card">
+          <div className="lobby-grid">
+            <div className="lobby-panel">
+              <div className="match-pin-box">
+                <p className="prompt-kicker">KODE PIN MATCH</p>
+                <strong className="match-pin">{snapshot.join?.pin || '••••••'}</strong>
+                <p className="prompt-note">Tampilkan di layar proyektor kelas</p>
+              </div>
+              <MatchQrCode matchId={snapshot.match.id} pin={snapshot.join?.pin || ''} />
+            </div>
+            <div className="lobby-panel">
+              <div>
+                <p className="prompt-kicker">SLOT TIM (2 KONTROLER)</p>
+                <div className="slot-list">
+                  {teams.map((team) => (
+                    <div key={team.team} className={`slot-card ${team.team}`}>
+                      <img src={TEAM_MASCOTS[team.team].src} alt="" />
+                      <div>
+                        <strong>{team.display_name}</strong>
+                        <span>{team.occupied ? (team.is_ready ? 'Siap tanding!' : 'Tersambung (belum ready)') : 'Menunggu controller…'}</span>
+                      </div>
+                      <span className={`slot-badge ${team.is_ready ? 'ready' : 'waiting'}`}>
+                        {team.is_ready ? 'Siap ✓' : 'Menunggu…'}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div className="online-actions">
+                <button className="primary-button" onClick={() => void action('start')} disabled={teams.some((team) => !team.occupied || !team.is_ready)}>
+                  Mulai Pertandingan
+                </button>
+                <button className="secondary-button" onClick={() => void action('end')}>
+                  Akhiri
+                </button>
+              </div>
+              {(actionError || online.error) && <p className="online-error" role="alert">{actionError || online.error}</p>}
+            </div>
+          </div>
+        </section>
+      )}
+    </main>
+  )
 }

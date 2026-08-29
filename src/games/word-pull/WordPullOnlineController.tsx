@@ -104,5 +104,84 @@ export function WordPullOnlineController({ matchId, team }: { matchId: string; t
         : snapshot.match.status === 'finished' ? snapshot.match.winner_team === team ? 'Tim kamu menang' : 'Tim lawan menang'
           : currentTeam?.is_ready ? 'Ready · tunggu Host' : joined ? 'Belum Ready' : 'Menghubungkan…'
 
-  return <main className={`game-shell controller-view team-${team} online-view`}><header className="topbar"><a className="wordmark" href="/">Uti<span>Play</span></a><div className="view-switch"><a href={`?view=controller&online=1&match=${matchId}&team=${team}`}>Controller</a><span className="online-chip">ONLINE</span></div><div className="topbar-actions"><button className="audio-toggle" type="button" onClick={toggleMuted} aria-pressed={muted} aria-label={muted ? 'Aktifkan suara' : 'Matikan suara'}>{muted ? 'Suara mati' : 'Suara aktif'}</button><span className={`connection connection-${online.status}`}><i /> {online.status === 'reconnecting' ? 'Menyambungkan ulang…' : 'Live snapshot'}</span></div></header><section className="controller-card" aria-busy={submitting}><div className="controller-heading"><img src={TEAM_MASCOTS[team].src} alt={`${TEAM_MASCOTS[team].name}, ${TEAM_MASCOTS[team].role}`} /><div><p className="eyebrow">TEAM CONTROLLER · ONLINE</p><h1>Tim {TEAM_MASCOTS[team].name}</h1><p className="subcopy">{TEAM_MASCOTS[team].role}. Masukkan kata secepat mungkin.</p></div></div>{online.status === 'reconnecting' && <div className="connection-banner" role="status">Koneksi terputus. Snapshot terakhir tetap ditampilkan; jawaban dikunci sampai tersambung kembali.</div>}<div className="controller-status"><span className={`team-orb ${team}`} /><strong>{headline}</strong><span>{statusLabel}</span></div><div className="controller-pull" aria-label={`Word Star ${pullProgress} dari ${snapshot.match.target_pulls} menuju ${pullDirection}`}><span>WORD STAR</span><strong>{pullDirection}</strong><b>{pullProgress}/{snapshot.match.target_pulls}</b></div><div className="controller-prompt">{round?.prompt ? <OnlinePromptImage assetId={round.prompt.asset_id} src={round.prompt.image_url} alt={round.prompt.alt_text} /> : <span className="controller-emoji">✦</span>}<p>{round?.prompt?.alt_text || 'Tunggu Host membuka ronde pertama.'}</p></div>{joined && snapshot.match.status === 'lobby' && <button className="secondary-button ready-button" onClick={() => void ready()} disabled={online.status !== 'ready'}>{currentTeam?.is_ready ? 'Batalkan Ready' : 'Aku siap'}</button>}{isPlaying && <form onSubmit={(event) => void submit(event)} className="answer-form"><label htmlFor="online-answer">Jawabanmu</label><div className="answer-row"><input id="online-answer" value={answer} onChange={(event) => setAnswer(event.target.value)} placeholder="Ketik kata Inggris…" autoComplete="off" enterKeyHint="send" disabled={disabled} /><button className="primary-button" type="submit" disabled={disabled || !answer.trim()}>{submitting ? 'Mengirim…' : 'Tarik Word Star'}</button></div></form>}<p className="controller-message" role="status" aria-live="polite">✦ {message}</p>{online.error && <p className="online-error" role="alert">{online.error}</p>}</section></main>
+  return (
+    <main className={`game-shell controller-view team-${team} online-view`}>
+      <header className="topbar">
+        <a className="wordmark" href="/">Uti<span>Play</span></a>
+        <div className="view-switch">
+          <a className="active" href={`?view=controller&online=1&match=${matchId}&team=${team}`}>Controller</a>
+        </div>
+        <div className="topbar-actions">
+          <button className={`btn-chip ${!muted ? 'active' : ''}`} type="button" onClick={toggleMuted} aria-pressed={muted} aria-label={muted ? 'Aktifkan suara' : 'Matikan suara'}>
+            {muted ? '🔇 Suara mati' : '🔊 Suara aktif'}
+          </button>
+          <span className={`connection-chip ${online.status === 'reconnecting' ? 'warning' : ''}`}>
+            <i /> {online.status === 'reconnecting' ? 'Menyambungkan…' : 'Online'}
+          </span>
+        </div>
+      </header>
+
+      <section className="controller-card" aria-busy={submitting}>
+        <div className="controller-heading">
+          <img src={TEAM_MASCOTS[team].src} alt={`${TEAM_MASCOTS[team].name}, ${TEAM_MASCOTS[team].role}`} />
+          <div>
+            <p className="eyebrow">TEAM CONTROLLER · ONLINE</p>
+            <h1>Tim {TEAM_MASCOTS[team].name}</h1>
+            <p className="subcopy">{TEAM_MASCOTS[team].role}. Masukkan kata secepat mungkin.</p>
+          </div>
+        </div>
+
+        {online.status === 'reconnecting' && (
+          <div className="connection-banner" role="status">
+            Koneksi terputus. Snapshot terakhir tetap ditampilkan; jawaban dikunci sampai tersambung kembali.
+          </div>
+        )}
+
+        <div className="controller-status">
+          <span className={`team-orb ${team}`} />
+          <strong>{headline}</strong>
+          <span style={{ marginLeft: 'auto', color: '#ffd369', fontWeight: 800 }}>{statusLabel}</span>
+        </div>
+
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.5rem 0.85rem', background: 'rgba(16, 21, 56, 0.5)', borderRadius: '0.75rem', fontSize: '0.76rem', color: 'var(--ink-dim)', margin: '0.5rem 0' }}>
+          <span>Posisi Bintang</span>
+          <strong style={{ color: '#ffd369', letterSpacing: '0.05em' }}>{pullDirection} ({pullProgress}/{snapshot.match.target_pulls})</strong>
+        </div>
+
+        <div className="controller-prompt">
+          {round?.prompt ? <OnlinePromptImage assetId={round.prompt.asset_id} src={round.prompt.image_url} alt={round.prompt.alt_text} /> : <span className="controller-emoji">✦</span>}
+          <p>{round?.prompt?.alt_text || 'Tunggu Host membuka ronde pertama.'}</p>
+        </div>
+
+        {joined && snapshot.match.status === 'lobby' && (
+          <button className="primary-button ready-button" onClick={() => void ready()} disabled={online.status !== 'ready'}>
+            {currentTeam?.is_ready ? 'Batalkan Ready' : 'Aku Siap Tanding!'}
+          </button>
+        )}
+
+        {isPlaying && (
+          <form onSubmit={(event) => void submit(event)} className="answer-form">
+            <label htmlFor="online-answer">Ketik Jawaban Bahasa Inggris</label>
+            <div className="answer-row">
+              <input
+                id="online-answer"
+                value={answer}
+                onChange={(event) => setAnswer(event.target.value)}
+                placeholder="Ketik kata bahasa Inggris…"
+                autoComplete="off"
+                enterKeyHint="send"
+                disabled={disabled}
+              />
+              <button className="primary-button" type="submit" disabled={disabled || !answer.trim()}>
+                {submitting ? 'Mengirim…' : 'Tarik Bintang! ✦'}
+              </button>
+            </div>
+          </form>
+        )}
+
+        <p className="controller-message" role="status" aria-live="polite">✦ {message}</p>
+        {online.error && <p className="online-error" role="alert">{online.error}</p>}
+      </section>
+    </main>
+  )
 }
