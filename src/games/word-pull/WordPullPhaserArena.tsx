@@ -50,14 +50,14 @@ export function WordPullPhaserArena({ pullPosition, phase }: ArenaUpdate) {
           const bg = this.add.graphics()
 
           // Arena Frame Background
-          bg.fillGradientStyle(0x0e1338, 0x0e1338, 0x141846, 0x141846, 0.95)
-          bg.fillRoundedRect(16, 12, 928, 336, 24)
-          bg.lineStyle(2, 0x4f4791, 0.8)
-          bg.strokeRoundedRect(16, 12, 928, 336, 24)
+          bg.fillGradientStyle(0x0a0f30, 0x0a0f30, 0x121742, 0x121742, 0.98)
+          bg.fillRoundedRect(0, 0, 960, 360, 24)
+          bg.lineStyle(1.5, 0x4a4388, 0.6)
+          bg.strokeRoundedRect(1, 1, 958, 358, 24)
 
-          // Center Ambient Aura
-          this.add.circle(480, 210, 130, 0x3d3090, 0.15)
-          this.add.circle(480, 210, 70, 0x604fd6, 0.1)
+          // Center Ambient Cosmic Rings (centered at Y=216, radius=115 -> completely inside 360px height)
+          this.add.circle(480, 216, 115, 0x3d3090, 0.16)
+          this.add.circle(480, 216, 64, 0x604fd6, 0.12)
 
           // Starfield Dots (Cosmic Dust)
           for (let i = 0; i < 36; i++) {

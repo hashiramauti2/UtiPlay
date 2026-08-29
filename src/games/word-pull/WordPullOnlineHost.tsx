@@ -126,14 +126,16 @@ export function WordPullOnlineHost({ matchId }: { matchId?: string }) {
         </div>
       </header>
 
-      <section className="arena-header">
-        <div>
-          <p className="eyebrow">DUEL RASI · WORD PULL · ONLINE</p>
-          <h1>{showArena ? 'Host Arena' : snapshot ? 'Lobby Pertandingan' : loadingMatch ? 'Memuat Match…' : failedMatch ? 'Match Belum Tersedia' : 'Buat Match Kelas'}</h1>
-          <p className="subcopy">{showArena ? 'Pantau prompt dan posisi Word Star dari layar utama.' : snapshot ? 'Tampilkan QR dan PIN di proyektor kelas, tunggu dua tim siap, lalu mulai pertandingan.' : loadingMatch ? 'Mengambil snapshot authoritative terbaru dari UtiClass.' : 'Gunakan akun UtiClass untuk membuat pertandingan authoritative.'}</p>
-        </div>
-        {snapshot && <div className={`phase-badge phase-${snapshot.match.status}`}>{snapshot.match.status.toUpperCase()}</div>}
-      </section>
+      {!showArena && (
+        <section className="arena-header">
+          <div>
+            <p className="eyebrow">DUEL RASI · WORD PULL · ONLINE</p>
+            <h1>{snapshot ? 'Lobby Pertandingan' : loadingMatch ? 'Memuat Match…' : failedMatch ? 'Match Belum Tersedia' : 'Buat Match Kelas'}</h1>
+            <p className="subcopy">{snapshot ? 'Tampilkan QR dan PIN di proyektor kelas, tunggu dua tim siap, lalu mulai pertandingan.' : loadingMatch ? 'Mengambil snapshot authoritative terbaru dari UtiClass.' : 'Gunakan akun UtiClass untuk membuat pertandingan authoritative.'}</p>
+          </div>
+          {snapshot && <div className={`phase-badge phase-${snapshot.match.status}`}>{snapshot.match.status.toUpperCase()}</div>}
+        </section>
+      )}
 
       {loadingMatch ? (
         <section className="arena-card online-state-card" aria-busy="true">
@@ -162,29 +164,45 @@ export function WordPullOnlineHost({ matchId }: { matchId?: string }) {
           {(actionError || online.error) && <p className="online-error" role="alert">{actionError || online.error} <a href={loginUrl}>Masuk UtiClass</a></p>}
         </section>
       ) : showArena ? (
-        <section className="arena-card online-arena-card" data-testid="online-host-arena">
+        <section className="stage-arena-container" data-testid="online-host-arena">
           {online.status === 'reconnecting' && <div className="connection-banner" role="status">Koneksi terputus. Arena mempertahankan snapshot terakhir sampai server tersambung kembali.</div>}
-          <div className="round-meta">
-            <span>Ronde {snapshot.round?.sequence ?? '—'}</span>
-            <span>Target {snapshot.match.target_pulls} Tarikan</span>
+
+          {/* Top HUD Bar */}
+          <div className="stage-hud-bar">
+            <div className="hud-info">
+              <span className="hud-tag">✦ DUEL RASI</span>
+              <span className="hud-pill">Ronde {snapshot.round?.sequence ?? '—'}</span>
+              <span className="hud-pill dim">Target {snapshot.match.target_pulls} Tarikan</span>
+            </div>
+            <div className={`phase-badge phase-${snapshot.match.status}`}>{snapshot.match.status.toUpperCase()}</div>
           </div>
-          <div className="prompt-panel">
+
+          {/* Spotlight Clue Box */}
+          <div className="stage-clue-box">
             <div className="prompt-art online-host-prompt">
               {snapshot.round?.prompt ? <OnlinePromptImage assetId={snapshot.round.prompt.asset_id} src={snapshot.round.prompt.image_url} alt={snapshot.round.prompt.alt_text} /> : <span aria-hidden="true">✦</span>}
             </div>
-            <div>
+            <div className="clue-details">
               <p className="prompt-kicker">PICTURE TO ENGLISH WORD</p>
-              <h2>{snapshot.round?.prompt?.alt_text || 'Ronde berikutnya sedang disiapkan.'}</h2>
+              <h2 className="clue-text">{snapshot.round?.prompt?.alt_text || 'Ronde berikutnya sedang disiapkan.'}</h2>
               <p className="prompt-note">Jawaban diketik melalui Team Controller masing-masing.</p>
             </div>
           </div>
-          <WordPullPhaserArena pullPosition={snapshot.match.pull_position} phase={arenaPhase(snapshot)} />
-          <p className="arena-message" role="status" aria-live="polite">{arenaMessage(snapshot)}</p>
-          <div className="online-actions">
-            {snapshot.match.status === 'playing' && <button className="secondary-button" onClick={() => void action('pause')}>Pause</button>}
-            {snapshot.match.status === 'paused' && <button className="primary-button" onClick={() => void action('resume')}>Lanjutkan</button>}
-            {!['finished', 'cancelled'].includes(snapshot.match.status) && <button className="secondary-button" onClick={() => void action('end')}>Akhiri</button>}
-            {['finished', 'cancelled'].includes(snapshot.match.status) && <button className="primary-button" onClick={() => void action('rematch')}>Rematch</button>}
+
+          {/* Phaser 2D Arena */}
+          <div className="stage-canvas-wrap">
+            <WordPullPhaserArena pullPosition={snapshot.match.pull_position} phase={arenaPhase(snapshot)} />
+          </div>
+
+          {/* Bottom Dock */}
+          <div className="stage-dock">
+            <p className="arena-message" role="status" aria-live="polite">{arenaMessage(snapshot)}</p>
+            <div className="online-actions">
+              {snapshot.match.status === 'playing' && <button className="secondary-button" onClick={() => void action('pause')}>Pause</button>}
+              {snapshot.match.status === 'paused' && <button className="primary-button" onClick={() => void action('resume')}>Lanjutkan</button>}
+              {!['finished', 'cancelled'].includes(snapshot.match.status) && <button className="secondary-button" onClick={() => void action('end')}>Akhiri</button>}
+              {['finished', 'cancelled'].includes(snapshot.match.status) && <button className="primary-button" onClick={() => void action('rematch')}>✦ Rematch Baru</button>}
+            </div>
           </div>
           {(actionError || online.error) && <p className="online-error" role="alert">{actionError || online.error}</p>}
         </section>
