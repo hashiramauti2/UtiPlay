@@ -9,13 +9,15 @@ import './styles/app.css'
 function App() {
   const params = new URLSearchParams(window.location.search)
   const view = params.get('view')
-  const team = params.get('team') === 'solar' ? 'solar' : 'aurora'
+  const rawTeam = params.get('team')
+  const explicitTeam = rawTeam === 'solar' || rawTeam === 'aurora' ? rawTeam : undefined
   const online = params.get('online') === '1'
   const matchId = params.get('match') || undefined
+
   if (online && view === 'host') return <WordPullOnlineHost matchId={matchId} />
-  if (online && view === 'controller' && matchId) return <WordPullOnlineController matchId={matchId} team={team} />
+  if (online && view === 'controller' && matchId) return <WordPullOnlineController matchId={matchId} requestedTeam={explicitTeam} />
   if (view === 'host') return <WordPullHost />
-  if (view === 'controller') return <WordPullController team={team} />
+  if (view === 'controller') return <WordPullController team={explicitTeam ?? 'aurora'} />
 
   const game = gameRegistry[0]
 

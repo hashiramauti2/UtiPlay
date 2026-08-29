@@ -5,15 +5,29 @@ import { TEAM_MASCOTS } from './mascots'
 import { useAudioPreference } from './use-audio-preference'
 import { useOnlineMatch } from './use-online-match'
 
-export function WordPullOnlineController({ matchId, team }: { matchId: string; team: 'aurora' | 'solar' }) {
+export function WordPullOnlineController({
+  matchId,
+  requestedTeam,
+}: {
+  matchId: string
+  requestedTeam?: 'aurora' | 'solar'
+}) {
+  const [selectedTeam, setSelectedTeam] = useState<'aurora' | 'solar' | undefined>(requestedTeam)
+  const [joining, setJoining] = useState(false)
   const [answer, setAnswer] = useState('')
   const [joined, setJoined] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [message, setMessage] = useState('Menyiapkan controller…')
+  const [joinError, setJoinError] = useState<string | null>(null)
   const online = useOnlineMatch(matchId)
   const { muted, toggleMuted, playCue } = useAudioPreference()
   const snapshot = online.snapshot
-  const currentTeam = snapshot?.teams.find((item) => item.team === team)
+
+  // If viewer is already a controller for a team, use that authoritative team
+  const viewerAssignedTeam = snapshot?.viewer.role === 'controller' ? snapshot.viewer.team : undefined
+  const activeTeam = viewerAssignedTeam || selectedTeam
+
+  const currentTeam = snapshot?.teams.find((item) => item.team === activeTeam)
   const round = snapshot?.round
   const lastResolution = snapshot?.last_resolution
   const pullPosition = snapshot?.match.pull_position ?? 0
@@ -27,23 +41,38 @@ export function WordPullOnlineController({ matchId, team }: { matchId: string; t
   const utiClassUrl = import.meta.env.VITE_UTICLASS_URL || 'http://uticlass.test'
   const loginUrl = `${utiClassUrl}/utiplay/launch?return_to=${encodeURIComponent(window.location.href)}`
 
+  // Automatic join when an explicit requested team is provided or selected
   useEffect(() => {
-    if (joined || !matchId || !online.authReady) return
-    if (snapshot?.viewer.role === 'controller' && snapshot.viewer.team === team) {
+    if (joined || !matchId || !online.authReady || !activeTeam) return
+
+    if (snapshot?.viewer.role === 'controller' && snapshot.viewer.team === activeTeam) {
       setJoined(true)
       setMessage(snapshot.match.status === 'lobby' ? 'Tekan Ready saat tim siap.' : 'Controller tersambung kembali.')
       return
     }
-    if (snapshot?.viewer.team && snapshot.viewer.team !== team) {
+
+    if (snapshot?.viewer.team && snapshot.viewer.team !== activeTeam) {
       setMessage(`Akun ini sudah mengendalikan Tim ${snapshot.viewer.team === 'aurora' ? 'Aurora' : 'Solar'}.`)
       return
     }
-    const pin = new URL(window.location.href).searchParams.get('pin') || ''
+
+    const pin = new URL(window.location.href).searchParams.get('pin') || snapshot?.join?.pin || ''
     if (!pin) return
-    void utiplayApi.join(matchId, team, pin)
-      .then(() => { setJoined(true); setMessage('Tekan Ready saat tim siap.') })
-      .catch((error: unknown) => setMessage(error instanceof Error ? error.message : 'Tidak dapat bergabung.'))
-  }, [joined, matchId, online.authReady, snapshot, team])
+
+    setJoining(true)
+    setJoinError(null)
+    void utiplayApi.join(matchId, activeTeam, pin)
+      .then(() => {
+        setJoined(true)
+        setMessage('Tekan Ready saat tim siap.')
+      })
+      .catch((error: unknown) => {
+        const msg = error instanceof Error ? error.message : 'Tidak dapat bergabung ke tim.'
+        setMessage(msg)
+        setJoinError(msg)
+      })
+      .finally(() => setJoining(false))
+  }, [activeTeam, joined, matchId, online.authReady, snapshot])
 
   useEffect(() => {
     if (lastResolution?.status === 'resolved_timeout') {
@@ -51,10 +80,31 @@ export function WordPullOnlineController({ matchId, team }: { matchId: string; t
     }
   }, [lastResolution?.answer, lastResolution?.round_sequence, lastResolution?.status])
 
+  async function handleSelectTeam(teamToJoin: 'aurora' | 'solar') {
+    setSelectedTeam(teamToJoin)
+    const pin = new URL(window.location.href).searchParams.get('pin') || snapshot?.join?.pin || ''
+    if (!pin) return
+
+    setJoining(true)
+    setJoinError(null)
+    try {
+      await utiplayApi.join(matchId, teamToJoin, pin)
+      setJoined(true)
+      setMessage('Tekan Ready saat tim siap.')
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : 'Slot tim tidak dapat diambil.'
+      setJoinError(msg)
+      setMessage(msg)
+    } finally {
+      setJoining(false)
+    }
+  }
+
   async function ready() {
+    if (!activeTeam) return
     try {
       const next = await utiplayApi.ready(matchId, !currentTeam?.is_ready)
-      if (next) setMessage(next.teams.find((item) => item.team === team)?.is_ready ? 'Tim kamu Ready. Tunggu Host.' : 'Ready dibatalkan.')
+      if (next) setMessage(next.teams.find((item) => item.team === activeTeam)?.is_ready ? 'Tim kamu Ready. Tunggu Host.' : 'Ready dibatalkan.')
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Status Ready tidak dapat diperbarui.')
     }
@@ -93,7 +143,88 @@ export function WordPullOnlineController({ matchId, team }: { matchId: string; t
   if (!snapshot) {
     const hasPin = new URL(window.location.href).searchParams.has('pin')
     const isLoading = online.status === 'loading' || (online.status === 'error' && online.authReady && hasPin && message === 'Menyiapkan controller…')
-    return <main className={`game-shell controller-view team-${team} online-view`}><header className="topbar"><a className="wordmark" href="/">Uti<span>Play</span></a><div className="view-switch"><a href={`?view=controller&online=1&match=${matchId}&team=${team}`}>Controller</a><span className="online-chip">ONLINE</span></div></header><section className="controller-card online-state-card" aria-busy={isLoading}><span className={isLoading ? 'state-spinner' : 'state-icon'} aria-hidden="true">{isLoading ? '' : '!'}</span><p className="eyebrow">TEAM CONTROLLER · ONLINE</p><h1>{isLoading ? 'Menghubungkan controller…' : online.status === 'guest' ? 'Sesi UtiClass diperlukan' : 'Match belum dapat dimuat'}</h1><p>{isLoading ? 'Memulihkan sesi, slot tim, dan ronde terbaru.' : online.error || 'Periksa koneksi dan kode match lalu coba lagi.'}</p><div className="online-actions">{!isLoading && <button className="primary-button" onClick={() => void online.refresh()}>Coba lagi</button>}{online.status === 'guest' && <a className="secondary-button" href={loginUrl}>Masuk UtiClass</a>}</div></section></main>
+    return (
+      <main className={`game-shell controller-view ${activeTeam ? `team-${activeTeam}` : ''} online-view`}>
+        <header className="topbar">
+          <a className="wordmark" href="/">Uti<span>Play</span></a>
+          <div className="view-switch">
+            <a className="active" href={`?view=controller&online=1&match=${matchId}${activeTeam ? `&team=${activeTeam}` : ''}`}>Controller</a>
+          </div>
+        </header>
+        <section className="controller-card online-state-card" aria-busy={isLoading}>
+          <span className={isLoading ? 'state-spinner' : 'state-icon'} aria-hidden="true">{isLoading ? '' : '!'}</span>
+          <p className="eyebrow">TEAM CONTROLLER · ONLINE</p>
+          <h1>{isLoading ? 'Menghubungkan controller…' : online.status === 'guest' ? 'Sesi UtiClass diperlukan' : 'Match belum dapat dimuat'}</h1>
+          <p>{isLoading ? 'Memulihkan sesi, slot tim, dan ronde terbaru.' : online.error || 'Periksa koneksi dan kode match lalu coba lagi.'}</p>
+          <div className="online-actions">
+            {!isLoading && <button className="primary-button" onClick={() => void online.refresh()}>Coba lagi</button>}
+            {online.status === 'guest' && <a className="secondary-button" href={loginUrl}>Masuk UtiClass</a>}
+          </div>
+        </section>
+      </main>
+    )
+  }
+
+  // If user hasn't joined any team and no activeTeam is determined, show TEAM SELECTION SCREEN
+  if (!activeTeam || (!joined && !viewerAssignedTeam && !requestedTeam)) {
+    const auroraTeam = snapshot.teams.find((t) => t.team === 'aurora')
+    const solarTeam = snapshot.teams.find((t) => t.team === 'solar')
+
+    return (
+      <main className="game-shell controller-view online-view">
+        <header className="topbar">
+          <a className="wordmark" href="/">Uti<span>Play</span></a>
+          <div className="topbar-actions">
+            <span className="connection-chip"><i /> UtiClass Live</span>
+          </div>
+        </header>
+
+        <section className="controller-card team-select-card">
+          <p className="eyebrow">DUEL RASI · WORD PULL</p>
+          <h1>Pilih Tim Tanding</h1>
+          <p className="subcopy">Pilih salah satu penjaga rasi yang masih tersedia untuk mulai bertanding di HP kamu.</p>
+
+          <div className="team-select-grid">
+            {/* Aurora Button */}
+            <button
+              type="button"
+              className="team-select-box aurora"
+              disabled={auroraTeam?.occupied || joining}
+              onClick={() => void handleSelectTeam('aurora')}
+            >
+              <img src={TEAM_MASCOTS.aurora.src} alt="" />
+              <div>
+                <strong>Tim Aurora</strong>
+                <small>{TEAM_MASCOTS.aurora.role}</small>
+              </div>
+              <span className={`select-badge ${auroraTeam?.occupied ? 'locked' : 'available'}`}>
+                {auroraTeam?.occupied ? '🔒 Sudah Terisi' : 'Pilih Aurora ✦'}
+              </span>
+            </button>
+
+            {/* Solar Button */}
+            <button
+              type="button"
+              className="team-select-box solar"
+              disabled={solarTeam?.occupied || joining}
+              onClick={() => void handleSelectTeam('solar')}
+            >
+              <img src={TEAM_MASCOTS.solar.src} alt="" />
+              <div>
+                <strong>Tim Solar</strong>
+                <small>{TEAM_MASCOTS.solar.role}</small>
+              </div>
+              <span className={`select-badge ${solarTeam?.occupied ? 'locked' : 'available'}`}>
+                {solarTeam?.occupied ? '🔒 Sudah Terisi' : 'Pilih Solar ✦'}
+              </span>
+            </button>
+          </div>
+
+          {joining && <p className="controller-message">✦ Menyambungkan ke slot tim…</p>}
+          {joinError && <p className="online-error" role="alert">{joinError}</p>}
+        </section>
+      </main>
+    )
   }
 
   const isPlaying = online.status === 'ready' && snapshot.match.status === 'playing' && round?.status === 'active'
@@ -101,15 +232,15 @@ export function WordPullOnlineController({ matchId, team }: { matchId: string; t
   const headline = snapshot.match.status === 'countdown' ? 'Mulai sebentar lagi'
     : snapshot.match.status === 'paused' ? 'Pertandingan dijeda'
       : snapshot.match.status === 'cancelled' ? expired ? 'Match kedaluwarsa' : 'Pertandingan diakhiri'
-        : snapshot.match.status === 'finished' ? snapshot.match.winner_team === team ? 'Tim kamu menang' : 'Tim lawan menang'
+        : snapshot.match.status === 'finished' ? snapshot.match.winner_team === activeTeam ? 'Tim kamu menang!' : 'Tim lawan menang'
           : currentTeam?.is_ready ? 'Ready · tunggu Host' : joined ? 'Belum Ready' : 'Menghubungkan…'
 
   return (
-    <main className={`game-shell controller-view team-${team} online-view`}>
+    <main className={`game-shell controller-view team-${activeTeam} online-view`}>
       <header className="topbar">
         <a className="wordmark" href="/">Uti<span>Play</span></a>
         <div className="view-switch">
-          <a className="active" href={`?view=controller&online=1&match=${matchId}&team=${team}`}>Controller</a>
+          <a className="active" href={`?view=controller&online=1&match=${matchId}&team=${activeTeam}`}>Controller</a>
         </div>
         <div className="topbar-actions">
           <button className={`btn-chip ${!muted ? 'active' : ''}`} type="button" onClick={toggleMuted} aria-pressed={muted} aria-label={muted ? 'Aktifkan suara' : 'Matikan suara'}>
@@ -123,11 +254,11 @@ export function WordPullOnlineController({ matchId, team }: { matchId: string; t
 
       <section className="controller-card" aria-busy={submitting}>
         <div className="controller-heading">
-          <img src={TEAM_MASCOTS[team].src} alt={`${TEAM_MASCOTS[team].name}, ${TEAM_MASCOTS[team].role}`} />
+          <img src={TEAM_MASCOTS[activeTeam].src} alt={`${TEAM_MASCOTS[activeTeam].name}, ${TEAM_MASCOTS[activeTeam].role}`} />
           <div>
             <p className="eyebrow">TEAM CONTROLLER · ONLINE</p>
-            <h1>Tim {TEAM_MASCOTS[team].name}</h1>
-            <p className="subcopy">{TEAM_MASCOTS[team].role}. Masukkan kata secepat mungkin.</p>
+            <h1>Tim {TEAM_MASCOTS[activeTeam].name}</h1>
+            <p className="subcopy">{TEAM_MASCOTS[activeTeam].role}. Masukkan kata secepat mungkin.</p>
           </div>
         </div>
 
@@ -138,7 +269,7 @@ export function WordPullOnlineController({ matchId, team }: { matchId: string; t
         )}
 
         <div className="controller-status">
-          <span className={`team-orb ${team}`} />
+          <span className={`team-orb ${activeTeam}`} />
           <strong>{headline}</strong>
           <span style={{ marginLeft: 'auto', color: '#ffd369', fontWeight: 800 }}>{statusLabel}</span>
         </div>
