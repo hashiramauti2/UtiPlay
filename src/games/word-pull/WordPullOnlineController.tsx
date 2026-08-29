@@ -1,0 +1,108 @@
+import { FormEvent, useEffect, useState } from 'react'
+import { createSubmissionId, UtiPlayApiError, utiplayApi } from '../../services/utiplay-api'
+import { OnlinePromptImage } from './OnlinePromptImage'
+import { TEAM_MASCOTS } from './mascots'
+import { useAudioPreference } from './use-audio-preference'
+import { useOnlineMatch } from './use-online-match'
+
+export function WordPullOnlineController({ matchId, team }: { matchId: string; team: 'aurora' | 'solar' }) {
+  const [answer, setAnswer] = useState('')
+  const [joined, setJoined] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const [message, setMessage] = useState('Menyiapkan controller…')
+  const online = useOnlineMatch(matchId)
+  const { muted, toggleMuted, playCue } = useAudioPreference()
+  const snapshot = online.snapshot
+  const currentTeam = snapshot?.teams.find((item) => item.team === team)
+  const round = snapshot?.round
+  const lastResolution = snapshot?.last_resolution
+  const pullPosition = snapshot?.match.pull_position ?? 0
+  const pullProgress = Math.abs(pullPosition)
+  const pullDirection = pullPosition < 0 ? 'Aurora' : pullPosition > 0 ? 'Solar' : 'Tengah'
+  const expired = Boolean(snapshot && new Date(snapshot.match.expires_at).getTime() <= Date.now())
+  const statusLabel = snapshot?.match.status === 'paused'
+    ? 'PAUSED'
+    : snapshot?.match.status === 'cancelled' ? expired ? 'EXPIRED' : 'ENDED'
+      : round?.status === 'active' ? 'LIVE' : snapshot?.match.status.toUpperCase()
+  const utiClassUrl = import.meta.env.VITE_UTICLASS_URL || 'http://uticlass.test'
+  const loginUrl = `${utiClassUrl}/utiplay/launch?return_to=${encodeURIComponent(window.location.href)}`
+
+  useEffect(() => {
+    if (joined || !matchId || !online.authReady) return
+    if (snapshot?.viewer.role === 'controller' && snapshot.viewer.team === team) {
+      setJoined(true)
+      setMessage(snapshot.match.status === 'lobby' ? 'Tekan Ready saat tim siap.' : 'Controller tersambung kembali.')
+      return
+    }
+    if (snapshot?.viewer.team && snapshot.viewer.team !== team) {
+      setMessage(`Akun ini sudah mengendalikan Tim ${snapshot.viewer.team === 'aurora' ? 'Aurora' : 'Solar'}.`)
+      return
+    }
+    const pin = new URL(window.location.href).searchParams.get('pin') || ''
+    if (!pin) return
+    void utiplayApi.join(matchId, team, pin)
+      .then(() => { setJoined(true); setMessage('Tekan Ready saat tim siap.') })
+      .catch((error: unknown) => setMessage(error instanceof Error ? error.message : 'Tidak dapat bergabung.'))
+  }, [joined, matchId, online.authReady, snapshot, team])
+
+  useEffect(() => {
+    if (lastResolution?.status === 'resolved_timeout') {
+      setMessage(`Waktu ronde ${lastResolution.round_sequence} habis. Jawaban: ${lastResolution.answer.toUpperCase()}.`)
+    }
+  }, [lastResolution?.answer, lastResolution?.round_sequence, lastResolution?.status])
+
+  async function ready() {
+    try {
+      const next = await utiplayApi.ready(matchId, !currentTeam?.is_ready)
+      if (next) setMessage(next.teams.find((item) => item.team === team)?.is_ready ? 'Tim kamu Ready. Tunggu Host.' : 'Ready dibatalkan.')
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Status Ready tidak dapat diperbarui.')
+    }
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (submitting || !round || round.status !== 'active' || !answer.trim()) return
+    const submissionId = createSubmissionId()
+    setSubmitting(true)
+    try {
+      let result
+      try {
+        result = await utiplayApi.attempt(matchId, round.id, round.sequence, answer, submissionId)
+      } catch (error) {
+        if (!(error instanceof UtiPlayApiError) || error.status !== 0) throw error
+        result = await utiplayApi.attempt(matchId, round.id, round.sequence, answer, submissionId)
+      }
+      setAnswer('')
+      if (result?.attempt.result === 'accepted') {
+        playCue('pull')
+        setMessage('Benar! Word Star tertarik satu langkah.')
+      } else if (result?.attempt.result === 'wrong') {
+        playCue('wrong')
+        setMessage('Belum tepat. Tunggu cooldown dua detik.')
+      } else {
+        setMessage('Ronde sudah dimenangkan tim lain.')
+      }
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Jawaban tidak dapat dikirim.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  if (!snapshot) {
+    const hasPin = new URL(window.location.href).searchParams.has('pin')
+    const isLoading = online.status === 'loading' || (online.status === 'error' && online.authReady && hasPin && message === 'Menyiapkan controller…')
+    return <main className={`game-shell controller-view team-${team} online-view`}><header className="topbar"><a className="wordmark" href="/">Uti<span>Play</span></a><div className="view-switch"><a href={`?view=controller&online=1&match=${matchId}&team=${team}`}>Controller</a><span className="online-chip">ONLINE</span></div></header><section className="controller-card online-state-card" aria-busy={isLoading}><span className={isLoading ? 'state-spinner' : 'state-icon'} aria-hidden="true">{isLoading ? '' : '!'}</span><p className="eyebrow">TEAM CONTROLLER · ONLINE</p><h1>{isLoading ? 'Menghubungkan controller…' : online.status === 'guest' ? 'Sesi UtiClass diperlukan' : 'Match belum dapat dimuat'}</h1><p>{isLoading ? 'Memulihkan sesi, slot tim, dan ronde terbaru.' : online.error || 'Periksa koneksi dan kode match lalu coba lagi.'}</p><div className="online-actions">{!isLoading && <button className="primary-button" onClick={() => void online.refresh()}>Coba lagi</button>}{online.status === 'guest' && <a className="secondary-button" href={loginUrl}>Masuk UtiClass</a>}</div></section></main>
+  }
+
+  const isPlaying = online.status === 'ready' && snapshot.match.status === 'playing' && round?.status === 'active'
+  const disabled = submitting || !isPlaying || !joined || Boolean(currentTeam?.cooldown_until && new Date(currentTeam.cooldown_until).getTime() > Date.now())
+  const headline = snapshot.match.status === 'countdown' ? 'Mulai sebentar lagi'
+    : snapshot.match.status === 'paused' ? 'Pertandingan dijeda'
+      : snapshot.match.status === 'cancelled' ? expired ? 'Match kedaluwarsa' : 'Pertandingan diakhiri'
+        : snapshot.match.status === 'finished' ? snapshot.match.winner_team === team ? 'Tim kamu menang' : 'Tim lawan menang'
+          : currentTeam?.is_ready ? 'Ready · tunggu Host' : joined ? 'Belum Ready' : 'Menghubungkan…'
+
+  return <main className={`game-shell controller-view team-${team} online-view`}><header className="topbar"><a className="wordmark" href="/">Uti<span>Play</span></a><div className="view-switch"><a href={`?view=controller&online=1&match=${matchId}&team=${team}`}>Controller</a><span className="online-chip">ONLINE</span></div><div className="topbar-actions"><button className="audio-toggle" type="button" onClick={toggleMuted} aria-pressed={muted} aria-label={muted ? 'Aktifkan suara' : 'Matikan suara'}>{muted ? 'Suara mati' : 'Suara aktif'}</button><span className={`connection connection-${online.status}`}><i /> {online.status === 'reconnecting' ? 'Menyambungkan ulang…' : 'Live snapshot'}</span></div></header><section className="controller-card" aria-busy={submitting}><div className="controller-heading"><img src={TEAM_MASCOTS[team].src} alt={`${TEAM_MASCOTS[team].name}, ${TEAM_MASCOTS[team].role}`} /><div><p className="eyebrow">TEAM CONTROLLER · ONLINE</p><h1>Tim {TEAM_MASCOTS[team].name}</h1><p className="subcopy">{TEAM_MASCOTS[team].role}. Masukkan kata secepat mungkin.</p></div></div>{online.status === 'reconnecting' && <div className="connection-banner" role="status">Koneksi terputus. Snapshot terakhir tetap ditampilkan; jawaban dikunci sampai tersambung kembali.</div>}<div className="controller-status"><span className={`team-orb ${team}`} /><strong>{headline}</strong><span>{statusLabel}</span></div><div className="controller-pull" aria-label={`Word Star ${pullProgress} dari ${snapshot.match.target_pulls} menuju ${pullDirection}`}><span>WORD STAR</span><strong>{pullDirection}</strong><b>{pullProgress}/{snapshot.match.target_pulls}</b></div><div className="controller-prompt">{round?.prompt ? <OnlinePromptImage assetId={round.prompt.asset_id} src={round.prompt.image_url} alt={round.prompt.alt_text} /> : <span className="controller-emoji">✦</span>}<p>{round?.prompt?.alt_text || 'Tunggu Host membuka ronde pertama.'}</p></div>{joined && snapshot.match.status === 'lobby' && <button className="secondary-button ready-button" onClick={() => void ready()} disabled={online.status !== 'ready'}>{currentTeam?.is_ready ? 'Batalkan Ready' : 'Aku siap'}</button>}{isPlaying && <form onSubmit={(event) => void submit(event)} className="answer-form"><label htmlFor="online-answer">Jawabanmu</label><div className="answer-row"><input id="online-answer" value={answer} onChange={(event) => setAnswer(event.target.value)} placeholder="Ketik kata Inggris…" autoComplete="off" enterKeyHint="send" disabled={disabled} /><button className="primary-button" type="submit" disabled={disabled || !answer.trim()}>{submitting ? 'Mengirim…' : 'Tarik Word Star'}</button></div></form>}<p className="controller-message" role="status" aria-live="polite">✦ {message}</p>{online.error && <p className="online-error" role="alert">{online.error}</p>}</section></main>
+}
