@@ -105,8 +105,11 @@ export class UtiPlayApiClient {
     return this.mutate('/utiplay/matches', { pack_slug: packSlug, target_pulls: targetPulls })
   }
 
-  async snapshot(matchId: string, afterSequence?: number): Promise<MatchSnapshot | null> {
-    const query = afterSequence === undefined ? '' : `?after_sequence=${afterSequence}`
+  async snapshot(matchId: string, afterSequence?: number, pin?: string): Promise<MatchSnapshot | null> {
+    const params = new URLSearchParams()
+    if (afterSequence !== undefined) params.set('after_sequence', String(afterSequence))
+    if (pin) params.set('pin', pin)
+    const query = params.toString() ? `?${params.toString()}` : ''
     return this.request(`/utiplay/matches/${encodeURIComponent(matchId)}/snapshot${query}`, {}, true)
   }
 

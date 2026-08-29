@@ -105,7 +105,7 @@ export function WordPullOnlineHost({ matchId }: { matchId?: string }) {
   }
 
   return (
-    <main className="game-shell host-view online-view">
+    <main className={`game-shell host-view online-view ${showArena ? 'arena-live' : ''}`}>
       <header className="topbar">
         <a className="wordmark" href="/">Uti<span>Play</span></a>
         <div className="view-switch">

@@ -23,7 +23,7 @@ export function WordPullHost() {
   }
 
   return (
-    <main className="game-shell host-view">
+    <main className={`game-shell host-view ${state.phase !== 'idle' ? 'arena-live' : ''}`}>
       <header className="topbar">
         <a className="wordmark" href="/">Uti<span>Play</span></a>
         <div className="view-switch">

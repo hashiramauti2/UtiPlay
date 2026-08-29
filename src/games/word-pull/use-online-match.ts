@@ -23,8 +23,9 @@ export function useOnlineMatch(matchId?: string) {
     if (refreshInFlight.current) return null
     refreshInFlight.current = true
     const requestId = ++requestSequence.current
+    const pin = new URL(window.location.href).searchParams.get('pin') || undefined
     try {
-      const snapshot = await utiplayApi.snapshot(matchId, latestSnapshot.current?.match.sequence)
+      const snapshot = await utiplayApi.snapshot(matchId, latestSnapshot.current?.match.sequence, pin)
       if (snapshot && requestId === requestSequence.current) latestSnapshot.current = snapshot
       if (mounted.current && requestId === requestSequence.current) {
         setState((current) => ({ status: 'ready', snapshot: snapshot || current.snapshot, error: null }))
