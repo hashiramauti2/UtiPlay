@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { UtiPlayApiError, utiplayApi, type MatchSnapshot } from '../../services/utiplay-api'
 
-type OnlineState = { status: 'loading' | 'guest' | 'ready' | 'reconnecting' | 'error'; snapshot: MatchSnapshot | null; error: string | null }
+export type OnlineState = {
+  status: 'loading' | 'guest' | 'unjoined' | 'ready' | 'reconnecting' | 'error'
+  snapshot: MatchSnapshot | null
+  error: string | null
+}
 
 export function useOnlineMatch(matchId?: string) {
   const [state, setState] = useState<OnlineState>({ status: 'loading', snapshot: null, error: null })
@@ -31,9 +35,20 @@ export function useOnlineMatch(matchId?: string) {
       const apiError = error instanceof UtiPlayApiError ? error : null
       if (requestId !== requestSequence.current) return null
       const message = error instanceof Error ? error.message : 'Snapshot tidak dapat dimuat.'
-      setState((current) => apiError?.status === 401
-        ? { status: 'guest', snapshot: null, error: message }
-        : { status: current.snapshot ? 'reconnecting' : 'error', snapshot: current.snapshot, error: message })
+
+      setState((current) => {
+        if (apiError?.status === 401) {
+          return { status: 'guest', snapshot: null, error: message }
+        }
+        if (apiError?.status === 403 && !current.snapshot) {
+          return { status: 'unjoined', snapshot: null, error: null }
+        }
+        return {
+          status: current.snapshot ? 'reconnecting' : 'error',
+          snapshot: current.snapshot,
+          error: message,
+        }
+      })
       return null
     } finally {
       refreshInFlight.current = false
@@ -81,6 +96,11 @@ export function useOnlineMatch(matchId?: string) {
     }
   }, [matchId, refresh])
 
+  const hydrateSnapshot = useCallback((snapshot: MatchSnapshot) => {
+    latestSnapshot.current = snapshot
+    if (mounted.current) setState({ status: 'ready', snapshot, error: null })
+  }, [])
+
   const run = useCallback(async (action: () => Promise<MatchSnapshot>) => {
     try {
       const snapshot = await action()
@@ -93,5 +113,5 @@ export function useOnlineMatch(matchId?: string) {
     }
   }, [])
 
-  return { ...state, authReady, refresh, run }
+  return { ...state, authReady, refresh, run, hydrateSnapshot }
 }
