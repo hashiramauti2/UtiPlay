@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { UtiClassSessionStatus } from '../../auth/UtiClassSessionStatus'
-import { utiplayApi, type MatchSnapshot } from '../../services/utiplay-api'
+import { utiplayApi, type MatchSnapshot, type UtiPlayMatchReport, type UtiPlayPack } from '../../services/utiplay-api'
 import { MatchQrCode } from './MatchQrCode'
 import { OnlinePromptImage } from './OnlinePromptImage'
 import { TEAM_MASCOTS } from './mascots'
@@ -35,11 +35,24 @@ function arenaMessage(snapshot: MatchSnapshot): string {
   return 'Jawab secepatnya melalui Team Controller!'
 }
 
+function formatDuration(seconds: number | null): string {
+  if (seconds === null) return '—'
+  const minutes = Math.floor(seconds / 60)
+  const remainder = seconds % 60
+  return minutes > 0 ? `${minutes}m ${remainder}s` : `${remainder}s`
+}
+
 export function WordPullOnlineHost({ matchId }: { matchId?: string }) {
   const [creating, setCreating] = useState(false)
   const [created, setCreated] = useState<MatchSnapshot | null>(null)
   const [activeMatchId, setActiveMatchId] = useState(matchId)
   const [actionError, setActionError] = useState<string | null>(null)
+  const [packs, setPacks] = useState<UtiPlayPack[]>([])
+  const [selectedPack, setSelectedPack] = useState('starter-picture-words')
+  const [targetPulls, setTargetPulls] = useState(5)
+  const [packError, setPackError] = useState<string | null>(null)
+  const [report, setReport] = useState<UtiPlayMatchReport | null>(null)
+  const [reportLoading, setReportLoading] = useState(false)
   const { muted, toggleMuted, playCue } = useAudioPreference()
   const previousPull = useRef<number | null>(null)
   const requestedMatchId = activeMatchId || created?.match.id
@@ -52,6 +65,21 @@ export function WordPullOnlineHost({ matchId }: { matchId?: string }) {
   const loginUrl = `${utiClassUrl}/utiplay/launch?return_to=${encodeURIComponent(window.location.href)}`
 
   useEffect(() => {
+    if (requestedMatchId) return
+    let active = true
+    void utiplayApi.packs()
+      .then((available) => {
+        if (!active) return
+        setPacks(available)
+        if (available.length > 0) setSelectedPack((current) => available.some((pack) => pack.slug === current) ? current : available[0].slug)
+      })
+      .catch((error) => {
+        if (active) setPackError(error instanceof Error ? error.message : 'Daftar pack tidak dapat dimuat.')
+      })
+    return () => { active = false }
+  }, [requestedMatchId])
+
+  useEffect(() => {
     if (!snapshot) return
     if (previousPull.current !== null && previousPull.current !== snapshot.match.pull_position) playCue('pull')
     previousPull.current = snapshot.match.pull_position
@@ -61,7 +89,7 @@ export function WordPullOnlineHost({ matchId }: { matchId?: string }) {
     setCreating(true)
     setActionError(null)
     try {
-      const next = await utiplayApi.createMatch()
+      const next = await utiplayApi.createMatch(selectedPack, targetPulls)
       if (next) {
         setCreated(next)
         setActiveMatchId(next.match.id)
@@ -71,6 +99,19 @@ export function WordPullOnlineHost({ matchId }: { matchId?: string }) {
       setActionError(error instanceof Error ? error.message : 'Match tidak dapat dibuat.')
     } finally {
       setCreating(false)
+    }
+  }
+
+  async function openReport() {
+    if (!snapshot) return
+    setReportLoading(true)
+    setActionError(null)
+    try {
+      setReport(await utiplayApi.report(snapshot.match.id))
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : 'Hasil pertandingan tidak dapat dimuat.')
+    } finally {
+      setReportLoading(false)
     }
   }
 
@@ -157,11 +198,34 @@ export function WordPullOnlineHost({ matchId }: { matchId?: string }) {
         <section className="arena-card online-create-card">
           <div className="online-icon">✦</div>
           <h2>Host Arena UtiClass</h2>
-          <p>Match akan memakai pack Starter Picture Words dan target lima tarikan.</p>
+          <p>Pilih konten dan panjang pertandingan untuk kelasmu.</p>
+          <div className="pilot-config">
+            <label>
+              Pack kosakata
+              <select value={selectedPack} onChange={(event) => setSelectedPack(event.target.value)}>
+                {(packs.length > 0 ? packs : [{ slug: 'starter-picture-words', name: 'Starter Picture Words' }]).map((pack) => (
+                  <option key={pack.slug} value={pack.slug}>{pack.name}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Target tarikan
+              <select value={targetPulls} onChange={(event) => setTargetPulls(Number(event.target.value))}>
+                <option value={3}>3 · cepat</option>
+                <option value={5}>5 · standar</option>
+                <option value={7}>7 · panjang</option>
+              </select>
+            </label>
+          </div>
+          {packs.find((pack) => pack.slug === selectedPack) && (
+            <p className="pack-readiness">
+              {packs.find((pack) => pack.slug === selectedPack)?.prompt_count} prompt · visual final {packs.find((pack) => pack.slug === selectedPack)?.visual_ready_count}/{packs.find((pack) => pack.slug === selectedPack)?.prompt_count}
+            </p>
+          )}
           <button className="primary-button" onClick={() => void create()} disabled={creating}>
             {creating ? 'Menyiapkan match…' : 'Buat Match Baru'}
           </button>
-          {(actionError || online.error) && <p className="online-error" role="alert">{actionError || online.error} <a href={loginUrl}>Masuk UtiClass</a></p>}
+          {(packError || actionError || online.error) && <p className="online-error" role="alert">{packError || actionError || online.error} <a href={loginUrl}>Masuk UtiClass</a></p>}
         </section>
       ) : showArena ? (
         <section className="stage-arena-container" data-testid="online-host-arena">
@@ -201,6 +265,7 @@ export function WordPullOnlineHost({ matchId }: { matchId?: string }) {
               {snapshot.match.status === 'playing' && <button className="secondary-button" onClick={() => void action('pause')}>Pause</button>}
               {snapshot.match.status === 'paused' && <button className="primary-button" onClick={() => void action('resume')}>Lanjutkan</button>}
               {!['finished', 'cancelled'].includes(snapshot.match.status) && <button className="secondary-button" onClick={() => void action('end')}>Akhiri</button>}
+              {['finished', 'cancelled'].includes(snapshot.match.status) && <button className="secondary-button" onClick={() => void openReport()} disabled={reportLoading}>{reportLoading ? 'Memuat hasil…' : 'Lihat Hasil'}</button>}
               {['finished', 'cancelled'].includes(snapshot.match.status) && <button className="primary-button" onClick={() => void action('rematch')}>✦ Rematch Baru</button>}
             </div>
           </div>
@@ -247,6 +312,28 @@ export function WordPullOnlineHost({ matchId }: { matchId?: string }) {
             </div>
           </div>
         </section>
+      )}
+      {report && (
+        <div className="report-overlay" role="dialog" aria-modal="true" aria-labelledby="report-title">
+          <section className="report-card">
+            <div className="report-heading">
+              <div><p className="eyebrow">HASIL MINIMUM</p><h2 id="report-title">{report.match.pack}</h2></div>
+              <button className="btn-chip" type="button" onClick={() => setReport(null)} aria-label="Tutup hasil">Tutup</button>
+            </div>
+            <div className="report-summary">
+              <div><span>Pemenang</span><strong>{report.match.winner_team ? `Tim ${report.match.winner_team === 'aurora' ? 'Aurora' : 'Solar'}` : 'Tidak ada'}</strong></div>
+              <div><span>Durasi</span><strong>{formatDuration(report.match.duration_seconds)}</strong></div>
+              <div><span>Ronde</span><strong>{report.rounds.total}</strong></div>
+              <div><span>Timeout</span><strong>{report.rounds.timeout}</strong></div>
+              <div><span>Jawaban masuk</span><strong>{report.attempts.total}</strong></div>
+              <div><span>Salah</span><strong>{report.attempts.wrong}</strong></div>
+            </div>
+            <div className="report-teams">
+              {report.teams.map((team) => <div key={team.team} className={team.team}><strong>{team.display_name}</strong><span>{team.accepted} benar · {team.wrong} salah · {team.late} terlambat</span></div>)}
+            </div>
+            <p className="privacy-note">Laporan ini tidak memuat nama siswa maupun jawaban yang mereka ketik.</p>
+          </section>
+        </div>
       )}
     </main>
   )

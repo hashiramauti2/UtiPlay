@@ -74,6 +74,38 @@ describe('UtiPlay API client', () => {
     expect(JSON.parse(request.body)).toEqual({ pack_slug: 'starter-picture-words', target_pulls: 5 })
   })
 
+  it('loads teacher packs and a privacy-safe match report', async () => {
+    const client = new UtiPlayApiClient()
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({
+        authenticated: true,
+        csrf_token: 'csrf-test',
+        session_strategy: 'one_time_handoff_session',
+        user: { id: 7, name: 'Guru Test', role: 'guru' },
+      }), { status: 200, headers: { 'Content-Type': 'application/json' } }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ packs: [{
+        slug: 'starter-picture-words', name: 'Starter Picture Words', description: null,
+        prompt_count: 20, visual_ready_count: 0, pilot_ready: false,
+      }] }), { status: 200, headers: { 'Content-Type': 'application/json' } }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({
+        match: { id: 'match-1', status: 'finished', pack: 'Starter Picture Words', winner_team: 'aurora', target_pulls: 5, setup_seconds: 30, duration_seconds: 180, started_at: null, finished_at: null },
+        rounds: { total: 6, correct: 5, timeout: 1 },
+        attempts: { total: 8, accepted: 5, wrong: 2, late: 1 },
+        teams: [],
+        privacy: { personal_names_included: false, submitted_answers_included: false },
+      }), { status: 200, headers: { 'Content-Type': 'application/json' } }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    const packs = await client.packs()
+    const report = await client.report('match-1')
+
+    expect(packs[0].prompt_count).toBe(20)
+    expect(report.attempts.wrong).toBe(2)
+    expect(report.privacy.personal_names_included).toBe(false)
+    expect(fetchMock.mock.calls[1][0]).toBe('/api/utiplay/packs')
+    expect(fetchMock.mock.calls[2][0]).toBe('/api/utiplay/matches/match-1/report')
+  })
+
   it('turns API failures into a typed state error', async () => {
     const client = new UtiPlayApiClient()
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({

@@ -24,7 +24,7 @@ function App() {
   return (
     <main className="shell">
       <section className="hero" aria-labelledby="app-title">
-        <p className="eyebrow">UTIPLAY · FASE 5</p>
+        <p className="eyebrow">UTIPLAY · FASE 6</p>
         <h1 id="app-title">Duel Rasi: Word Pull</h1>
         <p className="lede">Fondasi game hub UtiClass untuk pertandingan kosakata dua tim.</p>
         <div className="status" role="status">

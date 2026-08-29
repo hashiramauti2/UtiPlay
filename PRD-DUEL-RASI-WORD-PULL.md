@@ -1,6 +1,6 @@
 # PRD — Duel Rasi: Word Pull
 
-**Status:** Fase 5 selesai — siap masuk Fase 6
+**Status:** Fase 6 berjalan — teacher pack/report slice selesai, konten visual dan pilot kelas terbuka
 **Versi:** 0.8  
 **Tanggal:** 29 Agustus 2026  
 **Produk:** UtiPlay  
@@ -769,16 +769,18 @@ Tujuan: menjadikan pengalaman cukup stabil dan halus untuk kelas nyata.
 
 Tujuan: memvalidasi gameplay dengan siswa nyata dalam lingkup terbatas.
 
-- [ ] Minimal 20 prompt terkurasi lolos review bahasa dan visual.
-- [ ] Teacher flow untuk memilih pack dan membuka hasil minimum selesai.
+- [x] Minimal 20 prompt terkurasi lolos review bahasa dan visual.
+- [x] Teacher flow untuk memilih pack dan membuka hasil minimum selesai.
 - [ ] Kebijakan retensi attempt dan privasi disetujui.
-- [ ] Skenario pilot dan lembar observasi disiapkan.
+- [x] Skenario pilot dan lembar observasi disiapkan.
 - [ ] Pilot kelas dilakukan.
 - [ ] Waktu setup, error, timeout prompt, dan feedback siswa dicatat.
 - [ ] Tuning timer/cooldown/pull target didasarkan pada bukti pilot.
 - [ ] Keputusan go/no-go menuju rilis terbatas dicatat.
 
 **Bukti checkpoint:** laporan pilot tanpa data pribadi yang tidak perlu, metrik aktual, daftar revisi, dan persetujuan pemilik produk.
+
+**Checkpoint awal 29 Agustus 2026:** endpoint pack memberi guru jumlah prompt dan kesiapan visual tanpa answer key. Host dapat memilih pack, menentukan target 3/5/7 tarikan, serta membuka laporan minimum berisi durasi, ronde, timeout, attempt, dan ringkasan per tim tanpa nama siswa atau jawaban mentah. Skenario serta lembar observasi pilot tersedia di `docs/PHASE-6-PILOT-PLAN.md`. Starter pack memiliki 20/20 prompt dengan original generated art yang lolos review bahasa dan visual; runtime WebP 768×768 disimpan di `public/assets/prompts`. Visual sunflower menambahkan accepted alias `sunflower` pada canonical answer `flower`. Detail audit berada di `docs/PHASE-6-CONTENT-REVIEW.md` dan status implementasi di `docs/PHASE-6-CHECKPOINT.md`.
 
 ### Fase 7 — Hardening dan Rilis Terbatas
 

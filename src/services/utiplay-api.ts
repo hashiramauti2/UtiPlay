@@ -45,6 +45,41 @@ export type MatchSnapshot = {
   }
 }
 
+export type UtiPlayPack = {
+  slug: string
+  name: string
+  description: string | null
+  prompt_count: number
+  visual_ready_count: number
+  pilot_ready: boolean
+}
+
+export type UtiPlayMatchReport = {
+  match: {
+    id: string
+    status: MatchSnapshot['match']['status']
+    pack: string
+    winner_team: 'aurora' | 'solar' | null
+    target_pulls: number
+    setup_seconds: number | null
+    duration_seconds: number | null
+    started_at: string | null
+    finished_at: string | null
+  }
+  rounds: { total: number; correct: number; timeout: number }
+  attempts: { total: number; accepted: number; wrong: number; late: number }
+  teams: Array<{
+    team: 'aurora' | 'solar'
+    display_name: string
+    pull_position: number
+    attempts: number
+    accepted: number
+    wrong: number
+    late: number
+  }>
+  privacy: { personal_names_included: false; submitted_answers_included: false }
+}
+
 export class UtiPlayApiError extends Error {
   constructor(public status: number, message: string, public code?: string) {
     super(message)
@@ -103,6 +138,17 @@ export class UtiPlayApiClient {
 
   async createMatch(packSlug = 'starter-picture-words', targetPulls = 5): Promise<MatchSnapshot> {
     return this.mutate('/utiplay/matches', { pack_slug: packSlug, target_pulls: targetPulls })
+  }
+
+  async packs(): Promise<UtiPlayPack[]> {
+    if (!this.csrfToken) await this.bootstrapSession()
+    const payload = await this.request<{ packs: UtiPlayPack[] }>('/utiplay/packs')
+    return payload.packs
+  }
+
+  async report(matchId: string): Promise<UtiPlayMatchReport> {
+    if (!this.csrfToken) await this.bootstrapSession()
+    return this.request(`/utiplay/matches/${encodeURIComponent(matchId)}/report`)
   }
 
   async snapshot(matchId: string, afterSequence?: number, pin?: string): Promise<MatchSnapshot | null> {
