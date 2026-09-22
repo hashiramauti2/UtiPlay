@@ -1509,15 +1509,15 @@ Pekerjaan frontend:
 
 Acceptance:
 
-- [ ] create match hanya untuk guru/admin;
-- [ ] snapshot hanya dapat dibuka host/admin;
-- [ ] answer key tidak muncul sebelum Reveal;
-- [ ] refresh Setup/Ready memulihkan match;
-- [ ] seed tidak menduplikasi data;
-- [ ] frontend dan backend targeted tests lulus;
-- [ ] UtiClass regression suite dan Word Pull tests tetap lulus;
-- [ ] API contract aktual dicatat di `docs/pick-a-side/PHASE-3-API-CONTRACT.md`;
-- [ ] checkpoint Fase 3 selesai.
+- [x] create match hanya untuk guru/admin;
+- [x] snapshot hanya dapat dibuka host/admin;
+- [x] answer key tidak muncul sebelum Reveal;
+- [x] refresh Setup/Ready memulihkan match;
+- [x] seed tidak menduplikasi data;
+- [x] frontend dan backend targeted tests lulus;
+- [x] UtiClass regression suite dan Word Pull tests tetap lulus;
+- [x] API contract aktual dicatat di `docs/pick-a-side/PHASE-3-API-CONTRACT.md`;
+- [x] checkpoint Fase 3 selesai.
 
 ### Fase 4 — Lifecycle Online, Idempotensi, Recovery, dan Laporan
 

@@ -4,6 +4,8 @@ import { initialPickASideState, pickASideReducer } from './state-machine'
 import { useCameraStream } from './use-camera-stream'
 import { useAudioPreference } from '../shared/use-audio-preference'
 import { useReducedMotion } from '../shared/use-reduced-motion'
+import { pickASideApi, type PickASidePack, type PickASideMatchSnapshot } from '../../services/pick-a-side-api'
+import { UtiPlayApiError } from '../../services/utiplay-api'
 import type { PickASideQuestion } from './types'
 import './pick-a-side.css'
 
@@ -143,15 +145,113 @@ export function PickASideHost() {
   const [safetyChecked, setSafetyChecked] = useState(false)
   const [isFullscreen, setIsFullscreen] = useState(false)
 
+  // Phase 3: Online Match & Backend Packs State
+  const [onlineMatch, setOnlineMatch] = useState<PickASideMatchSnapshot | null>(null)
+  const [isRestoringMatch, setIsRestoringMatch] = useState(false)
+  const [restoreError, setRestoreError] = useState<string | null>(null)
+  const [backendPacks, setBackendPacks] = useState<PickASidePack[]>([])
+  const [selectedPackSlug, setSelectedPackSlug] = useState<string>('english-ix-quick-review')
+  const [questionLimit, setQuestionLimit] = useState<number>(5)
+  const [isCreatingMatch, setIsCreatingMatch] = useState(false)
+  const [authError, setAuthError] = useState<{ status: number; message: string } | null>(null)
+  const [useLocalDemo, setUseLocalDemo] = useState(false)
+  const [questions, setQuestions] = useState<PickASideQuestion[]>(() => [...pickASideMockPack])
+
   const camera = useCameraStream()
   const audio = useAudioPreference()
   const prefersReducedMotion = useReducedMotion()
   const stopCamera = camera.stop
 
   const question = useMemo(
-    () => (state.isPractice ? pickASidePracticeQuestion : pickASideMockPack[state.currentQuestion]),
-    [state.currentQuestion, state.isPractice],
+    () => (state.isPractice ? pickASidePracticeQuestion : (questions[state.currentQuestion] || pickASideMockPack[0])),
+    [questions, state.currentQuestion, state.isPractice],
   )
+
+  // Match restoration from URL ?match= and backend packs loading
+  useEffect(() => {
+    let isCancelled = false
+    const searchParams = new URLSearchParams(window.location.search)
+    const matchId = searchParams.get('match')
+
+    if (matchId) {
+      setIsRestoringMatch(true)
+      pickASideApi
+        .snapshot(matchId)
+        .then((snapshot) => {
+          if (isCancelled) return
+          setOnlineMatch(snapshot)
+          setRoundSeconds(snapshot.round_seconds)
+          setQuestionLimit(snapshot.question_limit)
+          setSelectedPackSlug(snapshot.pack.slug)
+
+          if (snapshot.rounds && snapshot.rounds.length > 0) {
+            const mapped: PickASideQuestion[] = snapshot.rounds.map((r) => {
+              const mock = pickASideMockPack.find(
+                (m) => m.prompt === r.question_text || m.id === `ps-00${r.sequence}`
+              )
+              return {
+                id: `round-${r.sequence}`,
+                prompt: r.question_text,
+                optionA: r.option_a,
+                optionB: r.option_b,
+                correctOption: r.correct_option || mock?.correctOption || 'A',
+                explanation: r.explanation || mock?.explanation || '',
+              }
+            })
+            setQuestions(mapped)
+          }
+
+          if (snapshot.status === 'ready' || snapshot.status === 'in_progress') {
+            dispatch({
+              type: 'CONTINUE_SETUP',
+              roundSeconds: snapshot.round_seconds,
+              questionCount: snapshot.question_limit,
+            })
+            dispatch({ type: 'COMPLETE_CALIBRATION' })
+          } else {
+            dispatch({
+              type: 'CONTINUE_SETUP',
+              roundSeconds: snapshot.round_seconds,
+              questionCount: snapshot.question_limit,
+            })
+          }
+        })
+        .catch((err) => {
+          if (isCancelled) return
+          setRestoreError(err instanceof Error ? err.message : 'Match tidak ditemukan atau kedaluwarsa.')
+          searchParams.delete('match')
+          const newUrl = `${window.location.pathname}?${searchParams.toString()}`
+          window.history.replaceState({}, '', newUrl)
+        })
+        .finally(() => {
+          if (!isCancelled) setIsRestoringMatch(false)
+        })
+    }
+
+    pickASideApi
+      .packs()
+      .then((packs) => {
+        if (isCancelled) return
+        setBackendPacks(packs)
+        if (packs.length > 0) {
+          const defaultPack = packs.find((p) => p.pilot_ready) || packs[0]
+          setSelectedPackSlug(defaultPack.slug)
+        }
+      })
+      .catch((err) => {
+        if (isCancelled) return
+        if (err instanceof UtiPlayApiError && (err.status === 401 || err.status === 403)) {
+          setAuthError({
+            status: err.status,
+            message: err.message || 'Sesi UtiClass belum aktif atau akun Anda bukan Guru/Admin.',
+          })
+        }
+      })
+
+    return () => {
+      isCancelled = true
+    }
+  }, [])
 
   // Sync mirror preference
   useEffect(() => {
@@ -281,9 +381,83 @@ export function PickASideHost() {
     }
   }
 
+  const handleContinueSetup = async () => {
+    if (useLocalDemo || authError || backendPacks.length === 0) {
+      dispatch({
+        type: 'CONTINUE_SETUP',
+        roundSeconds,
+        questionCount: Math.min(questionLimit, pickASideMockPack.length),
+      })
+      return
+    }
+
+    setIsCreatingMatch(true)
+    try {
+      const snapshot = await pickASideApi.createMatch({
+        pack_slug: selectedPackSlug,
+        mode: 'survival',
+        question_limit: questionLimit,
+        round_seconds: roundSeconds,
+        shuffle_questions: false,
+      })
+
+      setOnlineMatch(snapshot)
+
+      if (snapshot.rounds && snapshot.rounds.length > 0) {
+        const mapped: PickASideQuestion[] = snapshot.rounds.map((r) => {
+          const mock = pickASideMockPack.find(
+            (m) => m.prompt === r.question_text || m.id === `ps-00${r.sequence}`
+          )
+          return {
+            id: `round-${r.sequence}`,
+            prompt: r.question_text,
+            optionA: r.option_a,
+            optionB: r.option_b,
+            correctOption: r.correct_option || mock?.correctOption || 'A',
+            explanation: r.explanation || mock?.explanation || '',
+          }
+        })
+        setQuestions(mapped)
+      }
+
+      const searchParams = new URLSearchParams(window.location.search)
+      searchParams.set('game', 'pick-a-side-camera-quiz')
+      searchParams.set('view', 'host')
+      searchParams.set('match', snapshot.public_id)
+      window.history.replaceState({}, '', `${window.location.pathname}?${searchParams.toString()}`)
+
+      dispatch({
+        type: 'CONTINUE_SETUP',
+        roundSeconds: snapshot.round_seconds,
+        questionCount: snapshot.question_limit,
+      })
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Gagal membuat sesi match online.'
+      alert(`Gagal membuat sesi match UtiClass: ${msg}\nMelanjutkan dengan mode demo lokal.`)
+      dispatch({
+        type: 'CONTINUE_SETUP',
+        roundSeconds,
+        questionCount: pickASideMockPack.length,
+      })
+    } finally {
+      setIsCreatingMatch(false)
+    }
+  }
+
   // Topbar reusable toolbar
   const renderToolbar = (showDeviceSelector = true) => (
     <div className="pick-side-toolbar" role="toolbar" aria-label="Kontrol Guru">
+      {onlineMatch && (
+        <span className="pick-side-match-badge" title={`Sesi UtiClass resmi: ${onlineMatch.public_id}`}>
+          ● Match #{onlineMatch.public_id.slice(0, 8)}
+        </span>
+      )}
+      {!onlineMatch && useLocalDemo && (
+        <span className="pick-side-match-badge is-offline" title="Mode Demo Lokal">
+          ○ Demo Lokal
+        </span>
+      )}
+
       <button
         type="button"
         className="pick-side-tool-btn"
@@ -335,6 +509,8 @@ export function PickASideHost() {
 
   // 1. SETUP PHASE
   if (state.phase === 'setup') {
+    const selectedPack = backendPacks.find((p) => p.slug === selectedPackSlug)
+
     return (
       <main className="pick-side-root pick-side-setup">
         <a className="pick-side-back" href="/">← Kembali ke UtiPlay</a>
@@ -342,6 +518,40 @@ export function PickASideHost() {
           <p className="pick-side-kicker">UTIPLAY · CAMERA QUIZ</p>
           <h1>Pick A Side</h1>
           <p className="pick-side-tagline">Bergerak. Memilih. Bertahan.</p>
+
+          {isRestoringMatch && (
+            <div className="pick-side-alert is-restoring" role="status">
+              <span>Memulihkan sesi match dari server...</span>
+            </div>
+          )}
+
+          {restoreError && (
+            <div className="pick-side-alert" role="alert">
+              <span>{restoreError}</span>
+            </div>
+          )}
+
+          {authError && !useLocalDemo && (
+            <div className="pick-side-alert-auth" role="alert">
+              <strong>Sesi UtiClass Diperlukan</strong>
+              <span>{authError.message}</span>
+              <div className="pick-side-auth-actions">
+                <a href="/utiplay/launch" className="pick-side-login-link">
+                  Masuk via UtiClass
+                </a>
+                <button
+                  type="button"
+                  className="pick-side-demo-btn"
+                  onClick={() => {
+                    setUseLocalDemo(true)
+                  }}
+                >
+                  Gunakan Mode Demo Lokal
+                </button>
+              </div>
+            </div>
+          )}
+
           <div className="pick-side-config">
             <div>
               <span>Mode Permainan</span>
@@ -350,9 +560,43 @@ export function PickASideHost() {
             </div>
             <div>
               <span>Bank Soal</span>
-              <strong>{pickASideMockPack.length} Soal</strong>
-              <small>Lokal tanpa backend.</small>
+              {backendPacks.length > 0 && !useLocalDemo ? (
+                <select
+                  value={selectedPackSlug}
+                  onChange={(e) => setSelectedPackSlug(e.target.value)}
+                  aria-label="Pilih bank soal resmi"
+                >
+                  {backendPacks.map((pack) => (
+                    <option key={pack.slug} value={pack.slug}>
+                      {pack.name} ({pack.questions_count} Soal{pack.pilot_ready ? ' · Pilot' : ''})
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <>
+                  <strong>{pickASideMockPack.length} Soal</strong>
+                  <small>Lokal tanpa backend.</small>
+                </>
+              )}
             </div>
+            <label>
+              <span>Jumlah Soal</span>
+              <select
+                value={questionLimit}
+                onChange={(e) => setQuestionLimit(Number(e.target.value))}
+                aria-label="Pilih jumlah soal untuk match ini"
+              >
+                {[5, 10, 15, 20].map((limit) => (
+                  <option
+                    key={limit}
+                    value={limit}
+                    disabled={selectedPack ? limit > selectedPack.questions_count : limit > pickASideMockPack.length}
+                  >
+                    {limit} Soal
+                  </option>
+                ))}
+              </select>
+            </label>
             <label>
               <span>Waktu Berpikir</span>
               <select
@@ -371,15 +615,10 @@ export function PickASideHost() {
           <button
             type="button"
             className="pick-side-primary"
-            onClick={() =>
-              dispatch({
-                type: 'CONTINUE_SETUP',
-                roundSeconds,
-                questionCount: pickASideMockPack.length,
-              })
-            }
+            disabled={isCreatingMatch || isRestoringMatch}
+            onClick={() => void handleContinueSetup()}
           >
-            Lanjut ke Kamera
+            {isCreatingMatch ? 'Menyiapkan Match…' : 'Lanjut ke Kamera'}
           </button>
         </section>
       </main>
