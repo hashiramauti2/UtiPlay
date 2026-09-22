@@ -61,10 +61,9 @@ Membuktikan game kedua dapat dibuka dari launcher UtiPlay dan memainkan vertical
 
 - Ini vertical slice source lokal, belum terhubung backend Pick A Side.
 - Tidak ada upload/rekaman pada source implementation; network audit browser nyata masih terbuka.
-- Tidak ada commit/push/deployment pada saat checkpoint ditulis.
+- Source vertical slice kemudian disimpan pada commit lokal `ca15806`; belum ada push atau deployment.
 - Fase 1 belum ditandai complete pada PRD sampai dua acceptance browser di atas memiliki bukti.
 
 ## Langkah pertama fase berikutnya
 
 Lakukan browser/device QA tepercaya untuk menutup Fase 1, lalu lanjutkan Fase 2 pada calibration, fullscreen, camera error/device switch, accessibility, dan network privacy audit.
-
