@@ -132,7 +132,7 @@ describe('Pick A Side API client', () => {
     vi.stubGlobal('fetch', fetchMock)
 
     const snapshot = await client.snapshot('test-match-id')
-    expect(snapshot.public_id).toBe('test-match-id')
+    expect(snapshot?.public_id).toBe('test-match-id')
     expect(fetchMock).toHaveBeenCalledWith('/api/utiplay/pick-a-side/matches/test-match-id/snapshot', expect.anything())
   })
 

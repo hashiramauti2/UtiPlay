@@ -4,7 +4,7 @@ import { initialPickASideState, pickASideReducer } from './state-machine'
 import { useCameraStream } from './use-camera-stream'
 import { useAudioPreference } from '../shared/use-audio-preference'
 import { useReducedMotion } from '../shared/use-reduced-motion'
-import { pickASideApi, type PickASidePack, type PickASideMatchSnapshot } from '../../services/pick-a-side-api'
+import { pickASideApi, type PickASidePack, type PickASideMatchSnapshot, type PickASideReport } from '../../services/pick-a-side-api'
 import { UtiPlayApiError } from '../../services/utiplay-api'
 import type { PickASideQuestion } from './types'
 import './pick-a-side.css'
@@ -145,7 +145,7 @@ export function PickASideHost() {
   const [safetyChecked, setSafetyChecked] = useState(false)
   const [isFullscreen, setIsFullscreen] = useState(false)
 
-  // Phase 3: Online Match & Backend Packs State
+  // Phase 3 & 4: Online Match, Lifecycle & Report State
   const [onlineMatch, setOnlineMatch] = useState<PickASideMatchSnapshot | null>(null)
   const [isRestoringMatch, setIsRestoringMatch] = useState(false)
   const [restoreError, setRestoreError] = useState<string | null>(null)
@@ -156,6 +156,12 @@ export function PickASideHost() {
   const [authError, setAuthError] = useState<{ status: number; message: string } | null>(null)
   const [useLocalDemo, setUseLocalDemo] = useState(false)
   const [questions, setQuestions] = useState<PickASideQuestion[]>(() => [...pickASideMockPack])
+  const [isMutating, setIsMutating] = useState(false)
+  const [reportData, setReportData] = useState<PickASideReport | null>(null)
+  const [isLoadingReport, setIsLoadingReport] = useState(false)
+  const [obsSurvivors, setObsSurvivors] = useState<string>('')
+  const [obsLeft, setObsLeft] = useState<string>('')
+  const [obsRight, setObsRight] = useState<string>('')
 
   const camera = useCameraStream()
   const audio = useAudioPreference()
@@ -178,7 +184,7 @@ export function PickASideHost() {
       pickASideApi
         .snapshot(matchId)
         .then((snapshot) => {
-          if (isCancelled) return
+          if (isCancelled || !snapshot) return
           setOnlineMatch(snapshot)
           setRoundSeconds(snapshot.round_seconds)
           setQuestionLimit(snapshot.question_limit)
@@ -201,7 +207,24 @@ export function PickASideHost() {
             setQuestions(mapped)
           }
 
-          if (snapshot.status === 'ready' || snapshot.status === 'in_progress') {
+          if (snapshot.status === 'finished') {
+            dispatch({
+              type: 'CONTINUE_SETUP',
+              roundSeconds: snapshot.round_seconds,
+              questionCount: snapshot.question_limit,
+            })
+            dispatch({ type: 'FINISH' })
+            setIsLoadingReport(true)
+            pickASideApi
+              .report(snapshot.public_id)
+              .then((rep) => {
+                if (!isCancelled) setReportData(rep)
+              })
+              .catch(console.warn)
+              .finally(() => {
+                if (!isCancelled) setIsLoadingReport(false)
+              })
+          } else if (snapshot.status === 'ready' || snapshot.status === 'playing') {
             dispatch({
               type: 'CONTINUE_SETUP',
               roundSeconds: snapshot.round_seconds,
@@ -329,6 +352,271 @@ export function PickASideHost() {
     return () => window.clearTimeout(timer)
   }, [state.phase, state.countdown, state.remaining])
 
+  // Phase 4: Lifecycle Action Handlers with Server Idempotency & Synchronization
+  const handleCompleteCalibration = useCallback(async () => {
+    if (onlineMatch) {
+      setIsMutating(true)
+      try {
+        const updated = await pickASideApi.ready(onlineMatch.public_id, undefined, onlineMatch.sequence)
+        setOnlineMatch(updated)
+      } catch (err) {
+        console.warn('Failed to mark match ready on server:', err)
+      } finally {
+        setIsMutating(false)
+      }
+    }
+    dispatch({ type: 'COMPLETE_CALIBRATION' })
+  }, [onlineMatch])
+
+  const handleStartMatch = useCallback(async () => {
+    if (state.practiceComplete) {
+      if (onlineMatch) {
+        setIsMutating(true)
+        try {
+          const updated = await pickASideApi.start(onlineMatch.public_id, undefined, onlineMatch.sequence)
+          setOnlineMatch(updated)
+        } catch (err) {
+          console.warn('Failed to start match on server:', err)
+        } finally {
+          setIsMutating(false)
+        }
+      }
+      dispatch({ type: 'START_MATCH' })
+    } else {
+      dispatch({ type: 'START_PRACTICE' })
+    }
+  }, [state.practiceComplete, onlineMatch])
+
+  const handleLock = useCallback(async () => {
+    if (state.phase !== 'answering') return
+    dispatch({ type: 'LOCK' })
+    if (onlineMatch && !state.isPractice) {
+      setIsMutating(true)
+      try {
+        const currentRoundSeq = state.currentQuestion + 1
+        const updated = await pickASideApi.lock(onlineMatch.public_id, currentRoundSeq, undefined, onlineMatch.sequence)
+        setOnlineMatch(updated)
+      } catch (err) {
+        console.warn('Failed to lock round on server:', err)
+      } finally {
+        setIsMutating(false)
+      }
+    }
+  }, [state.phase, onlineMatch, state.isPractice, state.currentQuestion])
+
+  const handleReveal = useCallback(async () => {
+    if (state.phase !== 'locked') return
+    if (onlineMatch && !state.isPractice) {
+      setIsMutating(true)
+      try {
+        const currentRoundSeq = state.currentQuestion + 1
+        const updated = await pickASideApi.reveal(onlineMatch.public_id, currentRoundSeq, undefined, onlineMatch.sequence)
+        setOnlineMatch(updated)
+        const sRound = updated.rounds?.find((r) => r.sequence === currentRoundSeq)
+        if (sRound && sRound.correct_option) {
+          setQuestions((prev) =>
+            prev.map((q, idx) =>
+              idx === state.currentQuestion
+                ? {
+                    ...q,
+                    correctOption: sRound.correct_option as 'A' | 'B',
+                    explanation: sRound.explanation || q.explanation,
+                  }
+                : q
+            )
+          )
+        }
+        dispatch({ type: 'REVEAL' })
+      } catch (err) {
+        console.error('Failed to reveal round on server:', err)
+        dispatch({ type: 'REVEAL' })
+      } finally {
+        setIsMutating(false)
+      }
+    } else {
+      dispatch({ type: 'REVEAL' })
+    }
+  }, [state.phase, onlineMatch, state.isPractice, state.currentQuestion])
+
+  const handleSaveObservation = useCallback(async () => {
+    if (!onlineMatch || state.isPractice) return
+    const currentRoundSeq = state.currentQuestion + 1
+    try {
+      const counts: { survivor_count?: number; left_count?: number; right_count?: number } = {}
+      if (obsSurvivors !== '') counts.survivor_count = parseInt(obsSurvivors, 10)
+      if (obsLeft !== '') counts.left_count = parseInt(obsLeft, 10)
+      if (obsRight !== '') counts.right_count = parseInt(obsRight, 10)
+      if (Object.keys(counts).length > 0) {
+        const updated = await pickASideApi.observation(
+          onlineMatch.public_id,
+          currentRoundSeq,
+          counts,
+          undefined,
+          onlineMatch.sequence
+        )
+        setOnlineMatch(updated)
+      }
+    } catch (err) {
+      console.warn('Failed to record observation:', err)
+    }
+  }, [onlineMatch, state.isPractice, state.currentQuestion, obsSurvivors, obsLeft, obsRight])
+
+  const handleNext = useCallback(async () => {
+    if (state.phase !== 'revealed') return
+    if (onlineMatch && !state.isPractice && (obsSurvivors !== '' || obsLeft !== '' || obsRight !== '')) {
+      await handleSaveObservation()
+    }
+    setObsSurvivors('')
+    setObsLeft('')
+    setObsRight('')
+
+    if (state.isPractice) {
+      dispatch({ type: 'NEXT' })
+      return
+    }
+
+    const isLastQuestion = state.currentQuestion + 1 >= state.questionCount
+    if (isLastQuestion) {
+      if (onlineMatch) {
+        setIsMutating(true)
+        try {
+          const updated = await pickASideApi.end(onlineMatch.public_id, undefined, onlineMatch.sequence)
+          setOnlineMatch(updated)
+          setIsLoadingReport(true)
+          const rep = await pickASideApi.report(onlineMatch.public_id)
+          setReportData(rep)
+        } catch (err) {
+          console.warn('Failed to end match on server:', err)
+        } finally {
+          setIsMutating(false)
+          setIsLoadingReport(false)
+        }
+      }
+      dispatch({ type: 'NEXT' })
+    } else {
+      if (onlineMatch) {
+        setIsMutating(true)
+        try {
+          const updated = await pickASideApi.next(onlineMatch.public_id, undefined, onlineMatch.sequence)
+          setOnlineMatch(updated)
+        } catch (err) {
+          console.warn('Failed to advance round on server:', err)
+        } finally {
+          setIsMutating(false)
+        }
+      }
+      dispatch({ type: 'NEXT' })
+    }
+  }, [state.phase, state.isPractice, state.currentQuestion, state.questionCount, onlineMatch, obsSurvivors, obsLeft, obsRight, handleSaveObservation])
+
+  const handleFinish = useCallback(async () => {
+    if (onlineMatch && !state.isPractice) {
+      setIsMutating(true)
+      try {
+        const updated = await pickASideApi.end(onlineMatch.public_id, undefined, onlineMatch.sequence)
+        setOnlineMatch(updated)
+        setIsLoadingReport(true)
+        const rep = await pickASideApi.report(onlineMatch.public_id)
+        setReportData(rep)
+      } catch (err) {
+        console.warn('Failed to end match on server:', err)
+      } finally {
+        setIsMutating(false)
+        setIsLoadingReport(false)
+      }
+    }
+    dispatch({ type: 'FINISH' })
+  }, [onlineMatch, state.isPractice])
+
+  const handleRematch = useCallback(async () => {
+    if (!onlineMatch) {
+      setNoCamera(false)
+      setDirectionChecked(false)
+      setSafetyChecked(false)
+      dispatch({ type: 'RESET' })
+      return
+    }
+    setIsMutating(true)
+    try {
+      const newSnapshot = await pickASideApi.rematch(onlineMatch.public_id)
+      setOnlineMatch(newSnapshot)
+      setReportData(null)
+      if (newSnapshot.rounds && newSnapshot.rounds.length > 0) {
+        const mapped: PickASideQuestion[] = newSnapshot.rounds.map((r) => {
+          const mock = pickASideMockPack.find(
+            (m) => m.prompt === r.question_text || m.id === `ps-00${r.sequence}`
+          )
+          return {
+            id: `round-${r.sequence}`,
+            prompt: r.question_text,
+            optionA: r.option_a,
+            optionB: r.option_b,
+            correctOption: r.correct_option || mock?.correctOption || 'A',
+            explanation: r.explanation || mock?.explanation || '',
+          }
+        })
+        setQuestions(mapped)
+      }
+      const searchParams = new URLSearchParams(window.location.search)
+      searchParams.set('game', 'pick-a-side-camera-quiz')
+      searchParams.set('view', 'host')
+      searchParams.set('match', newSnapshot.public_id)
+      window.history.replaceState({}, '', `${window.location.pathname}?${searchParams.toString()}`)
+      setNoCamera(false)
+      setDirectionChecked(false)
+      setSafetyChecked(false)
+      dispatch({ type: 'RESET' })
+      dispatch({
+        type: 'CONTINUE_SETUP',
+        roundSeconds: newSnapshot.round_seconds,
+        questionCount: newSnapshot.question_limit,
+      })
+      dispatch({ type: 'COMPLETE_CALIBRATION' })
+    } catch (err) {
+      alert(`Gagal membuat rematch: ${err instanceof Error ? err.message : String(err)}`)
+    } finally {
+      setIsMutating(false)
+    }
+  }, [onlineMatch])
+
+  // 1-second conditional polling loop for background sync
+  useEffect(() => {
+    if (!onlineMatch || isRestoringMatch || ['setup', 'finished'].includes(state.phase)) return
+
+    const interval = setInterval(async () => {
+      try {
+        const latest = await pickASideApi.snapshot(onlineMatch.public_id, onlineMatch.sequence)
+        if (latest) {
+          setOnlineMatch(latest)
+          if (latest.status === 'finished' && state.phase !== 'finished') {
+            setIsLoadingReport(true)
+            const rep = await pickASideApi.report(latest.public_id)
+            setReportData(rep)
+            setIsLoadingReport(false)
+            dispatch({ type: 'FINISH' })
+          }
+        }
+      } catch (err) {
+        console.warn('PickASide background polling error:', err)
+      }
+    }, 1000)
+
+    return () => clearInterval(interval)
+  }, [onlineMatch, isRestoringMatch, state.phase])
+
+  // Auto-lock on timer expiry sync
+  useEffect(() => {
+    if (state.phase === 'locked' && onlineMatch && !state.isPractice) {
+      const activeRound = onlineMatch.rounds?.find((r) => r.sequence === state.currentQuestion + 1)
+      if (activeRound && activeRound.status === 'answering') {
+        void pickASideApi
+          .lock(onlineMatch.public_id, activeRound.sequence, undefined, onlineMatch.sequence)
+          .then((updated) => setOnlineMatch(updated))
+          .catch((err) => console.warn('Auto-lock sync error:', err))
+      }
+    }
+  }, [state.phase, onlineMatch, state.isPractice, state.currentQuestion])
+
   // Keyboard navigation & accessibility shortcuts
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -357,12 +645,14 @@ export function PickASideHost() {
 
       if (event.code === 'Space' || event.code === 'Enter') {
         event.preventDefault()
-        if (state.phase === 'answering') {
-          dispatch({ type: 'LOCK' })
+        if (state.phase === 'ready') {
+          void handleStartMatch()
+        } else if (state.phase === 'answering') {
+          void handleLock()
         } else if (state.phase === 'locked') {
-          dispatch({ type: 'REVEAL' })
+          void handleReveal()
         } else if (state.phase === 'revealed') {
-          dispatch({ type: 'NEXT' })
+          void handleNext()
         } else if (state.phase === 'resetting') {
           dispatch({ type: 'SKIP_RESET' })
         }
@@ -371,7 +661,8 @@ export function PickASideHost() {
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [state.phase, audio, toggleFullscreen])
+  }, [state.phase, audio, toggleFullscreen, handleStartMatch, handleLock, handleReveal, handleNext])
+
 
   const startCamera = async (targetDeviceId?: string) => {
     const started = await camera.start(targetDeviceId)
@@ -714,10 +1005,10 @@ export function PickASideHost() {
             <button
               type="button"
               className="pick-side-primary"
-              disabled={!directionChecked || !safetyChecked}
-              onClick={() => dispatch({ type: 'COMPLETE_CALIBRATION' })}
+              disabled={!directionChecked || !safetyChecked || isMutating}
+              onClick={() => void handleCompleteCalibration()}
             >
-              Siap Bermain
+              {isMutating ? 'Menyiapkan…' : 'Siap Bermain'}
             </button>
           </div>
         </section>
@@ -739,13 +1030,14 @@ export function PickASideHost() {
             <button
               type="button"
               className="pick-side-primary"
-              onClick={() =>
-                dispatch({
-                  type: state.practiceComplete ? 'START_MATCH' : 'START_PRACTICE',
-                })
-              }
+              disabled={isMutating}
+              onClick={() => void handleStartMatch()}
             >
-              {state.practiceComplete ? 'Mulai Game (Spasi)' : 'Mulai Latihan (Spasi)'}
+              {isMutating
+                ? 'Memulai…'
+                : state.practiceComplete
+                  ? 'Mulai Game (Spasi)'
+                  : 'Mulai Latihan (Spasi)'}
             </button>
           </div>
         </section>
@@ -761,18 +1053,71 @@ export function PickASideHost() {
           <p className="pick-side-kicker">SELESAI</p>
           <h1>Great choices!</h1>
           <p>Kamera sudah dihentikan. Tidak ada video atau identitas siswa yang disimpan.</p>
+
+          {isLoadingReport && (
+            <div className="pick-side-alert is-restoring" role="status">
+              <span>Menyusun ringkasan match resmi dari UtiClass...</span>
+            </div>
+          )}
+
+          {reportData && (
+            <div className="pick-side-report-summary">
+              <div className="report-stat-grid">
+                <div className="report-stat-item">
+                  <span>Total Ronde</span>
+                  <strong>{reportData.rounds.total}</strong>
+                </div>
+                <div className="report-stat-item">
+                  <span>Ronde Selesai</span>
+                  <strong>{reportData.rounds.revealed}</strong>
+                </div>
+                {reportData.observations.total_survivors > 0 && (
+                  <div className="report-stat-item">
+                    <span>Siswa Bertahan</span>
+                    <strong>{reportData.observations.total_survivors}</strong>
+                  </div>
+                )}
+                <div className="report-stat-item">
+                  <span>Mode</span>
+                  <strong style={{ fontSize: '1rem', textTransform: 'capitalize' }}>{reportData.match.mode}</strong>
+                </div>
+              </div>
+              <p className="report-privacy-note">
+                ✓ Laporan tersimpan resmi di UtiClass. Privasi aman (kamera tidak direkam).
+              </p>
+            </div>
+          )}
+
+          {!onlineMatch && !reportData && (
+            <div className="pick-side-report-summary">
+              <div className="report-stat-grid">
+                <div className="report-stat-item">
+                  <span>Total Ronde</span>
+                  <strong>{state.questionCount}</strong>
+                </div>
+                <div className="report-stat-item">
+                  <span>Ronde Selesai</span>
+                  <strong>{state.currentQuestion + 1}</strong>
+                </div>
+                <div className="report-stat-item">
+                  <span>Mode</span>
+                  <strong style={{ fontSize: '1rem' }}>Demo Lokal</strong>
+                </div>
+              </div>
+              <p className="report-privacy-note">
+                ✓ Selesai dalam mode demo lokal. Privasi aman (kamera tidak direkam).
+              </p>
+            </div>
+          )}
+
           <div className="pick-side-actions">
             <button
               type="button"
               className="pick-side-primary"
-              onClick={() => {
-                setNoCamera(false)
-                setDirectionChecked(false)
-                setSafetyChecked(false)
-                dispatch({ type: 'RESET' })
-              }}
+              disabled={isMutating}
+              onClick={() => void handleRematch()}
             >
-              Main Lagi
+              {isMutating ? 'Menyiapkan…' : onlineMatch ? 'Main Lagi (Rematch)' : 'Main Lagi'}
             </button>
             <a className="pick-side-secondary" href="/">
               Kembali ke UtiPlay
@@ -799,7 +1144,8 @@ export function PickASideHost() {
         <button
           type="button"
           className="pick-side-quit-btn"
-          onClick={() => dispatch({ type: 'FINISH' })}
+          disabled={isMutating}
+          onClick={() => void handleFinish()}
           title="Akhiri permainan sekarang"
         >
           Akhiri
@@ -867,32 +1213,79 @@ export function PickASideHost() {
             <button
               type="button"
               className="pick-side-secondary"
-              onClick={() => dispatch({ type: 'LOCK' })}
+              disabled={isMutating}
+              onClick={() => void handleLock()}
             >
-              Kunci Sekarang (Spasi)
+              {isMutating ? 'Mengunci…' : 'Kunci Sekarang (Spasi)'}
             </button>
           )}
           {state.phase === 'locked' && (
             <button
               type="button"
               className="pick-side-primary"
-              onClick={() => dispatch({ type: 'REVEAL' })}
+              disabled={isMutating}
+              onClick={() => void handleReveal()}
             >
-              Buka Jawaban (Spasi)
+              {isMutating ? 'Membuka Jawaban…' : 'Buka Jawaban (Spasi)'}
             </button>
           )}
           {state.phase === 'revealed' && (
-            <button
-              type="button"
-              className="pick-side-primary"
-              onClick={() => dispatch({ type: 'NEXT' })}
-            >
-              {state.isPractice
-                ? 'Selesai Latihan (Spasi)'
-                : state.currentQuestion + 1 >= state.questionCount
-                  ? 'Akhiri & Rayakan (Spasi)'
-                  : 'Ronde Berikutnya (Spasi)'}
-            </button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+              {!state.isPractice && (
+                <div className="pick-side-obs-container" aria-label="Observasi Ronde">
+                  <span className="pick-side-obs-label">Observasi:</span>
+                  <div className="pick-side-obs-inputs">
+                    <label>
+                      <span>A:</span>
+                      <input
+                        type="number"
+                        min="0"
+                        placeholder="0"
+                        value={obsLeft}
+                        onChange={(e) => setObsLeft(e.target.value)}
+                        aria-label="Jumlah siswa di sisi A"
+                      />
+                    </label>
+                    <label>
+                      <span>B:</span>
+                      <input
+                        type="number"
+                        min="0"
+                        placeholder="0"
+                        value={obsRight}
+                        onChange={(e) => setObsRight(e.target.value)}
+                        aria-label="Jumlah siswa di sisi B"
+                      />
+                    </label>
+                    <label>
+                      <span>Lolos:</span>
+                      <input
+                        type="number"
+                        min="0"
+                        placeholder="0"
+                        value={obsSurvivors}
+                        onChange={(e) => setObsSurvivors(e.target.value)}
+                        aria-label="Jumlah siswa bertahan"
+                      />
+                    </label>
+                  </div>
+                </div>
+              )}
+              <button
+                type="button"
+                className="pick-side-primary"
+                disabled={isMutating}
+                onClick={() => void handleNext()}
+              >
+                {isMutating
+                  ? 'Menyimpan…'
+                  : state.isPractice
+                    ? 'Selesai Latihan (Spasi)'
+                    : state.currentQuestion + 1 >= state.questionCount
+                      ? 'Akhiri & Rayakan (Spasi)'
+                      : 'Ronde Berikutnya (Spasi)'}
+              </button>
+            </div>
           )}
           {state.phase === 'resetting' && (
             <button

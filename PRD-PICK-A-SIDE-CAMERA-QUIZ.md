@@ -35,8 +35,8 @@ Aturan kerja wajib:
 - [x] Fase 0 — rekonsiliasi fondasi UtiPlay/UtiClass dan isolasi branch
 - [x] Fase 1 — registry, launcher, dan vertical slice kamera lokal
 - [x] Fase 2 — pengalaman kamera, kalibrasi, keselamatan, dan fallback
-- [ ] Fase 3 — konten, data, autentikasi, dan API UtiClass
-- [ ] Fase 4 — lifecycle online otoritatif, recovery, dan laporan minimum
+- [x] Fase 3 — konten, data, autentikasi, dan API UtiClass
+- [x] Fase 4 — lifecycle online otoritatif, recovery, dan laporan minimum
 - [ ] Fase 5 — accessibility, automated test, browser/device QA, dan hardening
 - [ ] Fase 6 — starter pack, pilot kelas, tuning, dan keputusan go/no-go
 - [ ] Fase 7 — rilis terbatas dan verifikasi produksi
@@ -1538,15 +1538,15 @@ Pekerjaan:
 
 Acceptance:
 
-- [ ] double click/retry tidak menggandakan ronde;
-- [ ] refresh pada setiap state wajib pulih dengan benar;
-- [ ] server expiry mengunci jawaban;
-- [ ] Reveal selalu berasal dari correct option server;
-- [ ] report bebas identitas/media;
-- [ ] prune policy teruji;
-- [ ] disconnect tidak menghentikan camera feed lokal;
-- [ ] reconnect menyelaraskan ke server tanpa local override;
-- [ ] seluruh test frontend/backend lulus.
+- [x] double click/retry tidak menggandakan ronde;
+- [x] refresh pada setiap state wajib pulih dengan benar;
+- [x] server expiry mengunci jawaban;
+- [x] Reveal selalu berasal dari correct option server;
+- [x] report bebas identitas/media;
+- [x] prune policy teruji;
+- [x] disconnect tidak menghentikan camera feed lokal;
+- [x] reconnect menyelaraskan ke server tanpa local override;
+- [x] seluruh test frontend/backend lulus.
 
 ### Fase 5 — Accessibility, Browser/Device QA, dan Hardening
 
