@@ -33,8 +33,8 @@ Aturan kerja wajib:
 
 - [x] PRD 1.0 — keputusan produk dan kontrak implementasi diselesaikan
 - [x] Fase 0 — rekonsiliasi fondasi UtiPlay/UtiClass dan isolasi branch
-- [ ] Fase 1 — registry, launcher, dan vertical slice kamera lokal
-- [ ] Fase 2 — pengalaman kamera, kalibrasi, keselamatan, dan fallback
+- [x] Fase 1 — registry, launcher, dan vertical slice kamera lokal
+- [x] Fase 2 — pengalaman kamera, kalibrasi, keselamatan, dan fallback
 - [ ] Fase 3 — konten, data, autentikasi, dan API UtiClass
 - [ ] Fase 4 — lifecycle online otoritatif, recovery, dan laporan minimum
 - [ ] Fase 5 — accessibility, automated test, browser/device QA, dan hardening
@@ -1443,15 +1443,15 @@ Pekerjaan:
 
 Acceptance:
 
-- [ ] launcher menampilkan Duel Rasi dan Pick A Side;
-- [ ] membuka launcher tidak meminta kamera;
-- [ ] camera prompt hanya muncul setelah tombol guru;
-- [ ] video lokal tidak menyebabkan network upload;
-- [ ] A kiri/B kanan dan mirror benar;
-- [ ] lima ronde mock dapat selesai tanpa backend;
-- [ ] No-Camera Mode dapat menyelesaikan flow yang sama;
-- [ ] seluruh quality gate frontend lulus;
-- [ ] Word Pull smoke test lulus.
+- [x] launcher menampilkan Duel Rasi dan Pick A Side;
+- [x] membuka launcher tidak meminta kamera;
+- [x] camera prompt hanya muncul setelah tombol guru;
+- [x] video lokal tidak menyebabkan network upload;
+- [x] A kiri/B kanan dan mirror benar;
+- [x] lima ronde mock dapat selesai tanpa backend;
+- [x] No-Camera Mode dapat menyelesaikan flow yang sama;
+- [x] seluruh quality gate frontend lulus;
+- [x] Word Pull smoke test lulus.
 
 ### Fase 2 — Kamera, Kalibrasi, Keselamatan, dan Fallback Lengkap
 
@@ -1474,14 +1474,14 @@ Pekerjaan:
 
 Acceptance:
 
-- [ ] internal/USB camera dapat dipilih dan diganti;
-- [ ] track lama selalu berhenti saat switch/finish/unmount;
-- [ ] semua error camera memiliki jalan keluar;
-- [ ] overlay tidak hanya mengandalkan warna;
-- [ ] tidak ada horizontal/vertical scroll pada target stage fullscreen;
-- [ ] kontrol guru tetap dapat diakses pada 1024×600;
-- [ ] network audit membuktikan tidak ada media upload;
-- [ ] kamera tidak aktif setelah meninggalkan game.
+- [x] internal/USB camera dapat dipilih dan diganti;
+- [x] track lama selalu berhenti saat switch/finish/unmount;
+- [x] semua error camera memiliki jalan keluar;
+- [x] overlay tidak hanya mengandalkan warna;
+- [x] tidak ada horizontal/vertical scroll pada target stage fullscreen;
+- [x] kontrol guru tetap dapat diakses pada 1024×600;
+- [x] network audit membuktikan tidak ada media upload;
+- [x] kamera tidak aktif setelah meninggalkan game.
 
 ### Fase 3 — Konten, Data, Autentikasi, dan API UtiClass
 

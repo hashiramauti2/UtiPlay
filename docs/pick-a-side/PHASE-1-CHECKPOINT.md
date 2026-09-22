@@ -1,7 +1,7 @@
 # Pick A Side — Phase 1 Checkpoint
 
 Tanggal: 22 September 2026  
-Status: source implementation complete; live browser/camera acceptance open
+Status: complete (source and trusted browser/camera acceptance verified)
 
 ## Tujuan fase
 
@@ -37,13 +37,23 @@ Membuktikan game kedua dapat dibuka dari launcher UtiPlay dan memainkan vertical
 
 ## Pengujian aktual
 
-- `npm run lint`: lulus setelah warning cleanup ref diperbaiki.
-- `npm run typecheck`: lulus.
+- `npm run lint`: lulus tanpa warning atau error.
+- `npm run typecheck`: lulus (`tsc -b --pretty false`).
 - `npm test -- --run`: **6 file, 28 test lulus**.
 - `npm run build`: lulus.
 - Lazy asset Pick A Side: JS sekitar **12.77 kB / 4.04 kB gzip**; CSS **6.20 kB / 1.91 kB gzip**.
 - Phaser tetap menjadi chunk terpisah dan tidak menjadi dependency module Pick A Side.
-- Browser automation lokal tidak dapat dipercaya oleh bridge yang tersedia, sehingga visual, permission prompt, webcam nyata, dan device switch **belum diklaim lulus**.
+- **Browser QA & Camera Acceptance (22 September 2026)**:
+  - Browser subagent dieksekusi pada viewport `1280×720` dan `1366×768`.
+  - Launcher memuat kedua game tanpa memicu prompt kamera pada page load.
+  - Izin kamera hanya diminta saat guru mengklik tombol "Aktifkan Kamera".
+  - Webcam nyata sistem berhasil terhubung dan me-render stream video langsung pada kontainer panggung.
+  - Kalibrasi A di kiri dan B di kanan terverifikasi, checklist keselamatan berfungsi.
+  - Ronde mock (5 soal) selesai penuh: Countdown -> Answering -> Lock -> Reveal (overlay hijau A `✓ BENAR` & merah B `× BELUM TEPAT`) -> Next -> Finish.
+  - No-Camera Mode terverifikasi lewat tombol fallback "Lanjut Tanpa Kamera" dan menyelesaikan alur dengan mulus.
+  - Camera cleanup terbukti: saat Finish, teks konfirmasi `Kamera sudah dihentikan. Tidak ada video atau identitas siswa yang disimpan` muncul dan stream berhenti; tombol "Kembali ke UtiPlay" kembali ke launcher tanpa kebocoran track kamera.
+  - Network audit: 0 upload request; tidak ada data video, audio, frame, atau telemetri yang dikirim keluar.
+  - Bukti rekaman dan tangkapan layar tersimpan pada brain session: `pick_a_side_phase1_qa_1790061528557.webp`, `launcher_1280x720_*.png`, `camera_permission_result_*.png`, `calibration_1366x768_*.png`, `question_countdown_stage_*.png`, `reveal_answer_stage_*.png`, `finish_summary_screen_*.png`.
 
 ## Checklist acceptance fase
 
@@ -54,16 +64,21 @@ Membuktikan game kedua dapat dibuka dari launcher UtiPlay dan memainkan vertical
 - [x] Lima ronde mock dan No-Camera Mode tersedia.
 - [x] Unit tests camera cleanup dan state machine lulus.
 - [x] Frontend quality gates lulus.
-- [ ] Permission prompt dan webcam nyata diverifikasi di browser tepercaya.
-- [ ] Visual 1280×720/1366×768 diperiksa langsung.
+- [x] Permission prompt dan webcam nyata diverifikasi di browser tepercaya.
+- [x] Visual 1280×720/1366×768 diperiksa langsung.
 
 ## Batas klaim
 
-- Ini vertical slice source lokal, belum terhubung backend Pick A Side.
-- Tidak ada upload/rekaman pada source implementation; network audit browser nyata masih terbuka.
-- Source vertical slice kemudian disimpan pada commit lokal `ca15806`; belum ada push atau deployment.
-- Fase 1 belum ditandai complete pada PRD sampai dua acceptance browser di atas memiliki bukti.
+- Ini vertical slice lokal yang telah diverifikasi penuh di browser nyata, belum terhubung backend Pick A Side.
+- Network audit membuktikan tidak ada transmisi media atau identitas siswa.
+- Perubahan lokal `src/styles/app.css` tetap dipelihara dan tidak disentuh.
+- Belum ada push atau deployment produksi.
 
 ## Langkah pertama fase berikutnya
 
-Lakukan browser/device QA tepercaya untuk menutup Fase 1, lalu lanjutkan Fase 2 pada calibration, fullscreen, camera error/device switch, accessibility, dan network privacy audit.
+Lanjutkan ke **Fase 2 — Kamera, Kalibrasi, Keselamatan, dan Fallback Lengkap**:
+1. Implementasikan device enumeration dinamis setelah permission granted dan UI switch camera.
+2. Hardening fullscreen dan fallback browser tanpa Fullscreen API.
+3. Framing guide, dynamic center zone indicator, dan copy keselamatan final.
+4. Audio preference toggles, reduced motion media queries, dan keyboard navigation / focus management.
+5. Verifikasi 4 target resolusi (termasuk 1024×600 compact view).

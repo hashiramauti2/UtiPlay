@@ -22,6 +22,7 @@ export type PickASideAction =
   | { type: 'LOCK' }
   | { type: 'REVEAL' }
   | { type: 'NEXT' }
+  | { type: 'SKIP_RESET' }
   | { type: 'FINISH' }
   | { type: 'RESET' }
 
@@ -55,6 +56,17 @@ export function pickASideReducer(state: PickASideState, action: PickASideAction)
       if (state.phase !== 'ready' || !state.practiceComplete) return state
       return { ...state, phase: 'countdown', isPractice: false, currentQuestion: 0, countdown: 3, remaining: state.roundSeconds }
     case 'TICK':
+      if (state.phase === 'resetting') {
+        return state.countdown > 1
+          ? { ...state, countdown: state.countdown - 1 }
+          : {
+              ...state,
+              phase: 'countdown',
+              currentQuestion: state.currentQuestion + 1,
+              countdown: 3,
+              remaining: state.roundSeconds,
+            }
+      }
       if (state.phase === 'countdown') {
         return state.countdown > 1
           ? { ...state, countdown: state.countdown - 1 }
@@ -78,13 +90,20 @@ export function pickASideReducer(state: PickASideState, action: PickASideAction)
       if (state.currentQuestion + 1 >= state.questionCount) return { ...state, phase: 'finished' }
       return {
         ...state,
+        phase: 'resetting',
+        countdown: 2,
+      }
+    case 'SKIP_RESET':
+      if (state.phase !== 'resetting') return state
+      return {
+        ...state,
         phase: 'countdown',
         currentQuestion: state.currentQuestion + 1,
         countdown: 3,
         remaining: state.roundSeconds,
       }
     case 'FINISH':
-      return ['countdown', 'answering', 'locked', 'revealed'].includes(state.phase)
+      return ['countdown', 'answering', 'locked', 'revealed', 'resetting'].includes(state.phase)
         ? { ...state, phase: 'finished' }
         : state
     case 'RESET':

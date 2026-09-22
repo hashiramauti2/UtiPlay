@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { initialPickASideState, pickASideReducer } from '../games/pick-a-side/state-machine'
+import { initialPickASideState, pickASideReducer, type PickASideState } from '../games/pick-a-side/state-machine'
 
 describe('Pick A Side state machine', () => {
   it('runs setup, calibration, practice, and the first real round in order', () => {
-    let state = initialPickASideState
+    let state: PickASideState = initialPickASideState
     state = pickASideReducer(state, { type: 'CONTINUE_SETUP', roundSeconds: 8, questionCount: 5 })
     state = pickASideReducer(state, { type: 'USE_NO_CAMERA' })
     state = pickASideReducer(state, { type: 'COMPLETE_CALIBRATION' })
@@ -20,15 +20,56 @@ describe('Pick A Side state machine', () => {
     expect(state).toMatchObject({ phase: 'countdown', currentQuestion: 0, countdown: 3 })
   })
 
+  it('transitions to resetting phase between real match questions', () => {
+    let state: PickASideState = {
+      ...initialPickASideState,
+      phase: 'revealed',
+      practiceComplete: true,
+      currentQuestion: 0,
+      questionCount: 3,
+    }
+
+    state = pickASideReducer(state, { type: 'NEXT' })
+    expect(state.phase).toBe('resetting')
+    expect(state.countdown).toBe(2)
+
+    // Tick down in resetting
+    state = pickASideReducer(state, { type: 'TICK' })
+    expect(state.phase).toBe('resetting')
+    expect(state.countdown).toBe(1)
+
+    // Finish resetting and start next countdown
+    state = pickASideReducer(state, { type: 'TICK' })
+    expect(state.phase).toBe('countdown')
+    expect(state.currentQuestion).toBe(1)
+    expect(state.countdown).toBe(3)
+  })
+
+  it('allows skipping resetting phase directly to next round', () => {
+    let state: PickASideState = {
+      ...initialPickASideState,
+      phase: 'resetting',
+      countdown: 2,
+      currentQuestion: 0,
+      questionCount: 3,
+      roundSeconds: 8,
+    }
+
+    state = pickASideReducer(state, { type: 'SKIP_RESET' })
+    expect(state.phase).toBe('countdown')
+    expect(state.currentQuestion).toBe(1)
+    expect(state.countdown).toBe(3)
+  })
+
   it('rejects reveal and next transitions from the wrong phase', () => {
     expect(pickASideReducer(initialPickASideState, { type: 'REVEAL' })).toBe(initialPickASideState)
     expect(pickASideReducer(initialPickASideState, { type: 'NEXT' })).toBe(initialPickASideState)
   })
 
   it('finishes after the configured final question', () => {
-    const revealed = {
+    const revealed: PickASideState = {
       ...initialPickASideState,
-      phase: 'revealed' as const,
+      phase: 'revealed',
       practiceComplete: true,
       currentQuestion: 1,
       questionCount: 2,
@@ -36,4 +77,3 @@ describe('Pick A Side state machine', () => {
     expect(pickASideReducer(revealed, { type: 'NEXT' }).phase).toBe('finished')
   })
 })
-

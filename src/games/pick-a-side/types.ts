@@ -18,5 +18,6 @@ export type PickASidePhase =
   | 'answering'
   | 'locked'
   | 'revealed'
+  | 'resetting'
   | 'finished'
 
