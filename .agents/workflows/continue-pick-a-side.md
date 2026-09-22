@@ -1,3 +1,7 @@
+---
+description: Continue Pick A Side from the latest verified phase checkpoint without touching unrelated changes or skipping acceptance gates.
+---
+
 # Continue Pick A Side Safely
 
 Continue the Pick A Side implementation from the latest verified checkpoint.

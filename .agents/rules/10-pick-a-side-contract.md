@@ -1,3 +1,7 @@
+---
+trigger: always_on
+---
+
 # Pick A Side Product and Implementation Contract
 
 Apply this rule whenever a task mentions Pick A Side, the camera quiz, its launcher entry, or its future backend.

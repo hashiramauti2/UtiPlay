@@ -1,3 +1,7 @@
+---
+trigger: always_on
+---
+
 # UtiPlay Delivery Contract
 
 Apply this rule to every task in this repository.
