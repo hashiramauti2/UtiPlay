@@ -1,4 +1,4 @@
-export type GameCapability = 'host' | 'controller' | 'realtime' | 'audio'
+export type GameCapability = 'host' | 'controller' | 'realtime' | 'audio' | 'camera' | 'fullscreen'
 
 export type GameDefinition = {
   slug: string
@@ -19,6 +19,15 @@ export const gameRegistry: readonly GameDefinition[] = [
     capabilities: ['host', 'controller', 'realtime', 'audio'],
     protocolVersion: 'word-pull.v1',
     load: () => import('./word-pull/game-definition'),
+  },
+  {
+    slug: 'pick-a-side-camera-quiz',
+    version: '1.0.0',
+    displayName: 'Pick A Side',
+    description: 'Jawab dengan bergerak ke sisi A atau B di depan kamera kelas.',
+    capabilities: ['host', 'realtime', 'audio', 'camera', 'fullscreen'],
+    protocolVersion: 'pick-a-side.v1',
+    load: () => import('./pick-a-side/game-definition'),
   },
 ]
 

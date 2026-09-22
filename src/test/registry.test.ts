@@ -10,7 +10,17 @@ describe('game registry', () => {
     expect(game?.capabilities).toEqual(['host', 'controller', 'realtime', 'audio'])
   })
 
+  it('registers Pick A Side as a camera host without a controller', () => {
+    const game = getGame('pick-a-side-camera-quiz')
+
+    expect(game).toBe(gameRegistry[1])
+    expect(game?.protocolVersion).toBe('pick-a-side.v1')
+    expect(game?.capabilities).toEqual(['host', 'realtime', 'audio', 'camera', 'fullscreen'])
+    expect(game?.capabilities).not.toContain('controller')
+  })
+
   it('keeps the game module behind a lazy loader', async () => {
     await expect(gameRegistry[0].load()).resolves.toMatchObject({ wordPullGame: { slug: 'duel-rasi-word-pull' } })
+    await expect(gameRegistry[1].load()).resolves.toMatchObject({ pickASideGame: { slug: 'pick-a-side-camera-quiz' } })
   })
 })

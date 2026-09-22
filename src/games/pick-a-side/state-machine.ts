@@ -1,0 +1,96 @@
+import type { PickASidePhase } from './types'
+
+export type PickASideState = {
+  phase: PickASidePhase
+  currentQuestion: number
+  isPractice: boolean
+  practiceComplete: boolean
+  countdown: number
+  remaining: number
+  roundSeconds: number
+  questionCount: number
+}
+
+export type PickASideAction =
+  | { type: 'CONTINUE_SETUP'; roundSeconds: number; questionCount: number }
+  | { type: 'CAMERA_READY' }
+  | { type: 'USE_NO_CAMERA' }
+  | { type: 'COMPLETE_CALIBRATION' }
+  | { type: 'START_PRACTICE' }
+  | { type: 'START_MATCH' }
+  | { type: 'TICK' }
+  | { type: 'LOCK' }
+  | { type: 'REVEAL' }
+  | { type: 'NEXT' }
+  | { type: 'FINISH' }
+  | { type: 'RESET' }
+
+export const initialPickASideState: PickASideState = {
+  phase: 'setup',
+  currentQuestion: 0,
+  isPractice: false,
+  practiceComplete: false,
+  countdown: 3,
+  remaining: 8,
+  roundSeconds: 8,
+  questionCount: 5,
+}
+
+export function pickASideReducer(state: PickASideState, action: PickASideAction): PickASideState {
+  switch (action.type) {
+    case 'CONTINUE_SETUP':
+      if (state.phase !== 'setup') return state
+      return { ...state, phase: 'permission', roundSeconds: action.roundSeconds, questionCount: action.questionCount }
+    case 'CAMERA_READY':
+    case 'USE_NO_CAMERA':
+      if (state.phase !== 'permission') return state
+      return { ...state, phase: 'calibration' }
+    case 'COMPLETE_CALIBRATION':
+      if (state.phase !== 'calibration') return state
+      return { ...state, phase: 'ready' }
+    case 'START_PRACTICE':
+      if (state.phase !== 'ready' || state.practiceComplete) return state
+      return { ...state, phase: 'countdown', isPractice: true, countdown: 3, remaining: 5 }
+    case 'START_MATCH':
+      if (state.phase !== 'ready' || !state.practiceComplete) return state
+      return { ...state, phase: 'countdown', isPractice: false, currentQuestion: 0, countdown: 3, remaining: state.roundSeconds }
+    case 'TICK':
+      if (state.phase === 'countdown') {
+        return state.countdown > 1
+          ? { ...state, countdown: state.countdown - 1 }
+          : { ...state, phase: 'answering', countdown: 0, remaining: state.isPractice ? 5 : state.roundSeconds }
+      }
+      if (state.phase === 'answering') {
+        return state.remaining > 1
+          ? { ...state, remaining: state.remaining - 1 }
+          : { ...state, phase: 'locked', remaining: 0 }
+      }
+      return state
+    case 'LOCK':
+      return state.phase === 'answering' ? { ...state, phase: 'locked', remaining: 0 } : state
+    case 'REVEAL':
+      return state.phase === 'locked' ? { ...state, phase: 'revealed' } : state
+    case 'NEXT':
+      if (state.phase !== 'revealed') return state
+      if (state.isPractice) {
+        return { ...state, phase: 'ready', isPractice: false, practiceComplete: true }
+      }
+      if (state.currentQuestion + 1 >= state.questionCount) return { ...state, phase: 'finished' }
+      return {
+        ...state,
+        phase: 'countdown',
+        currentQuestion: state.currentQuestion + 1,
+        countdown: 3,
+        remaining: state.roundSeconds,
+      }
+    case 'FINISH':
+      return ['countdown', 'answering', 'locked', 'revealed'].includes(state.phase)
+        ? { ...state, phase: 'finished' }
+        : state
+    case 'RESET':
+      return { ...initialPickASideState, roundSeconds: state.roundSeconds, questionCount: state.questionCount }
+    default:
+      return state
+  }
+}
+

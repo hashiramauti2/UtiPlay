@@ -2,6 +2,11 @@
 
 Frontend/game hub untuk permainan belajar UtiClass. MVP pertama adalah **Duel Rasi: Word Pull**.
 
+## Dokumen produk
+
+- `PRD-DUEL-RASI-WORD-PULL.md` — kontrak produk dan implementasi Duel Rasi.
+- `PRD-PICK-A-SIDE-CAMERA-QUIZ.md` — kontrak lengkap game kamera **Pick A Side**, termasuk privasi, API, state machine, fase implementasi, pengujian, dan handoff.
+
 ## Menjalankan lokal
 
 Persyaratan: Node.js 20+ dan npm.
