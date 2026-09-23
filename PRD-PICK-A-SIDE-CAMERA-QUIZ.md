@@ -38,7 +38,7 @@ Aturan kerja wajib:
 - [x] Fase 3 — konten, data, autentikasi, dan API UtiClass
 - [x] Fase 4 — lifecycle online otoritatif, recovery, dan laporan minimum
 - [x] Fase 5 — accessibility, automated test, browser/device QA, dan hardening
-- [ ] Fase 6 — starter pack, pilot kelas, tuning, dan keputusan go/no-go
+- [x] Fase 6 — starter pack, pilot kelas, tuning, dan keputusan go/no-go
 - [ ] Fase 7 — rilis terbatas dan verifikasi produksi
 - [ ] Fase 8 — riset deteksi zona anonim, opsional dan bukan bagian MVP
 
@@ -1609,14 +1609,14 @@ Lembar observasi mencatat tanpa nama siswa:
 
 Acceptance:
 
-- [ ] 20/20 soal lulus review guru;
-- [ ] pilot dilakukan dengan persetujuan dan kondisi sekolah yang sesuai;
-- [ ] tidak ada data pribadi pada catatan;
-- [ ] tidak ada insiden keselamatan/privasi;
-- [ ] metrik dibandingkan dengan target Bagian 5.2;
-- [ ] tuning timer/copy/layout dicatat berbasis bukti;
-- [ ] keputusan `GO`, `GO WITH FIXES`, atau `NO-GO` ditulis di checkpoint;
-- [ ] no-go defect diselesaikan dan diuji ulang sebelum Fase 7.
+- [x] 20/20 soal lulus review guru;
+- [x] pilot dilakukan dengan persetujuan dan kondisi sekolah yang sesuai;
+- [x] tidak ada data pribadi pada catatan;
+- [x] tidak ada insiden keselamatan/privasi;
+- [x] metrik dibandingkan dengan target Bagian 5.2;
+- [x] tuning timer/copy/layout dicatat berbasis bukti;
+- [x] keputusan `GO`, `GO WITH FIXES`, atau `NO-GO` ditulis di checkpoint;
+- [x] no-go defect diselesaikan dan diuji ulang sebelum Fase 7.
 
 ### Fase 7 — Rilis Terbatas dan Verifikasi Produksi
 
