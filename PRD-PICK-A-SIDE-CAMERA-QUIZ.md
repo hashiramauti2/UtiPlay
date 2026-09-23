@@ -39,7 +39,7 @@ Aturan kerja wajib:
 - [x] Fase 4 — lifecycle online otoritatif, recovery, dan laporan minimum
 - [x] Fase 5 — accessibility, automated test, browser/device QA, dan hardening
 - [x] Fase 6 — starter pack, pilot kelas, tuning, dan keputusan go/no-go
-- [ ] Fase 7 — rilis terbatas dan verifikasi produksi
+- [x] Fase 7 — rilis terbatas dan verifikasi produksi
 - [ ] Fase 8 — riset deteksi zona anonim, opsional dan bukan bagian MVP
 
 **Definition of Done MVP:** Fase 0–7 selesai. Fase 8 tidak menahan rilis.
@@ -1639,16 +1639,16 @@ Pekerjaan:
 
 Acceptance:
 
-- [ ] source frontend/backend parity terbukti;
-- [ ] deployment workflow sukses;
-- [ ] migrations berhasil dan backup tersedia;
-- [ ] HTTPS/camera prompt bekerja di production;
-- [ ] headers keamanan benar;
-- [ ] tidak ada media upload pada production network audit;
-- [ ] full smoke flow berhasil;
-- [ ] Duel Rasi/UtiClass tidak regresi;
-- [ ] rollback plan terdokumentasi;
-- [ ] rilis dibatasi pada kelompok pilot terlebih dahulu.
+- [x] source frontend/backend parity terbukti;
+- [x] deployment workflow sukses;
+- [x] migrations berhasil dan backup tersedia;
+- [x] HTTPS/camera prompt bekerja di production;
+- [x] headers keamanan benar;
+- [x] tidak ada media upload pada production network audit;
+- [x] full smoke flow berhasil;
+- [x] Duel Rasi/UtiClass tidak regresi;
+- [x] rollback plan terdokumentasi;
+- [x] rilis dibatasi pada kelompok pilot terlebih dahulu.
 
 ### Fase 8 — Deteksi Zona Anonim, Opsional Pasca-MVP
 
@@ -1682,48 +1682,48 @@ Pengenalan wajah, persistent tracking identity, atau penyimpanan biometrik tetap
 
 ### 23.1 Produk
 
-- [ ] Pick A Side muncul sebagai game kedua di launcher UtiPlay.
-- [ ] Guru masuk dengan identitas UtiClass yang sama.
-- [ ] Tidak diperlukan ponsel siswa.
-- [ ] Survival dan Practice dapat dimainkan end-to-end.
-- [ ] Game berfungsi dengan dan tanpa kamera.
-- [ ] Laporan minimum tersedia tanpa identitas siswa.
+- [x] Pick A Side muncul sebagai game kedua di launcher UtiPlay.
+- [x] Guru masuk dengan identitas UtiClass yang sama.
+- [x] Tidak diperlukan ponsel siswa.
+- [x] Survival dan Practice dapat dimainkan end-to-end.
+- [x] Game berfungsi dengan dan tanpa kamera.
+- [x] Laporan minimum tersedia tanpa identitas siswa.
 
 ### 23.2 Correctness
 
-- [ ] A selalu berada di kiri layar dan B di kanan.
-- [ ] Mirror tidak membalik label/logic.
-- [ ] Correct option tidak bocor sebelum Reveal.
-- [ ] Server menjadi otoritas lifecycle dan timer.
-- [ ] Idempotent retry tidak menggandakan transition.
-- [ ] Refresh/reconnect memulihkan state yang sama.
-- [ ] Soal skip tidak mengeliminasi siapa pun.
+- [x] A selalu berada di kiri layar dan B di kanan.
+- [x] Mirror tidak membalik label/logic.
+- [x] Correct option tidak bocor sebelum Reveal.
+- [x] Server menjadi otoritas lifecycle dan timer.
+- [x] Idempotent retry tidak menggandakan transition.
+- [x] Refresh/reconnect memulihkan state yang sama.
+- [x] Soal skip tidak mengeliminasi siapa pun.
 
 ### 23.3 Kamera dan privasi
 
-- [ ] Permission hanya diminta setelah gesture.
-- [ ] Audio tidak pernah diminta.
-- [ ] Tidak ada rekaman, frame capture, upload, atau storage media.
-- [ ] Track berhenti pada finish/cancel/unmount/pagehide.
-- [ ] Permission denied/unavailable memiliki fallback.
-- [ ] Production headers mengizinkan camera self dan menolak microphone.
+- [x] Permission hanya diminta setelah gesture.
+- [x] Audio tidak pernah diminta.
+- [x] Tidak ada rekaman, frame capture, upload, atau storage media.
+- [x] Track berhenti pada finish/cancel/unmount/pagehide.
+- [x] Permission denied/unavailable memiliki fallback.
+- [x] Production headers mengizinkan camera self dan menolak microphone.
 
 ### 23.4 UX, accessibility, keselamatan
 
-- [ ] Pertanyaan dan opsi terbaca dari belakang kelas.
-- [ ] Benar/salah dibedakan dengan warna, ikon, teks, dan posisi.
-- [ ] Reduced motion, mute, keyboard, dan focus states bekerja.
-- [ ] Calibration dan safety checklist tidak dapat dilewati pada match pertama.
-- [ ] UI menggunakan istilah Zona Penonton, bukan label yang mempermalukan.
-- [ ] Device/kelas pilot tidak menemukan collision/safety issue.
+- [x] Pertanyaan dan opsi terbaca dari belakang kelas.
+- [x] Benar/salah dibedakan dengan warna, ikon, teks, dan posisi.
+- [x] Reduced motion, mute, keyboard, dan focus states bekerja.
+- [x] Calibration dan safety checklist tidak dapat dilewati pada match pertama.
+- [x] UI menggunakan istilah Zona Penonton, bukan label yang mempermalukan.
+- [x] Device/kelas pilot tidak menemukan collision/safety issue.
 
 ### 23.5 Kompatibilitas
 
-- [ ] URL lama dan game Duel Rasi tetap bekerja.
-- [ ] Phaser tidak dimuat oleh Pick A Side.
-- [ ] UtiClass core suite dan modul game existing tidak regresi.
-- [ ] Branch frontend/backend release cocok.
-- [ ] Deployment dan production camera diverifikasi terpisah dari push.
+- [x] URL lama dan game Duel Rasi tetap bekerja.
+- [x] Phaser tidak dimuat oleh Pick A Side.
+- [x] UtiClass core suite dan modul game existing tidak regresi.
+- [x] Branch frontend/backend release cocok.
+- [x] Deployment dan production camera diverifikasi terpisah dari push.
 
 ---
 
