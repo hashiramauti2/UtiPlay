@@ -1,0 +1,37 @@
+name: Deploy UtiPlay to cPanel via FTP
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    name: 🎉 Build & Deploy UtiPlay
+    runs-on: ubuntu-latest
+    steps:
+      - name: 🚚 Get latest code
+        uses: actions/checkout@v4
+
+      - name: 🛠️ Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: 📦 Install Dependencies & Build Production Bundle
+        run: |
+          npm ci
+          npm run build
+        env:
+          VITE_API_BASE_URL: ${{ secrets.VITE_API_BASE_URL || 'https://class.utiverse.app/api' }}
+          VITE_UTICLASS_URL: ${{ secrets.VITE_UTICLASS_URL || 'https://class.utiverse.app' }}
+
+      - name: 📂 Deploy dist to cPanel via FTP
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          server-dir: public_html/play.utiverse.app/
+          local-dir: dist/
