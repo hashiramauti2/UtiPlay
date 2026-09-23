@@ -1152,8 +1152,8 @@ export function PickASideHost() {
         </button>
       </header>
 
-      <section className="pick-side-question">
-        <div className="pick-side-prompt">
+      <section className="pick-side-question" aria-label="Pertanyaan dan Timer">
+        <div className="pick-side-prompt" role="region" aria-label="Pertanyaan">
           <small>PERTANYAAN</small>
           <h1>{question.prompt}</h1>
         </div>
@@ -1174,12 +1174,20 @@ export function PickASideHost() {
         </div>
       </section>
 
-      <div className="pick-side-options">
-        <div className={`option-card option-a ${state.phase === 'revealed' && question.correctOption === 'A' ? 'is-winner' : ''}`}>
+      <div className="pick-side-options" role="region" aria-label="Pilihan Jawaban">
+        <div
+          className={`option-card option-a ${state.phase === 'revealed' && question.correctOption === 'A' ? 'is-winner' : ''}`}
+          role="note"
+          aria-label={`Pilihan A: ${question.optionA}`}
+        >
           <b>A</b>
           <span>{question.optionA}</span>
         </div>
-        <div className={`option-card option-b ${state.phase === 'revealed' && question.correctOption === 'B' ? 'is-winner' : ''}`}>
+        <div
+          className={`option-card option-b ${state.phase === 'revealed' && question.correctOption === 'B' ? 'is-winner' : ''}`}
+          role="note"
+          aria-label={`Pilihan B: ${question.optionB}`}
+        >
           <b>B</b>
           <span>{question.optionB}</span>
         </div>
@@ -1194,7 +1202,7 @@ export function PickASideHost() {
       />
 
       <footer className="pick-side-controls">
-        <div className="pick-side-instruction">
+        <div className="pick-side-instruction" role="status" aria-live="polite">
           <p>
             {state.phase === 'countdown'
               ? 'Bersiap di tengah.'

@@ -37,7 +37,7 @@ Aturan kerja wajib:
 - [x] Fase 2 — pengalaman kamera, kalibrasi, keselamatan, dan fallback
 - [x] Fase 3 — konten, data, autentikasi, dan API UtiClass
 - [x] Fase 4 — lifecycle online otoritatif, recovery, dan laporan minimum
-- [ ] Fase 5 — accessibility, automated test, browser/device QA, dan hardening
+- [x] Fase 5 — accessibility, automated test, browser/device QA, dan hardening
 - [ ] Fase 6 — starter pack, pilot kelas, tuning, dan keputusan go/no-go
 - [ ] Fase 7 — rilis terbatas dan verifikasi produksi
 - [ ] Fase 8 — riset deteksi zona anonim, opsional dan bukan bagian MVP
@@ -1567,13 +1567,13 @@ Pekerjaan:
 
 Acceptance:
 
-- [ ] automated browser suite lulus;
-- [ ] device matrix memiliki bukti hasil, bukan asumsi;
-- [ ] tidak ada camera/media leak;
-- [ ] tidak ada critical accessibility defect;
-- [ ] performance target terpenuhi atau fallback tercatat;
-- [ ] tidak ada regresi launcher/Word Pull;
-- [ ] camera permission header benar di candidate environment.
+- [x] automated browser suite lulus;
+- [x] device matrix memiliki bukti hasil, bukan asumsi;
+- [x] tidak ada camera/media leak;
+- [x] tidak ada critical accessibility defect;
+- [x] performance target terpenuhi atau fallback tercatat;
+- [x] tidak ada regresi launcher/Word Pull;
+- [x] camera permission header benar di candidate environment.
 
 ### Fase 6 — Starter Pack, Pilot Kelas, dan Tuning
 

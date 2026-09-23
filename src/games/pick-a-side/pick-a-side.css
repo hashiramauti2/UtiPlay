@@ -19,7 +19,8 @@
 /* Accessible focus ring */
 .pick-side-root :focus-visible {
   outline: 3px solid var(--pick-focus);
-  outline-offset: 2px;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 4px rgba(6, 17, 29, 0.95);
 }
 
 /* Setup / Permission / Ready / Finished screen styles */
@@ -748,17 +749,17 @@
 
 /* Reduced Motion Mode */
 @media (prefers-reduced-motion: reduce) {
-  .pick-side-root *,
-  .pick-side-root *::before,
-  .pick-side-root *::after {
+  .pick-side-root *:not(.is-mirrored),
+  .pick-side-root *:not(.is-mirrored)::before,
+  .pick-side-root *:not(.is-mirrored)::after {
     animation: none !important;
     transition: none !important;
   }
 }
 
-.reduced-motion *,
-.reduced-motion *::before,
-.reduced-motion *::after {
+.reduced-motion *:not(.is-mirrored),
+.reduced-motion *:not(.is-mirrored)::before,
+.reduced-motion *:not(.is-mirrored)::after {
   animation: none !important;
   transition: none !important;
 }
