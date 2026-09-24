@@ -4,6 +4,7 @@ import { UtiPlayApiError, utiplayApi, type MatchSnapshot, type UtiPlayMatchRepor
 import { MatchQrCode } from './MatchQrCode'
 import { OnlinePromptImage } from './OnlinePromptImage'
 import { TEAM_MASCOTS } from './mascots'
+import { selectInitialPack } from './pack-selection'
 import { useAudioPreference } from './use-audio-preference'
 import { WordPullPhaserArena, type ArenaPhase } from './WordPullPhaserArena'
 import { useOnlineMatch } from './use-online-match'
@@ -48,7 +49,9 @@ export function WordPullOnlineHost({ matchId }: { matchId?: string }) {
   const [activeMatchId, setActiveMatchId] = useState(matchId)
   const [actionError, setActionError] = useState<string | null>(null)
   const [packs, setPacks] = useState<UtiPlayPack[]>([])
-  const [selectedPack, setSelectedPack] = useState('starter-picture-words')
+  const [selectedPack, setSelectedPack] = useState('')
+  const [packState, setPackState] = useState<'loading' | 'ready' | 'empty' | 'error' | 'missing'>('loading')
+  const [packReload, setPackReload] = useState(0)
   const [targetPulls, setTargetPulls] = useState(5)
   const [packError, setPackError] = useState<string | null>(null)
   const [requiresLogin, setRequiresLogin] = useState(false)
@@ -64,28 +67,38 @@ export function WordPullOnlineHost({ matchId }: { matchId?: string }) {
   const teams = snapshot?.teams || []
   const utiClassUrl = import.meta.env.VITE_UTICLASS_URL || 'http://uticlass.test'
   const loginUrl = `${utiClassUrl}/utiplay/launch?return_to=${encodeURIComponent(window.location.href)}`
+  const bankUrl = `${utiClassUrl}/utiplay/packs`
+  const readyPacks = packs.filter((pack) => pack.pilot_ready)
 
   useEffect(() => {
     if (requestedMatchId) return
     let active = true
+    setPackState('loading')
+    setPackError(null)
     void utiplayApi.packs()
       .then((available) => {
         if (!active) return
         setRequiresLogin(false)
         setPacks(available)
-        if (available.length > 0) setSelectedPack((current) => available.some((pack) => pack.slug === current) ? current : available[0].slug)
+        const requestedPack = new URLSearchParams(window.location.search).get('pack')
+        const selection = selectInitialPack(available, requestedPack)
+        setSelectedPack(selection.selectedPack)
+        setPackState(selection.state)
+        if (selection.state === 'missing') setPackError('Paket yang dipilih tidak tersedia untuk akun ini. Pilih paket lain atau kembali ke Bank Soal UtiPlay.')
       })
       .catch((error) => {
         if (!active) return
         if (error instanceof UtiPlayApiError && error.status === 401) {
           setRequiresLogin(true)
+          setPackState('error')
           setPackError(null)
           return
         }
+        setPackState('error')
         setPackError(error instanceof Error ? error.message : 'Daftar pack tidak dapat dimuat.')
       })
     return () => { active = false }
-  }, [requestedMatchId])
+  }, [packReload, requestedMatchId])
 
   useEffect(() => {
     if (!snapshot) return
@@ -94,6 +107,7 @@ export function WordPullOnlineHost({ matchId }: { matchId?: string }) {
   }, [playCue, snapshot])
 
   async function create() {
+    if (!selectedPack || packState !== 'ready') return
     setCreating(true)
     setActionError(null)
     try {
@@ -243,8 +257,9 @@ export function WordPullOnlineHost({ matchId }: { matchId?: string }) {
             <div className="pilot-config">
               <label>
                 <span>Materi permainan</span>
-                <select value={selectedPack} onChange={(event) => setSelectedPack(event.target.value)} disabled={requiresLogin}>
-                  {(packs.length > 0 ? packs : [{ slug: 'starter-picture-words', name: 'Starter Picture Words' }]).map((pack) => (
+                <select value={selectedPack} onChange={(event) => { setSelectedPack(event.target.value); setPackState(event.target.value ? 'ready' : readyPacks.length ? 'missing' : 'empty'); setPackError(null) }} disabled={requiresLogin || packState === 'loading' || readyPacks.length === 0}>
+                  <option value="">{packState === 'loading' ? 'Memuat paket…' : readyPacks.length === 0 ? 'Belum ada paket siap' : 'Pilih paket'}</option>
+                  {readyPacks.map((pack) => (
                     <option key={pack.slug} value={pack.slug}>{pack.name}</option>
                   ))}
                 </select>
@@ -263,8 +278,21 @@ export function WordPullOnlineHost({ matchId }: { matchId?: string }) {
                 {packs.find((pack) => pack.slug === selectedPack)?.prompt_count} pertanyaan siap dimainkan
               </p>
             )}
+            {!requiresLogin && packState === 'empty' && (
+              <div className="runtime-auth-gate" role="status">
+                <span className="runtime-auth-icon" aria-hidden="true">＋</span>
+                <div><strong>Belum ada paket yang siap dimainkan</strong><p>Buat draft, isi minimal 10 soal aktif, lalu terbitkan melalui Portal Guru.</p></div>
+                <a className="primary-button" href={bankUrl}>Buka Bank Soal UtiPlay</a>
+              </div>
+            )}
+            {!requiresLogin && (packState === 'error' || packState === 'missing') && (
+              <div className="online-actions">
+                <button className="secondary-button" type="button" onClick={() => setPackReload((value) => value + 1)}>Coba Lagi</button>
+                <a className="secondary-button" href={bankUrl}>Buka Bank Soal UtiPlay</a>
+              </div>
+            )}
             {!requiresLogin && (
-              <button className="primary-button runtime-create-button" onClick={() => void create()} disabled={creating || packs.length === 0}>
+              <button className="primary-button runtime-create-button" onClick={() => void create()} disabled={creating || !selectedPack || packState !== 'ready'}>
                 {creating ? 'Menyiapkan sesi…' : 'Buat sesi kelas'}
               </button>
             )}

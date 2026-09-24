@@ -49,6 +49,7 @@ export type UtiPlayPack = {
   slug: string
   name: string
   description: string | null
+  source: 'system' | 'own'
   prompt_count: number
   visual_ready_count: number
   pilot_ready: boolean
@@ -136,7 +137,7 @@ export class UtiPlayApiClient {
     return payload
   }
 
-  async createMatch(packSlug = 'starter-picture-words', targetPulls = 5): Promise<MatchSnapshot> {
+  async createMatch(packSlug: string, targetPulls = 5): Promise<MatchSnapshot> {
     return this.mutate('/utiplay/matches', { pack_slug: packSlug, target_pulls: targetPulls })
   }
 

@@ -811,7 +811,7 @@ export function PickASideHost() {
     }
 
     if (authError || backendPacks.length === 0) {
-      setOnlineError('Bank soal UtiClass belum siap. Masuk kembali atau pilih Latihan Offline secara eksplisit.')
+      setOnlineError('Bank soal UtiClass belum siap. Masuk kembali atau gunakan mode latihan.')
       return
     }
 
@@ -838,7 +838,7 @@ export function PickASideHost() {
 
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Gagal membuat sesi match online.'
-      setOnlineError(`Gagal membuat sesi match UtiClass: ${msg} State tidak berubah. Coba lagi atau pilih Latihan Offline.`)
+      setOnlineError(`Sesi kelas belum dapat dibuat: ${msg} Pengaturanmu tetap aman; coba lagi.`)
     } finally {
       setIsCreatingMatch(false)
     }
@@ -853,8 +853,8 @@ export function PickASideHost() {
         </span>
       )}
       {!onlineMatch && useLocalDemo && (
-        <span className="pick-side-match-badge is-offline" title="Latihan Offline · hasil tidak tersimpan di UtiClass">
-          ○ Latihan Offline
+        <span className="pick-side-match-badge is-offline" title="Mode latihan · hasil tidak tersimpan di UtiClass">
+          ○ Mode latihan
         </span>
       )}
 
@@ -923,7 +923,7 @@ export function PickASideHost() {
         title={audio.muted ? 'Aktifkan Suara (S)' : 'Senyapkan Suara (S)'}
         aria-label={audio.muted ? 'Aktifkan Suara' : 'Senyapkan Suara'}
       >
-        {audio.muted ? '🔇 Mute' : '🔊 Suara'}
+        {audio.muted ? '🔇 Mati' : '🔊 Suara'}
       </button>
 
       {!noCamera && (
@@ -960,7 +960,7 @@ export function PickASideHost() {
         title="Layar Penuh (F)"
         aria-label={isFullscreen ? 'Keluar Layar Penuh' : 'Masuk Layar Penuh'}
       >
-        {isFullscreen ? '✖ Keluar Fullscreen' : '⛶ Fullscreen'}
+        {isFullscreen ? '✖ Keluar layar penuh' : '⛶ Layar penuh'}
       </button>
     </div>
   )
@@ -1155,11 +1155,17 @@ export function PickASideHost() {
   // 2. PERMISSION PHASE
   if (state.phase === 'permission') {
     return (
-      <main className="pick-side-root pick-side-setup">
-        <section className="pick-side-panel">
-          <p className="pick-side-kicker">IZIN KAMERA</p>
+      <main className="pick-side-root pick-side-setup pick-side-transition-screen">
+        <a className="pick-side-transition-brand" href="/">Uti<span>Play</span></a>
+        <section className="pick-side-panel pick-side-transition-panel">
+          <div className="pick-side-transition-step"><span>02</span> PERANGKAT KELAS</div>
+          <div className="pick-side-transition-icon" aria-hidden="true">◉</div>
           <h1>Kamera tetap lokal</h1>
-          <p>Kamera hanya tampil di perangkat ini. UtiPlay tidak merekam atau mengunggah video.</p>
+          <p className="pick-side-transition-copy">Kamera hanya menjadi cermin panggung di perangkat ini. UtiPlay tidak merekam atau mengunggah video.</p>
+          <div className="pick-side-privacy-grid">
+            <span><b>LOKAL</b> Video tidak keluar dari perangkat</span>
+            <span><b>OPSIONAL</b> Permainan tetap bisa berjalan tanpa kamera</span>
+          </div>
           {camera.message && (
             <div className="pick-side-alert" role="alert">
               <strong>Info: </strong>{camera.message}
@@ -1193,7 +1199,7 @@ export function PickASideHost() {
   // 3. CALIBRATION PHASE
   if (state.phase === 'calibration') {
     return (
-      <main className="pick-side-root">
+      <main className="pick-side-root pick-side-calibration-screen">
         <header className="pick-side-topbar">
           <div className="pick-side-brand">
             <strong>Pick A Side · Kalibrasi</strong>
@@ -1260,9 +1266,13 @@ export function PickASideHost() {
   // 4. READY PHASE
   if (state.phase === 'ready') {
     return (
-      <main className="pick-side-root pick-side-setup">
-        <section className="pick-side-panel">
-          <p className="pick-side-kicker">{state.practiceComplete ? 'SIAP MAIN' : 'RONDE PEMANASAN'}</p>
+      <main className="pick-side-root pick-side-setup pick-side-transition-screen">
+        <a className="pick-side-transition-brand" href="/">Uti<span>Play</span></a>
+        <section className="pick-side-panel pick-side-transition-panel pick-side-ready-panel">
+          <div className="pick-side-transition-step"><span>04</span> {state.practiceComplete ? 'SIAP MAIN' : 'RONDE PEMANASAN'}</div>
+          <div className="pick-side-ready-stage" aria-hidden="true">
+            <strong>A</strong><span>TENGAH</span><strong>B</strong>
+          </div>
           <h1>{state.practiceComplete ? 'Semua kembali ke tengah' : 'Coba satu ronde pemanasan'}</h1>
           <p className="pick-side-safety-callout">
             Berjalan ke pilihanmu. Jangan berlari atau mendorong.
@@ -1294,9 +1304,10 @@ export function PickASideHost() {
   // 5. FINISHED SUMMARY PHASE
   if (state.phase === 'finished') {
     return (
-      <main className="pick-side-root pick-side-setup">
-        <section className="pick-side-panel pick-side-finish">
-          <p className="pick-side-kicker">SELESAI</p>
+      <main className="pick-side-root pick-side-setup pick-side-transition-screen">
+        <a className="pick-side-transition-brand" href="/">Uti<span>Play</span></a>
+        <section className="pick-side-panel pick-side-transition-panel pick-side-finish">
+          <div className="pick-side-transition-step"><span>✓</span> SESI SELESAI</div>
           <h1>Great choices!</h1>
           <p>Kamera sudah dihentikan. Tidak ada video atau identitas siswa yang disimpan.</p>
 
@@ -1353,7 +1364,7 @@ export function PickASideHost() {
                 </div>
                 <div className="report-stat-item">
                   <span>Mode</span>
-                  <strong style={{ fontSize: '1rem' }}>Latihan Offline</strong>
+                  <strong style={{ fontSize: '1rem' }}>Mode latihan</strong>
                 </div>
               </div>
               <p className="report-privacy-note">
