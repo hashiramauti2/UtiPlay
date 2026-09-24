@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
-import { pickASideMockPack, pickASidePracticeQuestion } from './mock-pack'
+import { pickASideMockPack, pickASidePracticeQuestion, rotatePickASideQuestions } from './mock-pack'
 import { initialPickASideState, pickASideReducer } from './state-machine'
 import {
   mapSnapshotQuestions,
@@ -191,6 +191,13 @@ export function PickASideHost() {
   const audio = useAudioPreference()
   const prefersReducedMotion = useReducedMotion()
   const stopCamera = camera.stop
+
+  const activateOfflinePractice = useCallback(() => {
+    setUseLocalDemo(true)
+    setSelectedMode('practice')
+    setQuestions([...pickASideMockPack])
+    setOnlineError(null)
+  }, [])
 
   const question = useMemo(() => {
     if (state.isPractice) return pickASidePracticeQuestion
@@ -387,7 +394,7 @@ export function PickASideHost() {
     }
   }, [state.phase, state.countdown, state.remaining, audio])
 
-  // Local demo/practice timer. Online rounds are derived from server timestamps below.
+  // Offline practice timer. Online rounds are derived from server timestamps below.
   useEffect(() => {
     if (state.phase !== 'countdown' && state.phase !== 'answering' && state.phase !== 'resetting') return
     if (onlineMatch && !state.isPractice) return
@@ -667,6 +674,7 @@ export function PickASideHost() {
       setNoCamera(false)
       setDirectionChecked(false)
       setSafetyChecked(false)
+      setQuestions((current) => rotatePickASideQuestions(current, state.questionCount))
       dispatch({ type: 'RESET' })
       return
     }
@@ -686,7 +694,7 @@ export function PickASideHost() {
       if (noCamera) dispatch({ type: 'USE_NO_CAMERA' })
     }
     setIsMutating(false)
-  }, [executeServerCommand, noCamera, onlineMatch])
+  }, [executeServerCommand, noCamera, onlineMatch, state.questionCount])
 
   // 1-second conditional polling loop for background sync
   useEffect(() => {
@@ -803,7 +811,7 @@ export function PickASideHost() {
     }
 
     if (authError || backendPacks.length === 0) {
-      setOnlineError('Bank soal UtiClass belum siap. Masuk kembali atau pilih Demo Lokal secara eksplisit.')
+      setOnlineError('Bank soal UtiClass belum siap. Masuk kembali atau pilih Latihan Offline secara eksplisit.')
       return
     }
 
@@ -830,7 +838,7 @@ export function PickASideHost() {
 
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Gagal membuat sesi match online.'
-      setOnlineError(`Gagal membuat sesi match UtiClass: ${msg} State tidak berubah. Coba lagi atau pilih Demo Lokal.`)
+      setOnlineError(`Gagal membuat sesi match UtiClass: ${msg} State tidak berubah. Coba lagi atau pilih Latihan Offline.`)
     } finally {
       setIsCreatingMatch(false)
     }
@@ -845,8 +853,8 @@ export function PickASideHost() {
         </span>
       )}
       {!onlineMatch && useLocalDemo && (
-        <span className="pick-side-match-badge is-offline" title="Mode Demo Lokal">
-          ○ Demo Lokal
+        <span className="pick-side-match-badge is-offline" title="Latihan Offline · hasil tidak tersimpan di UtiClass">
+          ○ Latihan Offline
         </span>
       )}
 
@@ -998,12 +1006,9 @@ export function PickASideHost() {
                 <button
                   type="button"
                   className="pick-side-demo-btn"
-                  onClick={() => {
-                    setUseLocalDemo(true)
-                    setOnlineError(null)
-                  }}
+                  onClick={activateOfflinePractice}
                 >
-                  Gunakan Mode Demo Lokal
+                  Gunakan Latihan Offline
                 </button>
               </div>
             </div>
@@ -1012,16 +1017,22 @@ export function PickASideHost() {
           <div className="pick-side-config">
             <div>
               <span>Mode Permainan</span>
-              <select
-                value={selectedMode}
-                onChange={(event) => setSelectedMode(event.target.value as 'survival' | 'practice')}
-                aria-label="Pilih mode permainan"
-              >
-                <option value="survival">Survival</option>
-                <option value="practice">Practice</option>
-              </select>
+              {useLocalDemo ? (
+                <strong>Latihan</strong>
+              ) : (
+                <select
+                  value={selectedMode}
+                  onChange={(event) => setSelectedMode(event.target.value as 'survival' | 'practice')}
+                  aria-label="Pilih mode permainan"
+                >
+                  <option value="survival">Survival</option>
+                  <option value="practice">Practice</option>
+                </select>
+              )}
               <small>
-                {selectedMode === 'survival'
+                {useLocalDemo
+                  ? 'Tanpa eliminasi; hasil tidak tersimpan di UtiClass.'
+                  : selectedMode === 'survival'
                   ? 'Guru mengawasi eliminasi fisik kelas.'
                   : 'Tanpa eliminasi; fokus latihan dan pembahasan.'}
               </small>
@@ -1043,7 +1054,7 @@ export function PickASideHost() {
               ) : (
                 <>
                   <strong>{pickASideMockPack.length} Soal</strong>
-                  <small>Lokal tanpa backend.</small>
+                  <small>Tersedia offline tanpa backend.</small>
                 </>
               )}
             </div>
@@ -1058,7 +1069,11 @@ export function PickASideHost() {
                   <option
                     key={limit}
                     value={limit}
-                    disabled={selectedPack ? limit > selectedPack.questions_count : limit > pickASideMockPack.length}
+                    disabled={useLocalDemo
+                      ? limit > pickASideMockPack.length
+                      : selectedPack
+                        ? limit > selectedPack.questions_count
+                        : limit > pickASideMockPack.length}
                   >
                     {limit} Soal
                   </option>
@@ -1093,12 +1108,9 @@ export function PickASideHost() {
               type="button"
               className="pick-side-secondary"
               disabled={isCreatingMatch || isRestoringMatch}
-              onClick={() => {
-                setUseLocalDemo(true)
-                setOnlineError(null)
-              }}
+              onClick={activateOfflinePractice}
             >
-              Gunakan Demo Lokal
+              Gunakan Latihan Offline
             </button>
           )}
         </section>
@@ -1216,8 +1228,8 @@ export function PickASideHost() {
     return (
       <main className="pick-side-root pick-side-setup">
         <section className="pick-side-panel">
-          <p className="pick-side-kicker">{state.practiceComplete ? 'SIAP MAIN' : 'RONDE LATIHAN'}</p>
-          <h1>{state.practiceComplete ? 'Semua kembali ke tengah' : 'Coba satu ronde dahulu'}</h1>
+          <p className="pick-side-kicker">{state.practiceComplete ? 'SIAP MAIN' : 'RONDE PEMANASAN'}</p>
+          <h1>{state.practiceComplete ? 'Semua kembali ke tengah' : 'Coba satu ronde pemanasan'}</h1>
           <p className="pick-side-safety-callout">
             Berjalan ke pilihanmu. Jangan berlari atau mendorong.
           </p>
@@ -1237,7 +1249,7 @@ export function PickASideHost() {
                 ? 'Memulai…'
                 : state.practiceComplete
                   ? 'Mulai Game (Spasi)'
-                  : 'Mulai Latihan (Spasi)'}
+                  : 'Mulai Pemanasan (Spasi)'}
             </button>
           </div>
         </section>
@@ -1307,11 +1319,11 @@ export function PickASideHost() {
                 </div>
                 <div className="report-stat-item">
                   <span>Mode</span>
-                  <strong style={{ fontSize: '1rem' }}>Demo Lokal</strong>
+                  <strong style={{ fontSize: '1rem' }}>Latihan Offline</strong>
                 </div>
               </div>
               <p className="report-privacy-note">
-                ✓ Selesai dalam mode demo lokal. Privasi aman (kamera tidak direkam).
+                ✓ Latihan selesai dan hasil tidak disimpan di UtiClass. Privasi aman (kamera tidak direkam).
               </p>
             </div>
           )}
@@ -1341,7 +1353,7 @@ export function PickASideHost() {
         <div className="pick-side-brand">
           <strong>Pick A Side</strong>
           <span className="pick-side-round-pill">
-            {state.isPractice ? 'Latihan' : `Soal ${state.currentQuestion + 1}/${state.questionCount}`}
+            {state.isPractice ? 'Pemanasan' : `Soal ${state.currentQuestion + 1}/${state.questionCount}`}
           </span>
         </div>
 
@@ -1520,7 +1532,7 @@ export function PickASideHost() {
                 {isMutating
                   ? 'Menyimpan…'
                   : state.isPractice
-                    ? 'Selesai Latihan (Spasi)'
+                    ? 'Selesai Pemanasan (Spasi)'
                     : state.phase === 'skipped'
                       ? 'Lanjut Tanpa Eliminasi (Spasi)'
                       : state.currentQuestion + 1 >= state.questionCount

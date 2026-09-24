@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { stopMediaStream } from '../games/pick-a-side/use-camera-stream'
-import { pickASideMockPack, pickASidePracticeQuestion } from '../games/pick-a-side/mock-pack'
+import { pickASideMockPack, pickASidePracticeQuestion, rotatePickASideQuestions } from '../games/pick-a-side/mock-pack'
 import { pickASideGame } from '../games/pick-a-side/game-definition'
 import { gameRegistry } from '../games/registry'
 
@@ -34,6 +34,26 @@ describe('Pick A Side Hardening & Reliability Tests (Fase 5)', () => {
   })
 
   describe('Accessibility & Non-Color Cues Compliance', () => {
+    it('provides 20 unique and balanced questions for offline practice', () => {
+      expect(pickASideMockPack).toHaveLength(20)
+      expect(new Set(pickASideMockPack.map(({ id }) => id)).size).toBe(20)
+      expect(pickASideMockPack.filter(({ correctOption }) => correctOption === 'A')).toHaveLength(10)
+      expect(pickASideMockPack.filter(({ correctOption }) => correctOption === 'B')).toHaveLength(10)
+    })
+
+    it('rotates the offline pack so a rematch starts with fresh questions', () => {
+      const rotated = rotatePickASideQuestions(pickASideMockPack, 5)
+      expect(rotated).toHaveLength(20)
+      expect(rotated[0].id).toBe('ps-006')
+      expect(rotated.slice(-5).map(({ id }) => id)).toEqual([
+        'ps-001',
+        'ps-002',
+        'ps-003',
+        'ps-004',
+        'ps-005',
+      ])
+    })
+
     it('guarantees questions provide clear text and symbol cues for both options', () => {
       const allQuestions = [pickASidePracticeQuestion, ...pickASideMockPack]
 
