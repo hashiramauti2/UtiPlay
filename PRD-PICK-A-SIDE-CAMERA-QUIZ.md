@@ -46,7 +46,7 @@ Aturan kerja wajib:
 - [ ] Fase 7 — dibuka kembali: rilis repair dan verifikasi produksi terautentikasi
 - [x] R0 — audit, koreksi status bukti, dan perencanaan repair
 - [x] R1 — server-authoritative lifecycle, timer, retry, dan recovery
-- [ ] R2 — kontrak API, mode, laporan, validasi, dan security headers
+- [x] R2 — kontrak API, mode, laporan, validasi, dan security headers
 - [ ] R3 — automated E2E, regression, browser/device, privacy, dan accessibility QA
 - [ ] R4 — release candidate, production smoke terautentikasi, dan pilot kelas nyata
 - [ ] Fase 8 — riset deteksi zona anonim, opsional dan bukan bagian MVP

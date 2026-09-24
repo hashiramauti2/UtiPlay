@@ -19,12 +19,12 @@ Prompt cadangan jika workflow belum muncul:
 - `.agents/workflows/continue-pick-a-side.md`: slash workflow untuk melanjutkan pekerjaan.
 - `PRD-PICK-A-SIDE-CAMERA-QUIZ.md`: sumber kebenaran produk dan implementasi.
 - `docs/pick-a-side/REPAIR-CHECKLIST.md`: defect ledger dan acceptance gate R0–R4.
-- `docs/pick-a-side/REPAIR-R0-CHECKPOINT.md`: baseline audit pascamerge dan batas bukti.
+- `docs/pick-a-side/REPAIR-R2-CHECKPOINT.md`: checkpoint repair terbaru dan handoff ke R3.
 - `docs/pick-a-side/PHASE-*-CHECKPOINT.md`: bukti aktual per fase.
 
 ## Batas handoff saat ini
 
-Implementasi awal sudah merge ke `main` dan live sebagai pilot production terbatas. PRD v1.1 membuka kembali acceptance Fase 4–7; **R1 — Server-Authoritative Lifecycle dan Recovery** adalah satu-satunya fase aktif. Tutup PAS-R001–PAS-R005 terlebih dahulu dan tulis `REPAIR-R1-CHECKPOINT.md`; jangan melompat ke R2. Build, unit test, push, atau deployment tidak menggantikan bukti auth online, visual, camera, device, network privacy, dan pilot kelas nyata.
+Repair R0–R2 sudah selesai. Commit UtiPlay `bc4e754` dan UtiClass `f641ef4` sudah berada di `origin/main`, dan frontend/backend source serta document security headers terdeteksi live. **R3 — Automated E2E dan Quality Hardening** adalah satu-satunya fase aktif. Production migration dan smoke terautentikasi tetap gate terpisah R4; build, push, atau deployment tidak menggantikan bukti auth online, visual, camera, device, network privacy, dan pilot kelas nyata.
 
 ## Referensi resmi Google
 

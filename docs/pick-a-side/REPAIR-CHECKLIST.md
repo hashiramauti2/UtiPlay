@@ -4,7 +4,7 @@
 
 **Tanggal:** 23–24 September 2026
 
-**Status:** R0–R1 complete; R2 source/local acceptance complete, production document-header proof open
+**Status:** R0–R2 complete; R3 active
 
 **Scope:** repair MVP pada `UtiPlay` frontend dan `UtiClass` backend
 
@@ -159,10 +159,10 @@ Aturan kerja:
 
 ### 6.4 Security headers
 
-- [ ] `Permissions-Policy: camera=(self), microphone=()` diterapkan pada document response `play.utiverse.app`, bukan hanya API UtiClass.
+- [x] `Permissions-Policy: camera=(self), microphone=()` diterapkan pada document response `play.utiverse.app`, bukan hanya API UtiClass.
 - [x] CSP document mengizinkan kebutuhan app/camera tanpa membuka origin yang tidak perlu pada local candidate.
 - [x] CORS, credentialed session, CSRF/session bootstrap, secure cookie, dan trusted origins diuji dari local candidate origin.
-- [x] Konfigurasi deployment header disimpan di repo/infra source yang benar dan memiliki evidence response aktual dari Apache lokal; response production masih menjadi gate di atas.
+- [x] Konfigurasi deployment header disimpan di repo/infra source yang benar serta memiliki evidence response aktual dari Apache lokal dan document response production.
 
 ### 6.5 Acceptance R2
 

@@ -38,18 +38,18 @@ If documents and code disagree, do not guess. Prefer current verified code for i
 - The first Pick A Side implementation has been merged to `main` in UtiPlay and UtiClass and is live as a limited production pilot.
 - Audit baseline before Repair R0: UtiPlay `da454e4087169438c01a3207aa4a668977b6d0cf`; UtiClass `67b1770e1107dbaca135b4f7eb5e8c780ccaf378`; both matched `origin/main`.
 - PRD v1.1 reopens Phase 4–7 acceptance. Historical checkpoint labels do not override the repair checklist.
-- R0 is complete and documentation-only. R1 is the active implementation phase.
-- P0 repair focus: server authority, full snapshot reconciliation, server-only Reveal, fresh sequence after Observation, and correct pause/timer behavior.
+- R0–R2 are complete. R3 is the active implementation phase.
+- R3 focus: repo-native E2E, full regression, browser/device/privacy/accessibility evidence, and an identifiable release candidate.
 - The known UtiClass full-suite `ListeningLessonWorksheetTest` redirect mismatch is an unrelated baseline; do not fold it into Pick A Side work without explicit scope.
-- No repair commit, push, deployment, or production mutation was performed at the R0 handoff.
+- Repair commits UtiPlay `bc4e754` and UtiClass `f641ef4` were pushed to `origin/main`; frontend/backend source and document headers were observed live, while production migration and authenticated smoke remain separate R4 gates.
 
 ## Required next sequence
 
-1. Re-verify repository status, both branches, and current source before relying on the R0 snapshot.
-2. Execute R1 only, closing PAS-R001 through PAS-R005 with regression tests.
-3. Do not advance local online state after failed commands; reconcile all online state from server snapshots/responses.
-4. Write `docs/pick-a-side/REPAIR-R1-CHECKPOINT.md` and update the repair/PRD checkboxes only after evidence passes.
-5. Begin R2 only after all R1 exit criteria are satisfied.
+1. Re-verify repository status, both branches, deployed source, and production migration state.
+2. Execute R3 only; do not skip browser/device/privacy/accessibility acceptance because source and headers are live.
+3. Add repeatable automated E2E and full regression evidence for R1–R2 contracts.
+4. Write `docs/pick-a-side/REPAIR-R3-CHECKPOINT.md` and identify the release-candidate commits only after all R3 gates pass.
+5. Begin R4 only after all R3 exit criteria are satisfied.
 
 ## Browser/camera acceptance discipline
 
