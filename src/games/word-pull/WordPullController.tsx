@@ -37,7 +37,7 @@ export function WordPullController({ team }: { team: TeamId }) {
           <button className={`btn-chip ${!muted ? 'active' : ''}`} type="button" onClick={toggleMuted} aria-pressed={muted} aria-label={muted ? 'Aktifkan suara' : 'Matikan suara'}>
             {muted ? '🔇 Suara mati' : '🔊 Suara aktif'}
           </button>
-          <span className="connection-chip"><i /> Mock lokal</span>
+          <span className="connection-chip"><i /> Latihan Offline</span>
         </div>
       </header>
       <section className="controller-card">
@@ -46,7 +46,7 @@ export function WordPullController({ team }: { team: TeamId }) {
         <div className="controller-prompt"><span className="controller-emoji">{prompt.emoji}</span><p>{prompt.clue}</p></div>
         <form onSubmit={submit} className="answer-form"><label htmlFor="answer">Jawabanmu</label><div className="answer-row"><input id="answer" value={answer} onChange={(event) => setAnswer(event.target.value)} placeholder="Ketik kata Inggris…" autoComplete="off" disabled={!canAttempt} /><button className="primary-button" type="submit" disabled={!canSubmit}>Tarik Word Star</button></div></form>
         <p className="controller-message" data-testid="controller-message" aria-live="polite"><span aria-hidden="true">{state.phase === 'wrong' ? '✕' : state.phase === 'correct' ? '✓' : '✦'}</span> {controllerMessage}</p>
-        <p className="controller-hint">Jawaban tercepat yang benar menggerakkan bintang satu langkah.</p>
+        <p className="controller-hint">Jawaban tercepat yang benar menggerakkan bintang satu langkah. Hasil latihan offline tidak tersimpan di UtiClass.</p>
       </section>
     </main>
   )

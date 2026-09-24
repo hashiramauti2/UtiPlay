@@ -17,6 +17,21 @@ export const PROMPTS: readonly Prompt[] = [
   { id: 'butterfly', emoji: '🦋', clue: 'An insect with colorful wings.', answer: 'butterfly' },
   { id: 'sun', emoji: '☀️', clue: 'It lights the sky during the day.', answer: 'sun' },
   { id: 'rocket', emoji: '🚀', clue: 'It flies beyond the Earth.', answer: 'rocket' },
+  { id: 'cat', emoji: '🐈', clue: 'A small pet that likes to say meow.', answer: 'cat' },
+  { id: 'dog', emoji: '🐕', clue: 'A loyal pet that likes to bark.', answer: 'dog' },
+  { id: 'bird', emoji: '🐦', clue: 'An animal with feathers and wings.', answer: 'bird' },
+  { id: 'fish', emoji: '🐟', clue: 'An animal that swims and has fins.', answer: 'fish' },
+  { id: 'house', emoji: '🏠', clue: 'A building where a family lives.', answer: 'house' },
+  { id: 'school', emoji: '🏫', clue: 'A place where students learn.', answer: 'school' },
+  { id: 'pencil', emoji: '✏️', clue: 'You use it to write and can erase it.', answer: 'pencil' },
+  { id: 'chair', emoji: '🪑', clue: 'A piece of furniture you sit on.', answer: 'chair' },
+  { id: 'clock', emoji: '🕒', clue: 'It shows the time of day.', answer: 'clock' },
+  { id: 'rain', emoji: '🌧️', clue: 'Water that falls from clouds.', answer: 'rain' },
+  { id: 'moon', emoji: '🌙', clue: 'It shines in the night sky.', answer: 'moon' },
+  { id: 'star', emoji: '⭐', clue: 'A bright object seen in the night sky.', answer: 'star' },
+  { id: 'tree', emoji: '🌳', clue: 'A tall plant with a trunk and branches.', answer: 'tree' },
+  { id: 'flower', emoji: '🌻', clue: 'A colorful part of a plant that can bloom.', answer: 'flower' },
+  { id: 'bicycle', emoji: '🚲', clue: 'A vehicle with two wheels and pedals.', answer: 'bicycle' },
 ] as const
 
 export type MatchState = {
@@ -42,7 +57,7 @@ export const INITIAL_MATCH_STATE: MatchState = {
   winner: null,
   lastTeam: null,
   cooldowns: { aurora: false, solar: false },
-  message: 'Siap bermain? Host mulai pertandingan ketika kelas sudah terhubung.',
+  message: 'Siap latihan? Host memulai setelah kedua tim membuka controller.',
 }
 
 export type MatchAction =
@@ -63,7 +78,13 @@ export function reduceMatch(state: MatchState, action: MatchAction): MatchState 
       return INITIAL_MATCH_STATE
     case 'START':
       if (state.phase !== 'idle' && state.phase !== 'victory') return state
-      return { ...INITIAL_MATCH_STATE, phase: 'countdown', countdown: 3, message: 'Bersiap… pertandingan dimulai!' }
+      return {
+        ...INITIAL_MATCH_STATE,
+        phase: 'countdown',
+        countdown: 3,
+        promptIndex: state.phase === 'victory' ? (state.promptIndex + 1) % PROMPTS.length : state.promptIndex,
+        message: 'Bersiap… latihan dimulai!',
+      }
     case 'TICK':
       if (state.phase === 'countdown') {
         if (state.countdown > 1) return { ...state, countdown: state.countdown - 1 }

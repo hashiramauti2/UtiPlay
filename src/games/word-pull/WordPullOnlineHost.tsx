@@ -150,7 +150,7 @@ export function WordPullOnlineHost({ matchId }: { matchId?: string }) {
       <header className="topbar">
         <a className="wordmark" href="/">Uti<span>Play</span></a>
         <div className="view-switch">
-          <a href="?view=host">Mock lokal</a>
+          <a href="?view=host">Latihan Offline</a>
           <a className="active" href="?view=host&online=1">Match UtiClass</a>
         </div>
         <div className="topbar-actions">

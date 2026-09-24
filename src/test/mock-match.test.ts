@@ -1,7 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import { INITIAL_MATCH_STATE, PROMPTS, TARGET_PULLS, MatchState, normalizeAnswer, reduceMatch } from '../games/word-pull/mock-match'
+import { WORD_PULL_PHASER_LOADER_CONFIG } from '../games/word-pull/WordPullPhaserArena'
 
 describe('Word Pull mock match', () => {
+  it('provides a varied 20-question offline practice pack', () => {
+    expect(PROMPTS).toHaveLength(20)
+    expect(new Set(PROMPTS.map(({ id }) => id)).size).toBe(PROMPTS.length)
+    expect(new Set(PROMPTS.map(({ answer }) => answer)).size).toBe(PROMPTS.length)
+    expect(PROMPTS.every(({ emoji, clue, answer }) => emoji && clue && answer)).toBe(true)
+  })
+
+  it('loads Phaser images without blob URLs blocked by the production CSP', () => {
+    expect(WORD_PULL_PHASER_LOADER_CONFIG.imageLoadType).toBe('HTMLImageElement')
+  })
+
   it('normalizes answers without changing the canonical word', () => {
     expect(normalizeAnswer('  APPLE! ')).toBe('apple')
     expect(normalizeAnswer('ice-cream')).toBe('ice cream')
@@ -58,6 +70,20 @@ describe('Word Pull mock match', () => {
     expect(state.phase).toBe('victory')
     expect(state.winner).toBe('aurora')
     expect(state.pullPosition).toBe(-TARGET_PULLS)
+  })
+
+  it('continues with the next prompt pack item when a completed practice restarts', () => {
+    const victory: MatchState = {
+      ...INITIAL_MATCH_STATE,
+      phase: 'victory',
+      promptIndex: 4,
+      pullPosition: -TARGET_PULLS,
+      winner: 'aurora',
+    }
+    const replay = reduceMatch(victory, { type: 'START' })
+    expect(replay.phase).toBe('countdown')
+    expect(replay.promptIndex).toBe(5)
+    expect(PROMPTS[replay.promptIndex].id).toBe('cat')
   })
 
   it('lets opposing answers pull the star back toward the center', () => {

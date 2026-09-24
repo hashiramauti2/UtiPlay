@@ -6,6 +6,10 @@ import { TEAM_MASCOTS } from './mascots'
 export type ArenaPhase = MatchPhase | 'paused'
 type ArenaUpdate = { pullPosition: number; phase: ArenaPhase }
 
+// Production CSP intentionally disallows blob: images. Phaser's default XHR
+// image loader creates blob URLs, so use same-origin HTML images instead.
+export const WORD_PULL_PHASER_LOADER_CONFIG = { imageLoadType: 'HTMLImageElement' } as const
+
 export function WordPullPhaserArena({ pullPosition, phase }: ArenaUpdate) {
   const containerRef = useRef<HTMLDivElement>(null)
   const gameRef = useRef<Phaser.Game | null>(null)
@@ -404,6 +408,7 @@ export function WordPullPhaserArena({ pullPosition, phase }: ArenaUpdate) {
         transparent: true,
         banner: false,
         audio: { noAudio: true },
+        loader: WORD_PULL_PHASER_LOADER_CONFIG,
         scene: WordPullScene,
         scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
       })

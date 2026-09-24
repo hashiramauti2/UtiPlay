@@ -27,7 +27,7 @@ export function WordPullHost() {
       <header className="topbar">
         <a className="wordmark" href="/">Uti<span>Play</span></a>
         <div className="view-switch">
-          <a className="active" href="?view=host">Mock lokal</a>
+          <a className="active" href="?view=host">Latihan Offline</a>
           <a href="?view=host&amp;online=1">Match UtiClass</a>
         </div>
         <div className="topbar-actions">
@@ -37,7 +37,7 @@ export function WordPullHost() {
           <button className={`btn-chip ${!muted ? 'active' : ''}`} type="button" onClick={toggleMuted} aria-pressed={muted} aria-label={muted ? 'Aktifkan suara' : 'Matikan suara'}>
             {muted ? '🔇 Suara mati' : '🔊 Suara aktif'}
           </button>
-          <span className="connection-chip"><i /> Mock lokal</span>
+          <span className="connection-chip"><i /> Latihan Offline</span>
         </div>
       </header>
 
@@ -74,10 +74,10 @@ export function WordPullHost() {
           </p>
           <div className="online-actions">
             {state.phase === 'idle' && (
-              <button className="primary-button" onClick={startMatch}>Mulai Pertandingan ✦</button>
+              <button className="primary-button" onClick={startMatch}>Mulai Latihan ✦</button>
             )}
             {state.phase === 'active' && (
-              <button className="secondary-button" onClick={() => dispatch({ type: 'RESET' })}>Reset Mock Match</button>
+              <button className="secondary-button" onClick={() => dispatch({ type: 'RESET' })}>Ulangi Latihan</button>
             )}
             {state.phase === 'victory' && (
               <button className="primary-button" onClick={startMatch}>✦ Main Lagi</button>
@@ -86,7 +86,7 @@ export function WordPullHost() {
         </div>
       </section>
 
-      <p className="helper">Buka dua tab controller untuk simulasi kelas: <a href="?view=controller&amp;team=aurora">Aurora</a> dan <a href="?view=controller&amp;team=solar">Solar</a>.</p>
+      <p className="helper">Latihan ini berjalan di perangkat dan hasilnya tidak tersimpan di UtiClass. Buka controller <a href="?view=controller&amp;team=aurora">Aurora</a> dan <a href="?view=controller&amp;team=solar">Solar</a>.</p>
     </main>
   )
 }
