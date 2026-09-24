@@ -83,6 +83,7 @@ describe('Pick A Side API client', () => {
     vi.stubGlobal('fetch', fetchMock)
 
     const result = await client.createMatch({
+      command_id: '8b5b08ce-7a5f-4f43-a21a-1cfdfe51ee01',
       pack_slug: 'english-ix-quick-review',
       mode: 'survival',
       question_limit: 5,
@@ -95,6 +96,13 @@ describe('Pick A Side API client', () => {
       headers: expect.objectContaining({
         'X-CSRF-TOKEN': 'test-csrf-token-123',
         'Content-Type': 'application/json',
+      }),
+      body: JSON.stringify({
+        command_id: '8b5b08ce-7a5f-4f43-a21a-1cfdfe51ee01',
+        pack_slug: 'english-ix-quick-review',
+        mode: 'survival',
+        question_limit: 5,
+        round_seconds: 8,
       }),
     }))
   })

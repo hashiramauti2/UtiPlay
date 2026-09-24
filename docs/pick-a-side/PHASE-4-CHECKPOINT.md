@@ -1,7 +1,7 @@
 # Pick A Side — Phase 4 Checkpoint
 
 Tanggal: 23 September 2026  
-Status: complete (online lifecycle, idempotency via command_id, timer sync, single-reveal unlock, observation logging, finished report, rematch, prune command, and automated tests verified)
+Status: historical checkpoint; acceptance server authority, retry identity, recovery, timer, dan report dibuka kembali oleh PRD v1.1 setelah audit integrasi frontend/backend
 
 ## Tujuan fase
 

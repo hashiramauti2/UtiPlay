@@ -18,11 +18,13 @@ Prompt cadangan jika workflow belum muncul:
 - `.agents/rules/10-pick-a-side-contract.md`: kontrak produk dan urutan fase Pick A Side.
 - `.agents/workflows/continue-pick-a-side.md`: slash workflow untuk melanjutkan pekerjaan.
 - `PRD-PICK-A-SIDE-CAMERA-QUIZ.md`: sumber kebenaran produk dan implementasi.
+- `docs/pick-a-side/REPAIR-CHECKLIST.md`: defect ledger dan acceptance gate R0–R4.
+- `docs/pick-a-side/REPAIR-R0-CHECKPOINT.md`: baseline audit pascamerge dan batas bukti.
 - `docs/pick-a-side/PHASE-*-CHECKPOINT.md`: bukti aktual per fase.
 
 ## Batas handoff saat ini
 
-Fase 1 baru boleh ditutup setelah permission/webcam nyata serta layout 1280x720 dan 1366x768 lulus di browser tepercaya. Setelah itu baru Fase 2. Build atau unit test tidak menggantikan bukti visual, camera, device, dan network privacy.
+Implementasi awal sudah merge ke `main` dan live sebagai pilot production terbatas. PRD v1.1 membuka kembali acceptance Fase 4–7; **R1 — Server-Authoritative Lifecycle dan Recovery** adalah satu-satunya fase aktif. Tutup PAS-R001–PAS-R005 terlebih dahulu dan tulis `REPAIR-R1-CHECKPOINT.md`; jangan melompat ke R2. Build, unit test, push, atau deployment tidak menggantikan bukti auth online, visual, camera, device, network privacy, dan pilot kelas nyata.
 
 ## Referensi resmi Google
 

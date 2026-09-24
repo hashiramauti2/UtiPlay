@@ -9,10 +9,11 @@ Apply this rule whenever a task mentions Pick A Side, the camera quiz, its launc
 ## Mandatory reading order
 
 1. `PRD-PICK-A-SIDE-CAMERA-QUIZ.md`
-2. `docs/pick-a-side/PHASE-0-CHECKPOINT.md`
-3. `docs/pick-a-side/PHASE-1-CHECKPOINT.md`
-4. Current `git status`, recent log, and relevant source/tests
-5. For backend work, also read the UtiClass workspace rule `.agents/rules/utiplay-backend-contract.md` in `C:\laragon\www\UtiClass`.
+2. `docs/pick-a-side/REPAIR-CHECKLIST.md`
+3. Latest `docs/pick-a-side/REPAIR-R*-CHECKPOINT.md`
+4. Relevant historical `docs/pick-a-side/PHASE-*-CHECKPOINT.md` only for evidence/context
+5. Current `git status`, recent log, and relevant source/tests
+6. For backend work, also read the UtiClass workspace rule `.agents/rules/utiplay-backend-contract.md` in `C:\laragon\www\UtiClass`.
 
 If documents and code disagree, do not guess. Prefer current verified code for implementation facts, preserve the PRD product contract, and update the checkpoint or flag the conflict.
 
@@ -34,22 +35,21 @@ If documents and code disagree, do not guess. Prefer current verified code for i
 
 ## Current handoff state — verify before relying on it
 
-- UtiPlay branch was `codex/pick-a-side-camera-quiz`; local feature commit was `ca15806`.
-- UtiClass branch was `codex/utiplay-platform-reconcile`; local reconciliation commit was `14b2c69`.
-- Fase 0 is complete.
-- Fase 1 source vertical slice is implemented and automated frontend checks passed at the checkpoint.
-- Fase 1 is **not complete** until a trusted browser verifies real permission/camera behavior and visual layout at 1280x720 and 1366x768.
-- No Pick A Side backend/API has been implemented yet.
-- The known UtiClass full-suite `ListeningLessonWorksheetTest` redirect mismatch is unrelated baseline evidence; do not fold it into Pick A Side work without explicit scope.
-- No push or deployment was performed at handoff.
+- The first Pick A Side implementation has been merged to `main` in UtiPlay and UtiClass and is live as a limited production pilot.
+- Audit baseline before Repair R0: UtiPlay `da454e4087169438c01a3207aa4a668977b6d0cf`; UtiClass `67b1770e1107dbaca135b4f7eb5e8c780ccaf378`; both matched `origin/main`.
+- PRD v1.1 reopens Phase 4–7 acceptance. Historical checkpoint labels do not override the repair checklist.
+- R0 is complete and documentation-only. R1 is the active implementation phase.
+- P0 repair focus: server authority, full snapshot reconciliation, server-only Reveal, fresh sequence after Observation, and correct pause/timer behavior.
+- The known UtiClass full-suite `ListeningLessonWorksheetTest` redirect mismatch is an unrelated baseline; do not fold it into Pick A Side work without explicit scope.
+- No repair commit, push, deployment, or production mutation was performed at the R0 handoff.
 
 ## Required next sequence
 
-1. Re-verify repository status and both branches.
-2. Close the two open Fase 1 browser acceptance items using a trusted browser. Capture concrete evidence and audit the network panel for prohibited media upload.
-3. Update `docs/pick-a-side/PHASE-1-CHECKPOINT.md` and mark the PRD phase complete only if every acceptance item genuinely passes.
-4. Then execute Fase 2 only, following its PRD checklist and writing a Phase 2 checkpoint.
-5. Do not start later backend phases merely because source work is convenient; honor phase dependencies.
+1. Re-verify repository status, both branches, and current source before relying on the R0 snapshot.
+2. Execute R1 only, closing PAS-R001 through PAS-R005 with regression tests.
+3. Do not advance local online state after failed commands; reconcile all online state from server snapshots/responses.
+4. Write `docs/pick-a-side/REPAIR-R1-CHECKPOINT.md` and update the repair/PRD checkboxes only after evidence passes.
+5. Begin R2 only after all R1 exit criteria are satisfied.
 
 ## Browser/camera acceptance discipline
 
@@ -58,3 +58,4 @@ If documents and code disagree, do not guess. Prefer current verified code for i
 - Check projector-safe layout at both required viewport sizes, keyboard/focus visibility, countdown readability, and overlays.
 - Inspect requests during a session. Any image/video/audio upload or unexpected media persistence is a release blocker.
 - If the environment cannot expose a trustworthy camera or browser, record the exact limitation and leave acceptance unchecked.
+- Production smoke must use an authenticated API-backed flow; `Demo Lokal` is not production lifecycle evidence.

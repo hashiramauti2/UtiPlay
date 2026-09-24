@@ -5,7 +5,7 @@ export type PickASideQuestion = {
   prompt: string
   optionA: string
   optionB: string
-  correctOption: PickSide
+  correctOption: PickSide | null
   explanation: string
 }
 
@@ -18,6 +18,8 @@ export type PickASidePhase =
   | 'answering'
   | 'locked'
   | 'revealed'
+  | 'skipped'
+  | 'paused'
   | 'resetting'
   | 'finished'
 

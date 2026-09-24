@@ -2,6 +2,7 @@ import type { PickASidePhase } from './types'
 
 export type PickASideState = {
   phase: PickASidePhase
+  pausedPhase: Exclude<PickASidePhase, 'paused'> | null
   currentQuestion: number
   isPractice: boolean
   practiceComplete: boolean
@@ -25,9 +26,11 @@ export type PickASideAction =
   | { type: 'SKIP_RESET' }
   | { type: 'FINISH' }
   | { type: 'RESET' }
+  | { type: 'SYNC_SERVER'; state: PickASideState }
 
 export const initialPickASideState: PickASideState = {
   phase: 'setup',
+  pausedPhase: null,
   currentQuestion: 0,
   isPractice: false,
   practiceComplete: false,
@@ -39,6 +42,8 @@ export const initialPickASideState: PickASideState = {
 
 export function pickASideReducer(state: PickASideState, action: PickASideAction): PickASideState {
   switch (action.type) {
+    case 'SYNC_SERVER':
+      return action.state
     case 'CONTINUE_SETUP':
       if (state.phase !== 'setup') return state
       return { ...state, phase: 'permission', roundSeconds: action.roundSeconds, questionCount: action.questionCount }

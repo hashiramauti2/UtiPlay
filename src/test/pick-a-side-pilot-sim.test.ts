@@ -72,7 +72,7 @@ describe('Pick A Side — Phase 6 Classroom Pilot Simulation & Tuning Suite', ()
     }))
   })
 
-  it('records optional teacher classroom physical observations', async () => {
+  it('records only bounded anonymous classroom counts without free text', async () => {
     const client = new PickASideApiClient()
     const mockObsResponse = {
       public_id: 'match-pilot-1',
@@ -86,11 +86,11 @@ describe('Pick A Side — Phase 6 Classroom Pilot Simulation & Tuning Suite', ()
     }))
     vi.stubGlobal('fetch', fetchMock)
 
-    const res = await client.observation('match-pilot-1', 1, { left_count: 8, right_count: 10, survivor_count: 10, notes: 'Semua siswa tertib berjalan' }, 'cmd-obs-1', 6)
+    const res = await client.observation('match-pilot-1', 1, { left_count: 8, right_count: 10, survivor_count: 10 }, 'cmd-obs-1', 6)
     expect(res.sequence).toBe(7)
     expect(fetchMock).toHaveBeenCalledWith('/api/utiplay/pick-a-side/matches/match-pilot-1/rounds/1/observation', expect.objectContaining({
       method: 'POST',
-      body: JSON.stringify({ command_id: 'cmd-obs-1', expected_sequence: 6, left_count: 8, right_count: 10, survivor_count: 10, notes: 'Semua siswa tertib berjalan' }),
+      body: JSON.stringify({ command_id: 'cmd-obs-1', expected_sequence: 6, left_count: 8, right_count: 10, survivor_count: 10 }),
     }))
   })
 
@@ -122,8 +122,11 @@ describe('Pick A Side — Phase 6 Classroom Pilot Simulation & Tuning Suite', ()
       },
       privacy: {
         personal_names_included: false,
+        student_ids_included: false,
         media_included: false,
+        biometric_data_included: false,
         submitted_answers_included: false,
+        device_identifiers_included: false,
       },
     }
 
@@ -141,8 +144,11 @@ describe('Pick A Side — Phase 6 Classroom Pilot Simulation & Tuning Suite', ()
     expect(report.rounds.total).toBe(10)
     expect(report.rounds.skipped).toBe(1)
     expect(report.privacy.personal_names_included).toBe(false)
+    expect(report.privacy.student_ids_included).toBe(false)
     expect(report.privacy.media_included).toBe(false)
+    expect(report.privacy.biometric_data_included).toBe(false)
     expect(report.privacy.submitted_answers_included).toBe(false)
+    expect(report.privacy.device_identifiers_included).toBe(false)
   })
 
   it('triggers instant rematch with identical configuration and reset sequence', async () => {
@@ -159,12 +165,12 @@ describe('Pick A Side — Phase 6 Classroom Pilot Simulation & Tuning Suite', ()
     }))
     vi.stubGlobal('fetch', fetchMock)
 
-    const rematchRes = await client.rematch('match-pilot-final', 'cmd-rematch-1')
+    const rematchRes = await client.rematch('match-pilot-final', 'cmd-rematch-1', 12)
     expect(rematchRes.public_id).toBe('match-pilot-rematch-2')
     expect(rematchRes.sequence).toBe(1)
     expect(fetchMock).toHaveBeenCalledWith('/api/utiplay/pick-a-side/matches/match-pilot-final/rematch', expect.objectContaining({
       method: 'POST',
-      body: JSON.stringify({ command_id: 'cmd-rematch-1' }),
+      body: JSON.stringify({ command_id: 'cmd-rematch-1', expected_sequence: 12 }),
     }))
   })
 })

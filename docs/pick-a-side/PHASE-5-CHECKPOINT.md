@@ -1,7 +1,7 @@
 # Pick A Side — Phase 5 Checkpoint
 
 Tanggal: 23 September 2026  
-Status: complete (accessibility WCAG AA, multi-resolution layout QA, automated hardening test suite, bundle isolation, backend security headers, and network privacy audit verified)
+Status: historical checkpoint; sebagian acceptance dibuka kembali oleh PRD v1.1 karena repo-native Playwright/device evidence dan document-origin headers belum lengkap
 
 ## Tujuan fase
 

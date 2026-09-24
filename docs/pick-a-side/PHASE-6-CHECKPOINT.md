@@ -1,7 +1,7 @@
 # Pick A Side — Phase 6 Checkpoint
 
 Tanggal: 23 September 2026  
-Status: complete (starter pack 20/20 validated, pilot classroom protocol published, pilot baseline simulation executed, PRD section 5.2 metrics benchmarked, and GO decision recorded)
+Status: historical checkpoint; review 20/20 soal tetap valid, tetapi acceptance pilot kelas nyata dibuka kembali oleh PRD v1.1 karena bukti sebelumnya adalah simulasi
 
 ## Tujuan fase
 

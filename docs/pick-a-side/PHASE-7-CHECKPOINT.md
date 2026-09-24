@@ -1,7 +1,7 @@
 # Pick A Side — Phase 7 Checkpoint
 
 Tanggal: 23 September 2026  
-Status: complete (production deployment live, Vercel frontend verified, cPanel Laravel backend & scheduler verified, security headers audited, live browser verification executed, and rollback plan documented)
+Status: historical checkpoint; deployment awal tetap tercatat, tetapi acceptance production dibuka kembali oleh PRD v1.1 sampai smoke terautentikasi, document-origin headers, dan repair parity terbukti
 
 ## Tujuan fase
 

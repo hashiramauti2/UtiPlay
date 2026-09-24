@@ -25,6 +25,7 @@ export type PickASideRoundSnapshot = {
   expires_at?: string | null
   locked_at?: string | null
   revealed_at?: string | null
+  paused_remaining_seconds?: number | null
   correct_option?: 'A' | 'B'
   explanation?: string
 }
@@ -38,6 +39,7 @@ export type PickASideMatchSnapshot = {
   observation_enabled: boolean
   current_round_sequence: number
   sequence: number
+  server_now?: string
   expires_at: string | null
   started_at: string | null
   finished_at: string | null
@@ -53,6 +55,7 @@ export type PickASideMatchSnapshot = {
 
 export type CreatePickASideMatchPayload = {
   pack_slug: string
+  command_id?: string
   mode?: 'survival' | 'practice'
   question_limit?: number
   round_seconds?: number
@@ -86,8 +89,11 @@ export type PickASideReport = {
   }
   privacy: {
     personal_names_included: false
+    student_ids_included: false
     media_included: false
+    biometric_data_included: false
     submitted_answers_included: false
+    device_identifiers_included: false
   }
 }
 
@@ -116,7 +122,10 @@ export class PickASideApiClient {
         'Content-Type': 'application/json',
         'X-CSRF-TOKEN': csrf,
       },
-      body: JSON.stringify(payload),
+      body: JSON.stringify({
+        ...payload,
+        command_id: payload.command_id ?? createSubmissionId(),
+      }),
     })
   }
 
@@ -167,7 +176,7 @@ export class PickASideApiClient {
   async observation(
     matchId: string,
     roundSeq: number,
-    counts: { left_count?: number; right_count?: number; survivor_count?: number; notes?: string },
+    counts: { left_count?: number; right_count?: number; survivor_count?: number },
     commandId = createSubmissionId(),
     expectedSequence?: number
   ): Promise<PickASideMatchSnapshot> {
@@ -206,9 +215,10 @@ export class PickASideApiClient {
     })
   }
 
-  async rematch(matchId: string, commandId = createSubmissionId()): Promise<PickASideMatchSnapshot> {
+  async rematch(matchId: string, commandId = createSubmissionId(), expectedSequence?: number): Promise<PickASideMatchSnapshot> {
     return this.mutate(`/utiplay/pick-a-side/matches/${encodeURIComponent(matchId)}/rematch`, {
       command_id: commandId,
+      expected_sequence: expectedSequence,
     })
   }
 
