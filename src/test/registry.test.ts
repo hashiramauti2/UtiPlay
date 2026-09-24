@@ -8,6 +8,12 @@ describe('game registry', () => {
     expect(game).toBe(gameRegistry[0])
     expect(game?.protocolVersion).toBe('word-pull.v1')
     expect(game?.capabilities).toEqual(['host', 'controller', 'realtime', 'audio'])
+    expect(game?.launchPath).toBe('?view=host&online=1')
+    expect(game?.presentation).toMatchObject({
+      category: 'Kosakata & kolaborasi',
+      players: '2 tim',
+      theme: 'duel-rasi',
+    })
   })
 
   it('registers Pick A Side as a camera host without a controller', () => {
@@ -17,6 +23,12 @@ describe('game registry', () => {
     expect(game?.protocolVersion).toBe('pick-a-side.v1')
     expect(game?.capabilities).toEqual(['host', 'realtime', 'audio', 'camera', 'fullscreen'])
     expect(game?.capabilities).not.toContain('controller')
+    expect(game?.launchPath).toBe('?game=pick-a-side-camera-quiz&view=host')
+    expect(game?.presentation).toMatchObject({
+      category: 'Gerak & pilihan cepat',
+      players: 'Seluruh kelas',
+      theme: 'pick-a-side',
+    })
   })
 
   it('keeps the game module behind a lazy loader', async () => {

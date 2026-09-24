@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { UtiClassSessionStatus } from '../../auth/UtiClassSessionStatus'
-import { utiplayApi, type MatchSnapshot, type UtiPlayMatchReport, type UtiPlayPack } from '../../services/utiplay-api'
+import { UtiPlayApiError, utiplayApi, type MatchSnapshot, type UtiPlayMatchReport, type UtiPlayPack } from '../../services/utiplay-api'
 import { MatchQrCode } from './MatchQrCode'
 import { OnlinePromptImage } from './OnlinePromptImage'
 import { TEAM_MASCOTS } from './mascots'
@@ -51,6 +51,7 @@ export function WordPullOnlineHost({ matchId }: { matchId?: string }) {
   const [selectedPack, setSelectedPack] = useState('starter-picture-words')
   const [targetPulls, setTargetPulls] = useState(5)
   const [packError, setPackError] = useState<string | null>(null)
+  const [requiresLogin, setRequiresLogin] = useState(false)
   const [report, setReport] = useState<UtiPlayMatchReport | null>(null)
   const [reportLoading, setReportLoading] = useState(false)
   const { muted, toggleMuted, playCue } = useAudioPreference()
@@ -70,11 +71,18 @@ export function WordPullOnlineHost({ matchId }: { matchId?: string }) {
     void utiplayApi.packs()
       .then((available) => {
         if (!active) return
+        setRequiresLogin(false)
         setPacks(available)
         if (available.length > 0) setSelectedPack((current) => available.some((pack) => pack.slug === current) ? current : available[0].slug)
       })
       .catch((error) => {
-        if (active) setPackError(error instanceof Error ? error.message : 'Daftar pack tidak dapat dimuat.')
+        if (!active) return
+        if (error instanceof UtiPlayApiError && error.status === 401) {
+          setRequiresLogin(true)
+          setPackError(null)
+          return
+        }
+        setPackError(error instanceof Error ? error.message : 'Daftar pack tidak dapat dimuat.')
       })
     return () => { active = false }
   }, [requestedMatchId])
@@ -96,6 +104,11 @@ export function WordPullOnlineHost({ matchId }: { matchId?: string }) {
         setMatchUrl(next.match.id)
       }
     } catch (error) {
+      if (error instanceof UtiPlayApiError && error.status === 401) {
+        setRequiresLogin(true)
+        setActionError(null)
+        return
+      }
       setActionError(error instanceof Error ? error.message : 'Match tidak dapat dibuat.')
     } finally {
       setCreating(false)
@@ -148,31 +161,34 @@ export function WordPullOnlineHost({ matchId }: { matchId?: string }) {
   return (
     <main className={`game-shell host-view online-view ${showArena ? 'arena-live' : ''}`}>
       <header className="topbar">
-        <a className="wordmark" href="/">Uti<span>Play</span></a>
+        <div className="runtime-brand-lockup">
+          <a className="wordmark" href="/">Uti<span>Play</span></a>
+          <span>Duel Rasi · Host</span>
+        </div>
         <div className="view-switch">
-          <a href="?view=host">Latihan Offline</a>
-          <a className="active" href="?view=host&online=1">Match UtiClass</a>
+          <a href="?view=host">Mode latihan</a>
+          <a className="active" href="?view=host&online=1">Sesi kelas</a>
         </div>
         <div className="topbar-actions">
           <button className="btn-chip" type="button" onClick={toggleFullscreen} aria-label="Layar penuh">
-            ⛶ Layar penuh
+            ⛶ <span className="chip-label">Layar penuh</span>
           </button>
           <button className={`btn-chip ${!muted ? 'active' : ''}`} type="button" onClick={toggleMuted} aria-pressed={muted} aria-label={muted ? 'Aktifkan suara' : 'Matikan suara'}>
-            {muted ? '🔇 Suara mati' : '🔊 Suara aktif'}
+            {muted ? '🔇' : '🔊'} <span className="chip-label">{muted ? 'Suara mati' : 'Suara aktif'}</span>
           </button>
           <span className={`connection-chip ${online.status === 'reconnecting' ? 'warning' : ''}`}>
-            <i /> {online.status === 'reconnecting' ? 'Menyambungkan…' : 'UtiClass Live'}
+            <i /> {online.status === 'reconnecting' ? 'Menyambungkan…' : 'Tersambung'}
           </span>
-          <UtiClassSessionStatus />
+          <UtiClassSessionStatus compact />
         </div>
       </header>
 
       {!showArena && (
         <section className="arena-header">
           <div>
-            <p className="eyebrow">DUEL RASI · WORD PULL · ONLINE</p>
-            <h1>{snapshot ? 'Lobby Pertandingan' : loadingMatch ? 'Memuat Match…' : failedMatch ? 'Match Belum Tersedia' : 'Buat Match Kelas'}</h1>
-            <p className="subcopy">{snapshot ? 'Tampilkan QR dan PIN di proyektor kelas, tunggu dua tim siap, lalu mulai pertandingan.' : loadingMatch ? 'Mengambil snapshot authoritative terbaru dari UtiClass.' : 'Gunakan akun UtiClass untuk membuat pertandingan authoritative.'}</p>
+            <p className="eyebrow">DUEL RASI · WORD PULL</p>
+            <h1>{snapshot ? 'Lobby pertandingan' : loadingMatch ? 'Memuat sesi…' : failedMatch ? 'Sesi belum tersedia' : 'Siapkan duel kelas'}</h1>
+            <p className="subcopy">{snapshot ? 'Tampilkan QR dan PIN, tunggu dua tim siap, lalu mulai pertandingan.' : loadingMatch ? 'Mengambil keadaan pertandingan terbaru dari UtiClass.' : 'Pilih materi dan durasi. UtiClass akan menyimpan jalannya pertandingan.'}</p>
           </div>
           {snapshot && <div className={`phase-badge phase-${snapshot.match.status}`}>{snapshot.match.status.toUpperCase()}</div>}
         </section>
@@ -195,37 +211,65 @@ export function WordPullOnlineHost({ matchId }: { matchId?: string }) {
           </div>
         </section>
       ) : !snapshot ? (
-        <section className="arena-card online-create-card">
-          <div className="online-icon">✦</div>
-          <h2>Host Arena UtiClass</h2>
-          <p>Pilih konten dan panjang pertandingan untuk kelasmu.</p>
-          <div className="pilot-config">
-            <label>
-              Pack kosakata
-              <select value={selectedPack} onChange={(event) => setSelectedPack(event.target.value)}>
-                {(packs.length > 0 ? packs : [{ slug: 'starter-picture-words', name: 'Starter Picture Words' }]).map((pack) => (
-                  <option key={pack.slug} value={pack.slug}>{pack.name}</option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Target tarikan
-              <select value={targetPulls} onChange={(event) => setTargetPulls(Number(event.target.value))}>
-                <option value={3}>3 · cepat</option>
-                <option value={5}>5 · standar</option>
-                <option value={7}>7 · panjang</option>
-              </select>
-            </label>
+        <section className="arena-card online-create-card runtime-setup-card">
+          <div className="runtime-setup-visual" aria-hidden="true">
+            <span className="runtime-visual-kicker">WORD STAR ARENA</span>
+            <div className="runtime-mascot-duel">
+              <img src={TEAM_MASCOTS.aurora.src} alt="" />
+              <span className="runtime-word-star">STAR</span>
+              <img src={TEAM_MASCOTS.solar.src} alt="" />
+            </div>
+            <div className="runtime-visual-track"><i /><b /><i /></div>
+            <strong>Dua tim. Satu bintang. Jawaban tercepat menang.</strong>
+            <small>Host tampil di proyektor, setiap tim menjawab dari ponsel.</small>
           </div>
-          {packs.find((pack) => pack.slug === selectedPack) && (
-            <p className="pack-readiness">
-              {packs.find((pack) => pack.slug === selectedPack)?.prompt_count} prompt · visual final {packs.find((pack) => pack.slug === selectedPack)?.visual_ready_count}/{packs.find((pack) => pack.slug === selectedPack)?.prompt_count}
-            </p>
-          )}
-          <button className="primary-button" onClick={() => void create()} disabled={creating}>
-            {creating ? 'Menyiapkan match…' : 'Buat Match Baru'}
-          </button>
-          {(packError || actionError || online.error) && <p className="online-error" role="alert">{packError || actionError || online.error} <a href={loginUrl}>Masuk UtiClass</a></p>}
+
+          <div className="runtime-setup-form">
+            <div className="runtime-step-label"><span>01</span> PERSIAPAN SESI</div>
+            <h2>Atur pertandinganmu</h2>
+            <p>Pilih materi yang sesuai, lalu tentukan panjang duel.</p>
+
+            {requiresLogin && (
+              <div className="runtime-auth-gate" role="status">
+                <span className="runtime-auth-icon" aria-hidden="true">↗</span>
+                <div>
+                  <strong>Masuk untuk membuat sesi kelas</strong>
+                  <p>Gunakan akun UtiClass agar bank soal dan laporan pertandingan tersimpan resmi.</p>
+                </div>
+                <a className="primary-button" href={loginUrl}>Masuk UtiClass</a>
+              </div>
+            )}
+
+            <div className="pilot-config">
+              <label>
+                <span>Materi permainan</span>
+                <select value={selectedPack} onChange={(event) => setSelectedPack(event.target.value)} disabled={requiresLogin}>
+                  {(packs.length > 0 ? packs : [{ slug: 'starter-picture-words', name: 'Starter Picture Words' }]).map((pack) => (
+                    <option key={pack.slug} value={pack.slug}>{pack.name}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                <span>Panjang duel</span>
+                <select value={targetPulls} onChange={(event) => setTargetPulls(Number(event.target.value))} disabled={requiresLogin}>
+                  <option value={3}>3 tarikan · cepat</option>
+                  <option value={5}>5 tarikan · standar</option>
+                  <option value={7}>7 tarikan · panjang</option>
+                </select>
+              </label>
+            </div>
+            {packs.find((pack) => pack.slug === selectedPack) && (
+              <p className="pack-readiness">
+                {packs.find((pack) => pack.slug === selectedPack)?.prompt_count} pertanyaan siap dimainkan
+              </p>
+            )}
+            {!requiresLogin && (
+              <button className="primary-button runtime-create-button" onClick={() => void create()} disabled={creating || packs.length === 0}>
+                {creating ? 'Menyiapkan sesi…' : 'Buat sesi kelas'}
+              </button>
+            )}
+            {(packError || actionError || (online.error && online.status !== 'guest')) && <p className="online-error" role="alert">{packError || actionError || online.error}</p>}
+          </div>
         </section>
       ) : showArena ? (
         <section className="stage-arena-container" data-testid="online-host-arena">

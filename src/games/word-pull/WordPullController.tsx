@@ -28,16 +28,19 @@ export function WordPullController({ team }: { team: TeamId }) {
   return (
     <main className={`game-shell controller-view team-${team}`}>
       <header className="topbar">
-        <a className="wordmark" href="/">Uti<span>Play</span></a>
+        <div className="runtime-brand-lockup">
+          <a className="wordmark" href="/">Uti<span>Play</span></a>
+          <span>Duel Rasi</span>
+        </div>
         <div className="view-switch">
-          <a href="?view=host">Host Arena</a>
+          <a href="?view=host">Host</a>
           <a className="active" href={`?view=controller&team=${team}`}>Controller</a>
         </div>
         <div className="topbar-actions">
           <button className={`btn-chip ${!muted ? 'active' : ''}`} type="button" onClick={toggleMuted} aria-pressed={muted} aria-label={muted ? 'Aktifkan suara' : 'Matikan suara'}>
-            {muted ? '🔇 Suara mati' : '🔊 Suara aktif'}
+            {muted ? '🔇' : '🔊'} <span className="chip-label">{muted ? 'Suara mati' : 'Suara aktif'}</span>
           </button>
-          <span className="connection-chip"><i /> Latihan Offline</span>
+          <span className="connection-chip is-practice"><i /> Mode latihan</span>
         </div>
       </header>
       <section className="controller-card">

@@ -151,14 +151,17 @@ export function WordPullOnlineController({
     return (
       <main className="game-shell controller-view online-view">
         <header className="topbar">
-          <a className="wordmark" href="/">Uti<span>Play</span></a>
-          <div className="view-switch"><a className="active" href={`?view=controller&online=1&match=${matchId}`}>Controller</a></div>
+          <div className="runtime-brand-lockup">
+            <a className="wordmark" href="/">Uti<span>Play</span></a>
+            <span>Duel Rasi</span>
+          </div>
+          <span className="runtime-role-badge">Team Controller</span>
         </header>
         <section className="controller-card online-state-card">
-          <span className="state-icon" aria-hidden="true">!</span>
-          <p className="eyebrow">TEAM CONTROLLER · ONLINE</p>
-          <h1>Sesi UtiClass Diperlukan</h1>
-          <p>Silakan masuk dengan akun siswa UtiClass terlebih dahulu untuk memainkan pertandingan ini.</p>
+          <span className="state-icon" aria-hidden="true">↗</span>
+          <p className="eyebrow">DUEL RASI · TEAM CONTROLLER</p>
+          <h1>Masuk untuk bergabung</h1>
+          <p>Gunakan akun siswa UtiClass agar ponsel ini terhubung ke tim yang benar.</p>
           <div className="online-actions">
             <a className="primary-button" href={loginUrl}>Masuk UtiClass</a>
           </div>
@@ -171,7 +174,13 @@ export function WordPullOnlineController({
   if (online.status === 'loading' && !online.authReady) {
     return (
       <main className="game-shell controller-view online-view">
-        <header className="topbar"><a className="wordmark" href="/">Uti<span>Play</span></a></header>
+        <header className="topbar">
+          <div className="runtime-brand-lockup">
+            <a className="wordmark" href="/">Uti<span>Play</span></a>
+            <span>Duel Rasi</span>
+          </div>
+          <span className="runtime-role-badge">Team Controller</span>
+        </header>
         <section className="controller-card online-state-card" aria-busy="true">
           <span className="state-spinner" aria-hidden="true" />
           <p className="eyebrow">TEAM CONTROLLER · ONLINE</p>
@@ -190,9 +199,13 @@ export function WordPullOnlineController({
     return (
       <main className="game-shell controller-view online-view">
         <header className="topbar">
-          <a className="wordmark" href="/">Uti<span>Play</span></a>
+          <div className="runtime-brand-lockup">
+            <a className="wordmark" href="/">Uti<span>Play</span></a>
+            <span>Duel Rasi</span>
+          </div>
+          <span className="runtime-role-badge">Pilih tim</span>
           <div className="topbar-actions">
-            <span className="connection-chip"><i /> UtiClass Live</span>
+            <span className="connection-chip"><i /> Tersambung</span>
           </div>
         </header>
 
@@ -256,16 +269,17 @@ export function WordPullOnlineController({
   return (
     <main className={`game-shell controller-view team-${activeTeam} online-view`}>
       <header className="topbar">
-        <a className="wordmark" href="/">Uti<span>Play</span></a>
-        <div className="view-switch">
-          <a className="active" href={`?view=controller&online=1&match=${matchId}&team=${activeTeam}`}>Controller</a>
+        <div className="runtime-brand-lockup">
+          <a className="wordmark" href="/">Uti<span>Play</span></a>
+          <span>Duel Rasi</span>
         </div>
+        <span className="runtime-role-badge">Team Controller</span>
         <div className="topbar-actions">
           <button className={`btn-chip ${!muted ? 'active' : ''}`} type="button" onClick={toggleMuted} aria-pressed={muted} aria-label={muted ? 'Aktifkan suara' : 'Matikan suara'}>
-            {muted ? '🔇 Suara mati' : '🔊 Suara aktif'}
+            {muted ? '🔇' : '🔊'} <span className="chip-label">{muted ? 'Suara mati' : 'Suara aktif'}</span>
           </button>
           <span className={`connection-chip ${online.status === 'reconnecting' ? 'warning' : ''}`}>
-            <i /> {online.status === 'reconnecting' ? 'Menyambungkan…' : 'Online'}
+            <i /> {online.status === 'reconnecting' ? 'Menyambungkan…' : 'Tersambung'}
           </span>
         </div>
       </header>

@@ -25,19 +25,22 @@ export function WordPullHost() {
   return (
     <main className="game-shell host-view arena-live">
       <header className="topbar">
-        <a className="wordmark" href="/">Uti<span>Play</span></a>
+        <div className="runtime-brand-lockup">
+          <a className="wordmark" href="/">Uti<span>Play</span></a>
+          <span>Duel Rasi · Host</span>
+        </div>
         <div className="view-switch">
-          <a className="active" href="?view=host">Latihan Offline</a>
-          <a href="?view=host&amp;online=1">Match UtiClass</a>
+          <a className="active" href="?view=host">Mode latihan</a>
+          <a href="?view=host&amp;online=1">Sesi kelas</a>
         </div>
         <div className="topbar-actions">
           <button className="btn-chip" type="button" onClick={toggleFullscreen} aria-label="Layar penuh">
-            ⛶ Layar penuh
+            ⛶ <span className="chip-label">Layar penuh</span>
           </button>
           <button className={`btn-chip ${!muted ? 'active' : ''}`} type="button" onClick={toggleMuted} aria-pressed={muted} aria-label={muted ? 'Aktifkan suara' : 'Matikan suara'}>
-            {muted ? '🔇 Suara mati' : '🔊 Suara aktif'}
+            {muted ? '🔇' : '🔊'} <span className="chip-label">{muted ? 'Suara mati' : 'Suara aktif'}</span>
           </button>
-          <span className="connection-chip"><i /> Latihan Offline</span>
+          <span className="connection-chip is-practice"><i /> Mode latihan</span>
         </div>
       </header>
 
@@ -86,7 +89,7 @@ export function WordPullHost() {
         </div>
       </section>
 
-      <p className="helper">Latihan ini berjalan di perangkat dan hasilnya tidak tersimpan di UtiClass. Buka controller <a href="?view=controller&amp;team=aurora">Aurora</a> dan <a href="?view=controller&amp;team=solar">Solar</a>.</p>
+      <p className="helper">Mode latihan berjalan di perangkat ini dan tidak membuat laporan UtiClass. Buka controller <a href="?view=controller&amp;team=aurora">Aurora</a> dan <a href="?view=controller&amp;team=solar">Solar</a>.</p>
     </main>
   )
 }

@@ -970,150 +970,184 @@ export function PickASideHost() {
     const selectedPack = backendPacks.find((p) => p.slug === selectedPackSlug)
 
     return (
-      <main className="pick-side-root pick-side-setup">
-        <a className="pick-side-back" href="/">← Kembali ke UtiPlay</a>
-        <section className="pick-side-panel">
-          <p className="pick-side-kicker">UTIPLAY · CAMERA QUIZ</p>
-          <h1>Pick A Side</h1>
-          <p className="pick-side-tagline">Bergerak. Memilih. Bertahan.</p>
+      <main className="pick-side-root pick-side-setup pick-side-setup-screen">
+        <header className="pick-side-setup-header">
+          <a className="pick-side-wordmark" href="/">Uti<span>Play</span></a>
+          <a className="pick-side-back" href="/">← Game library</a>
+        </header>
 
-          {isRestoringMatch && (
-            <div className="pick-side-alert is-restoring" role="status">
-              <span>Memulihkan sesi match dari server...</span>
-            </div>
-          )}
-
-          {restoreError && (
-            <div className="pick-side-alert" role="alert">
-              <span>{restoreError}</span>
-            </div>
-          )}
-
-          {onlineError && (
-            <div className="pick-side-alert" role="alert">
-              <span>{onlineError}</span>
-            </div>
-          )}
-
-          {authError && !useLocalDemo && (
-            <div className="pick-side-alert-auth" role="alert">
-              <strong>Sesi UtiClass Diperlukan</strong>
-              <span>{authError.message}</span>
-              <div className="pick-side-auth-actions">
-                <a href={utiClassLaunchUrl} className="pick-side-login-link">
-                  Masuk via UtiClass
-                </a>
-                <button
-                  type="button"
-                  className="pick-side-demo-btn"
-                  onClick={activateOfflinePractice}
-                >
-                  Gunakan Latihan Offline
-                </button>
+        <div className="pick-side-setup-shell">
+          <aside className="pick-side-setup-visual">
+            <p className="pick-side-kicker">WHOLE CLASS · MOVEMENT GAME</p>
+            <h1>Pick A Side</h1>
+            <p className="pick-side-tagline">Bergerak. Memilih. Bertahan.</p>
+            <div className="pick-side-mini-stage" aria-hidden="true">
+              <div className="mini-stage-question">Choose the correct answer</div>
+              <div className="mini-stage-options">
+                <div><b>A</b><span>Past tense</span></div>
+                <i>TENGAH</i>
+                <div><b>B</b><span>Present tense</span></div>
               </div>
             </div>
-          )}
-
-          <div className="pick-side-config">
-            <div>
-              <span>Mode Permainan</span>
-              {useLocalDemo ? (
-                <strong>Latihan</strong>
-              ) : (
-                <select
-                  value={selectedMode}
-                  onChange={(event) => setSelectedMode(event.target.value as 'survival' | 'practice')}
-                  aria-label="Pilih mode permainan"
-                >
-                  <option value="survival">Survival</option>
-                  <option value="practice">Practice</option>
-                </select>
-              )}
-              <small>
-                {useLocalDemo
-                  ? 'Tanpa eliminasi; hasil tidak tersimpan di UtiClass.'
-                  : selectedMode === 'survival'
-                  ? 'Guru mengawasi eliminasi fisik kelas.'
-                  : 'Tanpa eliminasi; fokus latihan dan pembahasan.'}
-              </small>
+            <div className="pick-side-setup-facts">
+              <span><b>01</b> Tampilkan di proyektor</span>
+              <span><b>02</b> Siswa bergerak ke A atau B</span>
+              <span><b>03</b> Bahas jawaban bersama</span>
             </div>
-            <div>
-              <span>Bank Soal</span>
-              {backendPacks.length > 0 && !useLocalDemo ? (
+          </aside>
+
+          <section className="pick-side-panel pick-side-setup-panel">
+            <div className="pick-side-step-label"><span>01</span> PERSIAPAN SESI</div>
+            <h2>Siapkan permainan kelas</h2>
+            <p className="pick-side-setup-copy">Pilih format, materi, dan waktu berpikir sebelum menyiapkan kamera.</p>
+
+            {isRestoringMatch && (
+              <div className="pick-side-alert is-restoring" role="status">
+                <span>Memulihkan sesi kelas dari UtiClass…</span>
+              </div>
+            )}
+
+            {restoreError && (
+              <div className="pick-side-alert" role="alert">
+                <span>{restoreError}</span>
+              </div>
+            )}
+
+            {onlineError && (
+              <div className="pick-side-alert" role="alert">
+                <span>{onlineError}</span>
+              </div>
+            )}
+
+            {authError && !useLocalDemo && (
+              <div className="pick-side-alert-auth" role="status">
+                <span className="pick-side-auth-icon" aria-hidden="true">↗</span>
+                <div>
+                  <strong>Masuk untuk memakai sesi kelas</strong>
+                  <p>Gunakan akun UtiClass untuk membuka bank soal resmi dan menyimpan ringkasan permainan.</p>
+                </div>
+                <div className="pick-side-auth-actions">
+                  <a href={utiClassLaunchUrl} className="pick-side-login-link">
+                    Masuk UtiClass
+                  </a>
+                  <button
+                    type="button"
+                    className="pick-side-demo-btn"
+                    onClick={activateOfflinePractice}
+                  >
+                    Coba mode latihan
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div className="pick-side-config">
+              <div>
+                <span>Format permainan</span>
+                {useLocalDemo ? (
+                  <strong>Mode latihan</strong>
+                ) : (
+                  <select
+                    value={selectedMode}
+                    onChange={(event) => setSelectedMode(event.target.value as 'survival' | 'practice')}
+                    aria-label="Pilih mode permainan"
+                    disabled={Boolean(authError)}
+                  >
+                    <option value="survival">Survival</option>
+                    <option value="practice">Practice</option>
+                  </select>
+                )}
+                <small>
+                  {useLocalDemo
+                    ? 'Tanpa eliminasi dan tidak membuat laporan.'
+                    : selectedMode === 'survival'
+                    ? 'Guru mengawasi eliminasi fisik kelas.'
+                    : 'Tanpa eliminasi; fokus latihan dan pembahasan.'}
+                </small>
+              </div>
+              <div>
+                <span>Bank soal</span>
+                {backendPacks.length > 0 && !useLocalDemo ? (
+                  <select
+                    value={selectedPackSlug}
+                    onChange={(event) => setSelectedPackSlug(event.target.value)}
+                    aria-label="Pilih bank soal resmi"
+                  >
+                    {backendPacks.map((pack) => (
+                      <option key={pack.slug} value={pack.slug}>
+                        {pack.name} · {pack.questions_count} soal{pack.pilot_ready ? ' · siap' : ''}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <>
+                    <strong>{pickASideMockPack.length} soal latihan</strong>
+                    <small>Tersedia di perangkat ini.</small>
+                  </>
+                )}
+              </div>
+              <label>
+                <span>Jumlah soal</span>
                 <select
-                  value={selectedPackSlug}
-                  onChange={(e) => setSelectedPackSlug(e.target.value)}
-                  aria-label="Pilih bank soal resmi"
+                  value={questionLimit}
+                  onChange={(event) => setQuestionLimit(Number(event.target.value))}
+                  aria-label="Pilih jumlah soal untuk match ini"
+                  disabled={Boolean(authError) && !useLocalDemo}
                 >
-                  {backendPacks.map((pack) => (
-                    <option key={pack.slug} value={pack.slug}>
-                      {pack.name} ({pack.questions_count} Soal{pack.pilot_ready ? ' · Pilot' : ''})
+                  {[5, 10, 15, 20].map((limit) => (
+                    <option
+                      key={limit}
+                      value={limit}
+                      disabled={useLocalDemo
+                        ? limit > pickASideMockPack.length
+                        : selectedPack
+                          ? limit > selectedPack.questions_count
+                          : limit > pickASideMockPack.length}
+                    >
+                      {limit} soal
                     </option>
                   ))}
                 </select>
-              ) : (
-                <>
-                  <strong>{pickASideMockPack.length} Soal</strong>
-                  <small>Tersedia offline tanpa backend.</small>
-                </>
+              </label>
+              <label>
+                <span>Waktu berpikir</span>
+                <select
+                  value={roundSeconds}
+                  onChange={(event) => setRoundSeconds(Number(event.target.value))}
+                  aria-label="Pilih durasi waktu berpikir tiap ronde"
+                  disabled={Boolean(authError) && !useLocalDemo}
+                >
+                  {[5, 8, 10, 15].map((seconds) => (
+                    <option key={seconds} value={seconds}>
+                      {seconds} detik
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
+            <div className="pick-side-setup-actions">
+              <button
+                type="button"
+                className="pick-side-primary"
+                disabled={isCreatingMatch || isRestoringMatch || (Boolean(authError) && !useLocalDemo)}
+                onClick={() => void handleContinueSetup()}
+              >
+                {isCreatingMatch ? 'Menyiapkan sesi…' : 'Lanjutkan persiapan'}
+              </button>
+              {!useLocalDemo && !authError && (
+                <button
+                  type="button"
+                  className="pick-side-secondary"
+                  disabled={isCreatingMatch || isRestoringMatch}
+                  onClick={activateOfflinePractice}
+                >
+                  Coba mode latihan
+                </button>
               )}
             </div>
-            <label>
-              <span>Jumlah Soal</span>
-              <select
-                value={questionLimit}
-                onChange={(e) => setQuestionLimit(Number(e.target.value))}
-                aria-label="Pilih jumlah soal untuk match ini"
-              >
-                {[5, 10, 15, 20].map((limit) => (
-                  <option
-                    key={limit}
-                    value={limit}
-                    disabled={useLocalDemo
-                      ? limit > pickASideMockPack.length
-                      : selectedPack
-                        ? limit > selectedPack.questions_count
-                        : limit > pickASideMockPack.length}
-                  >
-                    {limit} Soal
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              <span>Waktu Berpikir</span>
-              <select
-                value={roundSeconds}
-                onChange={(event) => setRoundSeconds(Number(event.target.value))}
-                aria-label="Pilih durasi waktu berpikir tiap ronde"
-              >
-                {[5, 8, 10, 15].map((seconds) => (
-                  <option key={seconds} value={seconds}>
-                    {seconds} detik
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <button
-            type="button"
-            className="pick-side-primary"
-            disabled={isCreatingMatch || isRestoringMatch}
-            onClick={() => void handleContinueSetup()}
-          >
-            {isCreatingMatch ? 'Menyiapkan Match…' : 'Lanjut ke Kamera'}
-          </button>
-          {!useLocalDemo && !authError && (
-            <button
-              type="button"
-              className="pick-side-secondary"
-              disabled={isCreatingMatch || isRestoringMatch}
-              onClick={activateOfflinePractice}
-            >
-              Gunakan Latihan Offline
-            </button>
-          )}
-        </section>
+          </section>
+        </div>
       </main>
     )
   }

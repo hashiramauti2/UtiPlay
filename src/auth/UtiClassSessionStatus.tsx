@@ -7,7 +7,7 @@ type SessionState =
   | { status: 'guest' }
   | { status: 'unavailable' }
 
-export function UtiClassSessionStatus() {
+export function UtiClassSessionStatus({ compact = false }: { compact?: boolean }) {
   const [state, setState] = useState<SessionState>({ status: 'loading' })
   const initialHandoff = useRef(new URL(window.location.href).searchParams.get('handoff'))
   const sessionBootstrap = useRef<Promise<UtiClassSession> | null>(null)
@@ -40,11 +40,11 @@ export function UtiClassSessionStatus() {
 
   if (state.status === 'authenticated') {
     return (
-      <div className="identity-status is-authenticated" role="status">
+      <div className={`identity-status is-authenticated ${compact ? 'is-compact' : ''}`} role="status">
         <span className="identity-avatar" aria-hidden="true">✓</span>
         <div className="identity-info">
           <strong>{state.session.user.name}</strong>
-          <small>Akun UtiClass · {state.session.user.role}</small>
+          <small>Terhubung ke UtiClass · {state.session.user.role}</small>
         </div>
       </div>
     )
@@ -52,31 +52,31 @@ export function UtiClassSessionStatus() {
 
   if (state.status === 'guest') {
     return (
-      <div className="identity-status" role="status">
+      <div className={`identity-status ${compact ? 'is-compact' : ''}`} role="status">
         <span className="identity-avatar" aria-hidden="true">↗</span>
         <div className="identity-info">
-          <strong>Masuk UtiClass</strong>
-          <small>Masuk untuk simpan skor</small>
+          <strong>Masuk dengan UtiClass</strong>
+          <small>Siapkan game dan simpan laporan</small>
         </div>
-        <a href={loginUrl}>Buka</a>
+        <a href={loginUrl}>Masuk</a>
       </div>
     )
   }
 
   if (state.status === 'unavailable') {
     return (
-      <div className="identity-status is-unavailable" role="status">
+      <div className={`identity-status is-unavailable ${compact ? 'is-compact' : ''}`} role="status">
         <span className="identity-avatar" aria-hidden="true">!</span>
         <div className="identity-info">
-          <strong>Offline / Mock</strong>
-          <small>Server belum terhubung</small>
+          <strong>Layanan akun belum tersedia</strong>
+          <small>Periksa koneksi lalu coba lagi</small>
         </div>
       </div>
     )
   }
 
   return (
-    <div className="identity-status is-loading" role="status" aria-busy="true">
+    <div className={`identity-status is-loading ${compact ? 'is-compact' : ''}`} role="status" aria-busy="true">
       <span className="identity-avatar identity-spinner" aria-hidden="true" />
       <div className="identity-info">
         <strong>Memeriksa sesi…</strong>
