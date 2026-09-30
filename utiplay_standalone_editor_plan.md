@@ -639,6 +639,10 @@ Exit criteria:
 
 ### Phase 6 — Google, Registrasi Member, dan Library Publik
 
+**Status 1 Oktober 2026:** Phase 6A login/daftar melalui Google telah diimplementasikan lokal atas instruksi pemilik produk. Halaman masuk menyediakan Google/UtiClass, callback kembali ke tujuan awal, serta logout. Google pertama kali mendaftarkan member publik; issuer + subject menentukan akun, tanpa auto-link email. Member dapat host paket publik kedua game; editor/nonpublic tetap dipagari policy. State/nonce/PKCE, signature RSA/claims, one-time callback, rate limit, akun nonaktif dan membership revoked diuji.
+
+Evidence terbaru: backend **120 test/1.144 assertion**, frontend **103 unit test/18 file + 25 E2E**, Pint, lint, typecheck aplikasi/E2E, build, dan diff check lulus. HTTP Google dan session browser memakai fixture test; login OAuth nyata serta production belum dibuktikan. Pemilik produk akan mengisi `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, dan `GOOGLE_REDIRECT_URI` pada backend; screenshot menunjukkan callback production yang sesuai. Panduan di README masing-masing repo. Push slice ini ke `main` disetujui pemilik produk untuk pengujian production; deployment dan smoke OAuth tetap harus diverifikasi terpisah. Password/email registration, moderation/report, privacy/terms/export/delete dan exit criteria Phase 6 penuh tetap terbuka; acceptance Phase 4–5 yang tersisa tetap terbuka.
+
 Pekerjaan:
 
 - Google OIDC;

@@ -153,8 +153,23 @@ export class PlayApiError extends Error {
 
 export const PLAY_API_BASE_URL = (import.meta.env.VITE_PLAY_API_BASE_URL || 'http://127.0.0.1:8010').replace(/\/$/, '')
 
-export function utiClassLoginUrl(): string {
-  return `${PLAY_API_BASE_URL}/auth/uticlass/redirect`
+export function utiClassLoginUrl(returnTo?: string): string {
+  const query = returnTo === undefined ? '' : `?return_to=${encodeURIComponent(safeLoginReturnTo(returnTo))}`
+  return `${PLAY_API_BASE_URL}/auth/uticlass/redirect${query}`
+}
+
+export function safeLoginReturnTo(value: string | null | undefined, fallback = '/'): string {
+  if (!value || value.length > 2048 || (value !== '/' && !value.startsWith('/?'))) return fallback
+  if (new URLSearchParams(value.split('?')[1]).get('view') === 'login') return fallback
+  return value
+}
+
+export function playLoginUrl(returnTo = `${window.location.pathname}${window.location.search}`): string {
+  return `/?view=login&return_to=${encodeURIComponent(safeLoginReturnTo(returnTo))}`
+}
+
+export function googleLoginUrl(returnTo: string): string {
+  return `${PLAY_API_BASE_URL}/auth/google/redirect?return_to=${encodeURIComponent(safeLoginReturnTo(returnTo))}`
 }
 
 function readCookie(name: string): string | null {
@@ -225,6 +240,16 @@ export class PlayApiClient {
   refreshSession(): void {
     this.sessionBootstrap = null
     this.csrfToken = null
+  }
+
+  async authProviders(): Promise<{ google: boolean; uticlass: boolean }> {
+    const payload = await this.request<{ data: { google: boolean; uticlass: boolean } }>('/api/v1/auth/providers')
+    return payload.data
+  }
+
+  async logout(): Promise<void> {
+    await this.mutate('/api/v1/auth/session', undefined, 'DELETE', true)
+    this.refreshSession()
   }
 
   async library(scope: LibraryScope = 'public'): Promise<StudioPack[]> {

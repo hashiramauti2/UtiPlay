@@ -1,16 +1,18 @@
 import { useEffect, useState } from 'react'
-import { playApi } from '../services/play-api'
+import { playApi, playLoginUrl, safeLoginReturnTo } from '../services/play-api'
 
 export function AuthCallback() {
   const [status, setStatus] = useState<'loading' | 'failed'>('loading')
 
   useEffect(() => {
     let active = true
+    const returnTo = safeLoginReturnTo(new URLSearchParams(window.location.search).get('return_to'), '/?view=studio')
+    playApi.refreshSession()
 
     playApi.session()
       .then((session) => {
         if (!active) return
-        if (session) window.location.replace('/?view=studio')
+        if (session) window.location.replace(returnTo)
         else setStatus('failed')
       })
       .catch(() => {
@@ -28,8 +30,8 @@ export function AuthCallback() {
       ) : (
         <div className="studio-panel" role="alert">
           <h2>Masuk belum berhasil</h2>
-          <p>Sesi UtiPlay belum terbentuk. Ulangi login dari Studio, atau kembali ke beranda.</p>
-          <a className="studio-button studio-button-primary" href="/?view=studio">Coba dari Studio</a>
+          <p>Sesi UtiPlay belum terbentuk. Coba masuk kembali.</p>
+          <a className="studio-button studio-button-primary" href={playLoginUrl()}>Coba masuk lagi</a>
           <a className="studio-button" href="/">Beranda</a>
         </div>
       )}

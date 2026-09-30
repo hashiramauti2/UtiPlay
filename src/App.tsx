@@ -10,6 +10,7 @@ import './styles/app.css'
 
 const PickASideHost = lazy(() => import('./games/pick-a-side/PickASideHost').then((module) => ({ default: module.PickASideHost })))
 const StudioPage = lazy(() => import('./studio/StudioPage').then((module) => ({ default: module.StudioPage })))
+const LoginPage = lazy(() => import('./auth/LoginPage').then((module) => ({ default: module.LoginPage })))
 
 function ArrowUpRightIcon() {
   return (
@@ -313,6 +314,10 @@ function App() {
 
   if (view === 'studio') {
     return <Suspense fallback={<main className="platform-loading"><span aria-hidden="true" /><p role="status">Membuka UtiPlay Studio…</p></main>}><StudioPage /></Suspense>
+  }
+
+  if (view === 'login') {
+    return <Suspense fallback={<main className="platform-loading"><p role="status">Membuka halaman masuk…</p></main>}><LoginPage /></Suspense>
   }
 
   if (gameSlug === 'pick-a-side-camera-quiz' && view === 'host') {

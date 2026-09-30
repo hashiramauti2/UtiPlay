@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import {
   playApi,
-  utiClassLoginUrl,
+  playLoginUrl,
   type LibraryScope,
   type PlaySession,
   type StudioPack,
@@ -77,6 +77,9 @@ export function StudioPage() {
   const [newPackName, setNewPackName] = useState('')
   const [creating, setCreating] = useState(false)
   const [createError, setCreateError] = useState<string | null>(null)
+  const canAuthor = sessionState.status === 'ready' && sessionState.session.memberships.some(
+    (membership) => membership.status === 'active' && ['teacher', 'admin'].includes(membership.role),
+  )
 
   useEffect(() => {
     let active = true
@@ -234,6 +237,15 @@ export function StudioPage() {
           <p className="studio-state" role="status">Memeriksa sesi UtiPlay…</p>
         )}
 
+        {sessionState.status === 'ready' && !canAuthor && (
+          <section className="studio-panel">
+            <h2>Pilih permainanmu</h2>
+            <p>Akun member dapat menjadi host paket publik. Editor paket tersedia untuk guru.</p>
+            <a className="studio-button studio-button-primary" href="/?view=host&game=pick-a-side-camera-quiz">Main Pick A Side</a>
+            <a className="studio-button" href="/?view=host&online=1">Main Word Pull</a>
+          </section>
+        )}
+
         {sessionState.status === 'error' && (
           <div className="studio-panel" role="alert">
             <h2>Layanan UtiPlay belum tersedia</h2>
@@ -242,7 +254,7 @@ export function StudioPage() {
           </div>
         )}
 
-        {sessionState.status !== 'loading' && sessionState.status !== 'error' && editingPackId && (
+        {sessionState.status !== 'loading' && sessionState.status !== 'error' && editingPackId && !(game === 'word-pull' && !canAuthor) && (
           game === 'word-pull' ? (
             <WordPullPackEditor
               packId={editingPackId}
@@ -268,16 +280,22 @@ export function StudioPage() {
             {needsLogin ? (
               <section className="studio-login" aria-labelledby="studio-login-title">
                 <h2 id="studio-login-title">Masuk untuk mengelola paket</h2>
-                <p>Studio memakai sesi UtiPlay. Masuk dengan akun UtiClass kamu—tanpa password baru.</p>
-                <a className="studio-button studio-button-primary" href={utiClassLoginUrl()}>
-                  Lanjutkan dengan UtiClass
+                <p>Masuk dengan Google untuk bermain, atau UtiClass untuk memakai akun sekolah.</p>
+                <a className="studio-button studio-button-primary" href={playLoginUrl()}>
+                  Masuk ke UtiPlay
                 </a>
+              </section>
+            ) : game === 'word-pull' && !canAuthor ? (
+              <section className="studio-panel">
+                <h2>Mainkan Word Pull</h2>
+                <p>Akun member dapat memainkan paket publik. Pembuatan paket tersedia untuk guru.</p>
+                <a className="studio-button studio-button-primary" href="/?view=host&online=1">Buka permainan</a>
               </section>
             ) : game === 'word-pull' ? (
               <WordPullStudioList key={wordPullListKey} onOpen={openPack} />
             ) : (
               <>
-                {tab === 'mine' && (
+                {tab === 'mine' && canAuthor && (
                   <form className="studio-create" onSubmit={createPack}>
                     <label htmlFor="new-pack-name">Paket baru</label>
                     <input
@@ -299,7 +317,7 @@ export function StudioPage() {
 
                 {!listLoading && packs.length === 0 && (
                   <p className="studio-state">
-                    {tab === 'mine' ? 'Belum ada paket. Buat paket pertama kamu.' : 'Belum ada paket pada tab ini.'}
+                    {tab === 'mine' ? canAuthor ? 'Belum ada paket. Buat paket pertama kamu.' : 'Jelajahi tab Publik untuk melihat paket yang tersedia.' : 'Belum ada paket pada tab ini.'}
                   </p>
                 )}
 

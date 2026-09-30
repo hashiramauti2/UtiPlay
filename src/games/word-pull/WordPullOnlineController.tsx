@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useState } from 'react'
 import { createSubmissionId, UtiPlayApiError, utiplayApi } from '../../services/utiplay-api'
-import { utiClassLoginUrl } from '../../services/play-api'
+import { playLoginUrl } from '../../services/play-api'
 import { OnlinePromptImage } from './OnlinePromptImage'
 import { TEAM_MASCOTS } from './mascots'
 import { useAudioPreference } from './use-audio-preference'
@@ -41,7 +41,7 @@ export function WordPullOnlineController({
     ? 'PAUSED'
     : snapshot?.match.status === 'cancelled' ? expired ? 'EXPIRED' : 'ENDED'
       : round?.status === 'active' ? 'LIVE' : snapshot?.match.status.toUpperCase()
-  const loginUrl = utiClassLoginUrl()
+  const loginUrl = playLoginUrl()
 
   // Automatic join when an explicit requestedTeam is provided
   useEffect(() => {
@@ -137,7 +137,7 @@ export function WordPullOnlineController({
     }
   }
 
-  // Not logged in to UtiClass
+  // Sign in before claiming a controller slot.
   if (online.status === 'guest') {
     return (
       <main className="game-shell controller-view online-view">
@@ -152,9 +152,9 @@ export function WordPullOnlineController({
           <span className="state-icon" aria-hidden="true">↗</span>
           <p className="eyebrow">DUEL RASI · TEAM CONTROLLER</p>
           <h1>Masuk untuk bergabung</h1>
-          <p>Gunakan akun siswa UtiClass—sesi UtiPlay aktif, lalu ponsel ini terhubung ke tim yang benar.</p>
+          <p>Masuk dengan Google atau UtiClass, lalu pilih tim untuk ponsel ini.</p>
           <div className="online-actions">
-            <a className="primary-button" href={loginUrl}>Masuk dengan UtiClass</a>
+            <a className="primary-button" href={loginUrl}>Masuk ke UtiPlay</a>
           </div>
         </section>
       </main>
@@ -176,7 +176,7 @@ export function WordPullOnlineController({
           <span className="state-spinner" aria-hidden="true" />
           <p className="eyebrow">TEAM CONTROLLER · ONLINE</p>
           <h1>Menghubungkan controller…</h1>
-          <p>Memeriksa sesi akun siswa UtiClass.</p>
+          <p>Memeriksa sesi akun UtiPlay.</p>
         </section>
       </main>
     )

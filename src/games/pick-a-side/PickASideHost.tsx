@@ -13,7 +13,7 @@ import { useCameraStream } from './use-camera-stream'
 import { useAudioPreference } from '../shared/use-audio-preference'
 import { useReducedMotion } from '../shared/use-reduced-motion'
 import { pickASideApi, type PickASidePack, type PickASideMatchSnapshot, type PickASideReport } from '../../services/pick-a-side-api'
-import { playApi, PlayApiError, utiClassLoginUrl } from '../../services/play-api'
+import { playApi, PlayApiError, playLoginUrl } from '../../services/play-api'
 import type { PickASideQuestion } from './types'
 import './pick-a-side.css'
 
@@ -144,7 +144,7 @@ function CameraStage({
 }
 
 export function PickASideHost() {
-  const utiClassLaunchUrl = utiClassLoginUrl()
+  const utiClassLaunchUrl = playLoginUrl()
   const [state, dispatch] = useReducer(pickASideReducer, initialPickASideState)
   const stateRef = useRef(state)
   stateRef.current = state
@@ -262,7 +262,7 @@ export function PickASideHost() {
       try {
         const session = await playApi.session()
         if (!session) {
-          throw new PlayApiError(401, 'Sesi UtiPlay belum aktif. Masuk melalui UtiClass untuk melanjutkan.', 'UNAUTHENTICATED')
+          throw new PlayApiError(401, 'Sesi UtiPlay belum aktif. Masuk dengan Google atau UtiClass untuk melanjutkan.', 'UNAUTHENTICATED')
         }
         if (isCancelled) return
         setAuthError(null)
@@ -1029,11 +1029,11 @@ export function PickASideHost() {
                 <span className="pick-side-auth-icon" aria-hidden="true">↗</span>
                 <div>
                   <strong>Masuk untuk memakai sesi kelas</strong>
-                  <p>Gunakan akun UtiClass sebagai identitas untuk masuk ke UtiPlay dan menyimpan ringkasan permainan.</p>
+                  <p>Masuk dengan Google atau UtiClass untuk bermain dan menyimpan ringkasan permainan.</p>
                 </div>
                 <div className="pick-side-auth-actions">
                   <a href={utiClassLaunchUrl} className="pick-side-login-link">
-                    Masuk via UtiClass
+                    Masuk ke UtiPlay
                   </a>
                   <button
                     type="button"

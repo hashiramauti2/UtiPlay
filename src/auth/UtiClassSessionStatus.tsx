@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { utiplayApi, type UtiClassSession } from '../services/utiplay-api'
-import { utiClassLoginUrl } from '../services/play-api'
+import { playApi, playLoginUrl } from '../services/play-api'
 
 type SessionState =
   | { status: 'loading' }
@@ -12,7 +12,21 @@ export function UtiClassSessionStatus({ compact = false }: { compact?: boolean }
   const [state, setState] = useState<SessionState>({ status: 'loading' })
   const initialHandoff = useRef(new URL(window.location.href).searchParams.get('handoff'))
   const sessionBootstrap = useRef<Promise<UtiClassSession> | null>(null)
-  const loginUrl = utiClassLoginUrl()
+  const loginUrl = playLoginUrl()
+  const [loggingOut, setLoggingOut] = useState(false)
+  const [logoutError, setLogoutError] = useState<string | null>(null)
+
+  const logout = async () => {
+    setLoggingOut(true)
+    setLogoutError(null)
+    try {
+      await playApi.logout()
+      window.location.replace('/')
+    } catch {
+      setLogoutError('Belum bisa keluar. Coba lagi.')
+      setLoggingOut(false)
+    }
+  }
 
   useEffect(() => {
     let active = true
@@ -40,8 +54,10 @@ export function UtiClassSessionStatus({ compact = false }: { compact?: boolean }
         <span className="identity-avatar" aria-hidden="true">✓</span>
         <div className="identity-info">
           <strong>{state.session.user.name}</strong>
-          <small>Aktif di UtiPlay · identitas UtiClass · {state.session.user.role}</small>
+          <small>Aktif di UtiPlay · {state.session.identity_provider || 'akun UtiPlay'} · {state.session.user.role}</small>
+          {logoutError && <small role="alert">{logoutError}</small>}
         </div>
+        <button type="button" onClick={() => void logout()} disabled={loggingOut}>{loggingOut ? 'Keluar…' : 'Keluar'}</button>
       </div>
     )
   }
@@ -76,7 +92,7 @@ export function UtiClassSessionStatus({ compact = false }: { compact?: boolean }
       <span className="identity-avatar identity-spinner" aria-hidden="true" />
       <div className="identity-info">
         <strong>Memeriksa sesi…</strong>
-      <small>Sesi UtiPlay melalui identitas UtiClass</small>
+      <small>Menyiapkan sesi akun UtiPlay</small>
       </div>
     </div>
   )

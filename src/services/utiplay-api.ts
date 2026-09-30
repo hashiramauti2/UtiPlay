@@ -4,6 +4,7 @@ export type UtiClassSession = {
   authenticated: true
   session_strategy: 'utiplay_first_party_session'
   user: { id: string; name: string; role: 'guru' | 'siswa' | 'admin' | 'member' }
+  identity_provider?: string
 }
 
 export type MatchSnapshot = {
@@ -146,6 +147,7 @@ export class UtiPlayApiClient {
       authenticated: true,
       session_strategy: 'utiplay_first_party_session',
       user: { id: session.id, name: session.name, role: membershipRole(session) },
+      identity_provider: session.identities.map((identity) => identity.provider).join(', '),
     }
   }
 

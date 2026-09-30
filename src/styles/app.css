@@ -1070,6 +1070,7 @@ body {
   background: #070b12;
 }
 
+.identity-status > button { flex-shrink: 0; padding: .45rem .65rem; color: #e5edf9; background: #24334b; border: 1px solid #506583; border-radius: .5rem; font: inherit; font-size: .75rem; cursor: pointer; }
 .platform-loading > span { width: 2.2rem; height: 2.2rem; border: 2px solid rgba(255, 255, 255, 0.15); border-top-color: #53c8ff; border-radius: 50%; animation: state-spin 0.8s linear infinite; }
 .platform-loading p { margin: 0; font-size: 0.8rem; font-weight: 800; }
 

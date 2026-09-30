@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { UtiClassSessionStatus } from '../../auth/UtiClassSessionStatus'
-import { utiClassLoginUrl } from '../../services/play-api'
+import { playLoginUrl } from '../../services/play-api'
 import { UtiPlayApiError, utiplayApi, type MatchSnapshot, type UtiPlayMatchReport, type UtiPlayPack } from '../../services/utiplay-api'
 import { MatchQrCode } from './MatchQrCode'
 import { OnlinePromptImage } from './OnlinePromptImage'
@@ -66,7 +66,7 @@ export function WordPullOnlineHost({ matchId }: { matchId?: string }) {
     ? online.snapshot
     : created?.match.id === requestedMatchId ? created : null
   const teams = snapshot?.teams || []
-  const loginUrl = utiClassLoginUrl()
+  const loginUrl = playLoginUrl()
   const bankUrl = `${window.location.origin}/?view=studio`
   const readyPacks = packs.filter((pack) => pack.pilot_ready)
 
@@ -202,7 +202,7 @@ export function WordPullOnlineHost({ matchId }: { matchId?: string }) {
           <div>
             <p className="eyebrow">DUEL RASI · WORD PULL</p>
             <h1>{snapshot ? 'Lobby pertandingan' : loadingMatch ? 'Memuat sesi…' : failedMatch ? 'Sesi belum tersedia' : 'Siapkan duel kelas'}</h1>
-            <p className="subcopy">{snapshot ? 'Tampilkan QR dan PIN, tunggu dua tim siap, lalu mulai pertandingan.' : loadingMatch ? 'Mengambil keadaan pertandingan terbaru dari UtiClass.' : 'Pilih materi dan durasi. UtiClass akan menyimpan jalannya pertandingan.'}</p>
+            <p className="subcopy">{snapshot ? 'Tampilkan QR dan PIN, tunggu dua tim siap, lalu mulai pertandingan.' : loadingMatch ? 'Mengambil keadaan pertandingan terbaru dari UtiPlay.' : 'Pilih materi dan durasi. UtiPlay akan menyimpan jalannya pertandingan.'}</p>
           </div>
           {snapshot && <div className={`phase-badge phase-${snapshot.match.status}`}>{snapshot.match.status.toUpperCase()}</div>}
         </section>
@@ -221,7 +221,7 @@ export function WordPullOnlineHost({ matchId }: { matchId?: string }) {
           <p>{online.error || 'Periksa koneksi lalu coba lagi.'}</p>
           <div className="online-actions">
             <button className="primary-button" onClick={() => void online.refresh(true)}>Coba Lagi</button>
-            {online.status === 'guest' && <a className="secondary-button" href={loginUrl}>Masuk dengan UtiClass</a>}
+            {online.status === 'guest' && <a className="secondary-button" href={loginUrl}>Masuk ke UtiPlay</a>}
           </div>
         </section>
       ) : !snapshot ? (
@@ -248,9 +248,9 @@ export function WordPullOnlineHost({ matchId }: { matchId?: string }) {
                 <span className="runtime-auth-icon" aria-hidden="true">↗</span>
                 <div>
                   <strong>Masuk untuk membuat sesi kelas</strong>
-                  <p>Gunakan akun UtiClass—sesi dan laporan pertandingan disimpan oleh UtiPlay.</p>
+                  <p>Masuk dengan Google atau UtiClass untuk menyimpan sesi dan laporan pertandingan.</p>
                 </div>
-                <a className="primary-button" href={loginUrl}>Masuk dengan UtiClass</a>
+                <a className="primary-button" href={loginUrl}>Masuk ke UtiPlay</a>
               </div>
             )}
 

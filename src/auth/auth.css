@@ -1,0 +1,21 @@
+.auth-shell { min-height: 100dvh; padding: 2rem 1rem; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #090e20; color: #f6f8ff; }
+.auth-home { width: min(100%, 28rem); color: #aab9d1; margin-bottom: 1.5rem; font-size: .9rem; text-decoration: none; }
+.auth-card { width: min(100%, 28rem); padding: 2rem; border: 1px solid #2e3b57; border-radius: 1.5rem; background: #121b30; text-align: center; }
+.auth-mark { display: inline-grid; place-items: center; width: 3rem; height: 3rem; border: 1px solid #65d3d3; border-radius: 1rem; font-size: 1.5rem; font-weight: 800; color: #7eeee2; }
+.auth-eyebrow { font-size: .65rem; letter-spacing: .14em; color: #bac9df; margin: 1rem 0; }
+.auth-card h1 { margin: 0; font-size: 1.9rem; line-height: 1.2; }
+.auth-intro { margin: .8rem 0 1.7rem; color: #c2cde0; line-height: 1.5; }
+.auth-google, .auth-school { width: 100%; min-height: 3.25rem; display: flex; justify-content: center; align-items: center; gap: .7rem; padding: .8rem; border-radius: .75rem; font-family: inherit; font-size: .95rem; font-weight: 600; text-decoration: none; }
+.auth-google { border: 1px solid #dadce0; background: #fff; color: #1f1f1f; }
+.auth-google svg { flex-shrink: 0; width: 1.25rem; height: 1.25rem; }
+.auth-google:disabled { opacity: .6; cursor: not-allowed; }
+.auth-google:hover:not(:disabled) { background: #eaf1ff; }
+.auth-school { border: 1px solid #3e5377; background: #1e2b43; color: #f6f8ff; }
+.auth-school:hover { background: #2a3b59; }
+.auth-note { margin: .85rem 0 0; color: #b6c3d9; font-size: .8rem; line-height: 1.55; }
+.auth-divider { display: flex; align-items: center; gap: .75rem; margin: 1.7rem 0 1.2rem; color: #bbc8dc; font-size: .75rem; }
+.auth-divider::before, .auth-divider::after { content: ''; flex: 1; height: 1px; background: #33415a; }
+.auth-error { color: #ffd8ba; padding: .85rem; border: 1px solid #875d43; border-radius: .7rem; background: #39271f; font-size: .85rem; line-height: 1.5; }
+.auth-error button { color: inherit; background: none; border: 0; text-decoration: underline; cursor: pointer; }
+.auth-shell a:focus-visible, .auth-shell button:focus-visible { outline: 3px solid #65d3d3; outline-offset: 4px; }
+@media (max-width: 480px) { .auth-card { padding: 1.5rem; } .auth-card h1 { font-size: 1.7rem; } }
