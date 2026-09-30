@@ -49,6 +49,7 @@ npm run build
 Salin `.env.example` menjadi `.env.local` bila membutuhkan konfigurasi lokal. Nilai yang diawali `VITE_` tersedia di frontend melalui `import.meta.env`.
 
 - `VITE_PLAY_API_BASE_URL`: base URL backend UtiPlay (lokal `http://127.0.0.1:8010`, produksi `https://api-play.utiverse.app`). Semua request game dan Studio memakai variabel ini.
+- `.env.production` menetapkan nilai produksi untuk `vite build` (mode `production`, termasuk build Vercel). Environment Vercel dengan nama yang sama menimpa file ini, dan build produksi akan gagal bila nilainya kosong atau menunjuk `localhost` — kesalahan yang sebelumnya membuat badge status akun menampilkan "Layanan akun belum tersedia".
 - `VITE_UTICLASS_URL` (opsional): hanya dipakai `vite.config.ts` untuk proxy dev `/api` ke backend legacy UtiClass saat rehearsal rollback; tidak dibaca kode aplikasi. Default lokal `http://uticlass.test`.
 
 Kontrak endpoint lama dicatat di `docs/PHASE-3-API-CONTRACT.md`. Kontrak target dan urutan migrasi berada di `utiplay_standalone_editor_plan.md`.
