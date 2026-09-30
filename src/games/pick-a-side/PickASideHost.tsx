@@ -278,6 +278,9 @@ export function PickASideHost() {
               try {
                 const report = await pickASideApi.report(snapshot.public_id)
                 if (!isCancelled) setReportData(report)
+              } catch (reportError) {
+                // A report outage does not invalidate the restored match.
+                if (!isCancelled) setOnlineError(reportError instanceof Error ? reportError.message : 'Laporan server belum dapat dimuat. Muat ulang untuk mencoba lagi.')
               } finally {
                 if (!isCancelled) setIsLoadingReport(false)
               }

@@ -2,7 +2,7 @@
 
 Frontend/game hub mandiri untuk permainan interaktif. MVP pertama adalah **Duel Rasi: Word Pull**.
 
-Target arsitektur UtiPlay adalah platform dengan backend dan database sendiri. UtiClass tetap melayani akademik serta menjadi salah satu identity provider untuk guru/siswa. Sistem produksi saat ini masih memakai API UtiClass sampai migrasi per-subsystem dan cutover diterima.
+UtiPlay memiliki backend dan database sendiri. UtiClass tetap melayani akademik serta menjadi identity provider untuk guru/siswa. Studio dan kedua runtime production memakai API UtiPlay; legacy UtiClass masih dipertahankan untuk rollback sampai cutover diterima.
 
 ## Dokumen produk
 
@@ -41,8 +41,12 @@ Validasi kualitas:
 npm run lint
 npm run typecheck
 npm test
+npm run test:e2e
+npm run test:e2e:typecheck
 npm run build
 ```
+
+E2E memakai Google Chrome yang terpasang, menjalankan Vite otomatis pada `127.0.0.1:5174`, dan memakai fake camera untuk kontrak browser lokal. Cakupan meliputi latihan Pick A Side, recovery online/409/retry/report dengan API fixture, dan pemulihan controller Word Pull. `test:e2e:typecheck` memeriksa tipe seluruh spesifikasi browser dan konfigurasi runner. Hasil fixture tidak menggantikan pengujian backend live, kamera/perangkat fisik, atau smoke production.
 
 ## Konvensi environment
 

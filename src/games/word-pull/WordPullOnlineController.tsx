@@ -24,8 +24,10 @@ export function WordPullOnlineController({
   const { muted, toggleMuted, playCue } = useAudioPreference()
   const snapshot = online.snapshot
 
-  // If viewer is already authoritative controller for a team, use that team
-  const viewerAssignedTeam = snapshot?.viewer.role === 'controller' ? snapshot.viewer.team : undefined
+  // Membership survives refresh, including when the host also controls a team.
+  // The server's assigned team is authoritative; the URL only requests a slot.
+  const viewerAssignedTeam = snapshot?.viewer.team ?? undefined
+  const hasJoined = joined || Boolean(viewerAssignedTeam)
   const activeTeam = viewerAssignedTeam || selectedTeam
 
   const currentTeam = snapshot?.teams.find((item) => item.team === activeTeam)
@@ -43,18 +45,7 @@ export function WordPullOnlineController({
 
   // Automatic join when an explicit requestedTeam is provided
   useEffect(() => {
-    if (joined || !matchId || !online.authReady || !requestedTeam) return
-
-    if (snapshot?.viewer.role === 'controller' && snapshot.viewer.team === requestedTeam) {
-      setJoined(true)
-      setMessage(snapshot.match.status === 'lobby' ? 'Tekan Ready saat tim siap.' : 'Controller tersambung kembali.')
-      return
-    }
-
-    if (snapshot?.viewer.team && snapshot.viewer.team !== requestedTeam) {
-      setMessage(`Akun ini sudah mengendalikan Tim ${snapshot.viewer.team === 'aurora' ? 'Aurora' : 'Solar'}.`)
-      return
-    }
+    if (hasJoined || !matchId || !online.authReady || online.status === 'loading' || !requestedTeam) return
 
     const pin = new URL(window.location.href).searchParams.get('pin') || snapshot?.join?.pin || ''
     if (!pin) return
@@ -74,7 +65,7 @@ export function WordPullOnlineController({
         setJoinError(msg)
       })
       .finally(() => setJoining(false))
-  }, [joined, matchId, online, requestedTeam, snapshot])
+  }, [hasJoined, matchId, online, requestedTeam, snapshot])
 
   useEffect(() => {
     if (lastResolution?.status === 'resolved_timeout') {
@@ -192,7 +183,7 @@ export function WordPullOnlineController({
   }
 
   // If user hasn't joined any team, render the Team Selection Screen
-  if (!activeTeam || (!joined && !viewerAssignedTeam)) {
+  if (!activeTeam || !hasJoined) {
     const auroraTeam = snapshot?.teams.find((t) => t.team === 'aurora')
     const solarTeam = snapshot?.teams.find((t) => t.team === 'solar')
 
@@ -258,13 +249,13 @@ export function WordPullOnlineController({
   }
 
   // Active playing or lobby controller screen
-  const isPlaying = online.status === 'ready' && snapshot?.match.status === 'playing' && round?.status === 'active'
-  const disabled = submitting || !isPlaying || !joined || Boolean(currentTeam?.cooldown_until && new Date(currentTeam.cooldown_until).getTime() > Date.now())
+  const isPlaying = snapshot?.match.status === 'playing' && round?.status === 'active'
+  const disabled = online.status !== 'ready' || submitting || !isPlaying || !hasJoined || Boolean(currentTeam?.cooldown_until && new Date(currentTeam.cooldown_until).getTime() > Date.now())
   const headline = snapshot?.match.status === 'countdown' ? 'Mulai sebentar lagi'
     : snapshot?.match.status === 'paused' ? 'Pertandingan dijeda'
       : snapshot?.match.status === 'cancelled' ? expired ? 'Match kedaluwarsa' : 'Pertandingan diakhiri'
         : snapshot?.match.status === 'finished' ? snapshot.match.winner_team === activeTeam ? 'Tim kamu menang!' : 'Tim lawan menang'
-          : currentTeam?.is_ready ? 'Ready · tunggu Host' : joined ? 'Belum Ready' : 'Menghubungkan…'
+          : currentTeam?.is_ready ? 'Ready · tunggu Host' : hasJoined ? 'Belum Ready' : 'Menghubungkan…'
 
   return (
     <main className={`game-shell controller-view team-${activeTeam} online-view`}>
@@ -316,7 +307,7 @@ export function WordPullOnlineController({
           <p>{round?.prompt?.alt_text || 'Tunggu Host membuka ronde pertama.'}</p>
         </div>
 
-        {joined && snapshot?.match.status === 'lobby' && (
+        {hasJoined && snapshot?.match.status === 'lobby' && (
           <button className="primary-button ready-button" onClick={() => void ready()} disabled={online.status !== 'ready'}>
             {currentTeam?.is_ready ? 'Batalkan Ready' : 'Aku Siap Tanding!'}
           </button>
@@ -342,7 +333,7 @@ export function WordPullOnlineController({
           </form>
         )}
 
-        <p className="controller-message" role="status" aria-live="polite">✦ {message}</p>
+        <p className="controller-message" role="status" aria-live="polite">✦ {viewerAssignedTeam && message === 'Menyiapkan controller…' ? 'Controller tersambung kembali.' : message}</p>
         {online.error && <p className="online-error" role="alert">{online.error}</p>}
       </section>
     </main>
