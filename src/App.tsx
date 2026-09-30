@@ -5,9 +5,11 @@ import { WordPullHost } from './games/word-pull/WordPullHost'
 import { WordPullOnlineController } from './games/word-pull/WordPullOnlineController'
 import { WordPullOnlineHost } from './games/word-pull/WordPullOnlineHost'
 import { UtiClassSessionStatus } from './auth/UtiClassSessionStatus'
+import { AuthCallback } from './auth/AuthCallback'
 import './styles/app.css'
 
 const PickASideHost = lazy(() => import('./games/pick-a-side/PickASideHost').then((module) => ({ default: module.PickASideHost })))
+const StudioPage = lazy(() => import('./studio/StudioPage').then((module) => ({ default: module.StudioPage })))
 
 function ArrowUpRightIcon() {
   return (
@@ -171,6 +173,7 @@ function LandingPage({ unknownGame }: { unknownGame: string | null }) {
               <a href="#games">Game</a>
               <a href="#how-it-works">Cara kerja</a>
               <a href="#for-teachers">Untuk guru</a>
+              <a href="/?view=studio">Studio</a>
             </nav>
             <div className="platform-header-auth">
               <UtiClassSessionStatus compact />
@@ -263,7 +266,7 @@ function LandingPage({ unknownGame }: { unknownGame: string | null }) {
             <span className="section-kicker">Built for teachers</span>
             <h2 id="teacher-title">Satu identitas. Banyak pengalaman kelas.</h2>
             <p>UtiPlay memakai akun UtiClass yang sama untuk menyiapkan permainan, mengakses bank soal, dan menyimpan ringkasan sesi—tanpa membuat akun kedua.</p>
-            <a className="text-link" href="#games">Lihat game yang tersedia <ArrowUpRightIcon /></a>
+            <a className="text-link" href="/?view=studio">Buat paket di Studio <ArrowUpRightIcon /></a>
           </div>
           <div className="ecosystem-panel" aria-label="Alur ekosistem UtiPlay dan UtiClass">
             <div className="ecosystem-node ecosystem-node-class"><span>UC</span><div><small>IDENTITAS & KONTEN</small><strong>UtiClass</strong></div></div>
@@ -303,6 +306,14 @@ function App() {
   const matchId = params.get('match') || undefined
   const gameSlug = params.get('game')
   const isWordPull = !gameSlug || gameSlug === 'duel-rasi-word-pull'
+
+  if (window.location.pathname === '/auth/callback') {
+    return <Suspense fallback={<main className="platform-loading"><span aria-hidden="true" /><p role="status">Menyelesaikan masuk…</p></main>}><AuthCallback /></Suspense>
+  }
+
+  if (view === 'studio') {
+    return <Suspense fallback={<main className="platform-loading"><span aria-hidden="true" /><p role="status">Membuka UtiPlay Studio…</p></main>}><StudioPage /></Suspense>
+  }
 
   if (gameSlug === 'pick-a-side-camera-quiz' && view === 'host') {
     return <Suspense fallback={<main className="platform-loading"><span aria-hidden="true" /><p role="status">Menyiapkan Pick A Side…</p></main>}><PickASideHost /></Suspense>

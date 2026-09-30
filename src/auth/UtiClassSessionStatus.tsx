@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { utiplayApi, type UtiClassSession } from '../services/utiplay-api'
+import { utiClassLoginUrl } from '../services/play-api'
 
 type SessionState =
   | { status: 'loading' }
@@ -11,22 +12,17 @@ export function UtiClassSessionStatus({ compact = false }: { compact?: boolean }
   const [state, setState] = useState<SessionState>({ status: 'loading' })
   const initialHandoff = useRef(new URL(window.location.href).searchParams.get('handoff'))
   const sessionBootstrap = useRef<Promise<UtiClassSession> | null>(null)
-  const utiClassUrl = import.meta.env.VITE_UTICLASS_URL || 'http://uticlass.test'
-  const returnTo = `${window.location.origin}${window.location.pathname}${window.location.search}${window.location.hash}`
-  const loginUrl = `${utiClassUrl}/utiplay/launch?return_to=${encodeURIComponent(returnTo)}`
+  const loginUrl = utiClassLoginUrl()
 
   useEffect(() => {
     let active = true
+    if (initialHandoff.current) {
+      const url = new URL(window.location.href)
+      url.searchParams.delete('handoff')
+      window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`)
+    }
     if (!sessionBootstrap.current) {
-      const handoff = initialHandoff.current
-      if (handoff) {
-        const url = new URL(window.location.href)
-        url.searchParams.delete('handoff')
-        window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`)
-        sessionBootstrap.current = utiplayApi.bootstrapSession(handoff)
-      } else {
-        sessionBootstrap.current = utiplayApi.bootstrapSession()
-      }
+      sessionBootstrap.current = utiplayApi.bootstrapSession()
     }
 
     void sessionBootstrap.current
@@ -44,7 +40,7 @@ export function UtiClassSessionStatus({ compact = false }: { compact?: boolean }
         <span className="identity-avatar" aria-hidden="true">✓</span>
         <div className="identity-info">
           <strong>{state.session.user.name}</strong>
-          <small>Terhubung ke UtiClass · {state.session.user.role}</small>
+          <small>Aktif di UtiPlay · identitas UtiClass · {state.session.user.role}</small>
         </div>
       </div>
     )
@@ -55,7 +51,7 @@ export function UtiClassSessionStatus({ compact = false }: { compact?: boolean }
       <div className={`identity-status ${compact ? 'is-compact' : ''}`} role="status">
         <span className="identity-avatar" aria-hidden="true">↗</span>
         <div className="identity-info">
-          <strong>Masuk dengan UtiClass</strong>
+          <strong>Masuk ke UtiPlay</strong>
           <small>Siapkan game dan simpan laporan</small>
         </div>
         <a href={loginUrl}>Masuk</a>
@@ -80,7 +76,7 @@ export function UtiClassSessionStatus({ compact = false }: { compact?: boolean }
       <span className="identity-avatar identity-spinner" aria-hidden="true" />
       <div className="identity-info">
         <strong>Memeriksa sesi…</strong>
-        <small>UtiClass Single Sign-On</small>
+      <small>Sesi UtiPlay melalui identitas UtiClass</small>
       </div>
     </div>
   )

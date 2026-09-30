@@ -11,7 +11,9 @@
 **Status:** Production pilot aktif; repair MVP wajib selesai sebelum pilot kelas online
 
 **Frontend:** repo `UtiPlay` — React, Vite, TypeScript  
-**Backend/identitas:** repo `UtiClass` — Laravel  
+**Backend/identitas saat ini:** repo `UtiClass` — Laravel (legacy sampai cutover)
+
+> **Pembaruan arsitektur — 28 September 2026:** kontrak target platform pada `utiplay_standalone_editor_plan.md` menggantikan UtiClass sebagai backend permanen. PRD ini tetap otoritatif untuk gameplay, state machine, privasi kamera, answer secrecy, dan acceptance repair; endpoint/data UtiClass tetap hidup sampai migrasi Pick A Side mencapai parity dan rollback gate.
 
 ---
 

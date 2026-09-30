@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { PickASideApiClient } from '../services/pick-a-side-api'
-import { utiplayApi, UtiPlayApiError } from '../services/utiplay-api'
+import { PLAY_API_BASE_URL, PlayApiError } from '../services/play-api'
 
 describe('Pick A Side API client', () => {
   beforeEach(() => {
@@ -11,7 +11,7 @@ describe('Pick A Side API client', () => {
     const client = new PickASideApiClient()
     const mockPacks = [
       {
-        id: 1,
+        id: '01K6D7RUNTIMEPACK0000000000',
         slug: 'english-ix-quick-review',
         name: 'English IX - Quick Review',
         description: 'Tinjauan kilat materi Bahasa Inggris Kelas IX.',
@@ -36,7 +36,7 @@ describe('Pick A Side API client', () => {
     expect(packs).toHaveLength(1)
     expect(packs[0].slug).toBe('english-ix-quick-review')
     expect(packs[0].questions_count).toBe(20)
-    expect(fetchMock).toHaveBeenCalledWith('/api/utiplay/pick-a-side/packs', expect.objectContaining({
+    expect(fetchMock).toHaveBeenCalledWith(`${PLAY_API_BASE_URL}/api/v1/utiplay/pick-a-side/packs`, expect.objectContaining({
       credentials: 'include',
       cache: 'no-store',
     }))
@@ -44,13 +44,6 @@ describe('Pick A Side API client', () => {
 
   it('creates an online match with CSRF protection and config', async () => {
     const client = new PickASideApiClient()
-
-    vi.spyOn(utiplayApi, 'bootstrapSession').mockResolvedValue({
-      authenticated: true,
-      csrf_token: 'test-csrf-token-123',
-      session_strategy: 'one_time_handoff_session',
-      user: { id: 10, name: 'Pak Guru', role: 'guru' },
-    })
 
     const mockSnapshot = {
       public_id: 'd9b7f524-7f15-4a25-83e9-cf4d2325c110',
@@ -74,12 +67,11 @@ describe('Pick A Side API client', () => {
       rounds: [],
     }
 
-    const fetchMock = vi.fn().mockResolvedValue(
-      new Response(JSON.stringify(mockSnapshot), {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify(mockSnapshot), {
         status: 201,
         headers: { 'Content-Type': 'application/json' },
-      })
-    )
+      }))
     vi.stubGlobal('fetch', fetchMock)
 
     const result = await client.createMatch({
@@ -91,10 +83,10 @@ describe('Pick A Side API client', () => {
     })
 
     expect(result.public_id).toBe('d9b7f524-7f15-4a25-83e9-cf4d2325c110')
-    expect(fetchMock).toHaveBeenCalledWith('/api/utiplay/pick-a-side/matches', expect.objectContaining({
+    expect(fetchMock).toHaveBeenNthCalledWith(1, `${PLAY_API_BASE_URL}/api/v1/utiplay/pick-a-side/matches`, expect.objectContaining({
       method: 'POST',
       headers: expect.objectContaining({
-        'X-CSRF-TOKEN': 'test-csrf-token-123',
+        'X-XSRF-TOKEN': '',
         'Content-Type': 'application/json',
       }),
       body: JSON.stringify({
@@ -141,19 +133,24 @@ describe('Pick A Side API client', () => {
 
     const snapshot = await client.snapshot('test-match-id')
     expect(snapshot?.public_id).toBe('test-match-id')
-    expect(fetchMock).toHaveBeenCalledWith('/api/utiplay/pick-a-side/matches/test-match-id/snapshot', expect.anything())
+    expect(fetchMock).toHaveBeenCalledWith(`${PLAY_API_BASE_URL}/api/v1/utiplay/pick-a-side/matches/test-match-id/snapshot`, expect.anything())
   })
 
-  it('converts HTTP error responses to UtiPlayApiError', async () => {
+  it('converts nested API error responses to PlayApiError', async () => {
     const client = new PickASideApiClient()
     const fetchMock = vi.fn().mockResolvedValue(
-      new Response(JSON.stringify({ message: 'Anda belum login ke UtiClass.' }), {
+      new Response(JSON.stringify({ error: { code: 'unauthenticated', message: 'Anda belum login ke UtiPlay.' } }), {
         status: 401,
         headers: { 'Content-Type': 'application/json' },
       })
     )
     vi.stubGlobal('fetch', fetchMock)
 
-    await expect(client.packs()).rejects.toThrow(UtiPlayApiError)
+    await expect(client.packs()).rejects.toMatchObject({
+      constructor: PlayApiError,
+      status: 401,
+      code: 'unauthenticated',
+      message: 'Anda belum login ke UtiPlay.',
+    })
   })
 })

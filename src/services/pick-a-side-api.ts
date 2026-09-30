@@ -1,12 +1,12 @@
-import { createSubmissionId, utiplayApi, UtiPlayApiError } from './utiplay-api'
+import { PLAY_API_BASE_URL, PlayApiError } from './play-api'
 
 export type PickASidePack = {
-  id: number
+  id: string
   slug: string
   name: string
   description: string | null
-  subject: string
-  grade_level: string
+  subject: string | null
+  grade_level: string | null
   language: string
   pilot_ready: boolean
   questions_count: number
@@ -31,6 +31,7 @@ export type PickASideRoundSnapshot = {
 }
 
 export type PickASideMatchSnapshot = {
+  protocol_version?: 'pick-a-side.v1'
   public_id: string
   status: 'setup' | 'ready' | 'playing' | 'paused' | 'finished' | 'cancelled'
   mode: 'survival' | 'practice'
@@ -46,8 +47,8 @@ export type PickASideMatchSnapshot = {
   pack: {
     slug: string
     name: string
-    subject: string
-    grade_level: string
+    subject: string | null
+    grade_level: string | null
   }
   current_round: PickASideRoundSnapshot | null
   rounds: PickASideRoundSnapshot[]
@@ -97,16 +98,48 @@ export type PickASideReport = {
   }
 }
 
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '')
+function createSubmissionId(): string {
+  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID()
+
+  const bytes = new Uint8Array(16)
+  crypto.getRandomValues(bytes)
+  bytes[6] = (bytes[6] & 0x0f) | 0x40
+  bytes[8] = (bytes[8] & 0x3f) | 0x80
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
+}
+
+function readCookie(name: string): string | null {
+  if (typeof document === 'undefined') return null
+
+  const prefix = `${name}=`
+  for (const part of document.cookie.split(';')) {
+    const cookie = part.trim()
+    if (cookie.startsWith(prefix)) return decodeURIComponent(cookie.slice(prefix.length))
+  }
+  return null
+}
 
 export class PickASideApiClient {
   private csrfToken: string | null = null
 
   async getCsrfToken(): Promise<string> {
     if (this.csrfToken) return this.csrfToken
-    const session = await utiplayApi.bootstrapSession()
-    this.csrfToken = session.csrf_token
-    return session.csrf_token
+    if (typeof document === 'undefined') return ''
+
+    const response = await fetch(`${PLAY_API_BASE_URL}/sanctum/csrf-cookie`, {
+      method: 'GET',
+      credentials: 'include',
+      cache: 'no-store',
+      headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+    })
+
+    if (!response.ok) {
+      throw new PlayApiError(response.status, 'UtiPlay tidak dapat menyiapkan sesi aman. Muat ulang lalu coba lagi.', 'CSRF_BOOTSTRAP_FAILED')
+    }
+
+    this.csrfToken = readCookie('XSRF-TOKEN')
+    return this.csrfToken ?? ''
   }
 
   async packs(): Promise<PickASidePack[]> {
@@ -120,7 +153,7 @@ export class PickASideApiClient {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'X-CSRF-TOKEN': csrf,
+        'X-XSRF-TOKEN': csrf,
       },
       body: JSON.stringify({
         ...payload,
@@ -232,7 +265,7 @@ export class PickASideApiClient {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'X-CSRF-TOKEN': csrf,
+        'X-XSRF-TOKEN': csrf,
       },
       body: JSON.stringify(body),
     })
@@ -244,7 +277,7 @@ export class PickASideApiClient {
     let response: Response
 
     try {
-      response = await fetch(`${API_BASE_URL}${path}`, {
+      response = await fetch(`${PLAY_API_BASE_URL}/api/v1${path}`, {
         credentials: 'include',
         cache: 'no-store',
         ...init,
@@ -257,9 +290,9 @@ export class PickASideApiClient {
       })
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') {
-        throw new UtiPlayApiError(0, 'Koneksi lambat. UtiPlay akan mencoba lagi.', 'UTIPLAY_NETWORK_TIMEOUT')
+        throw new PlayApiError(0, 'Koneksi lambat. UtiPlay akan mencoba lagi.', 'UTIPLAY_NETWORK_TIMEOUT')
       }
-      throw new UtiPlayApiError(0, 'UtiClass tidak dapat dijangkau. Periksa koneksi lalu coba lagi.', 'UTIPLAY_NETWORK_ERROR')
+      throw new PlayApiError(0, 'Backend UtiPlay tidak dapat dijangkau. Periksa koneksi lalu coba lagi.', 'UTIPLAY_NETWORK_ERROR')
     } finally {
       clearTimeout(timeoutId)
     }
@@ -273,11 +306,15 @@ export class PickASideApiClient {
       code?: string
       errors?: Record<string, string[]>
       current_sequence?: number
+      error?: { code?: string; message?: string; details?: Record<string, string[]> }
     }
 
     if (!response.ok) {
-      const message = payload.message || (payload.errors ? Object.values(payload.errors).flat().join(' ') : 'Request gagal.')
-      throw new UtiPlayApiError(response.status, message, payload.code)
+      const details = payload.error?.details ?? payload.errors
+      const message = payload.error?.message
+        || payload.message
+        || (details ? Object.values(details).flat().join(' ') : 'Request gagal.')
+      throw new PlayApiError(response.status, message, payload.error?.code ?? payload.code, details)
     }
 
     return payload as T

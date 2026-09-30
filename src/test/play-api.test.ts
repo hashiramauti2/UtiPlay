@@ -1,0 +1,94 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { PlayApiClient, PlayApiError, PLAY_API_BASE_URL, utiClassLoginUrl } from '../services/play-api'
+
+function jsonResponse(payload: unknown, status = 200): Response {
+  return new Response(JSON.stringify(payload), { status, headers: { 'Content-Type': 'application/json' } })
+}
+
+describe('UtiPlay Studio API client', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+    vi.stubGlobal('document', { cookie: 'XSRF-TOKEN=csrf-test-value' })
+  })
+
+  it('reads the wrapped session payload and shares one bootstrap request', async () => {
+    const client = new PlayApiClient()
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({
+      data: { id: 'usr_1', name: 'Guru Test', email: null, status: 'active', identities: [], memberships: [] },
+    }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    const [first, second] = await Promise.all([client.session(), client.session()])
+
+    expect(first?.name).toBe('Guru Test')
+    expect(second?.name).toBe('Guru Test')
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(fetchMock).toHaveBeenCalledWith(`${PLAY_API_BASE_URL}/api/v1/auth/session`, expect.objectContaining({
+      credentials: 'include',
+      cache: 'no-store',
+    }))
+  })
+
+  it('treats a 401 session response as a guest', async () => {
+    const client = new PlayApiClient()
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse({ message: 'Unauthenticated.' }, 401)))
+
+    await expect(client.session()).resolves.toBeNull()
+  })
+
+  it('bootstraps CSRF before creating a pack and unwraps the resource', async () => {
+    const client = new PlayApiClient()
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+      .mockResolvedValueOnce(jsonResponse({
+        data: { id: 'pk_1', slug: 'latihan-tenses', name: 'Latihan Tenses', status: 'draft' },
+      }, 201))
+    vi.stubGlobal('fetch', fetchMock)
+
+    const pack = await client.createPack({ name: 'Latihan Tenses' })
+
+    expect(pack.slug).toBe('latihan-tenses')
+    expect(fetchMock).toHaveBeenNthCalledWith(1, `${PLAY_API_BASE_URL}/sanctum/csrf-cookie`, expect.objectContaining({
+      credentials: 'include',
+    }))
+    expect(fetchMock).toHaveBeenNthCalledWith(2, `${PLAY_API_BASE_URL}/api/v1/utiplay/pick-a-side/packs`, expect.objectContaining({
+      method: 'POST',
+      body: JSON.stringify({ name: 'Latihan Tenses' }),
+      headers: expect.objectContaining({ 'X-XSRF-TOKEN': 'csrf-test-value', 'Content-Type': 'application/json' }),
+    }))
+  })
+
+  it('loads the public library without authentication', async () => {
+    const client = new PlayApiClient()
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ data: [{ id: 'pk_9', status: 'published' }] }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    const packs = await client.library('public')
+
+    expect(packs).toHaveLength(1)
+    expect(fetchMock).toHaveBeenCalledWith(
+      `${PLAY_API_BASE_URL}/api/v1/utiplay/library?scope=public`,
+      expect.objectContaining({ credentials: 'include' }),
+    )
+  })
+
+  it('surfaces the backend error envelope as a typed failure', async () => {
+    const client = new PlayApiClient()
+    vi.stubGlobal('fetch', vi.fn()
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+      .mockResolvedValueOnce(jsonResponse({
+        error: { code: 'pack_not_published', message: 'Minimal 5 soal aktif untuk menerbitkan paket.' },
+      }, 422)))
+
+    const failure = await client.publishPack('pk_1').catch((error: unknown) => error)
+
+    expect(failure).toBeInstanceOf(PlayApiError)
+    expect((failure as PlayApiError).status).toBe(422)
+    expect((failure as PlayApiError).code).toBe('pack_not_published')
+  })
+
+  it('points the guest login at the UtiPlay API redirect route', () => {
+    expect(utiClassLoginUrl()).toBe(`${PLAY_API_BASE_URL}/auth/uticlass/redirect`)
+  })
+})

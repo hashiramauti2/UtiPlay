@@ -1,11 +1,15 @@
 # UtiPlay
 
-Frontend/game hub untuk permainan belajar UtiClass. MVP pertama adalah **Duel Rasi: Word Pull**.
+Frontend/game hub mandiri untuk permainan interaktif. MVP pertama adalah **Duel Rasi: Word Pull**.
+
+Target arsitektur UtiPlay adalah platform dengan backend dan database sendiri. UtiClass tetap melayani akademik serta menjadi salah satu identity provider untuk guru/siswa. Sistem produksi saat ini masih memakai API UtiClass sampai migrasi per-subsystem dan cutover diterima.
 
 ## Dokumen produk
 
 - `PRD-DUEL-RASI-WORD-PULL.md` — kontrak produk dan implementasi Duel Rasi.
 - `PRD-PICK-A-SIDE-CAMERA-QUIZ.md` — kontrak lengkap game kamera **Pick A Side**, termasuk privasi, API, state machine, fase implementasi, pengujian, dan handoff.
+- `utiplay_standalone_editor_plan.md` — kontrak arsitektur platform mandiri, identitas, backend, migrasi Studio, dan cutover.
+- `docs/platform/PHASE-0-CHECKPOINT.md` — inventory legacy dan keputusan deployment yang menutup Phase 0.
 
 ## Menjalankan lokal
 
@@ -24,7 +28,7 @@ Vertical slice lokal:
 - Controller Aurora: `http://127.0.0.1:5174/?view=controller&team=aurora`
 - Controller Solar: `http://127.0.0.1:5174/?view=controller&team=solar`
 
-Mode online UtiClass (Fase 4, membutuhkan session login UtiClass):
+Mode online (Fase 4–5, memakai sesi UtiPlay lewat login UtiClass):
 
 - Host online: `http://127.0.0.1:5174/?view=host&online=1`
 - Controller online: URL join berisi `match`, `team`, dan PIN yang ditampilkan Host/QR.
@@ -44,10 +48,10 @@ npm run build
 
 Salin `.env.example` menjadi `.env.local` bila membutuhkan konfigurasi lokal. Nilai yang diawali `VITE_` tersedia di frontend melalui `import.meta.env`.
 
-- `VITE_API_BASE_URL`: base URL API UtiClass. Default lokal adalah `/api`.
-- `VITE_UTICLASS_URL`: origin UtiClass untuk one-time login handoff. Default lokal `http://uticlass.test`.
+- `VITE_PLAY_API_BASE_URL`: base URL backend UtiPlay (lokal `http://127.0.0.1:8010`, produksi `https://api-play.utiverse.app`). Semua request game dan Studio memakai variabel ini.
+- `VITE_UTICLASS_URL` (opsional): hanya dipakai `vite.config.ts` untuk proxy dev `/api` ke backend legacy UtiClass saat rehearsal rollback; tidak dibaca kode aplikasi. Default lokal `http://uticlass.test`.
 
-UtiPlay memakai identitas UtiClass; frontend ini tidak membuat akun kedua. Detail endpoint dan kontrak autentikasi ada di `docs/PHASE-3-API-CONTRACT.md`.
+Kontrak endpoint lama dicatat di `docs/PHASE-3-API-CONTRACT.md`. Kontrak target dan urutan migrasi berada di `utiplay_standalone_editor_plan.md`.
 
 ## Arsitektur awal
 

@@ -30,7 +30,7 @@ If documents and code disagree, do not guess. Prefer current verified code for i
 - Camera media stays local and ephemeral. Stop all media tracks on switch, finish, unmount, navigation/pagehide, and error recovery.
 - The correct option must not leak before Reveal through client payloads, DOM, logs, accessibility text, or API responses.
 - React DOM/CSS is the intended runtime. Do not import Phaser into the Pick A Side chunk.
-- UtiClass remains authoritative for identity, authorization, content, live state, and reports. Do not create a second account system or a competing backend.
+- Current production remains UtiClass-authoritative until the Pick A Side subsystem passes migration and cutover gates. The approved target is the standalone UtiPlay backend described in `utiplay_standalone_editor_plan.md`; do not add new permanent platform capability to UtiClass, and do not remove the legacy path before parity and rollback acceptance.
 - Backend commands must be authorized, validated, and idempotent. Never trust client-supplied correctness or role claims.
 
 ## Current handoff state — verify before relying on it

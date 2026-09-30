@@ -18,7 +18,6 @@ export function useOnlineMatch(matchId?: string) {
   const consecutiveFailures = useRef(0)
   const nextPollAt = useRef(0)
   const sessionReady = useRef(false)
-  const initialHandoff = useRef(new URL(window.location.href).searchParams.get('handoff'))
   const sessionBootstrap = useRef<Promise<unknown> | null>(null)
 
   const refresh = useCallback(async (force = false) => {
@@ -85,15 +84,7 @@ export function useOnlineMatch(matchId?: string) {
     nextPollAt.current = 0
     setState({ status: 'loading', snapshot: null, error: null })
     if (!sessionBootstrap.current) {
-      const handoff = initialHandoff.current
-      if (handoff) {
-        const url = new URL(window.location.href)
-        url.searchParams.delete('handoff')
-        window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`)
-        sessionBootstrap.current = utiplayApi.bootstrapSession(handoff)
-      } else {
-        sessionBootstrap.current = utiplayApi.bootstrapSession()
-      }
+      sessionBootstrap.current = utiplayApi.bootstrapSession()
     }
     void sessionBootstrap.current.then(() => {
       sessionReady.current = true
@@ -101,7 +92,7 @@ export function useOnlineMatch(matchId?: string) {
       return refresh()
     }).catch((error) => {
       if (!mounted.current) return
-      const message = error instanceof Error ? error.message : 'Sesi UtiClass tidak dapat dimuat.'
+      const message = error instanceof Error ? error.message : 'Sesi UtiPlay tidak dapat dimuat.'
       setState({ status: 'guest', snapshot: null, error: message })
     })
     const interval = window.setInterval(() => void refresh(), POLL_INTERVAL_MS)
@@ -145,7 +136,7 @@ export function useOnlineMatch(matchId?: string) {
       if (mounted.current) setState({ status: 'ready', snapshot, error: null })
       return snapshot
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'UtiClass tidak dapat memproses aksi.'
+      const message = error instanceof Error ? error.message : 'UtiPlay tidak dapat memproses aksi.'
       if (mounted.current) setState((current) => ({ ...current, status: 'error', error: message }))
       return null
     }

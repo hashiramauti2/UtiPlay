@@ -1,12 +1,13 @@
+import { PLAY_API_BASE_URL, playApi, type PlaySession } from './play-api'
+
 export type UtiClassSession = {
   authenticated: true
-  csrf_token: string
-  session_strategy: 'one_time_handoff_session'
-  user: { id: number; name: string; role: 'guru' | 'siswa' | 'admin' }
+  session_strategy: 'utiplay_first_party_session'
+  user: { id: string; name: string; role: 'guru' | 'siswa' | 'admin' | 'member' }
 }
 
 export type MatchSnapshot = {
-  protocol_version: '1.0'
+  protocol_version: '1.0' | 'word-pull.v1'
   server_time: string
   match: {
     id: string
@@ -87,7 +88,24 @@ export class UtiPlayApiError extends Error {
   }
 }
 
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '')
+const API_BASE_URL = `${PLAY_API_BASE_URL}/api/v1`
+
+function membershipRole(session: PlaySession): UtiClassSession['user']['role'] {
+  const roles = session.memberships.filter((membership) => membership.status === 'active').map((membership) => membership.role)
+  if (roles.includes('admin')) return 'admin'
+  if (roles.includes('teacher') || roles.includes('creator')) return 'guru'
+  if (roles.includes('student')) return 'siswa'
+  return 'member'
+}
+
+function readCookie(name: string): string | null {
+  const prefix = `${name}=`
+  for (const part of document.cookie.split(';')) {
+    const cookie = part.trim()
+    if (cookie.startsWith(prefix)) return decodeURIComponent(cookie.slice(prefix.length))
+  }
+  return null
+}
 
 export function createSubmissionId(): string {
   if (typeof crypto.randomUUID === 'function') return crypto.randomUUID()
@@ -109,9 +127,9 @@ export class UtiPlayApiClient {
   private csrfToken: string | null = null
   private sessionBootstrap: Promise<UtiClassSession> | null = null
 
-  bootstrapSession(handoff?: string | null): Promise<UtiClassSession> {
+  bootstrapSession(): Promise<UtiClassSession> {
     if (!this.sessionBootstrap) {
-      const bootstrap = handoff ? this.exchangeHandoff(handoff) : this.session()
+      const bootstrap = this.session()
       this.sessionBootstrap = bootstrap
       void bootstrap.catch(() => {
         if (this.sessionBootstrap === bootstrap) this.sessionBootstrap = null
@@ -122,19 +140,13 @@ export class UtiPlayApiClient {
   }
 
   async session(): Promise<UtiClassSession> {
-    const payload = await this.request<UtiClassSession>('/utiplay/session')
-    this.csrfToken = payload.csrf_token
-    return payload
-  }
-
-  async exchangeHandoff(handoff: string): Promise<UtiClassSession> {
-    const payload = await this.request<UtiClassSession>('/utiplay/session/exchange', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ handoff }),
-    })
-    this.csrfToken = payload.csrf_token
-    return payload
+    const session = await playApi.session()
+    if (!session) throw new UtiPlayApiError(401, 'Masuk ke UtiPlay untuk melanjutkan.', 'UNAUTHENTICATED')
+    return {
+      authenticated: true,
+      session_strategy: 'utiplay_first_party_session',
+      user: { id: session.id, name: session.name, role: membershipRole(session) },
+    }
   }
 
   async createMatch(packSlug: string, targetPulls = 5): Promise<MatchSnapshot> {
@@ -200,11 +212,18 @@ export class UtiPlayApiClient {
   }
 
   private async mutate<T>(path: string, body: unknown): Promise<T> {
-    if (!this.csrfToken) await this.bootstrapSession()
+    await this.bootstrapSession()
+    if (!this.csrfToken) {
+      const response = await fetch(`${PLAY_API_BASE_URL}/sanctum/csrf-cookie`, {
+        credentials: 'include', cache: 'no-store', headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+      })
+      if (!response.ok) throw new UtiPlayApiError(response.status, 'UtiPlay tidak dapat menyiapkan sesi aman.', 'CSRF_BOOTSTRAP_FAILED')
+      this.csrfToken = readCookie('XSRF-TOKEN')
+    }
 
     return this.request<T>(path, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': this.csrfToken ?? '' },
+      headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': this.csrfToken ?? '' },
       body: JSON.stringify(body),
     })
   }
@@ -225,15 +244,15 @@ export class UtiPlayApiClient {
       if (error instanceof DOMException && error.name === 'AbortError') {
         throw new UtiPlayApiError(0, 'Koneksi lambat. UtiPlay akan mencoba lagi.', 'UTIPLAY_NETWORK_TIMEOUT')
       }
-      throw new UtiPlayApiError(0, 'UtiClass tidak dapat dijangkau. Periksa koneksi lalu coba lagi.', 'UTIPLAY_NETWORK_ERROR')
+      throw new UtiPlayApiError(0, 'Backend UtiPlay tidak dapat dijangkau. Periksa koneksi lalu coba lagi.', 'UTIPLAY_NETWORK_ERROR')
     } finally {
       clearTimeout(timeoutId)
     }
     if (allowNoContent && response.status === 204) return null as T
-    const payload = await response.json().catch(() => ({})) as { message?: string; code?: string }
+    const payload = await response.json().catch(() => ({})) as { message?: string; code?: string; error?: { message?: string; code?: string } }
 
     if (!response.ok) {
-      throw new UtiPlayApiError(response.status, payload.message || 'UtiClass tidak dapat memproses request.', payload.code)
+      throw new UtiPlayApiError(response.status, payload.error?.message || payload.message || 'UtiPlay tidak dapat memproses request.', payload.error?.code || payload.code)
     }
 
     return payload as T

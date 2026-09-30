@@ -1,5 +1,6 @@
 import { FormEvent, useEffect, useState } from 'react'
 import { createSubmissionId, UtiPlayApiError, utiplayApi } from '../../services/utiplay-api'
+import { utiClassLoginUrl } from '../../services/play-api'
 import { OnlinePromptImage } from './OnlinePromptImage'
 import { TEAM_MASCOTS } from './mascots'
 import { useAudioPreference } from './use-audio-preference'
@@ -38,8 +39,7 @@ export function WordPullOnlineController({
     ? 'PAUSED'
     : snapshot?.match.status === 'cancelled' ? expired ? 'EXPIRED' : 'ENDED'
       : round?.status === 'active' ? 'LIVE' : snapshot?.match.status.toUpperCase()
-  const utiClassUrl = import.meta.env.VITE_UTICLASS_URL || 'http://uticlass.test'
-  const loginUrl = `${utiClassUrl}/utiplay/launch?return_to=${encodeURIComponent(window.location.href)}`
+  const loginUrl = utiClassLoginUrl()
 
   // Automatic join when an explicit requestedTeam is provided
   useEffect(() => {
@@ -161,9 +161,9 @@ export function WordPullOnlineController({
           <span className="state-icon" aria-hidden="true">↗</span>
           <p className="eyebrow">DUEL RASI · TEAM CONTROLLER</p>
           <h1>Masuk untuk bergabung</h1>
-          <p>Gunakan akun siswa UtiClass agar ponsel ini terhubung ke tim yang benar.</p>
+          <p>Gunakan akun siswa UtiClass—sesi UtiPlay aktif, lalu ponsel ini terhubung ke tim yang benar.</p>
           <div className="online-actions">
-            <a className="primary-button" href={loginUrl}>Masuk UtiClass</a>
+            <a className="primary-button" href={loginUrl}>Masuk dengan UtiClass</a>
           </div>
         </section>
       </main>

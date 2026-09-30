@@ -1,16 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { PickASideApiClient } from '../services/pick-a-side-api'
-import { utiplayApi } from '../services/utiplay-api'
+import { PLAY_API_BASE_URL } from '../services/play-api'
 
 describe('Pick A Side — Phase 6 Classroom Pilot Simulation & Tuning Suite', () => {
   beforeEach(() => {
     vi.restoreAllMocks()
-    vi.spyOn(utiplayApi, 'bootstrapSession').mockResolvedValue({
-      authenticated: true,
-      csrf_token: 'csrf-pilot-sim-token',
-      session_strategy: 'one_time_handoff_session',
-      user: { id: 101, name: 'Teacher Host', role: 'guru' },
-    })
   })
 
   it('validates 10-round survival pilot baseline configuration parameters', () => {
@@ -52,21 +46,21 @@ describe('Pick A Side — Phase 6 Classroom Pilot Simulation & Tuning Suite', ()
 
     const pauseRes = await client.pause('match-pilot-1', 'cmd-pause-1', 3)
     expect(pauseRes.status).toBe('paused')
-    expect(fetchMock).toHaveBeenNthCalledWith(1, '/api/utiplay/pick-a-side/matches/match-pilot-1/pause', expect.objectContaining({
+    expect(fetchMock).toHaveBeenNthCalledWith(1, `${PLAY_API_BASE_URL}/api/v1/utiplay/pick-a-side/matches/match-pilot-1/pause`, expect.objectContaining({
       method: 'POST',
       body: JSON.stringify({ command_id: 'cmd-pause-1', expected_sequence: 3 }),
     }))
 
     const resumeRes = await client.resume('match-pilot-1', 'cmd-resume-1', 4)
     expect(resumeRes.status).toBe('playing')
-    expect(fetchMock).toHaveBeenNthCalledWith(2, '/api/utiplay/pick-a-side/matches/match-pilot-1/resume', expect.objectContaining({
+    expect(fetchMock).toHaveBeenNthCalledWith(2, `${PLAY_API_BASE_URL}/api/v1/utiplay/pick-a-side/matches/match-pilot-1/resume`, expect.objectContaining({
       method: 'POST',
       body: JSON.stringify({ command_id: 'cmd-resume-1', expected_sequence: 4 }),
     }))
 
     const skipRes = await client.skip('match-pilot-1', 2, 'cmd-skip-1', 5)
     expect(skipRes.status).toBe('playing')
-    expect(fetchMock).toHaveBeenNthCalledWith(3, '/api/utiplay/pick-a-side/matches/match-pilot-1/rounds/2/skip', expect.objectContaining({
+    expect(fetchMock).toHaveBeenNthCalledWith(3, `${PLAY_API_BASE_URL}/api/v1/utiplay/pick-a-side/matches/match-pilot-1/rounds/2/skip`, expect.objectContaining({
       method: 'POST',
       body: JSON.stringify({ command_id: 'cmd-skip-1', expected_sequence: 5 }),
     }))
@@ -88,7 +82,7 @@ describe('Pick A Side — Phase 6 Classroom Pilot Simulation & Tuning Suite', ()
 
     const res = await client.observation('match-pilot-1', 1, { left_count: 8, right_count: 10, survivor_count: 10 }, 'cmd-obs-1', 6)
     expect(res.sequence).toBe(7)
-    expect(fetchMock).toHaveBeenCalledWith('/api/utiplay/pick-a-side/matches/match-pilot-1/rounds/1/observation', expect.objectContaining({
+    expect(fetchMock).toHaveBeenCalledWith(`${PLAY_API_BASE_URL}/api/v1/utiplay/pick-a-side/matches/match-pilot-1/rounds/1/observation`, expect.objectContaining({
       method: 'POST',
       body: JSON.stringify({ command_id: 'cmd-obs-1', expected_sequence: 6, left_count: 8, right_count: 10, survivor_count: 10 }),
     }))
@@ -168,7 +162,7 @@ describe('Pick A Side — Phase 6 Classroom Pilot Simulation & Tuning Suite', ()
     const rematchRes = await client.rematch('match-pilot-final', 'cmd-rematch-1', 12)
     expect(rematchRes.public_id).toBe('match-pilot-rematch-2')
     expect(rematchRes.sequence).toBe(1)
-    expect(fetchMock).toHaveBeenCalledWith('/api/utiplay/pick-a-side/matches/match-pilot-final/rematch', expect.objectContaining({
+    expect(fetchMock).toHaveBeenCalledWith(`${PLAY_API_BASE_URL}/api/v1/utiplay/pick-a-side/matches/match-pilot-final/rematch`, expect.objectContaining({
       method: 'POST',
       body: JSON.stringify({ command_id: 'cmd-rematch-1', expected_sequence: 12 }),
     }))

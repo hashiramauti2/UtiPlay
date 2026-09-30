@@ -1,5 +1,7 @@
 # Phase 3 — UtiClass Session and API Contract
 
+> **Status arsitektur:** kontrak ini mendokumentasikan backend legacy yang masih berjalan. Sejak 28 September 2026, target permanen adalah backend/session UtiPlay mandiri pada `api-play.utiverse.app`, dengan UtiClass sebagai identity provider. Jangan memperluas kontrak legacy untuk fitur platform baru; pertahankan sampai migrasi dan cutover subsystem diterima.
+
 Tanggal: 28 Agustus 2026  
 Protocol: `1.0`
 

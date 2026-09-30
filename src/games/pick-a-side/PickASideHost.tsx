@@ -13,7 +13,7 @@ import { useCameraStream } from './use-camera-stream'
 import { useAudioPreference } from '../shared/use-audio-preference'
 import { useReducedMotion } from '../shared/use-reduced-motion'
 import { pickASideApi, type PickASidePack, type PickASideMatchSnapshot, type PickASideReport } from '../../services/pick-a-side-api'
-import { utiplayApi, UtiPlayApiError } from '../../services/utiplay-api'
+import { playApi, PlayApiError, utiClassLoginUrl } from '../../services/play-api'
 import type { PickASideQuestion } from './types'
 import './pick-a-side.css'
 
@@ -144,8 +144,7 @@ function CameraStage({
 }
 
 export function PickASideHost() {
-  const utiClassUrl = (import.meta.env.VITE_UTICLASS_URL || 'http://uticlass.test').replace(/\/+$/, '')
-  const utiClassLaunchUrl = `${utiClassUrl}/utiplay/launch?return_to=${encodeURIComponent(window.location.href)}`
+  const utiClassLaunchUrl = utiClassLoginUrl()
   const [state, dispatch] = useReducer(pickASideReducer, initialPickASideState)
   const stateRef = useRef(state)
   stateRef.current = state
@@ -206,7 +205,7 @@ export function PickASideHost() {
 
     return {
       id: 'server-question-loading',
-      prompt: 'Memuat pertanyaan dari UtiClass…',
+      prompt: 'Memuat pertanyaan dari UtiPlay…',
       optionA: '—',
       optionB: '—',
       correctOption: null,
@@ -261,7 +260,10 @@ export function PickASideHost() {
 
     void (async () => {
       try {
-        await utiplayApi.bootstrapSession(handoff)
+        const session = await playApi.session()
+        if (!session) {
+          throw new PlayApiError(401, 'Sesi UtiPlay belum aktif. Masuk melalui UtiClass untuk melanjutkan.', 'UNAUTHENTICATED')
+        }
         if (isCancelled) return
         setAuthError(null)
 
@@ -304,13 +306,13 @@ export function PickASideHost() {
         }
       } catch (error) {
         if (isCancelled) return
-        if (error instanceof UtiPlayApiError && (error.status === 401 || error.status === 403)) {
+        if (error instanceof PlayApiError && (error.status === 401 || error.status === 403)) {
           setAuthError({
             status: error.status,
-            message: error.message || 'Sesi UtiClass belum aktif atau akun Anda bukan Guru/Admin.',
+            message: error.message || 'Sesi UtiPlay belum aktif atau akun Anda bukan Guru/Admin.',
           })
         } else {
-          setOnlineError(error instanceof Error ? error.message : 'Bank soal UtiClass belum dapat dimuat.')
+          setOnlineError(error instanceof Error ? error.message : 'Bank soal UtiPlay belum dapat dimuat.')
         }
         if (matchId) setIsRestoringMatch(false)
       }
@@ -423,7 +425,7 @@ export function PickASideHost() {
     ? serverSeconds
     : state.remaining
 
-  // R1: every online transition is accepted and reconciled by UtiClass before the UI advances.
+  // R1: every online transition is accepted and reconciled by UtiPlay before the UI advances.
   const executeServerCommand = useCallback(async (
     intent: string,
     command: (match: PickASideMatchSnapshot, commandId: string) => Promise<PickASideMatchSnapshot>,
@@ -444,7 +446,7 @@ export function PickASideHost() {
     if (result.ok) return result.snapshot
 
     const error = result.error
-    const apiError = error instanceof UtiPlayApiError ? error : null
+    const apiError = error instanceof PlayApiError ? error : null
 
     if (apiError?.status === 409) {
       commandIdsRef.current.abandon(intent)
@@ -453,7 +455,7 @@ export function PickASideHost() {
         if (latest) applyServerSnapshot(latest)
         setOnlineError('State berubah di server. Tampilan sudah diselaraskan; periksa fase lalu coba lagi.')
       } catch (snapshotError) {
-        if (snapshotError instanceof UtiPlayApiError && snapshotError.status === 0) {
+        if (snapshotError instanceof PlayApiError && snapshotError.status === 0) {
           setIsReconnecting(true)
         } else {
           setOnlineError('Terjadi konflik state dan snapshot terbaru belum dapat dimuat. Coba lagi saat koneksi stabil.')
@@ -717,7 +719,7 @@ export function PickASideHost() {
         }
       } catch (err) {
         console.warn('PickASide background polling error:', err)
-        if (err instanceof UtiPlayApiError && err.status === 0) {
+        if (err instanceof PlayApiError && err.status === 0) {
           setIsReconnecting(true)
         }
       }
@@ -811,7 +813,7 @@ export function PickASideHost() {
     }
 
     if (authError || backendPacks.length === 0) {
-      setOnlineError('Bank soal UtiClass belum siap. Masuk kembali atau gunakan mode latihan.')
+      setOnlineError('Bank soal UtiPlay belum siap. Masuk kembali atau gunakan mode latihan.')
       return
     }
 
@@ -848,12 +850,12 @@ export function PickASideHost() {
   const renderToolbar = (showDeviceSelector = true) => (
     <div className="pick-side-toolbar" role="toolbar" aria-label="Kontrol Guru">
       {onlineMatch && (
-        <span className="pick-side-match-badge" title={`Sesi UtiClass resmi: ${onlineMatch.public_id}`}>
+        <span className="pick-side-match-badge" title={`Sesi UtiPlay resmi: ${onlineMatch.public_id}`}>
           ● Match #{onlineMatch.public_id.slice(0, 8)}
         </span>
       )}
       {!onlineMatch && useLocalDemo && (
-        <span className="pick-side-match-badge is-offline" title="Mode latihan · hasil tidak tersimpan di UtiClass">
+        <span className="pick-side-match-badge is-offline" title="Mode latihan · hasil tidak tersimpan di UtiPlay">
           ○ Mode latihan
         </span>
       )}
@@ -1003,7 +1005,7 @@ export function PickASideHost() {
 
             {isRestoringMatch && (
               <div className="pick-side-alert is-restoring" role="status">
-                <span>Memulihkan sesi kelas dari UtiClass…</span>
+                <span>Memulihkan sesi kelas dari UtiPlay…</span>
               </div>
             )}
 
@@ -1024,11 +1026,11 @@ export function PickASideHost() {
                 <span className="pick-side-auth-icon" aria-hidden="true">↗</span>
                 <div>
                   <strong>Masuk untuk memakai sesi kelas</strong>
-                  <p>Gunakan akun UtiClass untuk membuka bank soal resmi dan menyimpan ringkasan permainan.</p>
+                  <p>Gunakan akun UtiClass sebagai identitas untuk masuk ke UtiPlay dan menyimpan ringkasan permainan.</p>
                 </div>
                 <div className="pick-side-auth-actions">
                   <a href={utiClassLaunchUrl} className="pick-side-login-link">
-                    Masuk UtiClass
+                    Masuk via UtiClass
                   </a>
                   <button
                     type="button"
@@ -1319,7 +1321,7 @@ export function PickASideHost() {
 
           {isLoadingReport && (
             <div className="pick-side-alert is-restoring" role="status">
-              <span>Menyusun ringkasan match resmi dari UtiClass...</span>
+              <span>Menyusun ringkasan match resmi dari UtiPlay...</span>
             </div>
           )}
 
@@ -1346,7 +1348,7 @@ export function PickASideHost() {
                 </div>
               </div>
               <p className="report-privacy-note">
-                ✓ Laporan tersimpan resmi di UtiClass. Privasi aman (kamera tidak direkam).
+                ✓ Laporan tersimpan resmi di UtiPlay. Privasi aman (kamera tidak direkam).
               </p>
             </div>
           )}
@@ -1368,7 +1370,7 @@ export function PickASideHost() {
                 </div>
               </div>
               <p className="report-privacy-note">
-                ✓ Latihan selesai dan hasil tidak disimpan di UtiClass. Privasi aman (kamera tidak direkam).
+                ✓ Latihan selesai dan hasil tidak disimpan di UtiPlay. Privasi aman (kamera tidak direkam).
               </p>
             </div>
           )}
@@ -1417,7 +1419,7 @@ export function PickASideHost() {
 
       {isReconnecting && (
         <div className="pick-side-alert is-restoring" role="alert">
-          <span>Koneksi UtiClass terputus sementara. Kamera tetap lokal; kontrol game dikunci sampai tersambung.</span>
+          <span>Koneksi UtiPlay terputus sementara. Kamera tetap lokal; kontrol game dikunci sampai tersambung.</span>
         </div>
       )}
 

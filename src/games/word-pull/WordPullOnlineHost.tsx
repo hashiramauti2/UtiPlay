@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { UtiClassSessionStatus } from '../../auth/UtiClassSessionStatus'
+import { utiClassLoginUrl } from '../../services/play-api'
 import { UtiPlayApiError, utiplayApi, type MatchSnapshot, type UtiPlayMatchReport, type UtiPlayPack } from '../../services/utiplay-api'
 import { MatchQrCode } from './MatchQrCode'
 import { OnlinePromptImage } from './OnlinePromptImage'
@@ -65,9 +66,8 @@ export function WordPullOnlineHost({ matchId }: { matchId?: string }) {
     ? online.snapshot
     : created?.match.id === requestedMatchId ? created : null
   const teams = snapshot?.teams || []
-  const utiClassUrl = import.meta.env.VITE_UTICLASS_URL || 'http://uticlass.test'
-  const loginUrl = `${utiClassUrl}/utiplay/launch?return_to=${encodeURIComponent(window.location.href)}`
-  const bankUrl = `${utiClassUrl}/utiplay/packs`
+  const loginUrl = utiClassLoginUrl()
+  const bankUrl = `${window.location.origin}/?view=studio`
   const readyPacks = packs.filter((pack) => pack.pilot_ready)
 
   useEffect(() => {
@@ -221,7 +221,7 @@ export function WordPullOnlineHost({ matchId }: { matchId?: string }) {
           <p>{online.error || 'Periksa koneksi lalu coba lagi.'}</p>
           <div className="online-actions">
             <button className="primary-button" onClick={() => void online.refresh(true)}>Coba Lagi</button>
-            {online.status === 'guest' && <a className="secondary-button" href={loginUrl}>Masuk UtiClass</a>}
+            {online.status === 'guest' && <a className="secondary-button" href={loginUrl}>Masuk dengan UtiClass</a>}
           </div>
         </section>
       ) : !snapshot ? (
@@ -248,9 +248,9 @@ export function WordPullOnlineHost({ matchId }: { matchId?: string }) {
                 <span className="runtime-auth-icon" aria-hidden="true">↗</span>
                 <div>
                   <strong>Masuk untuk membuat sesi kelas</strong>
-                  <p>Gunakan akun UtiClass agar bank soal dan laporan pertandingan tersimpan resmi.</p>
+                  <p>Gunakan akun UtiClass—sesi dan laporan pertandingan disimpan oleh UtiPlay.</p>
                 </div>
-                <a className="primary-button" href={loginUrl}>Masuk UtiClass</a>
+                <a className="primary-button" href={loginUrl}>Masuk dengan UtiClass</a>
               </div>
             )}
 
@@ -281,14 +281,14 @@ export function WordPullOnlineHost({ matchId }: { matchId?: string }) {
             {!requiresLogin && packState === 'empty' && (
               <div className="runtime-auth-gate" role="status">
                 <span className="runtime-auth-icon" aria-hidden="true">＋</span>
-                <div><strong>Belum ada paket yang siap dimainkan</strong><p>Buat draft, isi minimal 10 soal aktif, lalu terbitkan melalui Portal Guru.</p></div>
-                <a className="primary-button" href={bankUrl}>Buka Bank Soal UtiPlay</a>
+                <div><strong>Belum ada paket yang siap dimainkan</strong><p>Buat draft, isi minimal 10 soal aktif, lalu terbitkan melalui Studio UtiPlay.</p></div>
+                <a className="primary-button" href={bankUrl}>Buka Studio UtiPlay</a>
               </div>
             )}
             {!requiresLogin && (packState === 'error' || packState === 'missing') && (
               <div className="online-actions">
                 <button className="secondary-button" type="button" onClick={() => setPackReload((value) => value + 1)}>Coba Lagi</button>
-                <a className="secondary-button" href={bankUrl}>Buka Bank Soal UtiPlay</a>
+                <a className="secondary-button" href={bankUrl}>Buka Studio UtiPlay</a>
               </div>
             )}
             {!requiresLogin && (

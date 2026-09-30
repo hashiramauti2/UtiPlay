@@ -1,16 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { PickASideApiClient } from '../services/pick-a-side-api'
-import { utiplayApi } from '../services/utiplay-api'
+import { PLAY_API_BASE_URL } from '../services/play-api'
 
 describe('Pick A Side Lifecycle API mutations', () => {
   beforeEach(() => {
     vi.restoreAllMocks()
-    vi.spyOn(utiplayApi, 'bootstrapSession').mockResolvedValue({
-      authenticated: true,
-      csrf_token: 'csrf-life-test',
-      session_strategy: 'one_time_handoff_session',
-      user: { id: 1, name: 'Teacher', role: 'guru' },
-    })
   })
 
   it('sends ready mutation with command_id and expected_sequence', async () => {
@@ -27,10 +21,10 @@ describe('Pick A Side Lifecycle API mutations', () => {
     const res = await client.ready('match-1', 'cmd-ready-1', 1)
 
     expect(res.status).toBe('ready')
-    expect(fetchMock).toHaveBeenCalledWith('/api/utiplay/pick-a-side/matches/match-1/ready', expect.objectContaining({
+    expect(fetchMock).toHaveBeenCalledWith(`${PLAY_API_BASE_URL}/api/v1/utiplay/pick-a-side/matches/match-1/ready`, expect.objectContaining({
       method: 'POST',
       body: JSON.stringify({ command_id: 'cmd-ready-1', expected_sequence: 1 }),
-      headers: expect.objectContaining({ 'X-CSRF-TOKEN': 'csrf-life-test' }),
+      headers: expect.objectContaining({ 'X-XSRF-TOKEN': '' }),
     }))
   })
 
@@ -50,8 +44,8 @@ describe('Pick A Side Lifecycle API mutations', () => {
     await client.start('match-1', 'cmd-start', 2)
     await client.lock('match-1', 1, 'cmd-lock', 3)
 
-    expect(fetchMock).toHaveBeenNthCalledWith(1, '/api/utiplay/pick-a-side/matches/match-1/start', expect.anything())
-    expect(fetchMock).toHaveBeenNthCalledWith(2, '/api/utiplay/pick-a-side/matches/match-1/rounds/1/lock', expect.anything())
+    expect(fetchMock).toHaveBeenNthCalledWith(1, `${PLAY_API_BASE_URL}/api/v1/utiplay/pick-a-side/matches/match-1/start`, expect.anything())
+    expect(fetchMock).toHaveBeenNthCalledWith(2, `${PLAY_API_BASE_URL}/api/v1/utiplay/pick-a-side/matches/match-1/rounds/1/lock`, expect.anything())
   })
 
   it('sends reveal and next mutations', async () => {
@@ -70,8 +64,8 @@ describe('Pick A Side Lifecycle API mutations', () => {
     await client.reveal('match-1', 1, 'cmd-reveal', 4)
     await client.next('match-1', 'cmd-next', 5)
 
-    expect(fetchMock).toHaveBeenNthCalledWith(1, '/api/utiplay/pick-a-side/matches/match-1/rounds/1/reveal', expect.anything())
-    expect(fetchMock).toHaveBeenNthCalledWith(2, '/api/utiplay/pick-a-side/matches/match-1/next', expect.anything())
+    expect(fetchMock).toHaveBeenNthCalledWith(1, `${PLAY_API_BASE_URL}/api/v1/utiplay/pick-a-side/matches/match-1/rounds/1/reveal`, expect.anything())
+    expect(fetchMock).toHaveBeenNthCalledWith(2, `${PLAY_API_BASE_URL}/api/v1/utiplay/pick-a-side/matches/match-1/next`, expect.anything())
   })
 
   it('returns null on 204 No Content during conditional polling', async () => {
@@ -82,7 +76,7 @@ describe('Pick A Side Lifecycle API mutations', () => {
     const result = await client.snapshot('match-1', 7)
 
     expect(result).toBeNull()
-    expect(fetchMock).toHaveBeenCalledWith('/api/utiplay/pick-a-side/matches/match-1/snapshot?after_sequence=7', expect.anything())
+    expect(fetchMock).toHaveBeenCalledWith(`${PLAY_API_BASE_URL}/api/v1/utiplay/pick-a-side/matches/match-1/snapshot?after_sequence=7`, expect.anything())
   })
 
   it('fetches anonymous match report', async () => {

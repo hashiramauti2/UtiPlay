@@ -6,7 +6,9 @@
 **Produk:** UtiPlay  
 **Game pertama:** Duel Rasi: Word Pull  
 **Frontend yang direncanakan:** repo `UtiPlay`  
-**Backend dan identitas:** UtiClass / Laravel pada repo `UtiClass`
+**Backend dan identitas saat ini:** UtiClass / Laravel pada repo `UtiClass` (legacy sampai cutover)
+
+> **Pembaruan arsitektur — 28 September 2026:** kontrak target platform pada `utiplay_standalone_editor_plan.md` menggantikan UtiClass sebagai backend permanen. Isi PRD ini tetap menjadi kontrak perilaku game dan bukti implementasi historis; endpoint/data yang disebut UtiClass tetap aktif sampai migrasi Word Pull selesai dan rollback gate diterima.
 
 ---
 
