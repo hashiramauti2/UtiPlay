@@ -807,7 +807,7 @@ Build atau unit test tidak membuktikan deployment, production migration, OAuth c
 - Kunci jawaban Pick A Side tetap disaring sampai Reveal dan kamera tetap lokal tanpa upload.
 - Runtime Word Pull sudah berpindah ke backend UtiPlay (`/api/v1/utiplay/*`) dan frontend Word Pull memakai session UtiPlay; **Studio/editor Word Pull (pack, prompt, media upload, UI Studio)** juga sudah berpindah ke backend UtiPlay. **Rekonsiliasi match legacy Word Pull juga selesai lokal** (`utiplay:import-legacy-matches`: 5 match terimpor idempoten + ledger audit, 11 skip `host_subject_missing`, count RECONCILED, report/snapshot terbaca via HTTP) — detail dan bukti ada di `docs/platform/PHASE-5-CHECKPOINT.md`. Sisa fokus Phase 5: acceptance render UI di browser.
 - Data match aktif/historis Pick A Side belum diimpor; browser/device acceptance, rollback rehearsal, production deploy, DNS, dan konfigurasi HTTPS belum dilakukan.
-- Tidak ada commit, push, deployment, atau mutasi production pada pekerjaan lokal ini.
+- Commit dan push dilakukan pada 30 September 2026 sesuai instruksi (frontend `UtiPlay` → `main` `9c2c59c`, backend `UtiPlay-API` → repo baru `api-utiplay.git` `8830787`); tidak ada deployment, DNS, atau mutasi production pada pekerjaan lokal ini.
 
 ---
 

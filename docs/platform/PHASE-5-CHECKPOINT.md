@@ -88,7 +88,7 @@ Backend `UtiPlay-API` (import **Word Pull** saja; data historis Pick A Side teta
 - Smoke browser/device: bridge internal menolak koneksi (percobaan 29 September 2026) → tidak ada assertion render UI; tombol login dan alur host belum diverifikasi di browser nyata.
 - Cookie lintas origin (`127.0.0.1:5174` → `8010`) belum diuji di browser; `SANCTUM_STATEFUL_DOMAINS` harus memuat origin frontend beserta port.
 - Rollback rehearsal, DNS/API domain, cookie HTTPS, MySQL production, scheduler, observability, dan deployment belum diverifikasi.
-- Tidak ada commit, push, atau deploy; backend legacy UtiClass masih aktif sebagai jalur rollback.
+- Commit dan push sudah dilakukan 30 September 2026 sesuai instruksi: frontend `UtiPlay` → `origin/main` (`8e0f79a..9c2c59c`), backend `UtiPlay-API` → repo baru `api-utiplay.git` (`8830787`); **tidak ada** deploy, DNS, HTTPS, atau mutasi production; backend legacy UtiClass masih aktif sebagai jalur rollback.
 
 ## Perilaku legacy yang sengaja dipertahankan
 
