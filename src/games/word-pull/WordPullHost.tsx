@@ -1,3 +1,5 @@
+import { Brand } from '../../ui/Brand'
+import { Icon } from '../../ui/Icon'
 import { useMockMatch } from './use-mock-match'
 import { PROMPTS } from './mock-match'
 import { WordPullPhaserArena } from './WordPullPhaserArena'
@@ -26,7 +28,7 @@ export function WordPullHost() {
     <main className="game-shell host-view arena-live">
       <header className="topbar">
         <div className="runtime-brand-lockup">
-          <a className="wordmark" href="/">Uti<span>Play</span></a>
+          <Brand className="wordmark" />
           <span>Duel Rasi · Host</span>
         </div>
         <div className="view-switch">
@@ -35,10 +37,10 @@ export function WordPullHost() {
         </div>
         <div className="topbar-actions">
           <button className="btn-chip" type="button" onClick={toggleFullscreen} aria-label="Layar penuh">
-            ⛶ <span className="chip-label">Layar penuh</span>
+            <Icon name="fullscreen" /> <span className="chip-label">Layar penuh</span>
           </button>
           <button className={`btn-chip ${!muted ? 'active' : ''}`} type="button" onClick={toggleMuted} aria-pressed={muted} aria-label={muted ? 'Aktifkan suara' : 'Matikan suara'}>
-            {muted ? '🔇' : '🔊'} <span className="chip-label">{muted ? 'Suara mati' : 'Suara aktif'}</span>
+            <Icon name={muted ? 'volumeOff' : 'volume'} /> <span className="chip-label">{muted ? 'Suara mati' : 'Suara aktif'}</span>
           </button>
           <span className="connection-chip is-practice"><i /> Mode latihan</span>
         </div>

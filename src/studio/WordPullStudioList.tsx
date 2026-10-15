@@ -1,3 +1,5 @@
+import { useUi } from '../ui/UiContext'
+import { Icon } from '../ui/Icon'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import {
   playApi,
@@ -15,13 +17,13 @@ type StatusFilter = 'all' | PackStatus
 
 const STATUS_TABS: Array<{ id: StatusFilter; label: string }> = [
   { id: 'all', label: 'Semua' },
-  { id: 'draft', label: 'Draft' },
+  { id: 'draft', label: 'Draf' },
   { id: 'published', label: 'Terbit' },
   { id: 'archived', label: 'Diarsipkan' },
 ]
 
 const STATUS_LABEL: Record<string, string> = {
-  draft: 'Draft',
+  draft: 'Draf',
   published: 'Terbit',
   archived: 'Diarsipkan',
 }
@@ -35,6 +37,7 @@ function errorMessage(error: unknown): string {
 }
 
 export function WordPullStudioList({ onOpen }: Props) {
+  const { confirm } = useUi()
   const [packs, setPacks] = useState<WordPullPack[]>([])
   const [summary, setSummary] = useState<WordPullPackSummary | null>(null)
   const [status, setStatus] = useState<StatusFilter>('all')
@@ -103,7 +106,7 @@ export function WordPullStudioList({ onOpen }: Props) {
   }
 
   const removePack = async (pack: WordPullPack) => {
-    if (!window.confirm(`Hapus permanen paket "${pack.name}"? Tindakan ini tidak bisa dibatalkan.`)) return
+    if (!await confirm({ title: 'Hapus paket permanen?', message: `Paket “${pack.name}” beserta isinya akan dihapus. Tindakan ini tidak bisa dibatalkan.`, confirmLabel: 'Hapus permanen', danger: true })) return
 
     setError(null)
     try {
@@ -116,6 +119,8 @@ export function WordPullStudioList({ onOpen }: Props) {
 
   return (
     <>
+      <details className="studio-create-panel">
+      <summary role="button"><Icon name="plus" />Buat paket baru</summary>
       <form className="studio-create" onSubmit={createPack}>
         <div className="studio-field">
           <label htmlFor="new-word-pull-name">Paket Word Pull baru</label>
@@ -141,21 +146,9 @@ export function WordPullStudioList({ onOpen }: Props) {
           {creating ? 'Membuat…' : 'Buat paket'}
         </button>
       </form>
+      </details>
 
-      <div className="studio-toolbar">
-        <nav className="studio-tabs" aria-label="Filter status paket Word Pull">
-          {STATUS_TABS.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className={status === item.id ? 'is-active' : ''}
-              aria-pressed={status === item.id}
-              onClick={() => setStatus(item.id)}
-            >
-              {item.label}
-            </button>
-          ))}
-        </nav>
+      <div className="studio-list-filters">
         <div className="studio-field">
           <label htmlFor="word-pull-search">Cari paket</label>
           <input
@@ -167,11 +160,17 @@ export function WordPullStudioList({ onOpen }: Props) {
             maxLength={120}
           />
         </div>
+        <div className="studio-field">
+          <label htmlFor="word-pull-status">Status paket</label>
+          <select id="word-pull-status" value={status} onChange={(event) => setStatus(event.target.value as StatusFilter)}>
+            {STATUS_TABS.map((item) => <option key={item.id} value={item.id}>{item.id === 'all' ? 'Semua status' : item.label}</option>)}
+          </select>
+        </div>
       </div>
 
       {summary && (
         <p className="studio-pack-meta studio-summary">
-          {summary.total} paket · {summary.draft} draft · {summary.published} terbit · {summary.archived} diarsipkan
+          {summary.total} paket · {summary.draft} draf · {summary.published} terbit · {summary.archived} diarsipkan
         </p>
       )}
 
@@ -198,7 +197,7 @@ export function WordPullStudioList({ onOpen }: Props) {
               <p className="studio-pack-slug">/{pack.slug}</p>
               {pack.description && <p className="studio-pack-description">{pack.description}</p>}
               <p className="studio-pack-meta">
-                {pack.prompts_count} prompt · {pack.active_prompt_count} aktif · {pack.visual_ready_count} siap visual
+                {pack.prompts_count} soal · {pack.active_prompt_count} aktif · {pack.visual_ready_count} siap visual
               </p>
               {!pack.readiness.ready && (
                 <p className="studio-notice" role="status">

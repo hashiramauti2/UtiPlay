@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { playApi, playLoginUrl, safeLoginReturnTo } from '../services/play-api'
+import { Brand } from '../ui/Brand'
+import { Icon } from '../ui/Icon'
 
 export function AuthCallback() {
   const [status, setStatus] = useState<'loading' | 'failed'>('loading')
@@ -24,15 +26,18 @@ export function AuthCallback() {
 
   return (
     <main className="platform-loading" aria-live="polite">
-      <span aria-hidden="true" />
+      <Brand linked={false} />
       {status === 'loading' ? (
-        <p role="status">Menyelesaikan masuk ke UtiPlay…</p>
+        <><span aria-hidden="true" /><p role="status">Menyelesaikan masuk ke UtiPlay…</p></>
       ) : (
-        <div className="studio-panel" role="alert">
+        <div className="ui-state-card" role="alert">
+          <Icon name="alert" />
           <h2>Masuk belum berhasil</h2>
           <p>Sesi UtiPlay belum terbentuk. Coba masuk kembali.</p>
-          <a className="studio-button studio-button-primary" href={playLoginUrl()}>Coba masuk lagi</a>
-          <a className="studio-button" href="/">Beranda</a>
+          <div className="ui-state-actions">
+            <a className="ui-button ui-button-primary" href={playLoginUrl()}>Coba masuk lagi</a>
+            <a className="ui-button" href="/">Beranda</a>
+          </div>
         </div>
       )}
     </main>

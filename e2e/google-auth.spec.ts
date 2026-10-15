@@ -87,8 +87,8 @@ test('callback rejects external destination and failed session offers login retr
 test('Google member can log out and landing becomes guest again', async ({ page }) => {
   const { requests } = await mockAuth(page, true)
   await page.goto('/')
-  await expect(page.getByText('Public Player', { exact: true })).toBeVisible()
-  await expect(page.getByText(/Aktif di UtiPlay · google · member/)).toHaveCount(1)
+  await page.getByRole('button', { name: 'Menu akun Public Player', exact: true }).click()
+  await expect(page.getByText('Akun UtiPlay · Member', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Keluar', exact: true }).click()
   await expect(page.getByRole('link', { name: 'Masuk', exact: true })).toBeVisible()
   expect(requests).toContain('DELETE /api/v1/auth/session')
@@ -125,9 +125,10 @@ for (const alreadyLoggedIn of [false, true]) {
 
     await page.goto(`/?handoff=${handoff}`)
 
-    await expect(page.getByText('Guru UtiClass', { exact: true })).toBeVisible()
+    await page.getByRole('button', { name: 'Menu akun Guru UtiClass', exact: true }).click()
+    await expect(page.locator('.account-profile').getByText('Guru UtiClass', { exact: true })).toBeVisible()
     await expect(page).toHaveURL('http://127.0.0.1:5174/')
-    await expect(page.getByText(/Aktif di UtiPlay · uticlass · guru/)).toHaveCount(1)
+    await expect(page.getByText('Akun UtiPlay · Guru', { exact: true })).toBeVisible()
     expect(loginRequests).toHaveLength(1)
     expect(requests.some((request) => request.includes('/session/exchange'))).toBe(false)
   })

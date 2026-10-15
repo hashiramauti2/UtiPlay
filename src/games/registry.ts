@@ -32,7 +32,7 @@ export const gameRegistry: readonly GameDefinition[] = [
     protocolVersion: 'word-pull.v1',
     presentation: {
       category: 'Kosakata & kolaborasi',
-      badge: 'Team battle',
+      badge: 'Duel tim',
       duration: '10–15 menit',
       players: '2 tim',
       device: 'Host + ponsel tim',
@@ -50,7 +50,7 @@ export const gameRegistry: readonly GameDefinition[] = [
     protocolVersion: 'pick-a-side.v1',
     presentation: {
       category: 'Gerak & pilihan cepat',
-      badge: 'Whole class',
+      badge: 'Seluruh kelas',
       duration: '8–12 menit',
       players: 'Seluruh kelas',
       device: 'Laptop + kamera opsional',

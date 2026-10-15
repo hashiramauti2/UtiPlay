@@ -1,3 +1,6 @@
+import { useUi } from '../ui/UiContext'
+import { useUnsavedChanges } from '../ui/use-unsaved-changes'
+import { Icon } from '../ui/Icon'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { playApi, type PackVisibility, type StudioPack, type StudioQuestion } from '../services/play-api'
 
@@ -38,6 +41,7 @@ function errorMessage(error: unknown): string {
 }
 
 export function PackEditor({ packId, organizations, onChanged, onExit }: Props) {
+  const { requestNavigation } = useUi()
   const notifyChange = useRef(onChanged)
   notifyChange.current = onChanged
 
@@ -84,22 +88,9 @@ export function PackEditor({ packId, organizations, onChanged, onExit }: Props) 
 
   const hasUnsavedChanges = metaDirty || questionDirty
 
-  useEffect(() => {
-    if (!hasUnsavedChanges) return
+  useUnsavedChanges(hasUnsavedChanges)
 
-    const warnBeforeUnload = (event: BeforeUnloadEvent) => {
-      event.preventDefault()
-    }
-
-    window.addEventListener('beforeunload', warnBeforeUnload)
-    return () => window.removeEventListener('beforeunload', warnBeforeUnload)
-  }, [hasUnsavedChanges])
-
-  const exitEditor = () => {
-    if (!hasUnsavedChanges || window.confirm('Ada perubahan yang belum disimpan. Tetap keluar dari editor?')) {
-      onExit()
-    }
-  }
+  const exitEditor = () => { void requestNavigation(onExit) }
 
   const applyPack = (updated: StudioPack) => {
     setPack(updated)
@@ -122,7 +113,7 @@ export function PackEditor({ packId, organizations, onChanged, onExit }: Props) 
       })
       applyPack(updated)
       setMetaDirty(false)
-      setNotice('Metadata paket tersimpan.')
+      setNotice('Detail paket tersimpan.')
     } catch (saveError: unknown) {
       setError(errorMessage(saveError))
     } finally {
@@ -232,7 +223,7 @@ export function PackEditor({ packId, organizations, onChanged, onExit }: Props) 
           ? await playApi.archivePack(packId)
           : await playApi.restorePack(packId)
       applyPack(updated)
-      setNotice(action === 'publish' ? 'Paket diterbitkan.' : action === 'archive' ? 'Paket diarsipkan.' : 'Paket dipulihkan ke draft.')
+      setNotice(action === 'publish' ? 'Paket diterbitkan.' : action === 'archive' ? 'Paket diarsipkan.' : 'Paket dipulihkan ke draf.')
     } catch (saveError: unknown) {
       setError(errorMessage(saveError))
     }
@@ -249,9 +240,9 @@ export function PackEditor({ packId, organizations, onChanged, onExit }: Props) 
     return (
       <section className="studio-editor" aria-label={`Detail paket ${pack.name}`}>
         <div className="studio-editor-head">
-          <button type="button" className="studio-button" onClick={onExit}>← Kembali</button>
+          <button type="button" className="studio-button" onClick={onExit}><Icon name="arrowLeft" />Kembali</button>
           <div>
-            <span className={`studio-status studio-status-${pack.status}`}>{pack.status}</span>
+            <span className={`studio-status studio-status-${pack.status}`}>{{ draft: 'Draf', published: 'Terbit', archived: 'Diarsipkan' }[pack.status]}</span>
             <h2>{pack.name}</h2>
             <p className="studio-pack-slug">/{pack.slug} · {VISIBILITY_LABEL[pack.visibility]}</p>
           </div>
@@ -276,7 +267,7 @@ export function PackEditor({ packId, organizations, onChanged, onExit }: Props) 
   return (
     <section className="studio-editor" aria-label={`Editor paket ${pack.name}`}>
       <div className="studio-editor-head">
-        <button type="button" className="studio-button" onClick={exitEditor}>← Kembali</button>
+        <button type="button" className="studio-button" onClick={exitEditor}><Icon name="arrowLeft" />Kembali</button>
         <div>
           <span className={`studio-status studio-status-${pack.status}`}>{pack.status}</span>
           <h2>{pack.name}</h2>
@@ -335,7 +326,7 @@ export function PackEditor({ packId, organizations, onChanged, onExit }: Props) 
       ) : (
         <>
           <form className="studio-form" onSubmit={saveMetadata}>
-            <h3>Metadata</h3>
+            <h3>Detail paket</h3>
             <div className="studio-field">
               <label htmlFor="pack-name">Nama paket</label>
               <input id="pack-name" value={meta.name} maxLength={120} disabled={archived || saving}
@@ -390,7 +381,7 @@ export function PackEditor({ packId, organizations, onChanged, onExit }: Props) 
               )}
             </div>
             <button className="studio-button studio-button-primary" type="submit" disabled={saving || archived}>
-              {saving ? 'Menyimpan…' : 'Simpan metadata'}
+              {saving ? 'Menyimpan…' : 'Simpan detail paket'}
             </button>
           </form>
 

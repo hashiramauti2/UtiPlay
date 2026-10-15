@@ -1,3 +1,5 @@
+import { Brand } from '../../ui/Brand'
+import { Icon } from '../../ui/Icon'
 import { FormEvent, useState } from 'react'
 import { INITIAL_MATCH_STATE, normalizeAnswer, PROMPTS, type TeamId } from './mock-match'
 import { useMockMatch } from './use-mock-match'
@@ -29,7 +31,7 @@ export function WordPullController({ team }: { team: TeamId }) {
     <main className={`game-shell controller-view team-${team}`}>
       <header className="topbar">
         <div className="runtime-brand-lockup">
-          <a className="wordmark" href="/">Uti<span>Play</span></a>
+          <Brand className="wordmark" />
           <span>Duel Rasi</span>
         </div>
         <div className="view-switch">
@@ -38,7 +40,7 @@ export function WordPullController({ team }: { team: TeamId }) {
         </div>
         <div className="topbar-actions">
           <button className={`btn-chip ${!muted ? 'active' : ''}`} type="button" onClick={toggleMuted} aria-pressed={muted} aria-label={muted ? 'Aktifkan suara' : 'Matikan suara'}>
-            {muted ? '🔇' : '🔊'} <span className="chip-label">{muted ? 'Suara mati' : 'Suara aktif'}</span>
+            <Icon name={muted ? 'volumeOff' : 'volume'} /> <span className="chip-label">{muted ? 'Suara mati' : 'Suara aktif'}</span>
           </button>
           <span className="connection-chip is-practice"><i /> Mode latihan</span>
         </div>
@@ -48,7 +50,7 @@ export function WordPullController({ team }: { team: TeamId }) {
         <div className="controller-status"><span className={`team-orb ${team}`} /> <strong>{statusLabel}</strong><span>{state.timeLeft}s</span></div>
         <div className="controller-prompt"><span className="controller-emoji">{prompt.emoji}</span><p>{prompt.clue}</p></div>
         <form onSubmit={submit} className="answer-form"><label htmlFor="answer">Jawabanmu</label><div className="answer-row"><input id="answer" value={answer} onChange={(event) => setAnswer(event.target.value)} placeholder="Ketik kata Inggris…" autoComplete="off" disabled={!canAttempt} /><button className="primary-button" type="submit" disabled={!canSubmit}>Tarik Word Star</button></div></form>
-        <p className="controller-message" data-testid="controller-message" aria-live="polite"><span aria-hidden="true">{state.phase === 'wrong' ? '✕' : state.phase === 'correct' ? '✓' : '✦'}</span> {controllerMessage}</p>
+        <p className="controller-message" data-testid="controller-message" aria-live="polite"><Icon name={state.phase === 'wrong' ? 'close' : state.phase === 'correct' ? 'check' : 'spark'} /> {controllerMessage}</p>
         <p className="controller-hint">Jawaban tercepat yang benar menggerakkan bintang satu langkah. Hasil latihan offline tidak tersimpan di UtiClass.</p>
       </section>
     </main>

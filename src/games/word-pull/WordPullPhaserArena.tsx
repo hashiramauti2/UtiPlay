@@ -84,7 +84,7 @@ export function WordPullPhaserArena({ pullPosition, phase }: ArenaUpdate) {
           // Team Labels (Top Left & Top Right)
           const auroraLabel = this.add.text(56, 32, '✦ TIM AURORA', {
             color: '#65e8ff',
-            fontFamily: 'Inter, system-ui, sans-serif',
+            fontFamily: 'system-ui, sans-serif',
             fontSize: '18px',
             fontStyle: '900',
             stroke: '#163352',
@@ -92,7 +92,7 @@ export function WordPullPhaserArena({ pullPosition, phase }: ArenaUpdate) {
           })
           const solarLabel = this.add.text(904, 32, 'TIM SOLAR ✦', {
             color: '#ffd666',
-            fontFamily: 'Inter, system-ui, sans-serif',
+            fontFamily: 'system-ui, sans-serif',
             fontSize: '18px',
             fontStyle: '900',
             stroke: '#4a2f0e',
@@ -174,7 +174,7 @@ export function WordPullPhaserArena({ pullPosition, phase }: ArenaUpdate) {
           // Status & Phase Message
           this.statusText = this.add.text(480, 298, 'BERSIAP...', {
             color: '#e4e1fc',
-            fontFamily: 'Inter, system-ui, sans-serif',
+            fontFamily: 'system-ui, sans-serif',
             fontSize: '15px',
             fontStyle: '700',
             letterSpacing: 1.5,
@@ -189,7 +189,7 @@ export function WordPullPhaserArena({ pullPosition, phase }: ArenaUpdate) {
           vicBg.strokeRoundedRect(-180, -22, 360, 44, 22)
           const vicText = this.add.text(0, 0, '★ VICTORY ★', {
             color: '#1a1002',
-            fontFamily: 'Inter, system-ui, sans-serif',
+            fontFamily: 'system-ui, sans-serif',
             fontSize: '20px',
             fontStyle: '900',
           }).setOrigin(0.5)

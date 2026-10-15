@@ -13,7 +13,7 @@
   overflow: hidden;
   background: radial-gradient(circle at 50% 0%, #1e385d, transparent 48%), var(--pick-bg);
   color: #f8fbff;
-  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-family);
 }
 
 /* Accessible focus ring */
@@ -72,7 +72,7 @@
 .pick-side-kicker {
   margin: 0;
   color: #6fe5ff !important;
-  font-weight: 900;
+  font-weight: 800;
   letter-spacing: 0.16em;
   font-size: 0.85rem;
 }
@@ -208,7 +208,7 @@
 
 .pick-side-brand strong {
   font-size: clamp(1rem, 1.8vw, 1.25rem);
-  font-weight: 900;
+  font-weight: 800;
   letter-spacing: -0.01em;
 }
 
@@ -276,7 +276,7 @@
 
 .pick-side-prompt small {
   color: #67dbff;
-  font-weight: 900;
+  font-weight: 800;
   letter-spacing: 0.12em;
   font-size: 0.75rem;
 }
@@ -295,7 +295,7 @@
   background: #f7c84c;
   color: #101820;
   font-size: clamp(1.1rem, 2.5vw, 1.75rem);
-  font-weight: 950;
+  font-weight: 800;
   text-align: center;
   box-shadow: 0 4px 12px rgba(247, 200, 76, 0.3);
 }
@@ -329,7 +329,7 @@
   border-radius: 0.85rem;
   background: rgba(255, 255, 255, 0.08);
   font-size: clamp(0.85rem, 1.5vw, 1.1rem);
-  font-weight: 750;
+  font-weight: 700;
   transition: border-color 0.2s, background 0.2s;
 }
 
@@ -342,7 +342,7 @@
   border-radius: 0.6rem;
   background: #fff;
   color: #07111f;
-  font-weight: 900;
+  font-weight: 800;
   font-size: 1.05rem;
 }
 
@@ -392,7 +392,7 @@
 .pick-side-no-camera-content span {
   display: block;
   font-size: clamp(1.4rem, 3.5vw, 2.2rem);
-  font-weight: 900;
+  font-weight: 800;
   color: #6fe5ff;
   margin-bottom: 0.35rem;
 }
@@ -437,7 +437,7 @@
   border-radius: 0.85rem;
   background: rgba(3, 12, 22, 0.82);
   font-size: clamp(1.4rem, 3.5vw, 2.4rem);
-  font-weight: 950;
+  font-weight: 800;
   border: 1px solid rgba(255, 255, 255, 0.25);
 }
 
@@ -485,7 +485,7 @@
   gap: 0.3rem;
   padding: 0.45rem 0.85rem;
   border-radius: 0.65rem;
-  font-weight: 950;
+  font-weight: 800;
   font-size: clamp(0.85rem, 1.8vw, 1.25rem);
   letter-spacing: 0.04em;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
@@ -516,7 +516,7 @@
   writing-mode: vertical-rl;
   color: #fff1b6;
   font-size: 0.75rem;
-  font-weight: 900;
+  font-weight: 800;
   letter-spacing: 0.1em;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
 }
@@ -531,7 +531,7 @@
   background: rgba(10, 20, 32, 0.9);
   color: #f7c84c;
   font-size: 0.68rem;
-  font-weight: 900;
+  font-weight: 800;
   white-space: nowrap;
   border: 1px solid rgba(247, 200, 76, 0.4);
 }
@@ -557,7 +557,7 @@
   border-radius: 1.1rem;
   background: rgba(6, 15, 27, 0.9);
   font-size: clamp(1.4rem, 4vw, 3rem);
-  font-weight: 950;
+  font-weight: 800;
   text-align: center;
   box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.6);
   border: 1px solid rgba(255, 255, 255, 0.2);
@@ -599,7 +599,7 @@
 
 .pick-side-instruction p {
   margin: 0;
-  font-weight: 750;
+  font-weight: 700;
   font-size: clamp(0.85rem, 1.5vw, 1.05rem);
   color: #d6e8ff;
 }
@@ -642,7 +642,7 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-weight: 750;
+  font-weight: 700;
   font-size: 0.85rem;
   cursor: pointer;
 }
@@ -951,7 +951,7 @@
 .pick-side-wordmark {
   color: #f4f7f7;
   font-size: 1.15rem;
-  font-weight: 950;
+  font-weight: 800;
   letter-spacing: -0.05em;
   text-decoration: none;
 }
@@ -1075,7 +1075,7 @@
   color: #748595;
   font-size: 0.5rem;
   font-style: normal;
-  font-weight: 900;
+  font-weight: 800;
   letter-spacing: 0.18em;
   writing-mode: vertical-rl;
 }
@@ -1117,7 +1117,7 @@
   gap: 0.45rem;
   color: #72d9f6;
   font-size: 0.64rem;
-  font-weight: 900;
+  font-weight: 800;
   letter-spacing: 0.14em;
 }
 
@@ -1168,7 +1168,7 @@
 .pick-side-setup-panel .pick-side-config span {
   color: #8e9eae;
   font-size: 0.62rem;
-  font-weight: 850;
+  font-weight: 800;
   letter-spacing: 0.07em;
   text-transform: uppercase;
 }
@@ -1222,7 +1222,7 @@
   border-radius: 0.5rem;
   color: #07111c;
   background: #72d9f6;
-  font-weight: 950;
+  font-weight: 800;
   font-size: 0.82rem;
 }
 
@@ -1282,7 +1282,7 @@
   left: clamp(0.75rem, 2vw, 1.3rem);
   color: #f4f7f7;
   font-size: 1.05rem;
-  font-weight: 950;
+  font-weight: 800;
   letter-spacing: -0.05em;
   text-decoration: none;
 }
@@ -1304,7 +1304,7 @@
   gap: 0.55rem;
   color: #72d9f6;
   font-size: 0.67rem;
-  font-weight: 900;
+  font-weight: 800;
   letter-spacing: 0.15em;
 }
 
@@ -1398,7 +1398,7 @@
   align-self: center;
   color: #748595;
   font-size: 0.58rem;
-  font-weight: 900;
+  font-weight: 800;
   letter-spacing: 0.16em;
   writing-mode: vertical-rl;
 }

@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { googleLoginUrl, playApi, safeLoginReturnTo, utiClassLoginUrl } from '../services/play-api'
+import { Brand } from '../ui/Brand'
+import { Icon } from '../ui/Icon'
 import './auth.css'
 
 const ERROR_MESSAGES: Record<string, string> = {
@@ -28,10 +30,9 @@ export function LoginPage() {
 
   return (
     <main className="auth-shell">
-      <a className="auth-home" href="/">← Kembali ke UtiPlay</a>
+      <a className="auth-home" href="/"><Icon name="arrowLeft" /> Kembali ke UtiPlay</a>
       <section className="auth-card" aria-labelledby="auth-title">
-        <span className="auth-mark" aria-hidden="true">U</span>
-        <p className="auth-eyebrow">UTIPLAY · LEARNING ARCADE</p>
+        <Brand variant="stacked" linked={false} />
         <h1 id="auth-title">Masuk atau daftar</h1>
         <p className="auth-intro">Pilih akun untuk melanjutkan permainanmu.</p>
         {authError && <p className="auth-error" role="alert">{ERROR_MESSAGES[authError] || 'Masuk belum berhasil. Silakan coba lagi.'}</p>}
@@ -41,7 +42,7 @@ export function LoginPage() {
           <button className="auth-google" type="button" disabled><GoogleIcon />{googleAvailable === null && !providerError ? 'Menyiapkan login Google…' : 'Login Google belum tersedia'}</button>
         )}
         <p className="auth-note">Pertama kali di sini? Akun member UtiPlay dibuat saat kamu masuk dengan Google.</p>
-        {providerError && <div className="auth-error" role="alert">Layanan akun belum dapat dihubungi. <button type="button" onClick={() => window.location.reload()}>Coba lagi</button></div>}
+        {providerError && <div className="auth-error" role="alert">Layanan akun belum dapat dihubungi. <button type="button" className="ui-button" onClick={() => window.location.reload()}><Icon name="refresh" />Coba lagi</button></div>}
         <div className="auth-divider"><span>Warga sekolah</span></div>
         <a className="auth-school" href={utiClassLoginUrl(returnTo)}>Lanjutkan dengan UtiClass</a>
         <p className="auth-note">Guru dan siswa dapat memakai akun sekolah yang sudah ada.</p>

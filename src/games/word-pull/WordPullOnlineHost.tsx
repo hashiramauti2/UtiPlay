@@ -1,3 +1,6 @@
+import { ConnectionStatus } from '../../ui/ConnectionStatus'
+import { Brand } from '../../ui/Brand'
+import { Icon } from '../../ui/Icon'
 import { useEffect, useRef, useState } from 'react'
 import { UtiClassSessionStatus } from '../../auth/UtiClassSessionStatus'
 import { playLoginUrl } from '../../services/play-api'
@@ -176,7 +179,7 @@ export function WordPullOnlineHost({ matchId }: { matchId?: string }) {
     <main className={`game-shell host-view online-view ${showArena ? 'arena-live' : ''}`}>
       <header className="topbar">
         <div className="runtime-brand-lockup">
-          <a className="wordmark" href="/">Uti<span>Play</span></a>
+          <Brand className="wordmark" />
           <span>Duel Rasi · Host</span>
         </div>
         <div className="view-switch">
@@ -185,14 +188,12 @@ export function WordPullOnlineHost({ matchId }: { matchId?: string }) {
         </div>
         <div className="topbar-actions">
           <button className="btn-chip" type="button" onClick={toggleFullscreen} aria-label="Layar penuh">
-            ⛶ <span className="chip-label">Layar penuh</span>
+            <Icon name="fullscreen" /> <span className="chip-label">Layar penuh</span>
           </button>
           <button className={`btn-chip ${!muted ? 'active' : ''}`} type="button" onClick={toggleMuted} aria-pressed={muted} aria-label={muted ? 'Aktifkan suara' : 'Matikan suara'}>
-            {muted ? '🔇' : '🔊'} <span className="chip-label">{muted ? 'Suara mati' : 'Suara aktif'}</span>
+            <Icon name={muted ? 'volumeOff' : 'volume'} /> <span className="chip-label">{muted ? 'Suara mati' : 'Suara aktif'}</span>
           </button>
-          <span className={`connection-chip ${online.status === 'reconnecting' ? 'warning' : ''}`}>
-            <i /> {online.status === 'reconnecting' ? 'Menyambungkan…' : 'Tersambung'}
-          </span>
+          <ConnectionStatus status={requestedMatchId ? online.status : requiresLogin ? 'guest' : packState === 'loading' ? 'loading' : packState === 'error' ? 'error' : 'idle'} active={Boolean(snapshot)} />
           <UtiClassSessionStatus compact />
         </div>
       </header>
@@ -216,7 +217,7 @@ export function WordPullOnlineHost({ matchId }: { matchId?: string }) {
         </section>
       ) : failedMatch ? (
         <section className="arena-card online-state-card">
-          <span className="state-icon" aria-hidden="true">!</span>
+          <span className="state-icon"><Icon name="alert" /></span>
           <h2>Match Tidak Dapat Dimuat</h2>
           <p>{online.error || 'Periksa koneksi lalu coba lagi.'}</p>
           <div className="online-actions">
@@ -245,7 +246,7 @@ export function WordPullOnlineHost({ matchId }: { matchId?: string }) {
 
             {requiresLogin && (
               <div className="runtime-auth-gate" role="status">
-                <span className="runtime-auth-icon" aria-hidden="true">↗</span>
+                <span className="runtime-auth-icon"><Icon name="user" /></span>
                 <div>
                   <strong>Masuk untuk membuat sesi kelas</strong>
                   <p>Masuk dengan Google atau UtiClass untuk menyimpan sesi dan laporan pertandingan.</p>
@@ -280,7 +281,7 @@ export function WordPullOnlineHost({ matchId }: { matchId?: string }) {
             )}
             {!requiresLogin && packState === 'empty' && (
               <div className="runtime-auth-gate" role="status">
-                <span className="runtime-auth-icon" aria-hidden="true">＋</span>
+                <span className="runtime-auth-icon"><Icon name="plus" /></span>
                 <div><strong>Belum ada paket yang siap dimainkan</strong><p>Buat draft, isi minimal 10 soal aktif, lalu terbitkan melalui Studio UtiPlay.</p></div>
                 <a className="primary-button" href={bankUrl}>Buka Studio UtiPlay</a>
               </div>

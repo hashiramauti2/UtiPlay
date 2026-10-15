@@ -1,93 +1,82 @@
-import { useEffect, useRef, useState } from 'react'
-import { utiplayApi, type UtiClassSession } from '../services/utiplay-api'
-import { playApi, playLoginUrl } from '../services/play-api'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { playApi, playLoginUrl, type PlaySession } from '../services/play-api'
+import { Icon } from '../ui/Icon'
+import { useUi } from '../ui/UiContext'
 
 type SessionState =
   | { status: 'loading' }
-  | { status: 'authenticated'; session: UtiClassSession }
+  | { status: 'authenticated'; session: PlaySession }
   | { status: 'guest' }
   | { status: 'unavailable' }
 
+const ROLE_LABEL: Record<string, string> = { teacher: 'Guru', admin: 'Admin', student: 'Siswa', member: 'Member' }
+
 export function UtiClassSessionStatus({ compact = false }: { compact?: boolean }) {
   const [state, setState] = useState<SessionState>({ status: 'loading' })
-  const sessionBootstrap = useRef<Promise<UtiClassSession> | null>(null)
-  const loginUrl = playLoginUrl()
+  const [attempt, setAttempt] = useState(0)
   const [loggingOut, setLoggingOut] = useState(false)
   const [logoutError, setLogoutError] = useState<string | null>(null)
-
-  const logout = async () => {
-    setLoggingOut(true)
-    setLogoutError(null)
-    try {
-      await playApi.logout()
-      window.location.replace('/')
-    } catch {
-      setLogoutError('Belum bisa keluar. Coba lagi.')
-      setLoggingOut(false)
-    }
-  }
+  const menu = useRef<HTMLDetailsElement>(null)
+  const { requestNavigation, leavePage } = useUi()
 
   useEffect(() => {
     let active = true
-    if (!sessionBootstrap.current) {
-      sessionBootstrap.current = utiplayApi.bootstrapSession()
-    }
-
-    void sessionBootstrap.current
-      .then((session) => { if (active) setState({ status: 'authenticated', session }) })
-      .catch((error: unknown) => {
-        if (!active) return
-        setState({ status: error instanceof Error && 'status' in error && error.status === 401 ? 'guest' : 'unavailable' })
-      })
+    void playApi.session().then((session) => {
+      if (active) setState(session ? { status: 'authenticated', session } : { status: 'guest' })
+    }).catch(() => { if (active) setState({ status: 'unavailable' }) })
     return () => { active = false }
+  }, [attempt])
+
+  useEffect(() => {
+    const outside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !menu.current?.contains(event.target)) menu.current?.removeAttribute('open')
+    }
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && menu.current?.open) {
+        menu.current.open = false
+        menu.current.querySelector('summary')?.focus()
+      }
+    }
+    document.addEventListener('pointerdown', outside)
+    document.addEventListener('keydown', escape)
+    return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', escape) }
   }, [])
 
-  if (state.status === 'authenticated') {
-    return (
-      <div className={`identity-status is-authenticated ${compact ? 'is-compact' : ''}`} role="status">
-        <span className="identity-avatar" aria-hidden="true">✓</span>
-        <div className="identity-info">
-          <strong>{state.session.user.name}</strong>
-          <small>Aktif di UtiPlay · {state.session.identity_provider || 'akun UtiPlay'} · {state.session.user.role}</small>
-          {logoutError && <small role="alert">{logoutError}</small>}
-        </div>
-        <button type="button" onClick={() => void logout()} disabled={loggingOut}>{loggingOut ? 'Keluar…' : 'Keluar'}</button>
-      </div>
-    )
-  }
+  const logout = useCallback(() => requestNavigation(async () => {
+    setLoggingOut(true)
+    setLogoutError(null)
+    try { await playApi.logout(); leavePage('/', true) }
+    catch { setLogoutError('Belum bisa keluar. Coba lagi.'); setLoggingOut(false) }
+  }), [requestNavigation, leavePage])
 
-  if (state.status === 'guest') {
-    return (
-      <div className={`identity-status ${compact ? 'is-compact' : ''}`} role="status">
-        <span className="identity-avatar" aria-hidden="true">↗</span>
-        <div className="identity-info">
-          <strong>Masuk ke UtiPlay</strong>
-          <small>Siapkan game dan simpan laporan</small>
-        </div>
-        <a href={loginUrl}>Masuk</a>
-      </div>
-    )
-  }
-
-  if (state.status === 'unavailable') {
-    return (
-      <div className={`identity-status is-unavailable ${compact ? 'is-compact' : ''}`} role="status">
-        <span className="identity-avatar" aria-hidden="true">!</span>
-        <div className="identity-info">
-          <strong>Layanan akun belum tersedia</strong>
-          <small>Periksa koneksi lalu coba lagi</small>
-        </div>
-      </div>
-    )
-  }
-
-  return (
-    <div className={`identity-status is-loading ${compact ? 'is-compact' : ''}`} role="status" aria-busy="true">
-      <span className="identity-avatar identity-spinner" aria-hidden="true" />
-      <div className="identity-info">
-        <strong>Memeriksa sesi…</strong>
-      <small>Menyiapkan sesi akun UtiPlay</small>
-      </div>
+  const className = `account-control ${compact ? 'is-compact' : ''}`
+  if (state.status === 'loading') return <div className={`${className} account-loading`} role="status" aria-label="Memeriksa akun" aria-busy="true"><span className="ui-spinner" aria-hidden="true" /><span className="account-label">Akun</span></div>
+  if (state.status === 'guest') return <a className={`${className} account-signin`} href={playLoginUrl()}><Icon name="user" /><span>Masuk</span></a>
+  if (state.status === 'unavailable') return <details ref={menu} className={`${className} account-menu account-unavailable`}>
+    <summary role="button" aria-label="Layanan akun belum tersedia"><Icon name="alert" /><span>Akun</span></summary>
+    <div className="account-popover">
+      <strong>Layanan akun belum tersedia</strong>
+      <p>Periksa koneksi lalu muat ulang status akun.</p>
+      <button type="button" className="ui-button" onClick={() => { setState({ status: 'loading' }); setAttempt((value) => value + 1) }}><Icon name="refresh" />Coba lagi</button>
     </div>
-  )
+  </details>
+
+  const name = state.session.name
+  const initials = name.trim().split(/\s+/).slice(0, 2).map((word) => word[0]).join('').toUpperCase() || 'U'
+  const membership = state.session.memberships.find((item) => item.status === 'active' && ['teacher', 'admin'].includes(item.role))
+    ?? state.session.memberships.find((item) => item.status === 'active')
+  const role = ROLE_LABEL[membership?.role ?? 'member'] ?? 'Member'
+
+  return <details ref={menu} className={`${className} account-menu`}>
+    <summary role="button" aria-label={`Menu akun ${name}`}>
+      <span className="account-avatar" aria-hidden="true">{initials}</span>
+      <span className="account-name">{name}</span><Icon name="chevronDown" className="account-chevron" />
+    </summary>
+    <div className="account-popover">
+      <div className="account-profile"><strong>{name}</strong><small>Akun UtiPlay · {role}</small></div>
+      <a href="/?view=studio"><Icon name="studio" />Studio saya</a>
+      <button type="button" onClick={() => void logout()} disabled={loggingOut}><Icon name="logOut" />{loggingOut ? 'Keluar…' : 'Keluar'}</button>
+      {logoutError && <p className="ui-inline-error" role="alert">{logoutError}</p>}
+    </div>
+  </details>
 }

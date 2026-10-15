@@ -1,3 +1,6 @@
+import { useUi } from '../ui/UiContext'
+import { useUnsavedChanges } from '../ui/use-unsaved-changes'
+import { Icon } from '../ui/Icon'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import {
   playApi,
@@ -37,7 +40,7 @@ const EMPTY_PROMPT: PromptDraft = {
 }
 
 const STATUS_LABEL: Record<string, string> = {
-  draft: 'Draft',
+  draft: 'Draf',
   published: 'Terbit',
   archived: 'Diarsipkan',
 }
@@ -55,6 +58,7 @@ function splitAliases(value: string): string[] {
 }
 
 export function WordPullPackEditor({ packId, onChanged, onExit }: Props) {
+  const { requestNavigation, confirm } = useUi()
   const notifyChange = useRef(onChanged)
   notifyChange.current = onChanged
 
@@ -99,22 +103,9 @@ export function WordPullPackEditor({ packId, onChanged, onExit }: Props) {
 
   const hasUnsavedChanges = metaDirty || promptDirty
 
-  useEffect(() => {
-    if (!hasUnsavedChanges) return
+  useUnsavedChanges(hasUnsavedChanges)
 
-    const warnBeforeUnload = (event: BeforeUnloadEvent) => {
-      event.preventDefault()
-    }
-
-    window.addEventListener('beforeunload', warnBeforeUnload)
-    return () => window.removeEventListener('beforeunload', warnBeforeUnload)
-  }, [hasUnsavedChanges])
-
-  const exitEditor = () => {
-    if (!hasUnsavedChanges || window.confirm('Ada perubahan yang belum disimpan. Tetap keluar dari editor?')) {
-      onExit()
-    }
-  }
+  const exitEditor = () => { void requestNavigation(onExit) }
 
   const applyPack = (updated: WordPullPack) => {
     setPack(updated)
@@ -133,7 +124,7 @@ export function WordPullPackEditor({ packId, onChanged, onExit }: Props) {
       })
       applyPack(updated)
       setMetaDirty(false)
-      setNotice('Metadata paket tersimpan.')
+      setNotice('Detail paket tersimpan.')
     } catch (saveError: unknown) {
       setError(errorMessage(saveError))
     } finally {
@@ -300,7 +291,7 @@ export function WordPullPackEditor({ packId, onChanged, onExit }: Props) {
 
   const removePack = async () => {
     if (!pack) return
-    if (!window.confirm(`Hapus permanen paket "${pack.name}"? Tindakan ini tidak bisa dibatalkan.`)) return
+    if (!await confirm({ title: 'Hapus paket permanen?', message: `Paket “${pack.name}” beserta isinya akan dihapus. Tindakan ini tidak bisa dibatalkan.`, confirmLabel: 'Hapus permanen', danger: true })) return
 
     setError(null)
     try {
@@ -322,7 +313,7 @@ export function WordPullPackEditor({ packId, onChanged, onExit }: Props) {
     return (
       <section className="studio-editor" aria-label={`Detail paket ${pack.name}`}>
         <div className="studio-editor-head">
-          <button type="button" className="studio-button" onClick={onExit}>← Kembali</button>
+          <button type="button" className="studio-button" onClick={onExit}><Icon name="arrowLeft" />Kembali</button>
           <div>
             <span className={`studio-status studio-status-${pack.status}`}>{STATUS_LABEL[pack.status] ?? pack.status}</span>
             <h2>{pack.name}</h2>
@@ -349,7 +340,7 @@ export function WordPullPackEditor({ packId, onChanged, onExit }: Props) {
   return (
     <section className="studio-editor" aria-label={`Editor paket ${pack.name}`}>
       <div className="studio-editor-head">
-        <button type="button" className="studio-button" onClick={exitEditor}>← Kembali</button>
+        <button type="button" className="studio-button" onClick={exitEditor}><Icon name="arrowLeft" />Kembali</button>
         <div>
           <span className={`studio-status studio-status-${pack.status}`}>{STATUS_LABEL[pack.status] ?? pack.status}</span>
           <h2>{pack.name}</h2>
@@ -390,7 +381,7 @@ export function WordPullPackEditor({ packId, onChanged, onExit }: Props) {
       <div className={ready ? 'studio-notice' : 'studio-error'} role="status">
         <strong>
           {ready
-            ? `Siap terbit: ${pack.active_prompt_count} prompt aktif, ${pack.visual_ready_count} siap visual.`
+            ? `Siap terbit: ${pack.active_prompt_count} soal aktif, ${pack.visual_ready_count} siap visual.`
             : `Belum siap terbit (${pack.readiness.issues.length} masalah).`}
         </strong>
         {!ready && (
@@ -401,7 +392,7 @@ export function WordPullPackEditor({ packId, onChanged, onExit }: Props) {
       </div>
 
       <form className="studio-form" onSubmit={saveMetadata}>
-        <h3>Metadata</h3>
+        <h3>Detail paket</h3>
         <div className="studio-field">
           <label htmlFor="wp-pack-name">Nama paket</label>
           <input id="wp-pack-name" value={meta.name} maxLength={120} disabled={archived || saving}
@@ -414,7 +405,7 @@ export function WordPullPackEditor({ packId, onChanged, onExit }: Props) {
         </div>
         <div className="studio-form-actions">
           <button className="studio-button studio-button-primary" type="submit" disabled={saving || archived}>
-            {saving ? 'Menyimpan…' : 'Simpan metadata'}
+            {saving ? 'Menyimpan…' : 'Simpan detail paket'}
           </button>
         </div>
       </form>

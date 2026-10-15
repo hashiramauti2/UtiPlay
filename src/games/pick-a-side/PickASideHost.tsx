@@ -1,3 +1,5 @@
+import { Brand } from '../../ui/Brand'
+import { Icon } from '../../ui/Icon'
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { pickASideMockPack, pickASidePracticeQuestion, rotatePickASideQuestions } from './mock-pack'
 import { initialPickASideState, pickASideReducer } from './state-machine'
@@ -917,7 +919,7 @@ export function PickASideHost() {
         title={audio.muted ? 'Aktifkan Suara (S)' : 'Senyapkan Suara (S)'}
         aria-label={audio.muted ? 'Aktifkan Suara' : 'Senyapkan Suara'}
       >
-        {audio.muted ? '🔇 Mati' : '🔊 Suara'}
+        <Icon name={audio.muted ? 'volumeOff' : 'volume'} />{audio.muted ? 'Mati' : 'Suara'}
       </button>
 
       {!noCamera && (
@@ -928,7 +930,7 @@ export function PickASideHost() {
           title="Ubah Mirror Kamera (M)"
           aria-label={`Mirror kamera ${mirrored ? 'aktif' : 'nonaktif'}`}
         >
-          {mirrored ? '↔ Mirror On' : '→ Mirror Off'}
+          <Icon name="mirror" />{mirrored ? 'Cermin aktif' : 'Cermin nonaktif'}
         </button>
       )}
 
@@ -954,7 +956,7 @@ export function PickASideHost() {
         title="Layar Penuh (F)"
         aria-label={isFullscreen ? 'Keluar Layar Penuh' : 'Masuk Layar Penuh'}
       >
-        {isFullscreen ? '✖ Keluar layar penuh' : '⛶ Layar penuh'}
+        <Icon name={isFullscreen ? 'minimize' : 'fullscreen'} />{isFullscreen ? 'Keluar layar penuh' : 'Layar penuh'}
       </button>
     </div>
   )
@@ -966,8 +968,8 @@ export function PickASideHost() {
     return (
       <main className="pick-side-root pick-side-setup pick-side-setup-screen">
         <header className="pick-side-setup-header">
-          <a className="pick-side-wordmark" href="/">Uti<span>Play</span></a>
-          <a className="pick-side-back" href="/">← Game library</a>
+          <Brand className="pick-side-wordmark" />
+          <a className="pick-side-back" href="/"><Icon name="arrowLeft" />Koleksi game</a>
         </header>
 
         <div className="pick-side-setup-shell">
@@ -1015,7 +1017,7 @@ export function PickASideHost() {
 
             {authError && !useLocalDemo && (
               <div className="pick-side-alert-auth" role="status">
-                <span className="pick-side-auth-icon" aria-hidden="true">↗</span>
+                <span className="pick-side-auth-icon"><Icon name="user" /></span>
                 <div>
                   <strong>Masuk untuk memakai sesi kelas</strong>
                   <p>Masuk dengan Google atau UtiClass untuk bermain dan menyimpan ringkasan permainan.</p>
@@ -1150,10 +1152,10 @@ export function PickASideHost() {
   if (state.phase === 'permission') {
     return (
       <main className="pick-side-root pick-side-setup pick-side-transition-screen">
-        <a className="pick-side-transition-brand" href="/">Uti<span>Play</span></a>
+        <Brand className="pick-side-transition-brand" />
         <section className="pick-side-panel pick-side-transition-panel">
           <div className="pick-side-transition-step"><span>02</span> PERANGKAT KELAS</div>
-          <div className="pick-side-transition-icon" aria-hidden="true">◉</div>
+          <div className="pick-side-transition-icon"><Icon name="monitor" /></div>
           <h1>Kamera tetap lokal</h1>
           <p className="pick-side-transition-copy">Kamera hanya menjadi cermin panggung di perangkat ini. UtiPlay tidak merekam atau mengunggah video.</p>
           <div className="pick-side-privacy-grid">
@@ -1196,6 +1198,7 @@ export function PickASideHost() {
       <main className="pick-side-root pick-side-calibration-screen">
         <header className="pick-side-topbar">
           <div className="pick-side-brand">
+            <Brand variant="icon" linked={false} />
             <strong>Pick A Side · Kalibrasi</strong>
             <span className="pick-side-status-pill">
               {noCamera ? 'Tanpa kamera' : '● Kamera aktif'}
@@ -1261,7 +1264,7 @@ export function PickASideHost() {
   if (state.phase === 'ready') {
     return (
       <main className="pick-side-root pick-side-setup pick-side-transition-screen">
-        <a className="pick-side-transition-brand" href="/">Uti<span>Play</span></a>
+        <Brand className="pick-side-transition-brand" />
         <section className="pick-side-panel pick-side-transition-panel pick-side-ready-panel">
           <div className="pick-side-transition-step"><span>04</span> {state.practiceComplete ? 'SIAP MAIN' : 'RONDE PEMANASAN'}</div>
           <div className="pick-side-ready-stage" aria-hidden="true">
@@ -1299,9 +1302,9 @@ export function PickASideHost() {
   if (state.phase === 'finished') {
     return (
       <main className="pick-side-root pick-side-setup pick-side-transition-screen">
-        <a className="pick-side-transition-brand" href="/">Uti<span>Play</span></a>
+        <Brand className="pick-side-transition-brand" />
         <section className="pick-side-panel pick-side-transition-panel pick-side-finish">
-          <div className="pick-side-transition-step"><span>✓</span> SESI SELESAI</div>
+          <div className="pick-side-transition-step"><span><Icon name="check" /></span> SESI SELESAI</div>
           <h1>Great choices!</h1>
           <p>Kamera sudah dihentikan. Tidak ada video atau identitas siswa yang disimpan.</p>
 
@@ -1390,6 +1393,7 @@ export function PickASideHost() {
     <main className={`pick-side-root ${prefersReducedMotion ? 'reduced-motion' : ''}`}>
       <header className="pick-side-topbar">
         <div className="pick-side-brand">
+            <Brand variant="icon" linked={false} />
           <strong>Pick A Side</strong>
           <span className="pick-side-round-pill">
             {state.isPractice ? 'Pemanasan' : `Soal ${state.currentQuestion + 1}/${state.questionCount}`}

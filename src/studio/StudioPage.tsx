@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import {
   playApi,
   playLoginUrl,
@@ -10,6 +10,9 @@ import {
 import { PackEditor } from './PackEditor'
 import { WordPullPackEditor } from './WordPullPackEditor'
 import { WordPullStudioList } from './WordPullStudioList'
+import { AppHeader } from '../ui/AppHeader'
+import { Icon } from '../ui/Icon'
+import { useUi } from '../ui/UiContext'
 import './studio.css'
 
 type SessionState =
@@ -34,7 +37,7 @@ const GAMES: Array<{ id: Game; label: string }> = [
 ]
 
 const STATUS_LABEL: Record<string, string> = {
-  draft: 'Draft',
+  draft: 'Draf',
   published: 'Terbit',
   archived: 'Diarsipkan',
 }
@@ -67,6 +70,9 @@ function errorMessage(error: unknown): string {
 
 export function StudioPage() {
   const [sessionState, setSessionState] = useState<SessionState>({ status: 'loading' })
+  const { requestNavigation } = useUi()
+  const [search, setSearch] = useState('')
+  const [statusFilter, setStatusFilter] = useState('all')
   const [game, setGame] = useState<Game>(readGame)
   const [tab, setTab] = useState<Tab>('mine')
   const [packs, setPacks] = useState<StudioPack[]>([])
@@ -143,10 +149,13 @@ export function StudioPage() {
 
   const switchGame = (next: Game) => {
     if (next === game) return
-    setGame(next)
-    writeGame(next)
-    closePack()
-    if (next === 'pick-a-side') setPacks([])
+    void requestNavigation(() => {
+      setGame(next)
+      writeGame(next)
+      closePack()
+      setSearch('')
+      setStatusFilter('all')
+    })
   }
 
   const createPack = async (event: FormEvent) => {
@@ -185,54 +194,37 @@ export function StudioPage() {
     }
   }
 
+  const visiblePacks = useMemo(() => {
+    const query = search.trim().toLocaleLowerCase('id')
+    return packs.filter((pack) => (statusFilter === 'all' || pack.status === statusFilter)
+      && (!query || `${pack.name} ${pack.description ?? ''} ${pack.subject ?? ''}`.toLocaleLowerCase('id').includes(query)))
+  }, [packs, search, statusFilter])
+
   const needsLogin = game === 'word-pull'
     ? sessionState.status !== 'ready'
     : tab !== 'public' && sessionState.status !== 'ready'
 
   return (
     <main className="studio-shell">
-      <header className="studio-header">
-        <a className="studio-brand" href="/" aria-label="Kembali ke beranda UtiPlay">
-          <span className="platform-mark" aria-hidden="true"><span>U</span></span>
-          <span>
-            <strong>UtiPlay Studio</strong>
-            <small>{game === 'word-pull' ? 'Editor Word Pull' : 'Editor Pick A Side'}</small>
-          </span>
-        </a>
-        <nav className="studio-tabs studio-game-switch" aria-label="Pilih permainan">
-          {GAMES.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className={game === item.id ? 'is-active' : ''}
-              aria-pressed={game === item.id}
-              onClick={() => switchGame(item.id)}
-            >
-              {item.label}
-            </button>
-          ))}
-        </nav>
-        {game === 'pick-a-side' && (
-          <nav className="studio-tabs" aria-label="Tab Studio">
-            {TABS.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className={tab === item.id ? 'is-active' : ''}
-                aria-pressed={tab === item.id}
-                onClick={() => { setTab(item.id); closePack() }}
-              >
-                {item.label}
-              </button>
-            ))}
-          </nav>
-        )}
-        {sessionState.status === 'ready' && (
-          <span className="studio-user">{sessionState.session.name}</span>
-        )}
-      </header>
+      <a className="skip-link" href="#studio-content">Lewati ke konten utama</a>
+      <AppHeader current="studio" />
+      <div className="studio-body" id="studio-content">
+        <div className="studio-page-heading">
+          <div><span className="section-kicker">Ruang kerja guru</span><h1>Studio</h1><p>Siapkan paket soal, lalu bawa ke permainan kelas.</p></div>
+          <a className="studio-button" href="/#games"><Icon name="game" />Pilih permainan</a>
+        </div>
+        <div className="studio-workspace-toolbar">
+          <div className="studio-game-picker">
+            <span className="studio-field-label">Permainan</span>
+            <nav className="studio-tabs studio-game-switch" aria-label="Pilih permainan">
+              {GAMES.map((item) => <button key={item.id} type="button" className={game === item.id ? 'is-active' : ''} aria-pressed={game === item.id} onClick={() => switchGame(item.id)}>{item.label}</button>)}
+            </nav>
+          </div>
+          {game === 'pick-a-side' && <nav className="studio-tabs studio-scope-tabs" aria-label="Tab Studio">
+            {TABS.map((item) => <button key={item.id} type="button" className={tab === item.id ? 'is-active' : ''} aria-pressed={tab === item.id} onClick={() => { if (tab !== item.id) void requestNavigation(() => { setTab(item.id); setSearch(''); setStatusFilter('all'); closePack() }) }}>{item.label}</button>)}
+          </nav>}
+        </div>
 
-      <div className="studio-body">
         {sessionState.status === 'loading' && (
           <p className="studio-state" role="status">Memeriksa sesi UtiPlay…</p>
         )}
@@ -250,7 +242,7 @@ export function StudioPage() {
           <div className="studio-panel" role="alert">
             <h2>Layanan UtiPlay belum tersedia</h2>
             <p>{sessionState.message}</p>
-            <button type="button" onClick={() => window.location.reload()}>Coba lagi</button>
+            <button type="button" className="studio-button" onClick={() => window.location.reload()}><Icon name="refresh" />Coba lagi</button>
           </div>
         )}
 
@@ -296,6 +288,8 @@ export function StudioPage() {
             ) : (
               <>
                 {tab === 'mine' && canAuthor && (
+                  <details className="studio-create-panel">
+                    <summary role="button"><Icon name="plus" />Buat paket baru</summary>
                   <form className="studio-create" onSubmit={createPack}>
                     <label htmlFor="new-pack-name">Paket baru</label>
                     <input
@@ -310,19 +304,24 @@ export function StudioPage() {
                     </button>
                     {createError && <p className="studio-error" role="alert">{createError}</p>}
                   </form>
+                  </details>
                 )}
 
+                <div className="studio-list-filters">
+                  <div className="studio-field"><label htmlFor="studio-search">Cari paket</label><input id="studio-search" type="search" placeholder="Nama, deskripsi, atau mata pelajaran" value={search} onChange={(event) => setSearch(event.target.value)} /></div>
+                  <div className="studio-field"><label htmlFor="studio-status">Status paket</label><select id="studio-status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}><option value="all">Semua status</option><option value="draft">Draf</option><option value="published">Terbit</option><option value="archived">Diarsipkan</option></select></div>
+                </div>
                 {listError && <p className="studio-error" role="alert">{listError}</p>}
                 {listLoading && <p className="studio-state" role="status">Memuat paket…</p>}
 
-                {!listLoading && packs.length === 0 && (
+                {!listLoading && !listError && visiblePacks.length === 0 && (
                   <p className="studio-state">
-                    {tab === 'mine' ? canAuthor ? 'Belum ada paket. Buat paket pertama kamu.' : 'Jelajahi tab Publik untuk melihat paket yang tersedia.' : 'Belum ada paket pada tab ini.'}
+                    {search || statusFilter !== 'all' ? 'Tidak ada paket yang cocok dengan pencarian dan filter ini.' : tab === 'mine' ? canAuthor ? 'Belum ada paket. Buat paket pertama kamu.' : 'Jelajahi tab Publik untuk melihat paket yang tersedia.' : 'Belum ada paket pada tab ini.'}
                   </p>
                 )}
 
                 <ul className="studio-pack-list">
-                  {packs.map((pack) => (
+                  {visiblePacks.map((pack) => (
                     <li key={pack.id} className="studio-pack-card">
                       <div className="studio-pack-main">
                         <span className={`studio-status studio-status-${pack.status}`}>
@@ -332,7 +331,7 @@ export function StudioPage() {
                         <p className="studio-pack-slug">/{pack.slug}</p>
                         {pack.description && <p className="studio-pack-description">{pack.description}</p>}
                         <p className="studio-pack-meta">
-                          {pack.questions_count ?? 0} soal · {pack.subject ?? 'Tanpa mata pelajaran'} · {pack.visibility}
+                          {pack.questions_count ?? 0} soal · {pack.subject ?? 'Tanpa mata pelajaran'} · {{ private: 'Privat', public: 'Publik', organization: 'Organisasi', unlisted: 'Tautan saja' }[pack.visibility]}
                         </p>
                       </div>
                       <div className="studio-pack-actions">

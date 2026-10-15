@@ -1,3 +1,6 @@
+import { ConnectionStatus } from '../../ui/ConnectionStatus'
+import { Brand } from '../../ui/Brand'
+import { Icon } from '../../ui/Icon'
 import { FormEvent, useEffect, useState } from 'react'
 import { createSubmissionId, UtiPlayApiError, utiplayApi } from '../../services/utiplay-api'
 import { playLoginUrl } from '../../services/play-api'
@@ -143,13 +146,13 @@ export function WordPullOnlineController({
       <main className="game-shell controller-view online-view">
         <header className="topbar">
           <div className="runtime-brand-lockup">
-            <a className="wordmark" href="/">Uti<span>Play</span></a>
+            <Brand className="wordmark" />
             <span>Duel Rasi</span>
           </div>
           <span className="runtime-role-badge">Team Controller</span>
         </header>
         <section className="controller-card online-state-card">
-          <span className="state-icon" aria-hidden="true">↗</span>
+          <span className="state-icon"><Icon name="user" /></span>
           <p className="eyebrow">DUEL RASI · TEAM CONTROLLER</p>
           <h1>Masuk untuk bergabung</h1>
           <p>Masuk dengan Google atau UtiClass, lalu pilih tim untuk ponsel ini.</p>
@@ -167,7 +170,7 @@ export function WordPullOnlineController({
       <main className="game-shell controller-view online-view">
         <header className="topbar">
           <div className="runtime-brand-lockup">
-            <a className="wordmark" href="/">Uti<span>Play</span></a>
+            <Brand className="wordmark" />
             <span>Duel Rasi</span>
           </div>
           <span className="runtime-role-badge">Team Controller</span>
@@ -191,12 +194,12 @@ export function WordPullOnlineController({
       <main className="game-shell controller-view online-view">
         <header className="topbar">
           <div className="runtime-brand-lockup">
-            <a className="wordmark" href="/">Uti<span>Play</span></a>
+            <Brand className="wordmark" />
             <span>Duel Rasi</span>
           </div>
           <span className="runtime-role-badge">Pilih tim</span>
           <div className="topbar-actions">
-            <span className="connection-chip"><i /> Tersambung</span>
+            <ConnectionStatus status={online.status} active={Boolean(snapshot)} />
           </div>
         </header>
 
@@ -261,17 +264,15 @@ export function WordPullOnlineController({
     <main className={`game-shell controller-view team-${activeTeam} online-view`}>
       <header className="topbar">
         <div className="runtime-brand-lockup">
-          <a className="wordmark" href="/">Uti<span>Play</span></a>
+          <Brand className="wordmark" />
           <span>Duel Rasi</span>
         </div>
         <span className="runtime-role-badge">Team Controller</span>
         <div className="topbar-actions">
           <button className={`btn-chip ${!muted ? 'active' : ''}`} type="button" onClick={toggleMuted} aria-pressed={muted} aria-label={muted ? 'Aktifkan suara' : 'Matikan suara'}>
-            {muted ? '🔇' : '🔊'} <span className="chip-label">{muted ? 'Suara mati' : 'Suara aktif'}</span>
+            <Icon name={muted ? 'volumeOff' : 'volume'} /> <span className="chip-label">{muted ? 'Suara mati' : 'Suara aktif'}</span>
           </button>
-          <span className={`connection-chip ${online.status === 'reconnecting' ? 'warning' : ''}`}>
-            <i /> {online.status === 'reconnecting' ? 'Menyambungkan…' : 'Tersambung'}
-          </span>
+          <ConnectionStatus status={online.status} active={Boolean(snapshot)} />
         </div>
       </header>
 
