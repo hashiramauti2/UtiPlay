@@ -146,7 +146,7 @@ export function WordPullOnlineController({
       <main className="game-shell controller-view online-view">
         <header className="topbar">
           <div className="runtime-brand-lockup">
-            <Brand className="wordmark" />
+            <Brand variant="mark" className="wordmark" />
             <span>Duel Rasi</span>
           </div>
           <span className="runtime-role-badge">Team Controller</span>
@@ -170,7 +170,7 @@ export function WordPullOnlineController({
       <main className="game-shell controller-view online-view">
         <header className="topbar">
           <div className="runtime-brand-lockup">
-            <Brand className="wordmark" />
+            <Brand variant="mark" className="wordmark" />
             <span>Duel Rasi</span>
           </div>
           <span className="runtime-role-badge">Team Controller</span>
@@ -194,7 +194,7 @@ export function WordPullOnlineController({
       <main className="game-shell controller-view online-view">
         <header className="topbar">
           <div className="runtime-brand-lockup">
-            <Brand className="wordmark" />
+            <Brand variant="mark" className="wordmark" />
             <span>Duel Rasi</span>
           </div>
           <span className="runtime-role-badge">Pilih tim</span>
@@ -264,7 +264,7 @@ export function WordPullOnlineController({
     <main className={`game-shell controller-view team-${activeTeam} online-view`}>
       <header className="topbar">
         <div className="runtime-brand-lockup">
-          <Brand className="wordmark" />
+          <Brand variant="mark" className="wordmark" />
           <span>Duel Rasi</span>
         </div>
         <span className="runtime-role-badge">Team Controller</span>

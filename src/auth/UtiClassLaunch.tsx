@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { safeLoginReturnTo, utiClassLoginUrl } from '../services/play-api'
+import { Brand } from '../ui/Brand'
 
 export function UtiClassLaunch() {
   const redirectStarted = useRef(false)
@@ -18,7 +19,8 @@ export function UtiClassLaunch() {
 
   return (
     <main className="platform-loading" aria-live="polite">
-      <span aria-hidden="true" />
+      <Brand variant="mark" linked={false} />
+      <span className="platform-spinner" aria-hidden="true" />
       <p role="status">Menghubungkan akun UtiClass ke UtiPlay…</p>
     </main>
   )

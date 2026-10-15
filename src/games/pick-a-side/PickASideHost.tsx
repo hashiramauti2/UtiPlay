@@ -1198,7 +1198,7 @@ export function PickASideHost() {
       <main className="pick-side-root pick-side-calibration-screen">
         <header className="pick-side-topbar">
           <div className="pick-side-brand">
-            <Brand variant="icon" linked={false} />
+            <Brand variant="mark" linked={false} />
             <strong>Pick A Side · Kalibrasi</strong>
             <span className="pick-side-status-pill">
               {noCamera ? 'Tanpa kamera' : '● Kamera aktif'}
@@ -1393,7 +1393,7 @@ export function PickASideHost() {
     <main className={`pick-side-root ${prefersReducedMotion ? 'reduced-motion' : ''}`}>
       <header className="pick-side-topbar">
         <div className="pick-side-brand">
-            <Brand variant="icon" linked={false} />
+          <Brand variant="mark" linked={false} />
           <strong>Pick A Side</strong>
           <span className="pick-side-round-pill">
             {state.isPractice ? 'Pemanasan' : `Soal ${state.currentQuestion + 1}/${state.questionCount}`}

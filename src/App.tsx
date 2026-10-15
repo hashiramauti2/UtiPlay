@@ -243,19 +243,19 @@ function App() {
   if (params.has('handoff')) return <UtiClassLaunch />
 
   if (window.location.pathname === '/auth/callback') {
-    return <Suspense fallback={<main className="platform-loading"><span aria-hidden="true" /><p role="status">Menyelesaikan masuk…</p></main>}><AuthCallback /></Suspense>
+    return <Suspense fallback={<main className="platform-loading"><span className="platform-spinner" aria-hidden="true" /><p role="status">Menyelesaikan masuk…</p></main>}><AuthCallback /></Suspense>
   }
 
   if (view === 'studio') {
-    return <Suspense fallback={<main className="platform-loading"><span aria-hidden="true" /><p role="status">Membuka UtiPlay Studio…</p></main>}><StudioPage /></Suspense>
+    return <Suspense fallback={<main className="platform-loading"><span className="platform-spinner" aria-hidden="true" /><p role="status">Membuka UtiPlay Studio…</p></main>}><StudioPage /></Suspense>
   }
 
   if (view === 'login') {
-    return <Suspense fallback={<main className="platform-loading"><p role="status">Membuka halaman masuk…</p></main>}><LoginPage /></Suspense>
+    return <Suspense fallback={<main className="platform-loading"><span className="platform-spinner" aria-hidden="true" /><p role="status">Membuka halaman masuk…</p></main>}><LoginPage /></Suspense>
   }
 
   if (gameSlug === 'pick-a-side-camera-quiz' && view === 'host') {
-    return <Suspense fallback={<main className="platform-loading"><span aria-hidden="true" /><p role="status">Menyiapkan Pick A Side…</p></main>}><PickASideHost /></Suspense>
+    return <Suspense fallback={<main className="platform-loading"><span className="platform-spinner" aria-hidden="true" /><p role="status">Menyiapkan Pick A Side…</p></main>}><PickASideHost /></Suspense>
   }
 
   if (isWordPull && online && view === 'host') return <WordPullOnlineHost matchId={matchId} />

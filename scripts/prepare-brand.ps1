@@ -41,6 +41,7 @@ function Export-BrandImage([string]$SourceName, [string]$OutputName, [int]$Width
 
 Export-BrandImage '02. LANDSCAPE LOGO.png' 'utiplay-landscape.png' 640
 Export-BrandImage '01. STACKED LOGO.png' 'utiplay-stacked.png' 384
+Export-BrandImage '04. LOGO ONLY.png' 'utiplay-mark.png' 256 256
 Export-BrandImage '03. FAVICO LOGO.png' 'utiplay-icon.png' 192 192
 Export-BrandImage '03. FAVICO LOGO.png' 'favicon.png' 64 64
 Export-BrandImage '03. FAVICO LOGO.png' 'apple-touch-icon.png' 180 180

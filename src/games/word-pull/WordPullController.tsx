@@ -31,7 +31,7 @@ export function WordPullController({ team }: { team: TeamId }) {
     <main className={`game-shell controller-view team-${team}`}>
       <header className="topbar">
         <div className="runtime-brand-lockup">
-          <Brand className="wordmark" />
+          <Brand variant="mark" className="wordmark" />
           <span>Duel Rasi</span>
         </div>
         <div className="view-switch">

@@ -26,9 +26,9 @@ export function AuthCallback() {
 
   return (
     <main className="platform-loading" aria-live="polite">
-      <Brand linked={false} />
+      <Brand variant="mark" linked={false} />
       {status === 'loading' ? (
-        <><span aria-hidden="true" /><p role="status">Menyelesaikan masuk ke UtiPlay…</p></>
+        <><span className="platform-spinner" aria-hidden="true" /><p role="status">Menyelesaikan masuk ke UtiPlay…</p></>
       ) : (
         <div className="ui-state-card" role="alert">
           <Icon name="alert" />

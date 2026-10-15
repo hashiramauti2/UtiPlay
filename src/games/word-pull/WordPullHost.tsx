@@ -28,7 +28,7 @@ export function WordPullHost() {
     <main className="game-shell host-view arena-live">
       <header className="topbar">
         <div className="runtime-brand-lockup">
-          <Brand className="wordmark" />
+          <Brand variant="mark" className="wordmark" />
           <span>Duel Rasi · Host</span>
         </div>
         <div className="view-switch">

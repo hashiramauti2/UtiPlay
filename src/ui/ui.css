@@ -31,7 +31,11 @@ button:disabled { cursor: not-allowed; }
 .brand-image-landscape { width: 154px; }
 .brand-image-stacked { width: 138px; }
 .brand-image-icon { width: 40px; }
-.wordmark .brand-image, .pick-side-wordmark .brand-image { width: 124px; }
+.brand-image-mark { width: 44px; }
+.platform-loading .brand-image-mark { width: 68px; }
+.pick-side-brand .brand-image-mark { width: 28px; }
+.runtime-brand-lockup .brand-image-mark { width: 28px; }
+.wordmark .brand-image-landscape, .pick-side-wordmark .brand-image-landscape { width: 124px; }
 .pick-side-transition-brand .brand-image { width: 144px; }
 .ui-button {
   display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
