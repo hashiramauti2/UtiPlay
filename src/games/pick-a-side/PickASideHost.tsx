@@ -242,20 +242,9 @@ export function PickASideHost() {
     let isCancelled = false
     const searchParams = new URLSearchParams(window.location.search)
     const matchId = searchParams.get('match')
-    const handoff = searchParams.get('handoff')
 
     if (matchId) {
       setIsRestoringMatch(true)
-    }
-
-    if (handoff) {
-      searchParams.delete('handoff')
-      const cleanQuery = searchParams.toString()
-      window.history.replaceState(
-        {},
-        '',
-        `${window.location.pathname}${cleanQuery ? `?${cleanQuery}` : ''}${window.location.hash}`,
-      )
     }
 
     void (async () => {

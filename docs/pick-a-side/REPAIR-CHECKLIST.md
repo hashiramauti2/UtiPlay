@@ -4,11 +4,13 @@
 
 **Tanggal:** 23–24 September 2026
 
-**Status:** R0–R2 complete; R3 active
+**Status:** R0–R2 complete; sebagian gate R3/R4 telah mendapat evidence baru 30 September 2026, tetapi keduanya belum complete
 
 **Scope:** repair MVP pada `UtiPlay` frontend dan `UtiClass` backend
 
 **Release posture:** production pilot terbatas; jangan perluas ke kelas online sebelum R4 GO
+
+**Evidence refresh 30 September 2026:** frontend production cocok dengan asset build lokal; API health, credentialed CORS, secure cookie, guest 401, public library, CSP, dan `Permissions-Policy` sehat. Pemilik produk menyelesaikan login UtiClass, create/edit/publish soal Pick A Side, Survival sampai finish, dan report pada Chrome production tanpa Demo Lokal. Gate lokal terbaru: frontend 17 file/93 test + lint/typecheck/build; UtiPlay API 71 test/815 assertion + Pint; regression UtiClass/UtiPlay legacy 74 test/649 assertion. Evidence ini menutup sebagian R3/R4, bukan fake-camera E2E, seluruh device matrix, refresh/reconnect production, zero-media network capture, rollback drill, atau pilot kelas.
 
 ## 1. Tujuan dan Aturan Bukti
 
@@ -179,7 +181,9 @@ Aturan kerja:
 
 ### 7.1 Repo-native automation
 
-- [ ] Tambahkan Playwright config dan script yang dapat dijalankan dari repository.
+Evidence parsial terbaru: runner memiliki **18 browser test lulus**, termasuk 7 recovery Pick A Side API fixture (refresh, 409, network retry, stale snapshot, rematch/report outage), serta typecheck E2E. Detail di `REPAIR-R3-CHECKPOINT.md`. Item full online/device/privacy di bawah tetap terbuka karena fixture bukan backend live atau perangkat fisik.
+
+- [x] Tambahkan Playwright config dan script yang dapat dijalankan dari repository. Evidence awal ada di `REPAIR-R3-CHECKPOINT.md`; cakupan browser/device lainnya tetap terbuka.
 - [ ] Fake-camera E2E mencakup allow, deny, unavailable, No-Camera, mirror, switch bila didukung, finish/unmount cleanup, dan kembali ke launcher.
 - [ ] Online E2E mencakup auth bootstrap/test harness yang aman, create, ready, start, lock, reveal, observation, next, pause/resume, skip, end, report, refresh, reconnect, dan conflict recovery.
 - [ ] E2E membuktikan request log tidak berisi image/video/audio/blob upload.
@@ -187,11 +191,11 @@ Aturan kerja:
 
 ### 7.2 Backend dan regression
 
-- [ ] Tambahkan feature/concurrency tests untuk seluruh defect R1–R2.
-- [ ] Jalankan Pick A Side targeted tests dan Duel Rasi regression.
+- [x] Tambahkan feature/concurrency tests untuk seluruh defect R1–R2 pada backend UtiPlay mandiri.
+- [x] Jalankan Pick A Side targeted tests dan Duel Rasi regression.
 - [ ] Jalankan full UtiClass suite; baseline unrelated dicatat terpisah bila masih ada.
 - [ ] Jalankan Laravel Pint pada seluruh file repair dan selesaikan tiga temuan baseline terkait.
-- [ ] Jalankan frontend lint, typecheck, seluruh tests, dan production build.
+- [x] Jalankan frontend lint, typecheck, seluruh tests, dan production build.
 
 ### 7.3 Manual browser/device matrix
 
@@ -226,14 +230,14 @@ Aturan kerja:
 ### 8.2 Production verification terautentikasi
 
 - [ ] Source-to-production parity dibuktikan untuk kedua repo.
-- [ ] Login/session UtiClass dari UtiPlay berhasil tanpa Demo Lokal.
-- [ ] Packs/create/restore dan seluruh lifecycle online berhasil.
-- [ ] Survival dan Practice berhasil.
+- [x] Login/session UtiClass dari UtiPlay berhasil tanpa Demo Lokal.
+- [x] Packs/create dan lifecycle utama Survival berhasil; restore/seluruh state recovery production masih terbuka.
+- [ ] Survival dan Practice berhasil di production (Survival sudah terbukti; Practice belum).
 - [ ] Refresh/reconnect/409 recovery/timer/pause/skip berhasil.
-- [ ] Report dapat dibuka dan cocok dengan match.
-- [ ] Camera allow/deny/no-camera/mirror/cleanup berhasil pada HTTPS production.
+- [x] Report dapat dibuka dan cocok dengan match pada smoke manual pemilik produk.
+- [ ] Camera allow/deny/no-camera/mirror/cleanup berhasil pada HTTPS production (alur camera sampai cleanup finish terbukti; deny/no-camera/mirror matrix belum).
 - [ ] Network audit membuktikan nol media/biometric upload.
-- [ ] Document response membuktikan Permissions-Policy/CSP yang benar.
+- [x] Document response membuktikan Permissions-Policy/CSP yang benar.
 - [ ] Duel Rasi dan flow inti UtiClass yang relevan tidak regresi.
 - [ ] Rollback drill/readiness dan scheduler prune diverifikasi.
 

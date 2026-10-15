@@ -9,7 +9,7 @@ const publicSession = {
 
 async function mockAuth(page: Page, authenticated = false, googleAvailable = true) {
   const requests: string[] = []
-  const state = { authenticated }
+  const state = { authenticated, session: publicSession }
   await page.route(`${API}/**`, async (route) => {
     const request = route.request()
     const path = new URL(request.url()).pathname
@@ -28,14 +28,14 @@ async function mockAuth(page: Page, authenticated = false, googleAvailable = tru
       return
     }
     if (path === '/api/v1/auth/session') {
-      await route.fulfill({ status: state.authenticated ? 200 : 401, json: state.authenticated ? { data: publicSession } : {} })
+      await route.fulfill({ status: state.authenticated ? 200 : 401, json: state.authenticated ? { data: state.session } : {} })
       return
     }
     if (path === '/api/v1/auth/providers') { await route.fulfill({ json: { data: { google: googleAvailable, uticlass: true } } }); return }
     if (path.endsWith('/my-packs') || path.endsWith('/library')) { await route.fulfill({ json: { data: [] } }); return }
     await route.fulfill({ status: 404, json: {} })
   })
-  return requests
+  return { requests, state }
 }
 
 test('guest can choose Google registration or UtiClass from landing', async ({ page }) => {
@@ -85,7 +85,7 @@ test('callback rejects external destination and failed session offers login retr
 })
 
 test('Google member can log out and landing becomes guest again', async ({ page }) => {
-  const requests = await mockAuth(page, true)
+  const { requests } = await mockAuth(page, true)
   await page.goto('/')
   await expect(page.getByText('Public Player', { exact: true })).toBeVisible()
   await expect(page.getByText(/Aktif di UtiPlay · google · member/)).toHaveCount(1)
@@ -95,10 +95,60 @@ test('Google member can log out and landing becomes guest again', async ({ page 
 })
 
 test('member Word Pull Studio has play action without calling editor APIs', async ({ page }) => {
-  const requests = await mockAuth(page, true)
+  const { requests } = await mockAuth(page, true)
   await page.goto('/?view=studio&game=word-pull')
   await expect(page.getByRole('heading', { name: 'Mainkan Word Pull' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Buka permainan' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Buat paket', exact: true })).toHaveCount(0)
   expect(requests.some((request) => request.includes('/word-pull/packs'))).toBe(false)
 })
+
+for (const alreadyLoggedIn of [false, true]) {
+  test(`UtiClass launcher automatically signs in with the school account when Google session is ${alreadyLoggedIn ? 'active' : 'absent'}`, async ({ page }) => {
+    const { requests, state } = await mockAuth(page, alreadyLoggedIn)
+    const loginRequests: string[] = []
+    const handoff = 'legacy-school-handoff-token'
+    await page.route(`${API}/auth/uticlass/redirect**`, async (route) => {
+      const request = route.request()
+      loginRequests.push(request.url())
+      expect(request.url()).not.toContain(handoff)
+      expect(request.headers().referer || '').not.toContain(handoff)
+      expect(new URL(request.url()).searchParams.get('return_to')).toBe('/')
+      state.authenticated = true
+      state.session = {
+        ...publicSession, id: 'school-user', name: 'Guru UtiClass',
+        identities: [{ provider: 'uticlass', issuer: 'https://class.utiverse.app', subject: 'school-subject', email: 'teacher@example.test' }],
+        memberships: [{ ...publicSession.memberships[0], role: 'teacher' }],
+      }
+      await route.fulfill({ status: 302, headers: { Location: 'http://127.0.0.1:5174/auth/callback?return_to=%2F' } })
+    })
+
+    await page.goto(`/?handoff=${handoff}`)
+
+    await expect(page.getByText('Guru UtiClass', { exact: true })).toBeVisible()
+    await expect(page).toHaveURL('http://127.0.0.1:5174/')
+    await expect(page.getByText(/Aktif di UtiPlay · uticlass · guru/)).toHaveCount(1)
+    expect(loginRequests).toHaveLength(1)
+    expect(requests.some((request) => request.includes('/session/exchange'))).toBe(false)
+  })
+}
+
+for (const destination of [
+  '/?view=studio',
+  '/?view=host&game=pick-a-side-camera-quiz',
+  '/?view=controller&online=1&match=test-match&team=aurora&pin=123456',
+]) {
+  test(`UtiClass launcher preserves destination ${destination} without forwarding the legacy token`, async ({ page }) => {
+    await mockAuth(page)
+    await page.route(`${API}/auth/uticlass/redirect**`, (route) => route.fulfill({ contentType: 'text/html', body: '<h1>UtiClass login started</h1>' }))
+    const loginRequest = page.waitForRequest((request) => request.url().startsWith(`${API}/auth/uticlass/redirect`))
+
+    await page.goto(`${destination}&handoff=legacy-token&handoff=duplicate-token`)
+
+    const request = await loginRequest
+    expect(new URL(request.url()).searchParams.get('return_to')).toBe(destination)
+    expect(request.url()).not.toContain('legacy-token')
+    expect(request.url()).not.toContain('duplicate-token')
+    await expect(page.getByRole('heading', { name: 'UtiClass login started' })).toBeVisible()
+  })
+}

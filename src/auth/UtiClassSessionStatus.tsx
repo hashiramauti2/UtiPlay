@@ -10,7 +10,6 @@ type SessionState =
 
 export function UtiClassSessionStatus({ compact = false }: { compact?: boolean }) {
   const [state, setState] = useState<SessionState>({ status: 'loading' })
-  const initialHandoff = useRef(new URL(window.location.href).searchParams.get('handoff'))
   const sessionBootstrap = useRef<Promise<UtiClassSession> | null>(null)
   const loginUrl = playLoginUrl()
   const [loggingOut, setLoggingOut] = useState(false)
@@ -30,11 +29,6 @@ export function UtiClassSessionStatus({ compact = false }: { compact?: boolean }
 
   useEffect(() => {
     let active = true
-    if (initialHandoff.current) {
-      const url = new URL(window.location.href)
-      url.searchParams.delete('handoff')
-      window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`)
-    }
     if (!sessionBootstrap.current) {
       sessionBootstrap.current = utiplayApi.bootstrapSession()
     }

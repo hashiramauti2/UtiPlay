@@ -2,8 +2,8 @@
 
 > **Versi:** 2.0 — Arsitektur Mandiri  
 > **Tanggal keputusan:** 28 September 2026  
-> **Status:** Phase 0–3 source gate selesai lokal; Phase 4 runtime Pick A Side selesai sebagai vertical slice lokal; Phase 5 runtime dan Studio/editor Word Pull selesai lokal dengan test dan smoke API; browser/device, rollback rehearsal, migrasi histori, dan production tetap terbuka  
-> **Fase aktif:** Phase 5 — parity runtime dan editor Word Pull  
+> **Status:** Phase 0–5 telah memiliki implementasi source dan automated gate hijau. Frontend/API sudah aktif di production; login UtiClass, Studio Pick A Side, serta alur Survival sampai finish/report telah di-smoke-test manual pada 30 September 2026. Acceptance Word Pull production, browser/device matrix, refresh/reconnect, rollback/restore rehearsal, dan rekonsiliasi histori penuh tetap terbuka.
+> **Fase aktif:** Phase 6A login/daftar Google atas instruksi pemilik produk; acceptance Phase 4–5 tetap terbuka dan dituntaskan paralel.
 > **Frontend saat ini:** React + Vite + TypeScript di repo `UtiPlay`  
 > **Backend target:** Laravel API khusus UtiPlay dengan database dan sesi sendiri  
 
@@ -559,7 +559,7 @@ Exit criteria:
 
 ### Phase 2 — Login dengan UtiClass
 
-**Status:** source gate lokal selesai pada 29 September 2026; acceptance browser otomatis/production tetap terbuka di `docs/platform/PHASE-2-CHECKPOINT.md`.
+**Status:** source gate selesai. Login UtiClass → callback → session UtiPlay berhasil pada production berdasarkan smoke manual pemilik produk 30 September 2026; automated browser auth, logout/revocation, dan failure-matrix production tetap terbuka.
 
 Pekerjaan:
 
@@ -580,7 +580,7 @@ Exit criteria:
 
 ### Phase 3 — Library dan Studio Pick A Side
 
-**Status:** vertical slice lokal selesai pada 29 September 2026 (schema, policy, endpoint Studio, UI Studio, import starter pack); exit criteria selector dipenuhi oleh Phase 4. Bukti di `docs/platform/PHASE-3-CHECKPOINT.md`.
+**Status:** source gate selesai dan flow production Pick A Side create/edit/publish → selector → game telah diverifikasi manual pada 30 September 2026. Policy/answer secrecy tetap dibuktikan automated tests; browser acceptance Word Pull dibedakan di Phase 5.
 
 Pekerjaan:
 
@@ -600,7 +600,7 @@ Exit criteria:
 
 ### Phase 4 — Runtime Pick A Side
 
-**Status:** vertical slice lokal selesai pada 29 September 2026; acceptance browser/device, rollback rehearsal, dan migrasi histori belum selesai. Bukti di `docs/platform/PHASE-4-CHECKPOINT.md`.
+**Status:** runtime server-authoritative selesai dan deployed. Smoke manual production 30 September 2026 membuktikan login, paket buatan guru, Survival sampai finish, serta report tersimpan. Refresh/reconnect production, camera/no-camera device matrix, rollback rehearsal, dan import histori Pick A Side belum selesai.
 
 Pekerjaan:
 
@@ -635,7 +635,7 @@ Exit criteria:
 - tidak ada ketergantungan runtime frontend kepada session UtiClass;
 - kedua game memakai user/session UtiPlay.
 
-> **Status 29 September 2026:** runtime Word Pull (packs, create match, join PIN, ready/start/pause/resume/end, attempt idempoten, snapshot berbasis sequence, report anonim, rate limit) dan **Studio/editor Word Pull** (pack/prompt/media upload, readiness publish ≥10 prompt, UI Studio) sudah berjalan di `/api/v1/utiplay/*`, memakai session UtiPlay, dan diuji 66 test feature backend + 91 test frontend serta smoke HTTP lokal (runtime + studio). **Yang belum:** acceptance render UI di browser, rekonsiliasi match legacy, dan rollout production.
+> **Status 30 September 2026:** runtime dan Studio/editor Word Pull telah berada di backend UtiPlay dan sudah masuk release production. Rekonsiliasi lokal mengimpor 5 match secara idempoten; 11 match tetap tercatat sebagai `host_subject_missing` sampai host terkait login dan memperoleh subject. Automated gate terbaru: backend UtiPlay 71 test/815 assertion, frontend 17 file/93 test, serta regression UtiClass/UtiPlay legacy 74 test/649 assertion. Yang belum dibuktikan pada backend baru adalah flow Word Pull production lengkap di browser, seluruh host legacy, dan rollback/restore rehearsal.
 
 ### Phase 6 — Google, Registrasi Member, dan Library Publik
 
@@ -806,12 +806,13 @@ Build atau unit test tidak membuktikan deployment, production migration, OAuth c
 ## 17. Current-State Snapshot — 30 September 2026
 
 - UtiPlay memiliki backend Laravel, database, session, identity mapping, Library, dan Studio sendiri.
-- Login guru/siswa melalui UtiClass menghasilkan session UtiPlay; UtiClass tetap identity provider dan jalur legacy dipertahankan untuk rollback.
-- Pick A Side frontend lokal memakai API/runtime UtiPlay, termasuk selector paket Studio, match, round, command, observation, report, rate limit, dan retention scheduler.
+- Login guru/siswa melalui UtiClass menghasilkan session UtiPlay dan telah lolos smoke production; UtiClass tetap identity provider dan jalur legacy dipertahankan untuk rollback.
+- Pick A Side frontend production memakai API/runtime UtiPlay, termasuk selector paket Studio, match, round, command, observation, report, rate limit, dan retention scheduler. Smoke manual production mencakup create soal, Survival, finish, dan report.
 - Kunci jawaban Pick A Side tetap disaring sampai Reveal dan kamera tetap lokal tanpa upload.
 - Runtime Word Pull sudah berpindah ke backend UtiPlay (`/api/v1/utiplay/*`) dan frontend Word Pull memakai session UtiPlay; **Studio/editor Word Pull (pack, prompt, media upload, UI Studio)** juga sudah berpindah ke backend UtiPlay. **Rekonsiliasi match legacy Word Pull juga selesai lokal** (`utiplay:import-legacy-matches`: 5 match terimpor idempoten + ledger audit, 11 skip `host_subject_missing`, count RECONCILED, report/snapshot terbaca via HTTP) — detail dan bukti ada di `docs/platform/PHASE-5-CHECKPOINT.md`. Sisa fokus Phase 5: acceptance render UI di browser.
-- Data match aktif/historis Pick A Side belum diimpor; browser/device acceptance, rollback rehearsal, production deploy, DNS, dan konfigurasi HTTPS belum dilakukan.
-- Commit dan push dilakukan pada 30 September 2026 sesuai instruksi (frontend `UtiPlay` → `main` `9c2c59c`, backend `UtiPlay-API` → repo baru `api-utiplay.git` `8830787`); tidak ada deployment, DNS, atau mutasi production pada pekerjaan lokal ini.
+- Data match aktif/historis Pick A Side belum diimpor. Browser/device matrix, refresh/reconnect production, Word Pull browser smoke, serta rollback/restore rehearsal belum lengkap.
+- Production 30 September 2026 merespons sehat: `play.utiverse.app` dan `/api/health` = 200, credentialed CORS/preflight benar, guest session = 401, public library = 200, `Permissions-Policy` mengizinkan camera self dan menolak microphone, serta CSP memuat allowlist API. Asset hash HTML production identik dengan build frontend lokal. Exact backend commit parity belum diekspos oleh health payload.
+- Snapshot repo saat evidence terakhir: UtiPlay `9496292`, UtiPlay-API `0e5ecdd`, dan UtiClass `d52d36a`; ketiganya bersih dan sama dengan `origin/main`.
 
 ---
 
@@ -849,5 +850,7 @@ Pemisahan dinyatakan selesai hanya bila:
 
 ## 20. Langkah Berikutnya
 
-Langkah berikutnya adalah menutup acceptance yang membutuhkan browser/device (termasuk render Studio Word Pull), lalu rollback rehearsal; rekonsiliasi match legacy Word Pull sudah selesai lokal (delta import cukup dijalankan ulang setelah host legacy memiliki subject), sebelum memutuskan cutover tanpa mematikan backend legacy lebih dahulu.
+Langkah berikutnya adalah: (1) smoke Word Pull production lengkap, (2) refresh/reconnect serta camera/no-camera browser/device matrix, (3) rollback dan restore rehearsal, (4) melanjutkan delta import setelah subject host tersedia serta merancang import histori Pick A Side, lalu (5) memulai Phase 6 Google/member/public. Cutover tidak boleh mematikan backend legacy lebih dahulu.
+
+Kelanjutan acceptance 30 September 2026 dicatat di `docs/platform/PRODUCTION-SMOKE-2026-09-30.md`: browser interaktif berhasil tersambung, Word Pull lobby/Ready dan refresh Host diuji, bug recovery controller diperbaiki lokal, serta runner Playwright memiliki 11 tes lulus. Full Word Pull masih memerlukan akun kedua untuk Solar; hasil fixture lokal tidak menutup gate production/device.
 

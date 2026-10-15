@@ -8,10 +8,11 @@
 
 **Tanggal:** 23 September 2026
 
-**Status:** Production pilot aktif; repair MVP wajib selesai sebelum pilot kelas online
+**Status:** Production pilot aktif; source/runtime authority hijau dan smoke production utama lulus, tetapi R3 device/E2E serta R4 pilot/rollback belum selesai
 
 **Frontend:** repo `UtiPlay` — React, Vite, TypeScript  
-**Backend/identitas saat ini:** repo `UtiClass` — Laravel (legacy sampai cutover)
+**Backend runtime saat ini:** repo `UtiPlay-API` — Laravel API mandiri
+**Identity provider dan rollback legacy:** repo `UtiClass` — Laravel
 
 > **Pembaruan arsitektur — 28 September 2026:** kontrak target platform pada `utiplay_standalone_editor_plan.md` menggantikan UtiClass sebagai backend permanen. PRD ini tetap otoritatif untuk gameplay, state machine, privasi kamera, answer secrecy, dan acceptance repair; endpoint/data UtiClass tetap hidup sampai migrasi Pick A Side mencapai parity dan rollback gate.
 
@@ -42,10 +43,10 @@ Aturan kerja wajib:
 - [x] Fase 1 — registry, launcher, dan vertical slice kamera lokal
 - [x] Fase 2 — pengalaman kamera, kalibrasi, keselamatan, dan fallback
 - [x] Fase 3 — konten, data, autentikasi, dan API UtiClass
-- [ ] Fase 4 — dibuka kembali: lifecycle online otoritatif, recovery, dan laporan minimum
+- [ ] Fase 4 — source/automated gate selesai; repo-native browser E2E penuh masih terbuka
 - [ ] Fase 5 — dibuka kembali: accessibility, automated test, browser/device QA, dan hardening
 - [ ] Fase 6 — dibuka kembali: pilot kelas nyata, tuning, dan keputusan go/no-go
-- [ ] Fase 7 — dibuka kembali: rilis repair dan verifikasi produksi terautentikasi
+- [ ] Fase 7 — deployment dan smoke produksi utama lulus; rollback, network privacy audit, dan parity backend eksak masih terbuka
 - [x] R0 — audit, koreksi status bukti, dan perencanaan repair
 - [x] R1 — server-authoritative lifecycle, timer, retry, dan recovery
 - [x] R2 — kontrak API, mode, laporan, validasi, dan security headers
@@ -54,6 +55,8 @@ Aturan kerja wajib:
 - [ ] Fase 8 — riset deteksi zona anonim, opsional dan bukan bagian MVP
 
 **Definition of Done MVP v1.1:** bukti Fase 0–3 tetap berlaku dan seluruh R0–R4 selesai. Checkpoint historis Fase 4–7 bukan lagi bukti final untuk acceptance yang dibuka kembali. Fase 8 tidak menahan rilis.
+
+**Evidence refresh 30 September 2026:** frontend production memakai build lokal terbaru (asset hash HTML cocok), API health/CORS/session/public-library sehat, dan pemilik produk menyelesaikan login UtiClass → Studio → membuat paket/soal → Survival → finish/report pada Chrome production tanpa Demo Lokal. Automated gate terbaru: frontend 17 file/93 test + lint/typecheck/build; UtiPlay API 71 test/815 assertion + Pint; regression UtiClass/UtiPlay legacy 74 test/649 assertion. Evidence ini tidak menggantikan fake-camera E2E, device matrix, refresh/reconnect production, zero-media network capture, pilot kelas, atau rollback drill.
 
 Rincian repair, defect ID, urutan kerja, dan evidence gate berada di `docs/pick-a-side/REPAIR-CHECKLIST.md`. Status produksi saat ini adalah **pilot terbatas**, bukan MVP final untuk kelas online.
 
@@ -1553,14 +1556,14 @@ Pekerjaan:
 
 Acceptance:
 
-- [ ] double click/retry memakai `command_id` stabil dan tidak menggandakan ronde;
-- [ ] refresh pada setiap state memulihkan reducer, ronde, dan timer dari snapshot server;
-- [ ] server expiry mengunci jawaban dan UI mengikuti waktu server;
-- [ ] Reveal selalu berasal dari `correct_option` server tanpa fallback lokal;
-- [ ] report lengkap, konsisten dengan match, dan bebas identitas/media;
+- [x] double click/retry memakai `command_id` stabil dan tidak menggandakan ronde;
+- [x] refresh pada setiap state memulihkan reducer, ronde, dan timer dari snapshot server pada automated/local acceptance;
+- [x] server expiry mengunci jawaban dan UI mengikuti waktu server;
+- [x] Reveal selalu berasal dari `correct_option` server tanpa fallback lokal;
+- [x] report lengkap, konsisten dengan match, dan bebas identitas/media;
 - [x] prune policy teruji;
 - [x] disconnect tidak menghentikan camera feed lokal;
-- [ ] reconnect menyelaraskan ke server tanpa local override;
+- [x] reconnect menyelaraskan ke server tanpa local override pada automated/local acceptance;
 - [ ] seluruh component, integration, concurrency, dan E2E lifecycle test lulus.
 
 Acceptance Fase 4 dibuka kembali oleh audit 23 September 2026. Penyelesaiannya dilacak sebagai R1 dan bagian R2 dalam `REPAIR-CHECKLIST.md`.
@@ -1589,8 +1592,8 @@ Acceptance:
 - [ ] tidak ada camera/media leak berdasarkan network dan track-cleanup evidence;
 - [ ] tidak ada critical accessibility defect;
 - [ ] performance target terpenuhi atau fallback tercatat;
-- [ ] tidak ada regresi launcher/Duel Rasi;
-- [ ] camera permission header benar pada document origin candidate.
+- [x] tidak ada regresi launcher/Duel Rasi berdasarkan automated regression gate;
+- [x] camera permission header benar pada document origin production (`camera=(self)`, `microphone=()`).
 
 Acceptance Fase 5 dibuka kembali karena checkpoint lama belum membuktikan repo-native browser E2E, seluruh device matrix, dan header pada document `play.utiverse.app`.
 
@@ -1663,10 +1666,10 @@ Acceptance:
 - [ ] source frontend/backend repair release parity terbukti;
 - [ ] deployment workflow repair release sukses;
 - [ ] migrations repair berhasil dan backup tersedia, atau dinyatakan tidak ada migration;
-- [ ] HTTPS/camera prompt bekerja di production pada browser tepercaya;
-- [ ] Permissions-Policy dan CSP benar pada document origin `play.utiverse.app`;
+- [x] HTTPS/camera prompt bekerja di production pada browser tepercaya berdasarkan smoke manual pemilik produk;
+- [x] Permissions-Policy dan CSP benar pada document origin `play.utiverse.app`;
 - [ ] tidak ada media upload pada production network audit;
-- [ ] full smoke flow terautentikasi berhasil tanpa fallback Demo Lokal;
+- [x] full smoke flow terautentikasi Survival berhasil tanpa fallback Demo Lokal;
 - [ ] Duel Rasi/UtiClass tidak regresi setelah repair release;
 - [ ] rollback plan repair release terdokumentasi dan siap dipakai;
 - [ ] rilis tetap dibatasi pada kelompok pilot sampai R4 selesai.
@@ -1706,21 +1709,21 @@ Pengenalan wajah, persistent tracking identity, atau penyimpanan biometrik tetap
 ### 23.1 Produk
 
 - [x] Pick A Side muncul sebagai game kedua di launcher UtiPlay.
-- [ ] Guru masuk dan menyelesaikan flow produksi dengan identitas UtiClass yang sama.
+- [x] Guru masuk dan menyelesaikan flow produksi dengan identitas UtiClass yang sama.
 - [x] Tidak diperlukan ponsel siswa.
-- [ ] Survival dan Practice dapat dipilih dan dimainkan end-to-end.
+- [x] Survival dan Practice dapat dipilih dan dimainkan end-to-end pada automated/local acceptance; Survival juga lulus smoke production.
 - [x] Game berfungsi dengan dan tanpa kamera.
-- [ ] Laporan minimum lengkap tersedia tanpa identitas siswa.
+- [x] Laporan minimum lengkap tersedia tanpa identitas siswa.
 
 ### 23.2 Correctness
 
 - [x] A selalu berada di kiri layar dan B di kanan.
 - [x] Mirror tidak membalik label/logic.
 - [x] Correct option tidak bocor sebelum Reveal.
-- [ ] Server menjadi satu-satunya otoritas lifecycle dan timer.
-- [ ] Idempotent retry memakai command ID stabil dan tidak menggandakan transition.
-- [ ] Refresh/reconnect memulihkan reducer, ronde, timer, dan sequence yang sama.
-- [ ] Soal skip tersedia dari Host dan tidak mengeliminasi siapa pun.
+- [x] Server menjadi satu-satunya otoritas lifecycle dan timer.
+- [x] Idempotent retry memakai command ID stabil dan tidak menggandakan transition.
+- [x] Refresh/reconnect memulihkan reducer, ronde, timer, dan sequence yang sama pada automated/local acceptance.
+- [x] Soal skip tersedia dari Host dan tidak mengeliminasi siapa pun.
 
 ### 23.3 Kamera dan privasi
 
@@ -1729,7 +1732,7 @@ Pengenalan wajah, persistent tracking identity, atau penyimpanan biometrik tetap
 - [x] Tidak ada rekaman, frame capture, upload, atau storage media.
 - [x] Track berhenti pada finish/cancel/unmount/pagehide.
 - [x] Permission denied/unavailable memiliki fallback.
-- [ ] Production document headers mengizinkan camera self dan menolak microphone.
+- [x] Production document headers mengizinkan camera self dan menolak microphone.
 
 ### 23.4 UX, accessibility, keselamatan
 
@@ -1746,7 +1749,7 @@ Pengenalan wajah, persistent tracking identity, atau penyimpanan biometrik tetap
 - [x] Phaser tidak dimuat oleh Pick A Side.
 - [ ] UtiClass core suite dan modul game existing tidak regresi pada candidate R4.
 - [ ] Branch frontend/backend repair release cocok.
-- [ ] Deployment dan production camera terautentikasi diverifikasi terpisah dari push.
+- [x] Deployment dan production camera terautentikasi diverifikasi terpisah dari push oleh smoke manual 30 September 2026.
 
 ---
 
@@ -1767,7 +1770,7 @@ MVP v1.1 hanya boleh dinyatakan selesai bila semuanya benar:
 11. Tidak ada perubahan lokal pengguna yang ikut commit tanpa izin.
 12. Fase 8 boleh tetap belum dimulai.
 
-Pada audit 23 September 2026, Definition of Done ini **belum terpenuhi**. Status hanya boleh kembali menjadi selesai setelah `docs/pick-a-side/REPAIR-CHECKLIST.md` seluruhnya tertutup dengan evidence.
+Pada evidence refresh 30 September 2026, Definition of Done ini **masih belum terpenuhi**. Source/runtime correctness dan jalur produksi utama telah terbukti, tetapi repo-native fake-camera E2E, device matrix lengkap, production refresh/reconnect + network privacy audit, backend commit parity, rollback drill, serta pilot kelas nyata masih terbuka. Status hanya boleh menjadi selesai setelah `docs/pick-a-side/REPAIR-CHECKLIST.md` seluruhnya tertutup dengan evidence.
 
 ---
 
@@ -1860,7 +1863,7 @@ AI berikutnya harus:
 Jika hanya satu bagian dapat dibaca saat handoff, pertahankan ini:
 
 - Pick A Side adalah game kedua di **UtiPlay**, bukan modul pengganti Duel Rasi.
-- **UtiClass** tetap sumber akun, authorization, content, state, dan report.
+- **UtiClass** menjadi identity provider akun sekolah; authorization, content, state, session, dan report kini dimiliki backend **UtiPlay**, mengikuti kontrak pemisahan platform.
 - Satu Host memakai webcam/proyektor; siswa tidak memakai controller.
 - A selalu kiri layar; B selalu kanan layar; mirror hanya membalik video.
 - MVP memakai guru sebagai adjudicator eliminasi.
@@ -1869,5 +1872,11 @@ Jika hanya satu bagian dapat dibaca saat handoff, pertahankan ini:
 - React DOM/CSS digunakan; Phaser tidak dimuat.
 - Backend memakai tabel game-specific dan command idempotency.
 - Correct option tidak boleh bocor sebelum Reveal.
-- Backend UtiPlay lama harus direkonsiliasi dengan UtiClass main sebelum fitur baru.
+- Histori/runtime legacy UtiClass harus direkonsiliasi ke backend UtiPlay sebelum cutover; legacy dipertahankan untuk rollback sampai acceptance diterima.
 - Fase 0–3 dan Repair R0–R4 menyelesaikan MVP v1.1; computer vision anonim tetap Fase 8 opsional.
+
+### Evidence kelanjutan — 30 September 2026
+
+Practice production **No-Camera** berhasil 5/5 ronde sampai finish/report resmi; refresh ronde locked dan report finished mempertahankan match. Ada timeout jaringan selama smoke, sehingga reconnect/409/device/privacy matrix tetap terbuka. Runner repo-native memiliki 11 tes browser lulus (4 slice Pick A Side lokal, 7 recovery Word Pull), serta 93 unit test dan lint/typecheck/build lulus. Detail dan batas bukti: `docs/platform/PRODUCTION-SMOKE-2026-09-30.md` dan `docs/pick-a-side/REPAIR-R3-CHECKPOINT.md`. Tidak ada commit/push/deploy candidate ini.
+
+Kelanjutan R3 menambah tujuh recovery Pick A Side **API fixture** dan memperbaiki report outage yang menghapus UUID saat refresh finished. Candidate terbaru **18 E2E / 93 unit test lulus**, termasuk typecheck E2E; fix tetap lokal dan belum dideploy. Coverage fixture tidak menutup full auth/lifecycle backend live atau production/device acceptance.

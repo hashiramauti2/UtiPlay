@@ -1,12 +1,13 @@
 # PRD — Duel Rasi: Word Pull
 
-**Status:** Fase 6 berjalan — teacher pack/report slice selesai, konten visual dan pilot kelas terbuka
-**Versi:** 0.8  
-**Tanggal:** 29 Agustus 2026  
-**Produk:** UtiPlay  
-**Game pertama:** Duel Rasi: Word Pull  
-**Frontend yang direncanakan:** repo `UtiPlay`  
-**Backend dan identitas saat ini:** UtiClass / Laravel pada repo `UtiClass` (legacy sampai cutover)
+**Status:** Fase 5 selesai; Fase 6 berjalan; runtime/editor standalone telah deployed, tetapi smoke browser Word Pull pada backend baru dan pilot kelas tetap terbuka
+**Versi:** 0.9
+**Tanggal:** 30 September 2026
+**Produk:** UtiPlay
+**Game pertama:** Duel Rasi: Word Pull
+**Frontend yang direncanakan:** repo `UtiPlay`
+**Backend runtime/editor saat ini:** Laravel API mandiri pada repo `UtiPlay-API`
+**Identity provider dan rollback legacy:** Laravel pada repo `UtiClass`
 
 > **Pembaruan arsitektur — 28 September 2026:** kontrak target platform pada `utiplay_standalone_editor_plan.md` menggantikan UtiClass sebagai backend permanen. Isi PRD ini tetap menjadi kontrak perilaku game dan bukti implementasi historis; endpoint/data yang disebut UtiClass tetap aktif sampai migrasi Word Pull selesai dan rollback gate diterima.
 
@@ -33,11 +34,13 @@ Aturan pengerjaan:
 - [x] Fase 2 — Kontrak visual premium dan pengalaman perangkat
 - [x] Fase 3 — Integrasi autentikasi, data, dan API UtiClass
 - [x] Fase 4 — Lobby, realtime, dan pertandingan dua tim
-- [ ] Fase 5 — Ketahanan, aksesibilitas, dan polish
+- [x] Fase 5 — Ketahanan, aksesibilitas, dan polish
 - [ ] Fase 6 — Konten pilot, laporan minimum, dan uji kelas
 - [ ] Fase 7 — Hardening dan rilis terbatas
 
-**Checkpoint aktif:** Fase 5 — ketahanan, aksesibilitas, dan polish.
+**Checkpoint aktif:** Fase 6 — konten pilot, laporan minimum, dan uji kelas; acceptance production backend baru tetap dilacak pada PRD platform mandiri.
+
+**Evidence refresh 30 September 2026:** Word Pull runtime, Studio/editor, media upload, report, dan session telah dipindahkan ke `UtiPlay-API`; frontend production menunjuk `https://api-play.utiverse.app`. Automated gate terbaru: frontend 17 file/93 test, backend UtiPlay 71 test/815 assertion, dan regression UtiClass/UtiPlay legacy 74 test/649 assertion. Rekonsiliasi lokal mengimpor 5 match idempoten; 11 match menunggu host memiliki `utiplay_subject`. API production sehat, tetapi flow Word Pull production lengkap (Host + Aurora + Solar + victory/report) pada backend baru belum mempunyai bukti browser pada evidence refresh ini.
 
 ---
 
@@ -788,15 +791,15 @@ Tujuan: memvalidasi gameplay dengan siswa nyata dalam lingkup terbatas.
 
 Tujuan: merilis MVP kepada audiens yang disepakati dengan rollback yang jelas.
 
-- [ ] Environment production dan CORS/cookie/WebSocket policy diverifikasi.
-- [ ] Rate limit, authorization, expiry, dan logging diverifikasi.
+- [x] Environment production, CORS, secure cookie, CSRF, dan polling policy diverifikasi; WebSocket tidak dipakai pada MVP.
+- [x] Rate limit, authorization, dan expiry diverifikasi automated; observability/logging production tetap dicatat sebagai pekerjaan operasi.
 - [ ] Error monitoring dan operational checklist tersedia.
 - [ ] Database migration serta rollback plan ditinjau.
-- [ ] Frontend lint, typecheck, unit/integration test, dan build lulus.
-- [ ] Backend tests relevan lulus.
+- [x] Frontend lint, typecheck, unit/integration test, dan build lulus.
+- [x] Backend tests relevan lulus.
 - [ ] E2E smoke test production-like lulus.
-- [ ] Existing critical flows UtiClass tidak regresi.
-- [ ] Domain, deployment, dan release notes dicatat.
+- [x] Existing critical flows UtiClass/UtiPlay legacy yang relevan tidak regresi berdasarkan 74 test/649 assertion.
+- [x] Domain, deployment, dan release evidence dicatat pada PRD platform/checkpoint Phase 5.
 
 **Bukti checkpoint:** commit/tag, deployment evidence, smoke-test URLs, hasil command, known issues, dan rollback plan.
 

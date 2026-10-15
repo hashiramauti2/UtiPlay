@@ -6,6 +6,7 @@ import { WordPullOnlineController } from './games/word-pull/WordPullOnlineContro
 import { WordPullOnlineHost } from './games/word-pull/WordPullOnlineHost'
 import { UtiClassSessionStatus } from './auth/UtiClassSessionStatus'
 import { AuthCallback } from './auth/AuthCallback'
+import { UtiClassLaunch } from './auth/UtiClassLaunch'
 import './styles/app.css'
 
 const PickASideHost = lazy(() => import('./games/pick-a-side/PickASideHost').then((module) => ({ default: module.PickASideHost })))
@@ -307,6 +308,8 @@ function App() {
   const matchId = params.get('match') || undefined
   const gameSlug = params.get('game')
   const isWordPull = !gameSlug || gameSlug === 'duel-rasi-word-pull'
+
+  if (params.has('handoff')) return <UtiClassLaunch />
 
   if (window.location.pathname === '/auth/callback') {
     return <Suspense fallback={<main className="platform-loading"><span aria-hidden="true" /><p role="status">Menyelesaikan masuk…</p></main>}><AuthCallback /></Suspense>
