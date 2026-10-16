@@ -150,7 +150,7 @@ test('scope tabs and main navigation protect unsaved changes, while saving relea
   await expect(page.getByText('Detail paket tersimpan.', { exact: true })).toBeVisible()
   expect(requests).toContain('PUT /api/v1/utiplay/pick-a-side/packs/pick-pack')
   await gameLink.click()
-  await expect(page.getByRole('heading', { name: 'Bawa energi bermain ke dalam kelas.' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Belajar seru. Main bersama.' })).toBeVisible()
 })
 
 test('backend outage exposes recovery and never claims an active connection', async ({ page }) => {
