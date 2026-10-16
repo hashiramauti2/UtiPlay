@@ -16,6 +16,151 @@
   font-family: var(--font-family);
 }
 
+/* Reading and thinking occupy the stage; choosing keeps the camera large. */
+.pick-side-active {
+  display: flex;
+  flex-direction: column;
+}
+
+.pick-side-active > .pick-side-topbar,
+.pick-side-active > .pick-side-alert,
+.pick-side-active > .pick-side-question {
+  flex-shrink: 0;
+}
+
+.pick-side-play-area {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.pick-side-reading-panel {
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  display: flex;
+  overflow-y: auto;
+  border: 1px solid rgba(112, 216, 247, 0.28);
+  border-radius: 1rem;
+  padding: clamp(1.25rem, 4vw, 4rem);
+  background: radial-gradient(ellipse at top, #142b43, #081321 75%);
+  scrollbar-gutter: stable;
+}
+
+.pick-side-reading-content {
+  width: min(100%, 78rem);
+  margin: auto;
+  text-align: center;
+}
+
+.pick-side-reading-step {
+  margin: 0 0 1rem;
+  color: #6fe5ff;
+  font-size: clamp(0.8rem, 1.3vw, 1.1rem);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+}
+
+.pick-side-reading-panel h1 {
+  margin: 0;
+  font-size: clamp(1.65rem, 3.9vw, 4.25rem);
+  line-height: 1.25;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.pick-side-reading-panel.is-thinking h1 {
+  font-size: clamp(1.4rem, 2.8vw, 3rem);
+}
+
+.pick-side-reading-panel h1.is-long { text-align: left; }
+.pick-side-reading-panel h1:focus-visible { outline: none; box-shadow: none; }
+
+.pick-side-reading-panel .pick-side-reading-options {
+  margin-top: clamp(1.25rem, 3vh, 2.5rem);
+  gap: clamp(0.8rem, 2vw, 1.5rem);
+  text-align: left;
+}
+
+.pick-side-reading-panel .option-card {
+  align-items: flex-start;
+  padding: clamp(1rem, 2vw, 1.75rem);
+  font-size: clamp(1.15rem, 2vw, 2rem);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.pick-side-reading-panel .option-card b {
+  margin-top: 0.1em;
+  width: 2.25rem;
+  height: 2.25rem;
+  font-size: 1.25rem;
+}
+
+.pick-side-reading-hint {
+  margin: 1.5rem 0 0;
+  color: #bad0ea;
+  font-size: clamp(1rem, 1.5vw, 1.35rem);
+  line-height: 1.5;
+}
+
+.pick-side-active .pick-side-prompt {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+}
+
+.pick-side-active .pick-side-prompt h1 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: clamp(0.95rem, 1.5vw, 1.3rem);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.pick-side-active .pick-zone-header {
+  align-items: flex-start;
+}
+
+.pick-side-active .pick-zone-tag {
+  flex: 1;
+  min-width: 0;
+  max-width: none;
+  background: #081321;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: clamp(0.85rem, 1.5vw, 1.3rem);
+  line-height: 1.35;
+}
+
+.pick-side-active .pick-side-state-badge.is-countdown span {
+  display: block;
+  font-size: clamp(3.5rem, 9vw, 8rem);
+  line-height: 1;
+}
+
+.pick-side-active .pick-side-state-badge.is-countdown small {
+  display: block;
+  margin-top: 0.6rem;
+  font-size: clamp(0.85rem, 1.5vw, 1.1rem);
+}
+
+@media (max-width: 600px) {
+  .pick-side-reading-panel { padding: 1rem; }
+  .pick-side-reading-panel .pick-side-reading-options { grid-template-columns: 1fr; }
+  .pick-side-active .pick-side-controls { flex-wrap: wrap; gap: 0.4rem; }
+  .pick-side-active .pick-side-action-buttons { margin-left: auto; }
+  .pick-side-active .pick-zone-header { flex-direction: column; gap: 0.4rem; }
+  .pick-side-active .pick-zone { padding: 0.5rem; }
+  .pick-side-active .pick-zone-tag { flex: none; width: 100%; padding: 0.4rem; }
+}
+
 /* Accessible focus ring */
 .pick-side-root :focus-visible {
   outline: 3px solid var(--pick-focus);
@@ -312,7 +457,7 @@
 }
 
 /* Option Cards */
-.pick-side-options {
+.pick-side-reading-options {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0.65rem;
@@ -695,7 +840,7 @@
     font-size: 1.15rem;
   }
 
-  .pick-side-options {
+  .pick-side-reading-options {
     gap: 0.45rem;
   }
 

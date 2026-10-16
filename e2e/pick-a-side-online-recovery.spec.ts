@@ -86,6 +86,7 @@ async function mockOnlineApi(page: Page, initial = makeSnapshot()) {
       return
     }
     if (path.endsWith('/snapshot')) {
+      fixture.state.server_now = new Date().toISOString()
       fixture.snapshotReads += 1
       if (fixture.failSnapshots) {
         await route.abort('internetdisconnected')
@@ -130,7 +131,12 @@ async function mockOnlineApi(page: Page, initial = makeSnapshot()) {
       await reply({ error: { message: 'Invalid fixture command contract' } }, 409)
       return
     }
-    if (action === 'reveal') {
+    if (action === 'show-options') {
+      fixture.state.current_round!.status = 'thinking'
+    } else if (action === 'begin-choosing') {
+      fixture.state.current_round!.status = 'countdown'
+      fixture.state.current_round!.expires_at = new Date(Date.now() + 3_000).toISOString()
+    } else if (action === 'reveal') {
       const round = fixture.state.current_round!
       round.status = 'revealed'
       round.correct_option = 'A'
@@ -148,6 +154,7 @@ async function mockOnlineApi(page: Page, initial = makeSnapshot()) {
       return
     }
     fixture.state.sequence += 1
+    fixture.state.server_now = new Date().toISOString()
     await reply(fixture.state)
   })
   return fixture
@@ -165,6 +172,46 @@ test('reload locked memulihkan match resmi tanpa membocorkan penjelasan', async 
   expect(new URL(page.url()).searchParams.get('match')).toBe(MATCH_ID)
   expect(fixture.commands).toEqual([])
 })
+
+for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 }, { width: 320, height: 740 }]) {
+  test(`soal panjang pulih di tahap baca dan pikir, kamera tetap luas ${viewport.width}px`, async ({ page }, testInfo) => {
+    await page.setViewportSize(viewport)
+    const initial = makeSnapshot()
+    const round = initial.current_round!
+    round.status = 'reading'
+    round.expires_at = null
+    round.question_text = 'Look at the activities happening in the schoolyard right now. Which sentence correctly describes what the students are doing using the present continuous tense? Explain your choice by paying attention to the verb and the time expression in each sentence.'
+    round.option_a = 'The students play football together in the schoolyard every afternoon after they finish their lessons.'
+    round.option_b = 'The students are playing football together in the schoolyard right now while their teacher is watching.'
+    const fixture = await mockOnlineApi(page, initial)
+    await page.goto(HOST_URL)
+    await expect(page.getByText('BACA SOAL', { exact: true })).toBeVisible()
+    await expect(page.getByText(round.option_a, { exact: true })).toHaveCount(0)
+    await page.reload()
+    await expect(page.getByRole('button', { name: 'Tampilkan Pilihan (Spasi)' })).toBeEnabled()
+    expect(fixture.commands).toEqual([])
+    await page.getByRole('button', { name: 'Tampilkan Pilihan (Spasi)' }).click()
+    await expect(page.getByText('PIKIRKAN JAWABANMU', { exact: true })).toBeVisible()
+    await page.reload()
+    await expect(page.getByRole('button', { name: 'Mulai Memilih (Spasi)' })).toBeEnabled()
+    await expect(page.getByText(round.option_a, { exact: true })).toHaveCount(1)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+    await page.screenshot({ path: testInfo.outputPath(`thinking-${viewport.width}.png`) })
+
+    await page.getByRole('button', { name: 'Mulai Memilih (Spasi)' }).click()
+    await expect(page.locator('.pick-side-reading-panel')).toHaveCount(0)
+    await expect(page.getByRole('timer')).toHaveText('3')
+    await expect(page.getByText(round.option_a, { exact: true })).toHaveCount(1)
+    const stage = await page.locator('.pick-side-stage').boundingBox()
+    expect(stage!.height).toBeGreaterThan(viewport.height * (viewport.width > 600 ? 0.6 : 0.45))
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+    await page.screenshot({ path: testInfo.outputPath(`camera-${viewport.width}.png`) })
+    expect(fixture.commands).toEqual([
+      { action: 'show-options', command_id: expect.any(String), expected_sequence: 5 },
+      { action: 'begin-choosing', command_id: expect.any(String), expected_sequence: 6 },
+    ])
+  })
+}
 
 test('refresh paused tidak resume otomatis; tombol Lanjut memakai sequence server', async ({ page }) => {
   const fixture = await mockOnlineApi(page, makeSnapshot('paused'))

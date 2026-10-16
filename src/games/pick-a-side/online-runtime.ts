@@ -10,6 +10,10 @@ type ResumablePhase = Exclude<PickASidePhase, 'paused'>
 
 function roundPhase(round: PickASideRoundSnapshot | null): ResumablePhase {
   switch (round?.status) {
+    case 'reading':
+      return 'reading'
+    case 'thinking':
+      return 'thinking'
     case 'countdown':
       return 'countdown'
     case 'answering':

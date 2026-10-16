@@ -61,18 +61,47 @@ function StageVideo({
   )
 }
 
+function ReadingPanel({ question, phase }: { question: PickASideQuestion; phase: 'reading' | 'thinking' }) {
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    headingRef.current?.focus()
+  }, [phase, question.id])
+
+  return (
+    <section className={`pick-side-reading-panel ${phase === 'thinking' ? 'is-thinking' : ''}`} aria-labelledby="pick-side-reading-title">
+      <div className="pick-side-reading-content">
+        <p className="pick-side-reading-step">{phase === 'reading' ? 'BACA SOAL' : 'PIKIRKAN JAWABANMU'}</p>
+        <h1 id="pick-side-reading-title" className={question.prompt.length > 140 ? 'is-long' : undefined} ref={headingRef} tabIndex={-1}>{question.prompt}</h1>
+        {phase === 'thinking' && (
+          <div className="pick-side-reading-options" role="region" aria-label="Pilihan Jawaban">
+            <div className="option-card option-a"><b>A</b><span>{question.optionA}</span></div>
+            <div className="option-card option-b"><b>B</b><span>{question.optionB}</span></div>
+          </div>
+        )}
+        <p className="pick-side-reading-hint">
+          {phase === 'reading' ? 'Baca dulu. Tetap di tengah.' : 'Tentukan jawabanmu dalam hati. Tetap di tengah sampai aba-aba.'}
+        </p>
+      </div>
+    </section>
+  )
+}
+
 function CameraStage({
   question,
   phase,
   stream,
   mirrored,
   noCamera,
+  hideOptions = false,
+  countdown = 3,
 }: {
   question: PickASideQuestion
   phase: string
   stream: MediaStream | null
   mirrored: boolean
   noCamera: boolean
+  hideOptions?: boolean
+  countdown?: number
 }) {
   const revealed = phase === 'revealed' && Boolean(question.correctOption)
   const sideClass = revealed && question.correctOption
@@ -80,15 +109,15 @@ function CameraStage({
     : ''
 
   return (
-    <section className={`pick-side-stage ${sideClass}`} aria-live="polite">
+    <section className={`pick-side-stage ${sideClass}`} aria-hidden={hideOptions || undefined}>
       <StageVideo stream={stream} mirrored={mirrored} noCamera={noCamera} />
 
       {/* Framing guides and zone division */}
-      <div className="pick-side-zones" aria-hidden="true">
+      <div className="pick-side-zones">
         <div className="pick-zone pick-zone-a">
           <div className="pick-zone-header">
             <strong>A</strong>
-            <span className="pick-zone-tag">{question.optionA}</span>
+            {!hideOptions && <span className="pick-zone-tag">{question.optionA}</span>}
           </div>
           <div className="pick-zone-guide pick-zone-guide-left" />
           {revealed && (
@@ -111,7 +140,7 @@ function CameraStage({
         <div className="pick-zone pick-zone-b">
           <div className="pick-zone-header">
             <strong>B</strong>
-            <span className="pick-zone-tag">{question.optionB}</span>
+            {!hideOptions && <span className="pick-zone-tag">{question.optionB}</span>}
           </div>
           <div className="pick-zone-guide pick-zone-guide-right" />
           {revealed && (
@@ -127,7 +156,8 @@ function CameraStage({
       {/* Prominent Stage Badges */}
       {phase === 'countdown' && (
         <div className="pick-side-state-badge is-countdown" role="status">
-          <span>BERSIAP</span>
+          <span>{countdown}</span>
+          <small>Bersiap di tengah</small>
         </div>
       )}
       {phase === 'locked' && (
@@ -187,6 +217,7 @@ export function PickASideHost() {
   const onlineMatchRef = useRef<PickASideMatchSnapshot | null>(null)
   const serverClockOffsetRef = useRef(0)
   const commandIdsRef = useRef(new StableCommandIds())
+  const commandBusyRef = useRef(false)
 
   const camera = useCameraStream()
   const audio = useAudioPreference()
@@ -220,6 +251,7 @@ export function PickASideHost() {
     setIsReconnecting(false)
     if (!shouldAcceptSnapshot(currentSnapshot, snapshot)) return false
 
+    setClockNow(Date.now())
     if (snapshot.server_now) {
       const serverNow = Date.parse(snapshot.server_now)
       if (Number.isFinite(serverNow)) serverClockOffsetRef.current = serverNow - Date.now()
@@ -359,7 +391,7 @@ export function PickASideHost() {
   // Wake lock during active gameplay
   useEffect(() => {
     let wakeLockSentinel: { release: () => Promise<void> } | null = null
-    const shouldWakeLock = ['countdown', 'answering', 'locked', 'revealed', 'resetting'].includes(state.phase)
+    const shouldWakeLock = ['reading', 'thinking', 'countdown', 'answering', 'locked', 'revealed', 'resetting'].includes(state.phase)
 
     if (shouldWakeLock && 'wakeLock' in navigator) {
       navigator.wakeLock
@@ -377,19 +409,6 @@ export function PickASideHost() {
     }
   }, [state.phase])
 
-  // Audio cues on state transitions
-  useEffect(() => {
-    if (state.phase === 'countdown' || state.phase === 'answering') {
-      audio.playTick()
-    } else if (state.phase === 'locked') {
-      audio.playLock()
-    } else if (state.phase === 'revealed') {
-      audio.playReveal(true)
-    } else if (state.phase === 'finished') {
-      audio.playFinish()
-    }
-  }, [state.phase, state.countdown, state.remaining, audio])
-
   // Offline practice timer. Online rounds are derived from server timestamps below.
   useEffect(() => {
     if (state.phase !== 'countdown' && state.phase !== 'answering' && state.phase !== 'resetting') return
@@ -405,6 +424,7 @@ export function PickASideHost() {
   }, [onlineMatch, state.isPractice, state.phase])
 
   const visiblePhase = state.phase === 'paused' ? (state.pausedPhase ?? 'locked') : state.phase
+  const isReadingStage = visiblePhase === 'reading' || visiblePhase === 'thinking'
   const serverRound = onlineMatch?.current_round
   const serverNowIso = new Date(clockNow + serverClockOffsetRef.current).toISOString()
   const serverSeconds = remainingSeconds(
@@ -419,15 +439,24 @@ export function PickASideHost() {
     ? serverSeconds
     : state.remaining
 
+  const { playTick, playLock, playReveal, playFinish } = audio
+  useEffect(() => {
+    if (state.phase === 'countdown' || state.phase === 'answering') playTick()
+    else if (state.phase === 'locked') playLock()
+    else if (state.phase === 'revealed') playReveal(true)
+    else if (state.phase === 'finished') playFinish()
+  }, [state.phase, visibleCountdown, visibleRemaining, playTick, playLock, playReveal, playFinish])
+
   // R1: every online transition is accepted and reconciled by UtiPlay before the UI advances.
   const executeServerCommand = useCallback(async (
     intent: string,
     command: (match: PickASideMatchSnapshot, commandId: string) => Promise<PickASideMatchSnapshot>,
   ): Promise<PickASideMatchSnapshot | null> => {
     const current = onlineMatchRef.current
-    if (!current) return null
+    if (!current || commandBusyRef.current) return null
     if (isReconnecting) return null
 
+    commandBusyRef.current = true
     setOnlineError(null)
 
     const result = await runAuthoritativeCommand(
@@ -436,6 +465,7 @@ export function PickASideHost() {
       (commandId) => command(current, commandId),
       applyServerSnapshot,
     )
+    commandBusyRef.current = false
 
     if (result.ok) return result.snapshot
 
@@ -503,6 +533,23 @@ export function PickASideHost() {
     setIsMutating(false)
   }, [executeServerCommand, state.practiceComplete])
 
+  const handleReadingAdvance = useCallback(async () => {
+    if (commandBusyRef.current) return
+    if (state.phase !== 'reading' && state.phase !== 'thinking') return
+    if (!onlineMatchRef.current || state.isPractice) {
+      dispatch({ type: state.phase === 'reading' ? 'SHOW_OPTIONS' : 'BEGIN_CHOOSING' })
+      return
+    }
+
+    setIsMutating(true)
+    const matchId = onlineMatchRef.current.public_id
+    const roundSequence = state.currentQuestion + 1
+    const action = state.phase === 'reading' ? 'showOptions' : 'beginChoosing'
+    await executeServerCommand(`${action}:${matchId}:${roundSequence}`, (match, commandId) =>
+      pickASideApi[action](match.public_id, roundSequence, commandId, match.sequence))
+    setIsMutating(false)
+  }, [executeServerCommand, state.currentQuestion, state.isPractice, state.phase])
+
   const handleLock = useCallback(async () => {
     if (state.phase !== 'answering') return
     if (!onlineMatchRef.current || state.isPractice) {
@@ -559,7 +606,7 @@ export function PickASideHost() {
 
   const handleSkip = useCallback(async () => {
     const current = onlineMatchRef.current
-    if (!current || state.isPractice || !['countdown', 'answering', 'locked'].includes(state.phase)) return
+    if (!current || state.isPractice || !['reading', 'thinking', 'countdown', 'answering', 'locked'].includes(state.phase)) return
     setIsMutating(true)
     const roundSequence = state.currentQuestion + 1
     await executeServerCommand(`skip:${current.public_id}:${roundSequence}`, (match, commandId) =>
@@ -725,6 +772,7 @@ export function PickASideHost() {
   // Keyboard navigation & accessibility shortcuts
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.repeat) return
       // Avoid capturing keystrokes when user is typing inside an input/select
       if (['INPUT', 'SELECT', 'TEXTAREA'].includes((event.target as HTMLElement)?.tagName)) {
         return
@@ -764,9 +812,13 @@ export function PickASideHost() {
       }
 
       if (event.code === 'Space' || event.code === 'Enter') {
+        // Let native controls handle activation without also advancing the round.
+        if ((event.target as HTMLElement)?.closest('button, a, summary')) return
         event.preventDefault()
         if (state.phase === 'ready') {
           void handleStartMatch()
+        } else if (state.phase === 'reading' || state.phase === 'thinking') {
+          void handleReadingAdvance()
         } else if (state.phase === 'answering') {
           void handleLock()
         } else if (state.phase === 'locked') {
@@ -785,7 +837,7 @@ export function PickASideHost() {
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [state.phase, state.isPractice, audio, toggleFullscreen, handleStartMatch, handleLock, handleReveal, handleNext, handlePause, handleResume, handleSkip, isMutating, isReconnecting])
+  }, [state.phase, state.isPractice, audio, toggleFullscreen, handleStartMatch, handleReadingAdvance, handleLock, handleReveal, handleNext, handlePause, handleResume, handleSkip, isMutating, isReconnecting])
 
 
   const startCamera = async (targetDeviceId?: string) => {
@@ -878,7 +930,7 @@ export function PickASideHost() {
         </button>
       )}
 
-      {onlineMatch && !state.isPractice && ['countdown', 'answering', 'locked'].includes(state.phase) && (
+      {onlineMatch && !state.isPractice && ['reading', 'thinking', 'countdown', 'answering', 'locked'].includes(state.phase) && (
         <button
           type="button"
           className="pick-side-tool-btn"
@@ -1272,7 +1324,7 @@ export function PickASideHost() {
           </div>
           <h1>{state.practiceComplete ? 'Semua kembali ke tengah' : 'Coba satu ronde pemanasan'}</h1>
           <p className="pick-side-safety-callout">
-            Berjalan ke pilihanmu. Jangan berlari atau mendorong.
+            Baca soal, pikirkan jawaban, lalu berjalan setelah aba-aba. Jangan berlari atau mendorong.
           </p>
           {onlineError && (
             <div className="pick-side-alert" role="alert">
@@ -1388,9 +1440,9 @@ export function PickASideHost() {
     )
   }
 
-  // 6. ACTIVE GAME LOOP (countdown, answering, locked, revealed, resetting)
+  // 6. ACTIVE GAME LOOP
   return (
-    <main className={`pick-side-root ${prefersReducedMotion ? 'reduced-motion' : ''}`}>
+    <main className={`pick-side-root pick-side-active ${isReadingStage ? 'is-reading' : ''} ${prefersReducedMotion ? 'reduced-motion' : ''}`}>
       <header className="pick-side-topbar">
         <div className="pick-side-brand">
           <Brand variant="mark" linked={false} />
@@ -1425,10 +1477,10 @@ export function PickASideHost() {
         </div>
       )}
 
-      <section className="pick-side-question" aria-label="Pertanyaan dan Timer">
+      {!isReadingStage && <section className="pick-side-question" aria-label="Pertanyaan dan Timer">
         <div className="pick-side-prompt" role="region" aria-label="Pertanyaan">
           <small>PERTANYAAN</small>
-          <h1>{question.prompt}</h1>
+          <h1 title={question.prompt}>{question.prompt}</h1>
         </div>
         <div
           className={`pick-side-timer ${visiblePhase === 'answering' && visibleRemaining <= 3 ? 'is-urgent' : ''}`}
@@ -1449,41 +1501,29 @@ export function PickASideHost() {
                       ? visibleCountdown
                       : 'HASIL'}
         </div>
-      </section>
+      </section>}
 
-      <div className="pick-side-options" role="region" aria-label="Pilihan Jawaban">
-        <div
-          className={`option-card option-a ${visiblePhase === 'revealed' && question.correctOption === 'A' ? 'is-winner' : ''}`}
-          role="note"
-          aria-label={`Pilihan A: ${question.optionA}`}
-        >
-          <b>A</b>
-          <span>{question.optionA}</span>
-        </div>
-        <div
-          className={`option-card option-b ${visiblePhase === 'revealed' && question.correctOption === 'B' ? 'is-winner' : ''}`}
-          role="note"
-          aria-label={`Pilihan B: ${question.optionB}`}
-        >
-          <b>B</b>
-          <span>{question.optionB}</span>
-        </div>
+      <div className="pick-side-play-area">
+        <CameraStage
+          question={question}
+          phase={visiblePhase}
+          stream={camera.stream}
+          mirrored={mirrored}
+          noCamera={noCamera}
+          hideOptions={isReadingStage}
+          countdown={visibleCountdown}
+        />
+        {isReadingStage && <ReadingPanel question={question} phase={visiblePhase} />}
       </div>
-
-      <CameraStage
-        question={question}
-        phase={visiblePhase}
-        stream={camera.stream}
-        mirrored={mirrored}
-        noCamera={noCamera}
-      />
 
       <footer className="pick-side-controls">
         <div className="pick-side-instruction" role="status" aria-live="polite">
           <p>
             {state.phase === 'paused'
-              ? `Permainan dijeda. Sisa waktu ${serverSeconds} detik.`
-              : visiblePhase === 'countdown'
+              ? isReadingStage ? 'Permainan dijeda. Lanjutkan untuk membaca dan berpikir.' : `Permainan dijeda. Sisa waktu ${serverSeconds} detik.`
+              : visiblePhase === 'reading' || visiblePhase === 'thinking'
+                ? 'Waktu memilih belum dimulai.'
+                : visiblePhase === 'countdown'
                 ? 'Bersiap di tengah.'
                 : visiblePhase === 'answering'
                   ? 'Berjalan ke A atau B.'
@@ -1498,6 +1538,16 @@ export function PickASideHost() {
         </div>
 
         <div className="pick-side-action-buttons">
+          {(state.phase === 'reading' || state.phase === 'thinking') && (
+            <button
+              type="button"
+              className="pick-side-primary"
+              disabled={isMutating || isReconnecting}
+              onClick={() => void handleReadingAdvance()}
+            >
+              {isMutating ? 'Menyiapkan…' : state.phase === 'reading' ? 'Tampilkan Pilihan (Spasi)' : 'Mulai Memilih (Spasi)'}
+            </button>
+          )}
           {state.phase === 'answering' && (
             <button
               type="button"

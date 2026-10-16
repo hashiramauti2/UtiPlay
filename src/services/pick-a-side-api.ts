@@ -14,7 +14,7 @@ export type PickASidePack = {
 
 export type PickASideRoundSnapshot = {
   sequence: number
-  status: 'queued' | 'countdown' | 'answering' | 'locked' | 'revealed' | 'skipped'
+  status: 'queued' | 'reading' | 'thinking' | 'countdown' | 'answering' | 'locked' | 'revealed' | 'skipped'
   question_text: string
   option_a: string
   option_b: string
@@ -180,6 +180,20 @@ export class PickASideApiClient {
 
   async start(matchId: string, commandId = createSubmissionId(), expectedSequence?: number): Promise<PickASideMatchSnapshot> {
     return this.mutate(`/utiplay/pick-a-side/matches/${encodeURIComponent(matchId)}/start`, {
+      command_id: commandId,
+      expected_sequence: expectedSequence,
+    })
+  }
+
+  async showOptions(matchId: string, roundSeq: number, commandId = createSubmissionId(), expectedSequence?: number): Promise<PickASideMatchSnapshot> {
+    return this.mutate(`/utiplay/pick-a-side/matches/${encodeURIComponent(matchId)}/rounds/${roundSeq}/show-options`, {
+      command_id: commandId,
+      expected_sequence: expectedSequence,
+    })
+  }
+
+  async beginChoosing(matchId: string, roundSeq: number, commandId = createSubmissionId(), expectedSequence?: number): Promise<PickASideMatchSnapshot> {
+    return this.mutate(`/utiplay/pick-a-side/matches/${encodeURIComponent(matchId)}/rounds/${roundSeq}/begin-choosing`, {
       command_id: commandId,
       expected_sequence: expectedSequence,
     })

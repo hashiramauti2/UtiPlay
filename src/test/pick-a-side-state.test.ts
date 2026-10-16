@@ -8,6 +8,9 @@ describe('Pick A Side state machine', () => {
     state = pickASideReducer(state, { type: 'USE_NO_CAMERA' })
     state = pickASideReducer(state, { type: 'COMPLETE_CALIBRATION' })
     state = pickASideReducer(state, { type: 'START_PRACTICE' })
+    expect(state.phase).toBe('reading')
+    state = pickASideReducer(state, { type: 'SHOW_OPTIONS' })
+    state = pickASideReducer(state, { type: 'BEGIN_CHOOSING' })
     state = pickASideReducer(state, { type: 'TICK' })
     state = pickASideReducer(state, { type: 'TICK' })
     state = pickASideReducer(state, { type: 'TICK' })
@@ -17,7 +20,7 @@ describe('Pick A Side state machine', () => {
     state = pickASideReducer(state, { type: 'NEXT' })
     expect(state).toMatchObject({ phase: 'ready', practiceComplete: true, isPractice: false })
     state = pickASideReducer(state, { type: 'START_MATCH' })
-    expect(state).toMatchObject({ phase: 'countdown', currentQuestion: 0, countdown: 3 })
+    expect(state).toMatchObject({ phase: 'reading', currentQuestion: 0, countdown: 3 })
   })
 
   it('transitions to resetting phase between real match questions', () => {
@@ -38,9 +41,9 @@ describe('Pick A Side state machine', () => {
     expect(state.phase).toBe('resetting')
     expect(state.countdown).toBe(1)
 
-    // Finish resetting and start next countdown
+    // The next question waits for the teacher to finish reading.
     state = pickASideReducer(state, { type: 'TICK' })
-    expect(state.phase).toBe('countdown')
+    expect(state.phase).toBe('reading')
     expect(state.currentQuestion).toBe(1)
     expect(state.countdown).toBe(3)
   })
@@ -56,7 +59,7 @@ describe('Pick A Side state machine', () => {
     }
 
     state = pickASideReducer(state, { type: 'SKIP_RESET' })
-    expect(state.phase).toBe('countdown')
+    expect(state.phase).toBe('reading')
     expect(state.currentQuestion).toBe(1)
     expect(state.countdown).toBe(3)
   })
@@ -64,6 +67,18 @@ describe('Pick A Side state machine', () => {
   it('rejects reveal and next transitions from the wrong phase', () => {
     expect(pickASideReducer(initialPickASideState, { type: 'REVEAL' })).toBe(initialPickASideState)
     expect(pickASideReducer(initialPickASideState, { type: 'NEXT' })).toBe(initialPickASideState)
+  })
+
+  it('waits indefinitely for reading and thinking before the movement countdown', () => {
+    let state: PickASideState = { ...initialPickASideState, phase: 'reading', practiceComplete: true }
+    expect(pickASideReducer(state, { type: 'BEGIN_CHOOSING' })).toBe(state)
+    expect(pickASideReducer(state, { type: 'TICK' })).toBe(state)
+    expect(pickASideReducer(state, { type: 'LOCK' })).toBe(state)
+    state = pickASideReducer(state, { type: 'SHOW_OPTIONS' })
+    expect(state.phase).toBe('thinking')
+    expect(pickASideReducer(state, { type: 'TICK' })).toBe(state)
+    state = pickASideReducer(state, { type: 'BEGIN_CHOOSING' })
+    expect(state).toMatchObject({ phase: 'countdown', countdown: 3, remaining: 8 })
   })
 
   it('finishes after the configured final question', () => {

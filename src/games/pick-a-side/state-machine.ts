@@ -19,6 +19,8 @@ export type PickASideAction =
   | { type: 'COMPLETE_CALIBRATION' }
   | { type: 'START_PRACTICE' }
   | { type: 'START_MATCH' }
+  | { type: 'SHOW_OPTIONS' }
+  | { type: 'BEGIN_CHOOSING' }
   | { type: 'TICK' }
   | { type: 'LOCK' }
   | { type: 'REVEAL' }
@@ -56,17 +58,21 @@ export function pickASideReducer(state: PickASideState, action: PickASideAction)
       return { ...state, phase: 'ready' }
     case 'START_PRACTICE':
       if (state.phase !== 'ready' || state.practiceComplete) return state
-      return { ...state, phase: 'countdown', isPractice: true, countdown: 3, remaining: 5 }
+      return { ...state, phase: 'reading', isPractice: true, countdown: 3, remaining: 5 }
     case 'START_MATCH':
       if (state.phase !== 'ready' || !state.practiceComplete) return state
-      return { ...state, phase: 'countdown', isPractice: false, currentQuestion: 0, countdown: 3, remaining: state.roundSeconds }
+      return { ...state, phase: 'reading', isPractice: false, currentQuestion: 0, countdown: 3, remaining: state.roundSeconds }
+    case 'SHOW_OPTIONS':
+      return state.phase === 'reading' ? { ...state, phase: 'thinking' } : state
+    case 'BEGIN_CHOOSING':
+      return state.phase === 'thinking' ? { ...state, phase: 'countdown', countdown: 3 } : state
     case 'TICK':
       if (state.phase === 'resetting') {
         return state.countdown > 1
           ? { ...state, countdown: state.countdown - 1 }
           : {
               ...state,
-              phase: 'countdown',
+              phase: 'reading',
               currentQuestion: state.currentQuestion + 1,
               countdown: 3,
               remaining: state.roundSeconds,
@@ -102,13 +108,13 @@ export function pickASideReducer(state: PickASideState, action: PickASideAction)
       if (state.phase !== 'resetting') return state
       return {
         ...state,
-        phase: 'countdown',
+        phase: 'reading',
         currentQuestion: state.currentQuestion + 1,
         countdown: 3,
         remaining: state.roundSeconds,
       }
     case 'FINISH':
-      return ['countdown', 'answering', 'locked', 'revealed', 'resetting'].includes(state.phase)
+      return ['reading', 'thinking', 'countdown', 'answering', 'locked', 'revealed', 'resetting'].includes(state.phase)
         ? { ...state, phase: 'finished' }
         : state
     case 'RESET':

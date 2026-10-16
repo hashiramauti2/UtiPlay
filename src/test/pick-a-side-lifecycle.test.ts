@@ -48,6 +48,24 @@ describe('Pick A Side Lifecycle API mutations', () => {
     expect(fetchMock).toHaveBeenNthCalledWith(2, `${PLAY_API_BASE_URL}/api/v1/utiplay/pick-a-side/matches/match-1/rounds/1/lock`, expect.anything())
   })
 
+  it('advances reading stages through authoritative commands scoped to the round', async () => {
+    const client = new PickASideApiClient()
+    const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(new Response(JSON.stringify({ public_id: 'match-1', sequence: 4 }), {
+      status: 200, headers: { 'Content-Type': 'application/json' },
+    })))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await client.showOptions('match-1', 1, 'cmd-options', 3)
+    await client.beginChoosing('match-1', 1, 'cmd-choose', 4)
+
+    expect(fetchMock).toHaveBeenNthCalledWith(1, `${PLAY_API_BASE_URL}/api/v1/utiplay/pick-a-side/matches/match-1/rounds/1/show-options`, expect.objectContaining({
+      method: 'POST', body: JSON.stringify({ command_id: 'cmd-options', expected_sequence: 3 }),
+    }))
+    expect(fetchMock).toHaveBeenNthCalledWith(2, `${PLAY_API_BASE_URL}/api/v1/utiplay/pick-a-side/matches/match-1/rounds/1/begin-choosing`, expect.objectContaining({
+      method: 'POST', body: JSON.stringify({ command_id: 'cmd-choose', expected_sequence: 4 }),
+    }))
+  })
+
   it('sends reveal and next mutations', async () => {
     const client = new PickASideApiClient()
     const fetchMock = vi.fn()

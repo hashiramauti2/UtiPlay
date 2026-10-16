@@ -63,6 +63,15 @@ function snapshot(
 }
 
 describe('Pick A Side online runtime', () => {
+  it('restores the untimed reading and thinking stages, including when paused', () => {
+    for (const status of ['reading', 'thinking'] as const) {
+      const round = { ...snapshot().current_round!, status, expires_at: null }
+      expect(reconcilePickASideSnapshot(initialPickASideState, snapshot({ current_round: round, rounds: [round] })).phase).toBe(status)
+      expect(reconcilePickASideSnapshot(initialPickASideState, snapshot({ status: 'paused', current_round: round, rounds: [round] })))
+        .toMatchObject({ phase: 'paused', pausedPhase: status })
+    }
+  })
+
   it('reconciles answering, paused, revealed, skipped, and finished snapshots', () => {
     expect(reconcilePickASideSnapshot(initialPickASideState, snapshot({ status: 'setup' })).phase)
       .toBe('permission')

@@ -14,6 +14,8 @@ export type PickASidePhase =
   | 'permission'
   | 'calibration'
   | 'ready'
+  | 'reading'
+  | 'thinking'
   | 'countdown'
   | 'answering'
   | 'locked'
