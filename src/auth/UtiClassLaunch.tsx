@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { safeLoginReturnTo, utiClassLoginUrl } from '../services/play-api'
-import { Brand } from '../ui/Brand'
+import { ArcadeLoading } from '../ui/ArcadeLoading'
 
 export function UtiClassLaunch() {
   const redirectStarted = useRef(false)
@@ -17,11 +17,5 @@ export function UtiClassLaunch() {
     window.location.replace(utiClassLoginUrl(returnTo))
   }, [])
 
-  return (
-    <main className="platform-loading" aria-live="polite">
-      <Brand variant="mark" linked={false} />
-      <span className="platform-spinner" aria-hidden="true" />
-      <p role="status">Menghubungkan akun UtiClass ke UtiPlay…</p>
-    </main>
-  )
+  return <ArcadeLoading message="Menghubungkan akun UtiClass ke UtiPlay…" />
 }

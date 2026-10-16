@@ -7,6 +7,7 @@ import { WordPullOnlineHost } from './games/word-pull/WordPullOnlineHost'
 import { AuthCallback } from './auth/AuthCallback'
 import { UtiClassLaunch } from './auth/UtiClassLaunch'
 import { LandingPage } from './landing/LandingPage'
+import { ArcadeLoading } from './ui/ArcadeLoading'
 import './styles/app.css'
 
 const PickASideHost = lazy(() => import('./games/pick-a-side/PickASideHost').then((module) => ({ default: module.PickASideHost })))
@@ -26,19 +27,19 @@ function App() {
   if (params.has('handoff')) return <UtiClassLaunch />
 
   if (window.location.pathname === '/auth/callback') {
-    return <Suspense fallback={<main className="platform-loading"><span className="platform-spinner" aria-hidden="true" /><p role="status">Menyelesaikan masuk…</p></main>}><AuthCallback /></Suspense>
+    return <Suspense fallback={<ArcadeLoading message="Menyelesaikan masuk…" />}><AuthCallback /></Suspense>
   }
 
   if (view === 'studio') {
-    return <Suspense fallback={<main className="platform-loading"><span className="platform-spinner" aria-hidden="true" /><p role="status">Membuka UtiPlay Studio…</p></main>}><StudioPage /></Suspense>
+    return <Suspense fallback={<ArcadeLoading message="Membuka UtiPlay Studio…" />}><StudioPage /></Suspense>
   }
 
   if (view === 'login') {
-    return <Suspense fallback={<main className="platform-loading"><span className="platform-spinner" aria-hidden="true" /><p role="status">Membuka halaman masuk…</p></main>}><LoginPage /></Suspense>
+    return <Suspense fallback={<ArcadeLoading message="Membuka halaman masuk…" />}><LoginPage /></Suspense>
   }
 
   if (gameSlug === 'pick-a-side-camera-quiz' && view === 'host') {
-    return <Suspense fallback={<main className="platform-loading"><span className="platform-spinner" aria-hidden="true" /><p role="status">Menyiapkan Pick A Side…</p></main>}><PickASideHost /></Suspense>
+    return <Suspense fallback={<ArcadeLoading message="Menyiapkan Pick A Side…" />}><PickASideHost /></Suspense>
   }
 
   if (isWordPull && online && view === 'host') return <WordPullOnlineHost matchId={matchId} />
