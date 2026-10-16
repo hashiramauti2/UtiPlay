@@ -54,13 +54,13 @@ E2E memakai Google Chrome yang terpasang, menjalankan Vite otomatis pada `127.0.
 
 Halaman `/?view=login` menyediakan **Lanjutkan dengan Google** untuk member publik dan **Lanjutkan dengan UtiClass** untuk akun sekolah. Login Google pertama sekaligus mendaftarkan member; berikutnya masuk ke akun yang sama. Member dapat host paket publik, sedangkan editor paket tetap tersedia sesuai role guru/admin. Logout tersedia melalui status akun; konteks tujuan permainan/PIN dipertahankan setelah login.
 
-Google Client ID/Secret hanya diisi pada environment **UtiPlay API**, bukan `VITE_*`, browser storage, atau source frontend. Production callback: `https://api-play.utiverse.app/auth/google/callback`. Petunjuk lengkap ada di `C:\laragon\www\UtiPlay-API\README.md`, bagian Phase 6A. Frontend dan API perlu dirilis bersama; halaman masuk mendeteksi availability melalui `/api/v1/auth/providers`.
+Google Client ID/Secret hanya diisi pada environment **UtiPlay API**, bukan `VITE_*`, browser storage, atau source frontend. Production callback: `https://api-utiplay.utiverse.app/auth/google/callback`. Petunjuk lengkap ada di `C:\laragon\www\UtiPlay-API\README.md`, bagian Phase 6A. Frontend dan API perlu dirilis bersama; halaman masuk mendeteksi availability melalui `/api/v1/auth/providers`.
 
 Gate lokal 1 Oktober 2026: **18 file / 103 unit test**, **25 Playwright test**, lint, typecheck aplikasi/E2E, build, dan diff check lulus. Tujuh skenario Google/member browser memakai API fixture, sementara signature/claims/provisioning/provider failures diuji di suite backend. Login Google nyata di browser dan production belum diuji, menunggu konfigurasi OAuth serta release.
 
 Salin `.env.example` menjadi `.env.local` bila membutuhkan konfigurasi lokal. Nilai yang diawali `VITE_` tersedia di frontend melalui `import.meta.env`.
 
-- `VITE_PLAY_API_BASE_URL`: base URL backend UtiPlay (lokal `http://127.0.0.1:8010`, produksi `https://api-play.utiverse.app`). Semua request game dan Studio memakai variabel ini.
+- `VITE_PLAY_API_BASE_URL`: base URL backend UtiPlay (lokal `http://127.0.0.1:8010`, produksi `https://api-utiplay.utiverse.app`). Semua request game dan Studio memakai variabel ini.
 - `.env.production` menetapkan nilai produksi untuk `vite build` (mode `production`, termasuk build Vercel). Environment Vercel dengan nama yang sama menimpa file ini, dan build produksi akan gagal bila nilainya kosong atau menunjuk `localhost` — kesalahan yang sebelumnya membuat badge status akun menampilkan "Layanan akun belum tersedia".
 - `VITE_UTICLASS_URL` (opsional): hanya dipakai `vite.config.ts` untuk proxy dev `/api` ke backend legacy UtiClass saat rehearsal rollback; tidak dibaca kode aplikasi. Default lokal `http://uticlass.test`.
 

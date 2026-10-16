@@ -124,7 +124,7 @@ Google ───────► UtiPlay Backend ◄────── Email/pass
 | Komponen | Domain target | Tanggung jawab |
 |---|---|---|
 | UtiPlay Web | `https://play.utiverse.app` | SPA, Library, Studio, Arena |
-| UtiPlay API | `https://api-play.utiverse.app` | auth, data, runtime, storage, scheduler |
+| UtiPlay API | `https://api-utiplay.utiverse.app` | auth, data, runtime, storage, scheduler |
 | UtiClass | domain UtiClass yang aktif | akademik dan identity provider UtiClass |
 
 Preferred topology:

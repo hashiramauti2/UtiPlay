@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-const PRODUCTION_API_URL = 'https://api-play.utiverse.app'
+const PRODUCTION_API_URL = 'https://api-utiplay.utiverse.app'
 
 describe('production API base URL configuration', () => {
   it('pins VITE_PLAY_API_BASE_URL in .env.production so builds never fall back to localhost', () => {
@@ -18,14 +18,20 @@ describe('production API base URL configuration', () => {
     expect(value).toBe(`VITE_PLAY_API_BASE_URL=${PRODUCTION_API_URL}`)
   })
 
-  it('allows the production API origin in the Vercel CSP connect-src', () => {
+  it('allows the production API origin in aligned Vercel and Apache security policies', () => {
     const config = JSON.parse(readFileSync(resolve(process.cwd(), 'vercel.json'), 'utf8')) as {
       headers: Array<{ source: string; headers: Array<{ key: string; value: string }> }>
     }
     const headers = Object.fromEntries(config.headers[0].headers.map(({ key, value }) => [key, value]))
-    const connectSrc = headers['Content-Security-Policy'].match(/connect-src[^;]*/)?.[0] ?? ''
+    const csp = headers['Content-Security-Policy']
+    const apacheConfig = readFileSync(resolve(process.cwd(), 'public', '.htaccess'), 'utf8')
+    const apacheCsp = apacheConfig.match(/Content-Security-Policy "([^"]+)"/)?.[1]
 
-    expect(connectSrc).toContain(PRODUCTION_API_URL)
-    expect(connectSrc).not.toContain('127.0.0.1')
+    expect(apacheCsp).toBe(csp)
+    for (const directive of ['connect-src', 'img-src', 'form-action']) {
+      const policy = csp.split(';').find((value) => value.trim().startsWith(`${directive} `))
+      expect(policy).toContain(PRODUCTION_API_URL)
+      expect(policy).not.toContain('127.0.0.1')
+    }
   })
 })

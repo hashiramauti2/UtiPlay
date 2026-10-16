@@ -15,7 +15,7 @@ export default defineConfig(({ mode }) => {
     }
     if (!apiUrl.startsWith('https://') || LOOPBACK_API_URL.test(apiUrl)) {
       throw new Error(
-        `VITE_PLAY_API_BASE_URL tidak valid untuk produksi: "${apiUrl}". Gunakan https://api-play.utiverse.app.`,
+        `VITE_PLAY_API_BASE_URL tidak valid untuk produksi: "${apiUrl}". Gunakan https://api-utiplay.utiverse.app.`,
       )
     }
     console.log(`[vite] VITE_PLAY_API_BASE_URL = ${apiUrl}`)
