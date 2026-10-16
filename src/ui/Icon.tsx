@@ -13,6 +13,7 @@ const shapes = {
   bolt: <path d="m14 2-10 12h7l-1 8L20 10h-7l1-8Z" />,
   settings: <><path d="m9 3-.7 2.3-2 .9L4 6l-2 4 1.8 1.5v2L2 15l2 4 2.3-.2 2 .9L9 22h5l.7-2.3 2-.9 2.3.2 2-4-1.8-1.5v-2L21 10l-2-4-2.3.2-2-.9L14 3H9Z" /><circle cx="11.5" cy="12.5" r="3" /></>,
   play: <path d="m8 4 12 8-12 8V4Z" />,
+  pause: <path d="M9 5v14M15 5v14" />,
   clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
   check: <path d="m5 12 4 4L19 6" />,
   close: <path d="m6 6 12 12M6 18 18 6" />,

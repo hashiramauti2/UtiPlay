@@ -4,6 +4,7 @@ import { AppHeader } from '../ui/AppHeader'
 import { Brand } from '../ui/Brand'
 import { Icon, type IconName } from '../ui/Icon'
 import { StudioLink } from '../auth/StudioLink'
+import { HeroAtmosphere } from './HeroAtmosphere'
 import './landing.css'
 
 type Category = 'all' | 'quiz' | 'team' | 'movement'
@@ -86,6 +87,7 @@ export function LandingPage({ unknownGame }: { unknownGame: string | null }) {
 
       <section className="arcade-hero" aria-labelledby="app-title">
         <img className="arcade-hero-art" src="/assets/landing/neon-arcade-hero.webp" alt="" width="2048" height="768" fetchPriority="high" />
+        <HeroAtmosphere />
         <div className="arcade-hero-inner">
           <div className="arcade-hero-copy">
             <p className="arcade-eyebrow"><span className="arcade-status-dot" />Learning Arcade</p>

@@ -48,7 +48,66 @@
 .arcade-hero { position: relative; isolation: isolate; display: flex; align-items: center; min-height: max(var(--arcade-hero-min-height), calc(100dvh - var(--arcade-header-height))); border-bottom: 1px solid #173149; background: #03102a; }
 .arcade-hero-art { position: absolute; z-index: -2; inset: calc(-1 * var(--arcade-header-height)) 0 0; width: 100%; height: calc(100% + var(--arcade-header-height)); object-fit: cover; object-position: center; }
 .arcade-hero::after { position: absolute; z-index: -1; inset: calc(-1 * var(--arcade-header-height)) 0 0; content: ''; background: linear-gradient(90deg, #020b1d8c, #020b1d26 40%, transparent 61%); }
-.arcade-hero-inner { width: min(calc(100% - 12.5%), 1344px); margin-inline: auto; padding-block: 42px 44px; }
+.arcade-hero-inner { z-index: 1; width: min(calc(100% - 12.5%), 1344px); margin-inline: auto; padding-block: 42px 44px; }
+.arcade-atmosphere {
+  --hero-playback: paused;
+  position: absolute;
+  z-index: 0;
+  inset: calc(-1 * var(--arcade-header-height)) 0 0;
+  overflow: hidden;
+  pointer-events: none;
+  mask-image: linear-gradient(90deg, #0003, #0006 35%, #000 62%);
+}
+.arcade-atmosphere[data-running='true']:not([data-paused='true']) { --hero-playback: running; }
+.arcade-atmosphere *, .arcade-atmosphere *::before, .arcade-atmosphere *::after { animation-play-state: var(--hero-playback) !important; }
+.arcade-nebula { position: absolute; width: 55%; height: 80%; border-radius: 50%; opacity: .5; animation: arcade-nebula-drift 14s ease-in-out infinite alternate; }
+.arcade-nebula-cyan { top: 8%; left: 43%; background: radial-gradient(ellipse, #18e6ff36, #008cff12 42%, transparent 70%); }
+.arcade-nebula-violet { right: -14%; bottom: -13%; background: radial-gradient(ellipse, #e45bff40, #7c38ff1a 44%, transparent 70%); animation-delay: -8s; animation-duration: 18s; animation-direction: alternate-reverse; }
+.arcade-mote {
+  position: absolute;
+  left: var(--mote-x);
+  top: var(--mote-y);
+  width: var(--mote-size);
+  height: var(--mote-size);
+  border-radius: 50%;
+  color: #70f4ff;
+  background: currentColor;
+  box-shadow: 0 0 8px 2px #27dbff66;
+  opacity: 0;
+  animation: arcade-mote-rise var(--mote-duration) linear var(--mote-delay) infinite;
+}
+.arcade-mote:nth-child(3n) { color: #e7abff; box-shadow: 0 0 10px 2px #c36bff66; }
+.arcade-mote:nth-child(7n) { color: #dcff94; box-shadow: 0 0 10px 2px #c1ff5366; }
+.arcade-sparkle { position: absolute; left: var(--spark-x); top: var(--spark-y); width: 18px; height: 18px; opacity: 0; animation: arcade-star-twinkle 5.6s ease-in-out var(--spark-delay) infinite; }
+.arcade-sparkle::before, .arcade-sparkle::after { position: absolute; top: 50%; left: 50%; content: ''; border-radius: 50%; background: #dcfdff; box-shadow: 0 0 9px #4ce7ff; transform: translate(-50%, -50%); }
+.arcade-sparkle::before { width: 2px; height: 100%; }
+.arcade-sparkle::after { width: 100%; height: 2px; }
+.arcade-shooting-star { position: absolute; width: 140px; height: 2px; border-radius: 50%; background: linear-gradient(90deg, transparent, #83eaff88 75%, #e6fcff); opacity: 0; animation: arcade-star-shoot 12s ease-in-out infinite; }
+.arcade-shooting-star-first { top: 16%; left: 48%; animation-delay: -3s; }
+.arcade-shooting-star-second { top: 30%; left: 76%; width: 100px; animation-delay: -9s; animation-duration: 17s; }
+.arcade-motion-toggle { position: absolute; z-index: 2; right: 28px; bottom: 20px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 10px 14px; border: 1px solid #70e5ff30; border-radius: 24px; color: #b9dce9; background: #031327b3; font-size: 11px; font-weight: 800; cursor: pointer; transition: color .2s, border-color .2s, background .2s; }
+.arcade-motion-toggle .ui-icon { width: 14px; height: 14px; }
+.arcade-motion-toggle:hover { color: #e8fdff; border-color: #70e5ff80; background: #08243ee6; }
+@keyframes arcade-mote-rise {
+  0% { opacity: 0; transform: translate3d(0, 38px, 0) scale(.7); }
+  20% { opacity: .75; }
+  65% { opacity: .5; }
+  100% { opacity: 0; transform: translate3d(var(--mote-drift), -100px, 0) scale(1.15); }
+}
+@keyframes arcade-star-twinkle {
+  0%, 65%, 100% { opacity: .08; transform: scale(.4) rotate(0); }
+  30% { opacity: .85; transform: scale(1) rotate(12deg); }
+  45% { opacity: .3; transform: scale(.65) rotate(20deg); }
+}
+@keyframes arcade-nebula-drift {
+  from { opacity: .3; transform: translate3d(-2%, 2%, 0) scale(.94); }
+  to { opacity: .7; transform: translate3d(5%, -4%, 0) scale(1.08); }
+}
+@keyframes arcade-star-shoot {
+  0%, 78%, 100% { opacity: 0; transform: translate3d(-100px, -60px, 0) rotate(30deg) scaleX(.6); }
+  80% { opacity: .8; }
+  88% { opacity: 0; transform: translate3d(200px, 110px, 0) rotate(30deg) scaleX(1); }
+}
 .arcade-hero-copy { width: 710px; max-width: 58%; }
 .arcade-eyebrow { display: flex; align-items: center; gap: 16px; color: #31e5f7; font-size: 14px; font-weight: 900; line-height: 1.5; letter-spacing: .21em; text-transform: uppercase; }
 .arcade-status-dot { flex: 0 0 auto; width: 11px; height: 11px; border-radius: 50%; background: #c3ff4c; box-shadow: 0 0 15px #b9ff53b3; }
@@ -219,6 +278,11 @@
   .arcade-shell .account-loading { min-width: 90px; font-size: 12px; }
   .arcade-hero { align-items: flex-start; }
   .arcade-hero-art { top: 285px; height: calc(100% - 285px); object-position: 76% center; }
+  .arcade-atmosphere { inset: 0; mask-image: linear-gradient(180deg, #0002, #0005 36%, #000 60%); }
+  .arcade-mote:nth-child(n + 15), .arcade-sparkle:nth-child(n + 5), .arcade-shooting-star-second { display: none; }
+  .arcade-nebula { width: 100%; height: 60%; top: 38%; left: 15%; }
+  .arcade-nebula-violet { top: 55%; left: 40%; }
+  .arcade-motion-toggle { right: 20px; bottom: 154px; min-height: 44px; padding-inline: 12px; font-size: 10px; }
   .arcade-hero::after { background: linear-gradient(180deg, #03102a 0, #03102a 35%, #03102a00 62%, #020e208c 100%); }
   .arcade-hero-inner { width: calc(100% - 40px); padding-block: 30px 24px; }
   .arcade-hero-copy { width: 100%; max-width: none; }
@@ -281,5 +345,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .arcade-shell { scroll-behavior: auto; }
+  .arcade-atmosphere, .arcade-motion-toggle { display: none; }
+  .arcade-atmosphere *, .arcade-atmosphere *::before, .arcade-atmosphere *::after { animation: none !important; }
   .arcade-shell *, .arcade-shell *::before, .arcade-shell *::after { transition: none !important; }
 }
