@@ -70,7 +70,7 @@ test('Google callback opens member Studio without creator controls', async ({ pa
   await mockAuth(page, true)
   await page.goto('/auth/callback?return_to=%2F%3Fview%3Dstudio')
   await expect(page).toHaveURL('http://127.0.0.1:5174/?view=studio')
-  await expect(page.getByRole('heading', { name: 'Pilih permainanmu' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Main Pick A Side' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Buat paket', exact: true })).toHaveCount(0)
 })

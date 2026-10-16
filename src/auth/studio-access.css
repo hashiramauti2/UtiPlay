@@ -1,0 +1,17 @@
+.studio-access-dialog { width: min(460px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 0; overflow-y: auto; border: 1px solid #246581; border-radius: 26px; color: #f8faff; background: radial-gradient(ellipse at 50% 0, #10416688, transparent 65%), #06162a; box-shadow: 0 25px 100px #0009, 0 0 60px #00cfff12; font-family: 'Nunito Sans', 'Segoe UI', sans-serif; }
+.studio-access-dialog::backdrop { background: #010918b8; backdrop-filter: blur(8px); }
+.studio-access-content { position: relative; display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 34px; text-align: center; }
+.studio-access-content .brand-image-mark { width: 76px; }
+.studio-access-close { position: absolute; right: 12px; top: 12px; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; color: #abc0e1; background: transparent; cursor: pointer; }
+.studio-access-close:hover { background: #14334e; color: #fff; }
+.studio-access-kicker { color: #31e5f7; font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: .16em; }
+.studio-access-content h2 { margin: 0; font-size: 30px; line-height: 1.15; font-weight: 900; letter-spacing: -.035em; }
+.studio-access-content p { margin: 0; color: #abc0e1; font-size: 15px; line-height: 1.7; }
+.studio-access-benefits { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; color: #bed1eb; font-size: 12px; }
+.studio-access-benefits span { display: inline-flex; align-items: center; gap: 6px; }
+.studio-access-benefits .ui-icon { width: 16px; color: #baff65; }
+.studio-access-content > .ui-button { width: 100%; min-height: 48px; margin-top: 8px; border-radius: 18px; color: #001323; background: #23dbf5; font-weight: 900; }
+.studio-access-later { min-height: 44px; padding: 8px 16px; border: 0; border-radius: 12px; color: #c5d5ed; background: transparent; font-size: 14px; cursor: pointer; }
+.studio-access-later:hover { background: #12304b; }
+.studio-access-content small { color: #829cbd; font-size: 11px; }
+@media (max-width: 400px) { .studio-access-content { padding: 30px 22px 22px; gap: 13px; } .studio-access-content h2 { font-size: 27px; } }

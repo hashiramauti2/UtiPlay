@@ -3,6 +3,7 @@ import { gameRegistry, type GameDefinition } from '../games/registry'
 import { AppHeader } from '../ui/AppHeader'
 import { Brand } from '../ui/Brand'
 import { Icon, type IconName } from '../ui/Icon'
+import { StudioLink } from '../auth/StudioLink'
 import './landing.css'
 
 type Category = 'all' | 'quiz' | 'team' | 'movement'
@@ -92,7 +93,7 @@ export function LandingPage({ unknownGame }: { unknownGame: string | null }) {
             <p className="arcade-hero-subtitle">Game interaktif untuk kelas yang lebih hidup.</p>
             <div className="arcade-hero-actions">
               <a className="arcade-button arcade-button-primary" href="#games">Jelajahi game <Icon name="chevronRight" /></a>
-              <a className="arcade-button arcade-button-secondary" href="/?view=studio"><Icon name="studio" />Buka Studio</a>
+              <StudioLink className="arcade-button arcade-button-secondary"><Icon name="studio" />Buka Studio</StudioLink>
             </div>
             <ul className="arcade-features" aria-label="Keunggulan UtiPlay">
               <li><Icon name="bolt" /><div><strong>Tanpa instalasi</strong><span>Langsung main di browser</span></div></li>
@@ -128,13 +129,13 @@ export function LandingPage({ unknownGame }: { unknownGame: string | null }) {
       </section>
 
       <section className="arcade-studio" aria-labelledby="studio-title">
-        <div className="arcade-studio-copy"><p className="arcade-eyebrow"><Icon name="spark" />UtiPlay Studio</p><h2 id="studio-title">Materimu.<br /><span>Petualangan mereka.</span></h2><p>Ubah materi kelas menjadi paket soal untuk permainan favoritmu. Siapkan sekali, mainkan bersama lagi dan lagi.</p><a className="arcade-button arcade-button-primary" href="/?view=studio"><Icon name="studio" />Buka Studio <Icon name="chevronRight" /></a></div>
+        <div className="arcade-studio-copy"><p className="arcade-eyebrow"><Icon name="spark" />UtiPlay Studio</p><h2 id="studio-title">Materimu.<br /><span>Petualangan mereka.</span></h2><p>Ubah materi kelas menjadi paket soal untuk permainan favoritmu. Siapkan sekali, mainkan bersama lagi dan lagi.</p><StudioLink className="arcade-button arcade-button-primary"><Icon name="studio" />Buka Studio <Icon name="chevronRight" /></StudioLink></div>
         <div className="arcade-studio-art" aria-hidden="true"><img src="/assets/landing/neon-arcade-hero.webp" alt="" width="2048" height="768" loading="lazy" /><span className="arcade-studio-sticker"><Icon name="spark" />Dari ide, jadi keseruan.</span></div>
       </section>
     </main>
 
     <footer className="arcade-footer">
-      <div className="arcade-footer-main"><div><Brand /><p>Belajar seru. Main bersama.<br />Untuk kelas yang lebih hidup.</p></div><nav aria-label="Navigasi footer"><a href="#games">Koleksi game</a><a href="/?view=studio">UtiPlay Studio</a><a href="#how-it-works">Cara kerja</a></nav><a className="arcade-back-top" href="#main-content">Kembali ke atas <Icon name="arrowUpRight" /></a></div>
+      <div className="arcade-footer-main"><div><Brand /><p>Belajar seru. Main bersama.<br />Untuk kelas yang lebih hidup.</p></div><nav aria-label="Navigasi footer"><a href="#games">Koleksi game</a><StudioLink>UtiPlay Studio</StudioLink><a href="#how-it-works">Cara kerja</a></nav><a className="arcade-back-top" href="#main-content">Kembali ke atas <Icon name="arrowUpRight" /></a></div>
       <div className="arcade-footer-bottom"><span>© {new Date().getFullYear()} UtiPlay. Learning Arcade.</span><span><i aria-hidden="true" />Ruang untuk belajar dan bermain.</span></div>
     </footer>
   </div>

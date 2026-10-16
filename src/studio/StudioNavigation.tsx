@@ -1,0 +1,34 @@
+import { useRef, useState } from 'react'
+import { Icon } from '../ui/Icon'
+import { STUDIO_GAMES, type StudioGame, type StudioSection } from './studio-navigation'
+
+type Props = { section: StudioSection; game: StudioGame; onNavigate: (section: StudioSection, game?: StudioGame) => void }
+
+export function StudioNavigation({ section, game, onNavigate }: Props) {
+  const [gamesOpen, setGamesOpen] = useState(true)
+  const drawer = useRef<HTMLDialogElement>(null)
+  const menuButton = useRef<HTMLButtonElement>(null)
+  const close = () => { drawer.current?.close(); menuButton.current?.focus() }
+  const go = (next: StudioSection, nextGame?: StudioGame) => { close(); onNavigate(next, nextGame) }
+  const navigation = (mobile: boolean) => <>
+    <div className="studio-sidebar-heading"><span className="studio-sidebar-emblem"><Icon name="studio" /></span><div><strong>Studio</strong><small>Ruang kreatifmu</small></div>{mobile && <button type="button" className="studio-menu-button" aria-label="Tutup menu Studio" onClick={close}><Icon name="close" /></button>}</div>
+    <p className="studio-nav-caption">Ruang kerja</p>
+    <nav className="studio-side-nav" aria-label={mobile ? 'Menu Studio seluler' : 'Menu Studio'}>
+      <button type="button" aria-current={section === 'dashboard' ? 'page' : undefined} onClick={() => go('dashboard')}><Icon name="grid" />Dashboard</button>
+      <button type="button" className={section === 'games' ? 'studio-nav-parent-active' : ''} aria-expanded={gamesOpen} aria-controls={mobile ? 'studio-mobile-games' : 'studio-sidebar-games'} onClick={() => setGamesOpen((open) => !open)}><Icon name="game" />Game<Icon name="chevronDown" className={gamesOpen ? 'studio-chevron-open' : ''} /></button>
+      <div id={mobile ? 'studio-mobile-games' : 'studio-sidebar-games'} className="studio-nav-games" hidden={!gamesOpen}>
+        <nav aria-label={mobile ? 'Pilih permainan seluler' : 'Pilih permainan'}>
+          {STUDIO_GAMES.map((item) => <button key={item.id} type="button" aria-current={section === 'games' && game === item.id ? 'page' : undefined} onClick={() => go('games', item.id)}><span className={`studio-game-dot studio-dot-${item.id}`} />{item.name}</button>)}
+        </nav>
+      </div>
+      <button type="button" aria-current={section === 'settings' ? 'page' : undefined} onClick={() => go('settings')}><Icon name="settings" />Pengaturan</button>
+    </nav>
+    <div className="studio-sidebar-bottom"><div className="studio-sidebar-tip"><Icon name="spark" /><strong>Materimu, cara mainmu.</strong><p>Pilih game, siapkan paket, lalu hidupkan suasana kelas.</p></div><a href="/#how-it-works"><Icon name="help" />Panduan bermain<Icon name="arrowUpRight" /></a><span>UtiPlay · Learning Arcade</span></div>
+  </>
+
+  return <>
+    <aside className="studio-sidebar">{navigation(false)}</aside>
+    <div className="studio-mobile-bar"><button ref={menuButton} type="button" className="studio-menu-button" aria-haspopup="dialog" onClick={() => drawer.current?.showModal()}><Icon name="studio" />Menu Studio<Icon name="chevronDown" /></button><span>{section === 'dashboard' ? 'Dashboard' : section === 'settings' ? 'Pengaturan' : STUDIO_GAMES.find((item) => item.id === game)?.name}</span></div>
+    <dialog ref={drawer} className="studio-mobile-drawer" aria-label="Navigasi Studio" onClick={(event) => { if (event.target === event.currentTarget) close() }}><div className="studio-drawer-inner">{navigation(true)}</div></dialog>
+  </>
+}

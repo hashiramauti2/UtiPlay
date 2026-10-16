@@ -1,7 +1,6 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import {
   playApi,
-  playLoginUrl,
   type LibraryScope,
   type PlaySession,
   type StudioPack,
@@ -11,15 +10,13 @@ import { PackEditor } from './PackEditor'
 import { WordPullPackEditor } from './WordPullPackEditor'
 import { WordPullStudioList } from './WordPullStudioList'
 import { AppHeader } from '../ui/AppHeader'
+import { StudioNavigation } from './StudioNavigation'
+import { StudioDashboard } from './StudioDashboard'
+import { StudioSettings } from './StudioSettings'
+import { readStudioLocation, writeStudioLocation, type StudioSection } from './studio-navigation'
 import { Icon } from '../ui/Icon'
 import { useUi } from '../ui/UiContext'
 import './studio.css'
-
-type SessionState =
-  | { status: 'loading' }
-  | { status: 'guest' }
-  | { status: 'ready'; session: PlaySession }
-  | { status: 'error'; message: string }
 
 type Tab = 'mine' | 'public' | 'organization'
 
@@ -29,11 +26,6 @@ const TABS: Array<{ id: Tab; label: string }> = [
   { id: 'mine', label: 'Paket Saya' },
   { id: 'public', label: 'Publik' },
   { id: 'organization', label: 'Organisasi' },
-]
-
-const GAMES: Array<{ id: Game; label: string }> = [
-  { id: 'pick-a-side', label: 'Pick A Side' },
-  { id: 'word-pull', label: 'Word Pull' },
 ]
 
 const STATUS_LABEL: Record<string, string> = {
@@ -50,30 +42,25 @@ function writePackedId(packId: string | null): void {
   const url = new URL(window.location.href)
   if (packId) url.searchParams.set('pack', packId)
   else url.searchParams.delete('pack')
-  window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`)
-}
-
-function readGame(): Game {
-  return new URLSearchParams(window.location.search).get('game') === 'word-pull' ? 'word-pull' : 'pick-a-side'
-}
-
-function writeGame(game: Game): void {
-  const url = new URL(window.location.href)
-  if (game === 'word-pull') url.searchParams.set('game', 'word-pull')
-  else url.searchParams.delete('game')
-  window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`)
+  window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`)
 }
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'Terjadi kesalahan. Coba lagi.'
 }
 
-export function StudioPage() {
-  const [sessionState, setSessionState] = useState<SessionState>({ status: 'loading' })
+export function StudioPage({ session }: { session: PlaySession }) {
+  const [section, setSection] = useState<StudioSection>(() => readStudioLocation().section)
+  const [compact, setCompact] = useState(() => {
+    try { return localStorage.getItem(`utiplay.studio.compact.${session.id}`) === 'true' } catch { return false }
+  })
   const { requestNavigation } = useUi()
+  const historyIndex = useRef<number>(window.history.state?.studioIndex ?? 0)
+  const restorePop = useRef<(() => void) | null>(null)
+  const approvedPop = useRef(false)
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
-  const [game, setGame] = useState<Game>(readGame)
+  const [game, setGame] = useState<Game>(() => readStudioLocation().game)
   const [tab, setTab] = useState<Tab>('mine')
   const [packs, setPacks] = useState<StudioPack[]>([])
   const [listLoading, setListLoading] = useState(false)
@@ -83,34 +70,37 @@ export function StudioPage() {
   const [newPackName, setNewPackName] = useState('')
   const [creating, setCreating] = useState(false)
   const [createError, setCreateError] = useState<string | null>(null)
-  const canAuthor = sessionState.status === 'ready' && sessionState.session.memberships.some(
+  const canAuthor = session.memberships.some(
     (membership) => membership.status === 'active' && ['teacher', 'admin'].includes(membership.role),
   )
 
   useEffect(() => {
-    let active = true
-
-    playApi.session()
-      .then((session) => {
-        if (!active) return
-        setSessionState(session ? { status: 'ready', session } : { status: 'guest' })
-      })
-      .catch((error: unknown) => {
-        if (!active) return
-        setSessionState({ status: 'error', message: errorMessage(error) })
-      })
-
-    return () => { active = false }
-  }, [])
-
-  useEffect(() => {
-    const onPopState = () => {
+    window.history.replaceState({ ...window.history.state, studioIndex: historyIndex.current }, '')
+    const applyLocation = () => {
       setEditingPackId(readPackedId())
-      setGame(readGame())
+      const next = readStudioLocation()
+      setGame(next.game)
+      setSection(next.section)
+      historyIndex.current = window.history.state?.studioIndex ?? 0
+    }
+    const onPopState = () => {
+      if (restorePop.current) {
+        const restored = restorePop.current
+        restorePop.current = null
+        restored()
+        return
+      }
+      if (approvedPop.current) { approvedPop.current = false; applyLocation(); return }
+      const nextIndex: number | undefined = window.history.state?.studioIndex
+      const delta = (nextIndex ?? historyIndex.current) - historyIndex.current
+      if (!delta) { applyLocation(); return }
+      // Restore the current history entry before asking about unsaved edits.
+      restorePop.current = () => { void requestNavigation(() => { approvedPop.current = true; window.history.go(delta) }) }
+      window.history.go(-delta)
     }
     window.addEventListener('popstate', onPopState)
     return () => window.removeEventListener('popstate', onPopState)
-  }, [])
+  }, [requestNavigation])
 
   const loadPacks = useCallback(async (currentTab: Tab) => {
     setListLoading(true)
@@ -128,14 +118,8 @@ export function StudioPage() {
   }, [])
 
   useEffect(() => {
-    if (sessionState.status === 'loading') return
-    if (tab === 'mine' && sessionState.status !== 'ready') {
-      setPacks([])
-      setListError(null)
-      return
-    }
-    void loadPacks(tab)
-  }, [tab, sessionState.status, loadPacks])
+    if (section === 'games' && game === 'pick-a-side' && (canAuthor || tab !== 'mine')) void loadPacks(tab)
+  }, [tab, section, game, canAuthor, loadPacks])
 
   const openPack = (packId: string) => {
     setEditingPackId(packId)
@@ -147,14 +131,16 @@ export function StudioPage() {
     writePackedId(null)
   }
 
-  const switchGame = (next: Game) => {
-    if (next === game) return
+  const navigate = (nextSection: StudioSection, nextGame: Game = game) => {
+    if (nextSection === section && nextGame === game) return
     void requestNavigation(() => {
-      setGame(next)
-      writeGame(next)
+      setSection(nextSection)
+      setGame(nextGame)
+      historyIndex.current = writeStudioLocation(nextSection, nextGame)
       closePack()
       setSearch('')
       setStatusFilter('all')
+      setCreateError(null)
     })
   }
 
@@ -200,36 +186,24 @@ export function StudioPage() {
       && (!query || `${pack.name} ${pack.description ?? ''} ${pack.subject ?? ''}`.toLocaleLowerCase('id').includes(query)))
   }, [packs, search, statusFilter])
 
-  const needsLogin = game === 'word-pull'
-    ? sessionState.status !== 'ready'
-    : tab !== 'public' && sessionState.status !== 'ready'
-
   return (
-    <main className="studio-shell">
+    <div className={`arcade-shell studio-shell${compact ? ' studio-is-compact' : ''}`}>
       <a className="skip-link" href="#studio-content">Lewati ke konten utama</a>
       <AppHeader current="studio" />
-      <div className="studio-body" id="studio-content">
+      <div className="studio-layout">
+      <StudioNavigation section={section} game={game} onNavigate={navigate} />
+      <main className="studio-body" id="studio-content" tabIndex={-1} key={`${section}-${game}`}>
         <div className="studio-page-heading">
-          <div><span className="section-kicker">Ruang kerja guru</span><h1>Studio</h1><p>Siapkan paket soal, lalu bawa ke permainan kelas.</p></div>
-          <a className="studio-button" href="/#games"><Icon name="game" />Pilih permainan</a>
+          <div><span className="section-kicker">UtiPlay Studio</span><h1>{section === 'dashboard' ? 'Dashboard' : section === 'settings' ? 'Pengaturan' : game === 'word-pull' ? 'Word Pull' : 'Pick A Side'}</h1><p>{section === 'dashboard' ? 'Dari ide kecil, jadi keseruan satu kelas.' : section === 'settings' ? 'Atur ruang kerja yang nyaman untukmu.' : game === 'word-pull' ? 'Rangkai tantangan kosakata untuk adu cepat antartim.' : 'Siapkan kuis dua pilihan, ajak kelas bergerak bersama.'}</p></div>
+          <a className="studio-button studio-back-games" href="/#games"><Icon name="game" />Koleksi game<Icon name="arrowUpRight" /></a>
         </div>
-        <div className="studio-workspace-toolbar">
-          <div className="studio-game-picker">
-            <span className="studio-field-label">Permainan</span>
-            <nav className="studio-tabs studio-game-switch" aria-label="Pilih permainan">
-              {GAMES.map((item) => <button key={item.id} type="button" className={game === item.id ? 'is-active' : ''} aria-pressed={game === item.id} onClick={() => switchGame(item.id)}>{item.label}</button>)}
-            </nav>
-          </div>
-          {game === 'pick-a-side' && <nav className="studio-tabs studio-scope-tabs" aria-label="Tab Studio">
-            {TABS.map((item) => <button key={item.id} type="button" className={tab === item.id ? 'is-active' : ''} aria-pressed={tab === item.id} onClick={() => { if (tab !== item.id) void requestNavigation(() => { setTab(item.id); setSearch(''); setStatusFilter('all'); closePack() }) }}>{item.label}</button>)}
-          </nav>}
-        </div>
-
-        {sessionState.status === 'loading' && (
-          <p className="studio-state" role="status">Memeriksa sesi UtiPlay…</p>
-        )}
-
-        {sessionState.status === 'ready' && !canAuthor && (
+        {section === 'dashboard' && <StudioDashboard session={session} canAuthor={canAuthor} onSelectGame={(next) => navigate('games', next)} />}
+        {section === 'settings' && <StudioSettings session={session} compact={compact} onCompactChange={setCompact} />}
+        {section === 'games' && <>
+        {game === 'pick-a-side' && <nav className="studio-tabs studio-scope-tabs" aria-label="Tab Studio">
+          {TABS.map((item) => <button key={item.id} type="button" className={tab === item.id ? 'is-active' : ''} aria-pressed={tab === item.id} onClick={() => { if (tab !== item.id) void requestNavigation(() => { setTab(item.id); setSearch(''); setStatusFilter('all'); closePack() }) }}>{item.label}</button>)}
+        </nav>}
+        {game === 'pick-a-side' && !canAuthor && (
           <section className="studio-panel">
             <h2>Pilih permainanmu</h2>
             <p>Akun member dapat menjadi host paket publik. Editor paket tersedia untuk guru.</p>
@@ -238,15 +212,7 @@ export function StudioPage() {
           </section>
         )}
 
-        {sessionState.status === 'error' && (
-          <div className="studio-panel" role="alert">
-            <h2>Layanan UtiPlay belum tersedia</h2>
-            <p>{sessionState.message}</p>
-            <button type="button" className="studio-button" onClick={() => window.location.reload()}><Icon name="refresh" />Coba lagi</button>
-          </div>
-        )}
-
-        {sessionState.status !== 'loading' && sessionState.status !== 'error' && editingPackId && !(game === 'word-pull' && !canAuthor) && (
+        {editingPackId && !(game === 'word-pull' && !canAuthor) && (
           game === 'word-pull' ? (
             <WordPullPackEditor
               packId={editingPackId}
@@ -256,28 +222,18 @@ export function StudioPage() {
           ) : (
             <PackEditor
               packId={editingPackId}
-              organizations={sessionState.status === 'ready'
-                ? sessionState.session.memberships
+              organizations={session.memberships
                   .filter((membership) => membership.status === 'active' && ['teacher', 'admin'].includes(membership.role))
-                  .map((membership) => ({ id: membership.organization.id, name: membership.organization.name }))
-                : []}
+                  .map((membership) => ({ id: membership.organization.id, name: membership.organization.name }))}
               onChanged={(pack) => setPacks((current) => current.map((item) => (item.id === pack.id ? { ...item, ...pack } : item)))}
               onExit={() => { closePack(); void loadPacks(tab) }}
             />
           )
         )}
 
-        {sessionState.status !== 'loading' && sessionState.status !== 'error' && !editingPackId && (
+        {!editingPackId && (
           <>
-            {needsLogin ? (
-              <section className="studio-login" aria-labelledby="studio-login-title">
-                <h2 id="studio-login-title">Masuk untuk mengelola paket</h2>
-                <p>Masuk dengan Google untuk bermain, atau UtiClass untuk memakai akun sekolah.</p>
-                <a className="studio-button studio-button-primary" href={playLoginUrl()}>
-                  Masuk ke UtiPlay
-                </a>
-              </section>
-            ) : game === 'word-pull' && !canAuthor ? (
+            {game === 'word-pull' && !canAuthor ? (
               <section className="studio-panel">
                 <h2>Mainkan Word Pull</h2>
                 <p>Akun member dapat memainkan paket publik. Pembuatan paket tersedia untuk guru.</p>
@@ -367,7 +323,9 @@ export function StudioPage() {
             )}
           </>
         )}
+        </>}
+      </main>
       </div>
-    </main>
+    </div>
   )
 }

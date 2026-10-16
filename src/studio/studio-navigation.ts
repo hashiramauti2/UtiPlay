@@ -1,0 +1,27 @@
+export type StudioGame = 'pick-a-side' | 'word-pull'
+export type StudioSection = 'dashboard' | 'games' | 'settings'
+
+export const STUDIO_GAMES = [
+  { id: 'word-pull', name: 'Word Pull', tag: 'Kosakata · Tim', description: 'Tebak gambar, adu cepat mengetik, dan tarik kemenangan bersama tim.', icon: 'users', launch: '/?view=host&online=1' },
+  { id: 'pick-a-side', name: 'Pick A Side', tag: 'Kuis · Gerak', description: 'Dua pilihan, satu jawaban. Ubah kuis kelas menjadi petualangan penuh gerak.', icon: 'run', launch: '/?view=host&game=pick-a-side-camera-quiz' },
+] as const
+
+export function readStudioLocation(): { section: StudioSection; game: StudioGame } {
+  const params = new URLSearchParams(window.location.search)
+  const section = params.get('section')
+  return {
+    section: section === 'settings' ? 'settings' : section === 'dashboard' ? 'dashboard' : params.has('game') || params.has('pack') || section === 'games' ? 'games' : 'dashboard',
+    game: params.get('game') === 'word-pull' ? 'word-pull' : 'pick-a-side',
+  }
+}
+
+export function writeStudioLocation(section: StudioSection, game: StudioGame) {
+  const url = new URL(window.location.href)
+  url.searchParams.set('view', 'studio')
+  url.searchParams.delete('pack')
+  if (section === 'games') { url.searchParams.set('game', game); url.searchParams.delete('section') }
+  else { url.searchParams.set('section', section); url.searchParams.delete('game') }
+  const index = (window.history.state?.studioIndex ?? 0) + 1
+  window.history.pushState({ studioIndex: index }, '', `${url.pathname}${url.search}${url.hash}`)
+  return index
+}

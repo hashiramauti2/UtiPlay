@@ -6,12 +6,12 @@ import { WordPullOnlineController } from './games/word-pull/WordPullOnlineContro
 import { WordPullOnlineHost } from './games/word-pull/WordPullOnlineHost'
 import { AuthCallback } from './auth/AuthCallback'
 import { UtiClassLaunch } from './auth/UtiClassLaunch'
+import { StudioGate } from './auth/StudioGate'
 import { LandingPage } from './landing/LandingPage'
 import { ArcadeLoading } from './ui/ArcadeLoading'
 import './styles/app.css'
 
 const PickASideHost = lazy(() => import('./games/pick-a-side/PickASideHost').then((module) => ({ default: module.PickASideHost })))
-const StudioPage = lazy(() => import('./studio/StudioPage').then((module) => ({ default: module.StudioPage })))
 const LoginPage = lazy(() => import('./auth/LoginPage').then((module) => ({ default: module.LoginPage })))
 
 function App() {
@@ -31,7 +31,7 @@ function App() {
   }
 
   if (view === 'studio') {
-    return <Suspense fallback={<ArcadeLoading message="Membuka UtiPlay Studio…" />}><StudioPage /></Suspense>
+    return <StudioGate />
   }
 
   if (view === 'login') {
