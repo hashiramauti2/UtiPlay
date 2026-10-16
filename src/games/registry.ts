@@ -1,4 +1,4 @@
-export type GameCapability = 'host' | 'controller' | 'realtime' | 'audio' | 'camera' | 'fullscreen'
+export type GameCapability = 'host' | 'controller' | 'realtime' | 'audio' | 'camera' | 'fullscreen' | 'solo'
 
 export type GamePresentation = {
   category: string
@@ -6,7 +6,7 @@ export type GamePresentation = {
   duration: string
   players: string
   device: string
-  theme: 'duel-rasi' | 'pick-a-side'
+  theme: 'duel-rasi' | 'pick-a-side' | 'word-search'
 }
 
 export type GameDefinition = {
@@ -57,6 +57,24 @@ export const gameRegistry: readonly GameDefinition[] = [
       theme: 'pick-a-side',
     },
     load: () => import('./pick-a-side/game-definition'),
+  },
+  {
+    slug: 'cari-kata',
+    version: '1.0.0',
+    displayName: 'Cari Kata',
+    description: 'Jelajahi kotak huruf dan temukan kata-kata yang tersembunyi.',
+    launchPath: '?game=cari-kata&view=play',
+    capabilities: ['solo', 'audio'],
+    protocolVersion: 'word-search.v1',
+    presentation: {
+      category: 'Kosakata & ketelitian',
+      badge: 'Mandiri',
+      duration: '3–10 menit',
+      players: '1 pemain',
+      device: 'HP atau laptop',
+      theme: 'word-search',
+    },
+    load: () => import('./word-search/game-definition'),
   },
 ]
 

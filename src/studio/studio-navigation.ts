@@ -1,9 +1,10 @@
-export type StudioGame = 'pick-a-side' | 'word-pull'
+export type StudioGame = 'pick-a-side' | 'word-pull' | 'word-search'
 export type StudioSection = 'dashboard' | 'games' | 'settings'
 
 export const STUDIO_GAMES = [
   { id: 'word-pull', name: 'Word Pull', tag: 'Kosakata · Tim', description: 'Tebak gambar, adu cepat mengetik, dan tarik kemenangan bersama tim.', icon: 'users', launch: '/?view=host&online=1' },
   { id: 'pick-a-side', name: 'Pick A Side', tag: 'Kuis · Gerak', description: 'Dua pilihan, satu jawaban. Ubah kuis kelas menjadi petualangan penuh gerak.', icon: 'run', launch: '/?view=host&game=pick-a-side-camera-quiz' },
+  { id: 'word-search', name: 'Cari Kata', tag: 'Kosakata · Mandiri', description: 'Susun kata bahasa Inggris atau materi lainnya, lalu temukan semuanya di papan huruf.', icon: 'search', launch: '/?game=cari-kata&view=play' },
 ] as const
 
 export function readStudioLocation(): { section: StudioSection; game: StudioGame } {
@@ -11,7 +12,7 @@ export function readStudioLocation(): { section: StudioSection; game: StudioGame
   const section = params.get('section')
   return {
     section: section === 'settings' ? 'settings' : section === 'dashboard' ? 'dashboard' : params.has('game') || params.has('pack') || section === 'games' ? 'games' : 'dashboard',
-    game: params.get('game') === 'word-pull' ? 'word-pull' : 'pick-a-side',
+    game: params.get('game') === 'word-search' ? 'word-search' : params.get('game') === 'word-pull' ? 'word-pull' : 'pick-a-side',
   }
 }
 

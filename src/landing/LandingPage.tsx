@@ -27,21 +27,16 @@ const previews: GamePreview[] = [
     id: game.slug,
     title: game.displayName,
     description: game.description,
-    categories: game.capabilities.includes('camera') ? ['quiz', 'movement'] : ['quiz', 'team'],
-    badge: game.capabilities.includes('camera') ? 'Gerak' : 'Tim',
-    badgeColor: game.capabilities.includes('camera') ? 'green' : 'blue',
-    cover: game.presentation.theme === 'duel-rasi' ? 'word-pull' : 'pick-a-side',
+    categories: game.capabilities.includes('solo') ? ['quiz'] : game.capabilities.includes('camera') ? ['quiz', 'movement'] : ['quiz', 'team'],
+    badge: game.capabilities.includes('solo') ? 'Mandiri' : game.capabilities.includes('camera') ? 'Gerak' : 'Tim',
+    badgeColor: game.capabilities.includes('solo') ? 'purple' : game.capabilities.includes('camera') ? 'green' : 'blue',
+    cover: game.presentation.theme === 'word-search' ? 'word-search' : game.presentation.theme === 'duel-rasi' ? 'word-pull' : 'pick-a-side',
     game,
   })),
   {
     id: 'susun-kata', title: 'Susun Kata',
     description: 'Rangkai huruf, temukan kata, dan taklukkan tantangan kosakata.',
     categories: ['quiz'], badge: 'Kuis', badgeColor: 'purple', cover: 'word-builder',
-  },
-  {
-    id: 'cari-kata', title: 'Cari Kata',
-    description: 'Jelajahi kotak huruf dan temukan kata-kata yang tersembunyi.',
-    categories: ['quiz'], badge: 'Kuis', badgeColor: 'purple', cover: 'word-search',
   },
 ]
 

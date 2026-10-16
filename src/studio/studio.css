@@ -663,6 +663,17 @@
 .studio-nav-games button { min-height: 43px; padding: 9px 12px; font-size: 13px; }
 .studio-game-dot { width: 6px; height: 6px; border-radius: 50%; background: #32d6f5; }
 .studio-dot-pick-a-side { background: #bcf46a; }
+.studio-dot-word-search { background: #c6a2ff; }
+.studio-game-art.arcade-cover-word-search { background-position: right bottom; }
+.search-studio-intro { display: flex; gap: 20px; align-items: center; justify-content: space-between; }
+.search-studio-intro > div { min-width: 0; }
+.search-studio-intro > .studio-button { flex: 0 0 auto; }
+.search-studio-filter { margin-block: 20px; max-width: 480px; }
+.search-studio-form, .search-studio-fields { display: grid; gap: 18px; }
+.search-studio-fields { border: 0; padding: 0; margin: 0; min-width: 0; }
+.search-studio-form textarea { resize: vertical; }
+.search-studio-pagination { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 16px; margin-top: 20px; }
+@media (max-width: 700px) { .search-studio-intro { align-items: stretch; flex-direction: column; } }
 .studio-sidebar-bottom { margin-top: auto; padding-top: 48px; }
 .studio-sidebar-tip { padding: 16px; border: 1px solid #153e58; border-radius: 16px; background: radial-gradient(ellipse at 100% 0, #0f3e6255, transparent), #081b30; }
 .studio-sidebar-tip > .ui-icon { display: block; margin-bottom: 10px; color: #baff65; }

@@ -14,9 +14,9 @@ export function StudioDashboard({ session, canAuthor, onSelectGame }: {
   useEffect(() => {
     if (!canAuthor) return
     let active = true
-    void Promise.all([playApi.myPacks(), playApi.wordPullPacks()]).then(([pick, word]) => {
+    void Promise.all([playApi.myPacks(), playApi.wordPullPacks(), playApi.wordSearchPacks()]).then(([pick, word, search]) => {
       if (!active) return
-      setSummary({ total: pick.length + word.summary.total, draft: pick.filter((pack) => pack.status === 'draft').length + word.summary.draft, published: pick.filter((pack) => pack.status === 'published').length + word.summary.published, archived: pick.filter((pack) => pack.status === 'archived').length + word.summary.archived })
+      setSummary({ total: pick.length + word.summary.total + search.meta.total, draft: pick.filter((pack) => pack.status === 'draft').length + word.summary.draft + search.meta.total, published: pick.filter((pack) => pack.status === 'published').length + word.summary.published, archived: pick.filter((pack) => pack.status === 'archived').length + word.summary.archived })
     }).catch(() => { if (active) setError(true) })
     return () => { active = false }
   }, [canAuthor, attempt])
@@ -31,10 +31,10 @@ export function StudioDashboard({ session, canAuthor, onSelectGame }: {
       <div className="studio-stat-grid">
         {([{ key: 'total', label: 'Paket di Studio', icon: 'layers' }, { key: 'published', label: 'Sudah terbit', icon: 'check' }, { key: 'draft', label: 'Dalam draf', icon: 'studio' }] as const).map((stat) => <div key={stat.key} className={`studio-stat studio-stat-${stat.key}`}><span className="studio-stat-icon"><Icon name={stat.icon} /></span><div><strong>{summary ? summary[stat.key] : '—'}</strong><span>{stat.label}</span></div></div>)}
       </div>
-      {error ? <p className="studio-dashboard-note" role="alert">Ringkasan belum dapat dimuat. <button type="button" onClick={() => { setError(false); setAttempt((value) => value + 1) }}>Coba lagi</button></p> : <p className="studio-dashboard-note" role="status">{summary ? 'Paket Pick A Side milikmu dan paket Word Pull yang tersedia.' : 'Memuat ringkasan paket…'}</p>}
+      {error ? <p className="studio-dashboard-note" role="alert">Ringkasan belum dapat dimuat. <button type="button" onClick={() => { setError(false); setAttempt((value) => value + 1) }}>Coba lagi</button></p> : <p className="studio-dashboard-note" role="status">{summary ? 'Paket Pick A Side dan Cari Kata milikmu, serta paket Word Pull yang tersedia.' : 'Memuat ringkasan paket…'}</p>}
     </section>}
     <section className="studio-your-games" id="studio-your-games" aria-labelledby="studio-games-heading">
-      <div className="studio-section-heading"><div><span className="studio-eyebrow">Bawa materi ke arena</span><h2 id="studio-games-heading">Mau siapkan game apa?</h2></div><span className="studio-count-label">2 game tersedia</span></div>
+      <div className="studio-section-heading"><div><span className="studio-eyebrow">Bawa materi ke arena</span><h2 id="studio-games-heading">Mau siapkan game apa?</h2></div><span className="studio-count-label">{STUDIO_GAMES.length} game tersedia</span></div>
       <div className="studio-game-grid">{STUDIO_GAMES.map((item) => <article key={item.id} className="studio-game-card"><div className={`studio-game-art arcade-cover-${item.id}`}><span><Icon name={item.icon} />{item.tag}</span></div><div className="studio-game-copy"><h3>{item.name}</h3><p>{item.description}</p>{canAuthor ? <button type="button" className="studio-button" onClick={() => onSelectGame(item.id)}>Kelola paket {item.name}<Icon name="arrowRight" /></button> : <a className="studio-button" href={item.launch}>Main {item.name}<Icon name="play" /></a>}</div></article>)}</div>
     </section>
     <div className="studio-flow-note"><span><Icon name="layers" />Siapkan paket</span><Icon name="chevronRight" /><span><Icon name="monitor" />Buka di layar kelas</span><Icon name="chevronRight" /><span><Icon name="users" />Main bersama</span></div>

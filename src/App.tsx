@@ -12,6 +12,7 @@ import { ArcadeLoading } from './ui/ArcadeLoading'
 import './styles/app.css'
 
 const PickASideHost = lazy(() => import('./games/pick-a-side/PickASideHost').then((module) => ({ default: module.PickASideHost })))
+const WordSearchGame = lazy(() => import('./games/word-search/WordSearchGame').then((module) => ({ default: module.WordSearchGame })))
 const LoginPage = lazy(() => import('./auth/LoginPage').then((module) => ({ default: module.LoginPage })))
 
 function App() {
@@ -40,6 +41,10 @@ function App() {
 
   if (gameSlug === 'pick-a-side-camera-quiz' && view === 'host') {
     return <Suspense fallback={<ArcadeLoading message="Menyiapkan Pick A Side…" />}><PickASideHost /></Suspense>
+  }
+
+  if (gameSlug === 'cari-kata') {
+    return <Suspense fallback={<ArcadeLoading message="Menyiapkan Cari Kata…" />}><WordSearchGame /></Suspense>
   }
 
   if (isWordPull && online && view === 'host') return <WordPullOnlineHost matchId={matchId} />

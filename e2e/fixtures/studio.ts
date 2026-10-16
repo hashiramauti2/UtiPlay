@@ -42,6 +42,7 @@ export async function mockUi(page: Page, mode: 'teacher' | 'guest' | 'offline' =
       await route.fulfill({ json: { data: request.method() === 'PUT' ? { ...pickPack, ...request.postDataJSON() } : pickPack } }); return
     }
     if (path === '/api/v1/utiplay/word-pull/presets') { await route.fulfill({ json: { data: [] } }); return }
+    if (path === '/api/v1/utiplay/word-search/packs') { await route.fulfill({ json: { data: [], meta: { current_page: 1, last_page: 1, total: 0 } } }); return }
     if (path === '/api/v1/utiplay/word-pull/packs/word-pack') { await route.fulfill({ json: { data: wordPack } }); return }
     if (path === '/api/v1/utiplay/word-pull/packs') {
       await route.fulfill({ json: { data: [wordPack], summary: { total: 1, draft: 1, published: 0, archived: 0 }, filters: { status: 'all', search: '' }, meta: { current_page: 1, last_page: 1, per_page: 20, total: 1 } } }); return

@@ -27,6 +27,13 @@ Vertical slice lokal:
 - Host Arena: `http://127.0.0.1:5174/?view=host`
 - Controller Aurora: `http://127.0.0.1:5174/?view=controller&team=aurora`
 - Controller Solar: `http://127.0.0.1:5174/?view=controller&team=solar`
+- Cari Kata (mandiri): `http://127.0.0.1:5174/?game=cari-kata&view=play`
+
+Cari Kata menyediakan tiga tema, tiga tingkat kesulitan (8×8, 10×10, 12×12), dan daftar kata sendiri. Pilih kata dengan menyeret, mengetuk huruf awal/akhir, atau panah dan Enter; Esc membatalkan pilihan. Timer berhenti saat jeda atau tab tersembunyi dan saat semua kata ditemukan. Petunjuk menandai satu huruf awal. Mode tema siap main dan **Kata Pilihanku** dapat dimainkan tanpa login/API; pengaturannya disimpan di browser. Progres dan hasil ronde tidak disimpan ke akun.
+
+**Studio → Cari Kata** menyediakan editor paket pribadi untuk guru/admin: nama, deskripsi, mata pelajaran, kelas, kesulitan, dan 3–12 kata sesuai ukuran papan. **Simpan paket** menyimpan ke akun di API; **Mainkan paket** membuka daftar kata tersimpan lewat `?game=cari-kata&view=play&pack=<id>`. Paket pribadi hanya dapat dibuka oleh pembuatnya yang masih memiliki akses mengajar. Daftar kata dari paket pribadi tidak disalin ke preferensi browser. Jalur ini memerlukan API, login, dan migrasi `2026_10_16_164856_create_word_search_packs_table.php` pada UtiPlay-API. Perubahan frontend dan API perlu dirilis bersama.
+
+Cari Kata juga memiliki musik instrumental yang dibuat langsung dengan Web Audio serta efek penemuan kata dan kemenangan. Suara mulai setelah pemain menekan **Mulai mencari**, berhenti saat jeda/tab tersembunyi, dan dibersihkan ketika keluar dari game. Tombol **Suara aktif/mati** tersedia di pengaturan dan permainan; preferensinya mengikuti pengaturan suara bersama UtiPlay di browser. Audio tidak mengambil lagu atau file dari layanan eksternal.
 
 Mode online (Fase 4–5, memakai sesi UtiPlay lewat login UtiClass):
 

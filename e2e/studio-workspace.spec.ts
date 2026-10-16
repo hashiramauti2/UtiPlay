@@ -6,7 +6,7 @@ test('dashboard opens first, sidebar selects each game, and stays visible while 
   await mockUi(page)
   await page.goto('/?view=studio')
   await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible()
-  await expect(page.getByText('Paket Pick A Side milikmu dan paket Word Pull yang tersedia.', { exact: true })).toBeVisible()
+  await expect(page.getByText('Paket Pick A Side dan Cari Kata milikmu, serta paket Word Pull yang tersedia.', { exact: true })).toBeVisible()
   await expect(page.locator('.studio-stat-total strong')).toHaveText('2')
   const side = page.getByRole('navigation', { name: 'Menu Studio', exact: true })
   await expect(side.getByRole('button', { name: 'Dashboard', exact: true })).toHaveAttribute('aria-current', 'page')

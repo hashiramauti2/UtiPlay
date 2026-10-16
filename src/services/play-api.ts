@@ -131,6 +131,18 @@ export type WordPullPackList = {
 
 export type WordPullPreset = { key: string; url: string }
 
+export type WordSearchPackInput = {
+  name: string
+  description: string | null
+  subject: string | null
+  grade_level: string | null
+  difficulty: 'easy' | 'medium' | 'hard'
+  words: string[]
+}
+export type WordSearchPackSummary = Omit<WordSearchPackInput, 'words'> & { id: string; words_count: number; updated_at: string | null }
+export type WordSearchPack = WordSearchPackSummary & { words: string[] }
+export type WordSearchPackList = { data: WordSearchPackSummary[]; meta: { current_page: number; last_page: number; total: number } }
+
 export type WordPullPackInput = { name?: string; description?: string | null; is_system?: boolean }
 
 export type WordPullPromptInput = {
@@ -434,6 +446,25 @@ export class PlayApiClient {
       'POST',
     )
     return payload.data
+  }
+
+  async wordSearchPacks(search = '', page = 1): Promise<WordSearchPackList> {
+    const params = new URLSearchParams({ search, page: String(page) })
+    return this.request<WordSearchPackList>(`/api/v1/utiplay/word-search/packs?${params}`)
+  }
+
+  async wordSearchPack(id: string): Promise<WordSearchPack> {
+    const result = await this.request<{ data: WordSearchPack }>(`/api/v1/utiplay/word-search/packs/${encodeURIComponent(id)}`)
+    return result.data
+  }
+
+  async saveWordSearchPack(id: string | null, input: WordSearchPackInput): Promise<WordSearchPack> {
+    const result = await this.mutate<{ data: WordSearchPack }>(`/api/v1/utiplay/word-search/packs${id ? `/${encodeURIComponent(id)}` : ''}`, input, id ? 'PUT' : 'POST')
+    return result.data
+  }
+
+  async deleteWordSearchPack(id: string): Promise<void> {
+    await this.mutate<unknown>(`/api/v1/utiplay/word-search/packs/${encodeURIComponent(id)}`, {}, 'DELETE', true)
   }
 
   private async ensureCsrf(): Promise<void> {
