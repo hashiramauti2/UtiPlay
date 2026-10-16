@@ -73,9 +73,10 @@ function GameCard({ preview }: { preview: GamePreview }) {
 
 export function LandingPage({ unknownGame }: { unknownGame: string | null }) {
   const [category, setCategory] = useState<Category>('all')
+  const [headerScrolled, setHeaderScrolled] = useState(false)
   const visibleGames = previews.filter((preview) => category === 'all' || preview.categories.includes(category))
 
-  return <div className="arcade-shell">
+  return <div className={`arcade-shell${headerScrolled ? ' arcade-is-scrolled' : ''}`} onScroll={(event) => setHeaderScrolled(event.currentTarget.scrollTop > 16)}>
     <a className="arcade-skip-link" href="#main-content">Lewati ke konten utama</a>
     <AppHeader current="games" />
 
