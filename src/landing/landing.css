@@ -18,21 +18,10 @@
   overflow-x: clip;
   scroll-behavior: smooth;
   scroll-padding-top: var(--arcade-header-height);
-  scrollbar-width: thin;
-  scrollbar-color: #24d7f6 #041226;
   color: #f8faff;
   background: #020e20;
   font-family: 'Nunito Sans', 'Segoe UI', sans-serif;
   line-height: 1.5;
-}
-@supports selector(::-webkit-scrollbar) {
-  .arcade-shell { scrollbar-width: auto; scrollbar-color: auto; }
-  .arcade-shell::-webkit-scrollbar { width: 6px; height: 6px; }
-  .arcade-shell::-webkit-scrollbar-track { background: #041226; border-left: 1px solid #27d8ff12; }
-  .arcade-shell::-webkit-scrollbar-thumb { min-height: 56px; border: 1px solid #36cfff88; border-radius: 999px; background: linear-gradient(180deg, #6af3ff, #13c4f6 48%, #3274f4); box-shadow: inset 0 0 4px #a1f5ff66, 0 0 7px #15c6ff88; }
-  .arcade-shell::-webkit-scrollbar-thumb:hover { border-color: #a4f8ff; background: linear-gradient(180deg, #a4f8ff, #31ddff 48%, #4498ff); box-shadow: inset 0 0 4px #d5fcff99, 0 0 9px #27ddffbb; }
-  .arcade-shell::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
-  .arcade-shell::-webkit-scrollbar-corner { background: #041226; }
 }
 .arcade-shell h1, .arcade-shell h2, .arcade-shell h3, .arcade-shell p { margin: 0; }
 .arcade-shell a { color: inherit; text-decoration: none; }

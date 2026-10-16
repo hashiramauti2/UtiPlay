@@ -643,8 +643,8 @@
 .studio-shell .app-header { background: #020e20ed; border-bottom-color: #15324b; flex-shrink: 0; }
 .studio-shell .app-header-inner { width: calc(100% - 56px); max-width: 1680px; }
 .studio-layout { display: flex; flex: 1; min-height: 0; }
-.studio-shell .studio-body { flex: 1; min-width: 0; width: auto; margin: 0; padding: 32px clamp(24px, 3.2vw, 56px) 48px; overflow-y: auto; overscroll-behavior-y: contain; gap: 26px; scrollbar-width: thin; scrollbar-color: #207d9b #041226; scroll-behavior: smooth; }
-.studio-sidebar { display: flex; flex-direction: column; flex: 0 0 238px; min-height: 0; padding: 30px 18px 18px; overflow-y: auto; border-right: 1px solid #16354e; background: linear-gradient(175deg, #06162a, #031023); scrollbar-width: thin; }
+.studio-shell .studio-body { flex: 1; min-width: 0; width: auto; margin: 0; padding: 32px clamp(24px, 3.2vw, 56px) 48px; overflow-y: auto; overscroll-behavior-y: contain; gap: 26px; scroll-behavior: smooth; }
+.studio-sidebar { display: flex; flex-direction: column; flex: 0 0 238px; min-height: 0; padding: 30px 18px 18px; overflow-y: auto; scrollbar-gutter: stable; border-right: 1px solid #16354e; background: linear-gradient(175deg, #06162a, #031023); }
 .studio-sidebar-heading { display: flex; align-items: center; gap: 12px; padding: 0 12px 28px; }
 .studio-sidebar-emblem { display: grid; place-items: center; width: 42px; height: 42px; border: 1px solid #20728e; border-radius: 14px; color: #31e5f7; background: linear-gradient(145deg, #0c3956, #091d37); box-shadow: 0 0 24px #00ccff0d; }
 .studio-sidebar-emblem .ui-icon { width: 23px; height: 23px; }

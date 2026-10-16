@@ -187,12 +187,12 @@ export function StudioPage({ session }: { session: PlaySession }) {
   }, [packs, search, statusFilter])
 
   return (
-    <div className={`arcade-shell studio-shell${compact ? ' studio-is-compact' : ''}`}>
+    <div className={`arcade-shell arcade-scrollbar studio-shell${compact ? ' studio-is-compact' : ''}`}>
       <a className="skip-link" href="#studio-content">Lewati ke konten utama</a>
       <AppHeader current="studio" />
       <div className="studio-layout">
       <StudioNavigation section={section} game={game} onNavigate={navigate} />
-      <main className="studio-body" id="studio-content" tabIndex={-1} key={`${section}-${game}`}>
+      <main className="studio-body arcade-scrollbar" id="studio-content" tabIndex={-1} key={`${section}-${game}`}>
         <div className="studio-page-heading">
           <div><span className="section-kicker">UtiPlay Studio</span><h1>{section === 'dashboard' ? 'Dashboard' : section === 'settings' ? 'Pengaturan' : game === 'word-pull' ? 'Word Pull' : 'Pick A Side'}</h1><p>{section === 'dashboard' ? 'Dari ide kecil, jadi keseruan satu kelas.' : section === 'settings' ? 'Atur ruang kerja yang nyaman untukmu.' : game === 'word-pull' ? 'Rangkai tantangan kosakata untuk adu cepat antartim.' : 'Siapkan kuis dua pilihan, ajak kelas bergerak bersama.'}</p></div>
           <a className="studio-button studio-back-games" href="/#games"><Icon name="game" />Koleksi game<Icon name="arrowUpRight" /></a>

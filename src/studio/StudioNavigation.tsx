@@ -27,8 +27,8 @@ export function StudioNavigation({ section, game, onNavigate }: Props) {
   </>
 
   return <>
-    <aside className="studio-sidebar">{navigation(false)}</aside>
+    <aside className="studio-sidebar arcade-scrollbar">{navigation(false)}</aside>
     <div className="studio-mobile-bar"><button ref={menuButton} type="button" className="studio-menu-button" aria-haspopup="dialog" onClick={() => drawer.current?.showModal()}><Icon name="studio" />Menu Studio<Icon name="chevronDown" /></button><span>{section === 'dashboard' ? 'Dashboard' : section === 'settings' ? 'Pengaturan' : STUDIO_GAMES.find((item) => item.id === game)?.name}</span></div>
-    <dialog ref={drawer} className="studio-mobile-drawer" aria-label="Navigasi Studio" onClick={(event) => { if (event.target === event.currentTarget) close() }}><div className="studio-drawer-inner">{navigation(true)}</div></dialog>
+    <dialog ref={drawer} className="studio-mobile-drawer arcade-scrollbar" aria-label="Navigasi Studio" onClick={(event) => { if (event.target === event.currentTarget) close() }}><div className="studio-drawer-inner">{navigation(true)}</div></dialog>
   </>
 }

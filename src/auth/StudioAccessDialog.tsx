@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { playApi, playLoginUrl } from '../services/play-api'
 import { Brand } from '../ui/Brand'
 import { Icon } from '../ui/Icon'
@@ -31,7 +32,7 @@ export function StudioAccessDialog({ destination, unavailable = false, onClose }
     finally { setRetrying(false) }
   }
 
-  return <dialog ref={dialog} className="studio-access-dialog" aria-labelledby="studio-access-title" aria-describedby="studio-access-description"
+  return createPortal(<dialog ref={dialog} className="studio-access-dialog arcade-scrollbar" aria-labelledby="studio-access-title" aria-describedby="studio-access-description"
     onCancel={(event) => { event.preventDefault(); dismiss() }} onClick={(event) => { if (event.target === event.currentTarget) dismiss() }}>
     <div className="studio-access-content">
       <button type="button" className="studio-access-close" aria-label="Tutup modal masuk" onClick={dismiss}><Icon name="close" /></button>
@@ -46,5 +47,5 @@ export function StudioAccessDialog({ destination, unavailable = false, onClose }
       <button ref={later} type="button" className="studio-access-later" onClick={dismiss}>Jelajahi game dulu</button>
       {!failed && <small>Gunakan akun Google atau akun sekolah UtiClass.</small>}
     </div>
-  </dialog>
+  </dialog>, document.body)
 }
