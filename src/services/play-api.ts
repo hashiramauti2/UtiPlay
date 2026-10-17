@@ -164,6 +164,7 @@ export class PlayApiError extends Error {
 }
 
 export const PLAY_API_BASE_URL = (import.meta.env.VITE_PLAY_API_BASE_URL || 'http://127.0.0.1:8010').replace(/\/$/, '')
+const ACCOUNT_CHECK_TIMEOUT_MS = 15_000
 
 export function utiClassLoginUrl(returnTo?: string): string {
   const query = returnTo === undefined ? '' : `?return_to=${encodeURIComponent(safeLoginReturnTo(returnTo))}`
@@ -234,7 +235,7 @@ export class PlayApiClient {
 
   session(): Promise<PlaySession | null> {
     if (!this.sessionBootstrap) {
-      const bootstrap = this.request<{ data: PlaySession }>('/api/v1/auth/session')
+      const bootstrap = this.request<{ data: PlaySession }>('/api/v1/auth/session', {}, false, ACCOUNT_CHECK_TIMEOUT_MS)
         .then((payload) => payload.data)
         .catch((error: unknown) => {
           if (error instanceof PlayApiError && error.status === 401) return null
@@ -255,7 +256,7 @@ export class PlayApiClient {
   }
 
   async authProviders(): Promise<{ google: boolean; uticlass: boolean }> {
-    const payload = await this.request<{ data: { google: boolean; uticlass: boolean } }>('/api/v1/auth/providers')
+    const payload = await this.request<{ data: { google: boolean; uticlass: boolean } }>('/api/v1/auth/providers', {}, false, ACCOUNT_CHECK_TIMEOUT_MS)
     return payload.data
   }
 
@@ -512,9 +513,9 @@ export class PlayApiClient {
     })
   }
 
-  private async request<T>(path: string, init: RequestInit = {}, allowNoContent = false): Promise<T> {
+  private async request<T>(path: string, init: RequestInit = {}, allowNoContent = false, timeoutMs = 8000): Promise<T> {
     const timeout = new AbortController()
-    const timeoutId = setTimeout(() => timeout.abort(), 8000)
+    const timeoutId = setTimeout(() => timeout.abort(), timeoutMs)
 
     let response: Response
     try {

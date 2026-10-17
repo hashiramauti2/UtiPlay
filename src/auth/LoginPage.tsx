@@ -36,13 +36,13 @@ export function LoginPage() {
         <h1 id="auth-title">Masuk atau daftar</h1>
         <p className="auth-intro">Pilih akun untuk melanjutkan permainanmu.</p>
         {authError && <p className="auth-error" role="alert">{ERROR_MESSAGES[authError] || 'Masuk belum berhasil. Silakan coba lagi.'}</p>}
-        {googleAvailable ? (
+        {googleAvailable !== false ? (
           <a className="auth-google" href={googleLoginUrl(returnTo)}><GoogleIcon />Lanjutkan dengan Google</a>
         ) : (
-          <button className="auth-google" type="button" disabled><GoogleIcon />{googleAvailable === null && !providerError ? 'Menyiapkan login Google…' : 'Login Google belum tersedia'}</button>
+          <button className="auth-google" type="button" disabled><GoogleIcon />Login Google belum tersedia</button>
         )}
         <p className="auth-note">Pertama kali di sini? Akun member UtiPlay dibuat saat kamu masuk dengan Google.</p>
-        {providerError && <div className="auth-error" role="alert">Layanan akun belum dapat dihubungi. <button type="button" className="ui-button" onClick={() => window.location.reload()}><Icon name="refresh" />Coba lagi</button></div>}
+        {providerError && <div className="auth-error" role="alert">Status layanan belum dapat diperiksa. Kamu tetap bisa mencoba masuk. <button type="button" className="ui-button" onClick={() => window.location.reload()}><Icon name="refresh" />Coba lagi</button></div>}
         <div className="auth-divider"><span>Warga sekolah</span></div>
         <a className="auth-school" href={utiClassLoginUrl(returnTo)}>Lanjutkan dengan UtiClass</a>
         <p className="auth-note">Guru dan siswa dapat memakai akun sekolah yang sudah ada.</p>

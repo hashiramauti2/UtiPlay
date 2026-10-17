@@ -56,7 +56,8 @@ export function UtiClassSessionStatus({ compact = false }: { compact?: boolean }
     <summary role="button" aria-label="Layanan akun belum tersedia"><Icon name="alert" /><span>Akun</span></summary>
     <div className="account-popover">
       <strong>Layanan akun belum tersedia</strong>
-      <p>Periksa koneksi lalu muat ulang status akun.</p>
+      <p>Status akun belum dapat diperiksa. Kamu bisa mencoba masuk kembali.</p>
+      <a href={playLoginUrl()}><Icon name="user" />Masuk ke UtiPlay<Icon name="arrowRight" /></a>
       <button type="button" className="ui-button" onClick={() => { setState({ status: 'loading' }); setAttempt((value) => value + 1) }}><Icon name="refresh" />Coba lagi</button>
     </div>
   </details>

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { PlayApiClient, PlayApiError, PLAY_API_BASE_URL, utiClassLoginUrl } from '../services/play-api'
 
 function jsonResponse(payload: unknown, status = 200): Response {
@@ -11,6 +11,8 @@ describe('UtiPlay Studio API client', () => {
     vi.unstubAllGlobals()
     vi.stubGlobal('document', { cookie: 'XSRF-TOKEN=csrf-test-value' })
   })
+
+  afterEach(() => { vi.useRealTimers() })
 
   it('reads the wrapped session payload and shares one bootstrap request', async () => {
     const client = new PlayApiClient()
@@ -35,6 +37,51 @@ describe('UtiPlay Studio API client', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse({ message: 'Unauthenticated.' }, 401)))
 
     await expect(client.session()).resolves.toBeNull()
+  })
+
+  it.each([
+    { method: 'session' as const, data: { id: 'usr_1', name: 'Guru Test', email: null, status: 'active', identities: [], memberships: [] } },
+    { method: 'authProviders' as const, data: { google: true, uticlass: true } },
+  ])('allows a slow $method check to finish after the former eight-second limit', async ({ method, data }) => {
+    vi.useFakeTimers()
+    const client = new PlayApiClient()
+    vi.stubGlobal('fetch', vi.fn((_input: RequestInfo | URL, init?: RequestInit) => new Promise<Response>((resolve, reject) => {
+      const responseTimer = setTimeout(() => resolve(jsonResponse({ data })), 10_000)
+      init?.signal?.addEventListener('abort', () => {
+        clearTimeout(responseTimer)
+        reject(new DOMException('Aborted', 'AbortError'))
+      }, { once: true })
+    })))
+
+    const check = expect(client[method]()).resolves.toEqual(data)
+    await vi.advanceTimersByTimeAsync(10_000)
+    await check
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('times out a stalled account check at fifteen seconds and allows another attempt', async () => {
+    vi.useFakeTimers()
+    const client = new PlayApiClient()
+    let aborted = false
+    const fetchMock = vi.fn()
+      .mockImplementationOnce((_input: RequestInfo | URL, init?: RequestInit) => new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => {
+          aborted = true
+          reject(new DOMException('Aborted', 'AbortError'))
+        }, { once: true })
+      }))
+      .mockResolvedValueOnce(jsonResponse({}, 401))
+    vi.stubGlobal('fetch', fetchMock)
+
+    const check = expect(client.session()).rejects.toMatchObject({ status: 0, code: 'UTIPLAY_NETWORK_TIMEOUT' })
+    await vi.advanceTimersByTimeAsync(14_999)
+    expect(aborted).toBe(false)
+    await vi.advanceTimersByTimeAsync(1)
+    await check
+    expect(aborted).toBe(true)
+    await expect(client.session()).resolves.toBeNull()
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(vi.getTimerCount()).toBe(0)
   })
 
   it('bootstraps CSRF before creating a pack and unwraps the resource', async () => {

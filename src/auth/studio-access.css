@@ -10,7 +10,8 @@
 .studio-access-benefits { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; color: #bed1eb; font-size: 12px; }
 .studio-access-benefits span { display: inline-flex; align-items: center; gap: 6px; }
 .studio-access-benefits .ui-icon { width: 16px; color: #baff65; }
-.studio-access-content > .ui-button { width: 100%; min-height: 48px; margin-top: 8px; border-radius: 18px; color: #001323; background: #23dbf5; font-weight: 900; }
+.studio-access-content > .ui-button { width: 100%; min-height: 48px; margin-top: 8px; border-radius: 18px; font-weight: 900; }
+.studio-access-content > .ui-button-primary { color: #001323; background: #23dbf5; }
 .studio-access-content > .ui-button-primary:hover:not(:disabled) { color: #001323; background: #79efff; border-color: #79efff; }
 .studio-access-dialog :focus-visible { outline: 3px solid #c3ff64; outline-offset: 4px; }
 .studio-access-later { min-height: 44px; padding: 8px 16px; border: 0; border-radius: 12px; color: #c5d5ed; background: transparent; font-size: 14px; cursor: pointer; }

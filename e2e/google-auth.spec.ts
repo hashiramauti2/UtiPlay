@@ -56,6 +56,67 @@ test('unconfigured Google is disabled while school login remains available', asy
   await expect(page.getByRole('link', { name: 'Lanjutkan dengan UtiClass' })).toBeVisible()
 })
 
+for (const width of [390, 1440]) {
+  test(`account outage keeps sign-in reachable at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 })
+    await mockAuth(page)
+    await page.route(`${API}/api/v1/auth/session`, (route) => route.abort('connectionrefused'))
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Layanan akun belum tersedia' }).click()
+    const login = page.getByRole('link', { name: 'Masuk ke UtiPlay', exact: true })
+    await expect(login).toBeInViewport()
+    await expect(login).toHaveAttribute('href', '/?view=login&return_to=%2F')
+    await login.click()
+    await expect(page.getByRole('heading', { name: 'Masuk atau daftar' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Lanjutkan dengan Google' })).toBeVisible()
+  })
+}
+
+test('Studio session outage still offers login and preserves the destination', async ({ page }) => {
+  const { requests } = await mockAuth(page)
+  const destination = '/?view=studio&game=word-pull'
+  await page.route(`${API}/api/v1/auth/session`, (route) => route.abort('connectionrefused'))
+  await page.goto(destination)
+  const dialog = page.getByRole('dialog', { name: 'Akun belum bisa diperiksa' })
+  await expect(dialog).toBeVisible()
+  await expect(page.locator('.studio-layout')).toHaveCount(0)
+  expect(requests.some((request) => request.includes('/utiplay/'))).toBe(false)
+  await dialog.getByRole('link', { name: 'Masuk ke UtiPlay' }).click()
+  await expect(page.getByRole('heading', { name: 'Masuk atau daftar' })).toBeVisible()
+  expect(new URL(page.url()).searchParams.get('return_to')).toBe(destination)
+  await expect(page.getByRole('link', { name: 'Lanjutkan dengan Google' })).toHaveAttribute('href', `${API}/auth/google/redirect?return_to=${encodeURIComponent(destination)}`)
+})
+
+test('provider status failure still lets Google login start with its destination', async ({ page }) => {
+  await mockAuth(page)
+  const destination = '/?view=studio&section=settings'
+  await page.route(`${API}/api/v1/auth/providers`, (route) => route.abort('connectionrefused'))
+  await page.route(`${API}/auth/google/redirect**`, (route) => route.fulfill({ contentType: 'text/html', body: '<h1>Google login started</h1>' }))
+  await page.goto(`/?view=login&return_to=${encodeURIComponent(destination)}`)
+  await expect(page.getByRole('alert')).toContainText('belum dapat diperiksa')
+  const google = page.getByRole('link', { name: 'Lanjutkan dengan Google' })
+  await expect(google).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Lanjutkan dengan UtiClass' })).toBeVisible()
+  await google.click()
+  await expect(page.getByRole('heading', { name: 'Google login started' })).toBeVisible()
+  expect(new URL(page.url()).searchParams.get('return_to')).toBe(destination)
+})
+
+test('Google login is reachable while provider status is pending and respects an explicit disable', async ({ page }) => {
+  await mockAuth(page)
+  let release: () => void = () => {}
+  const pending = new Promise<void>((resolve) => { release = resolve })
+  await page.route(`${API}/api/v1/auth/providers`, async (route) => {
+    await pending
+    await route.fulfill({ json: { data: { google: false, uticlass: true } } })
+  })
+  await page.goto('/?view=login')
+  try {
+    await expect(page.getByRole('link', { name: 'Lanjutkan dengan Google' })).toBeVisible()
+  } finally { release() }
+  await expect(page.getByRole('button', { name: 'Login Google belum tersedia' })).toBeDisabled()
+})
+
 test('Google cancel shows a retryable message on mobile without horizontal overflow', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await mockAuth(page)
