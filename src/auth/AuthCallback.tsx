@@ -1,23 +1,26 @@
-import { useEffect, useState } from 'react'
-import { playApi, playLoginUrl, safeLoginReturnTo } from '../services/play-api'
+import { useEffect, useRef, useState } from 'react'
+import { playApi, playLoginUrl, safeLoginReturnTo, type PlaySession } from '../services/play-api'
 import { Brand } from '../ui/Brand'
 import { Icon } from '../ui/Icon'
 import { PageLoading } from '../landing/PageLoading'
-import { LoginPage } from './LoginPage'
 import { authorizedReturnTo } from './studio-access'
 
-export function AuthCallback() {
+export function AuthCallback({ onAuthenticated }: { onAuthenticated: (destination: string) => void }) {
   const [status, setStatus] = useState<'loading' | 'failed'>('loading')
+  const sessionRequest = useRef<Promise<PlaySession | null> | null>(null)
 
   useEffect(() => {
     let active = true
     const returnTo = safeLoginReturnTo(new URLSearchParams(window.location.search).get('return_to'), '/?view=studio')
-    playApi.refreshSession()
+    if (!sessionRequest.current) {
+      playApi.refreshSession()
+      sessionRequest.current = playApi.session()
+    }
 
-    playApi.session()
+    sessionRequest.current
       .then((session) => {
         if (!active) return
-        if (session) window.location.replace(authorizedReturnTo(session, returnTo))
+        if (session) onAuthenticated(authorizedReturnTo(session, returnTo))
         else setStatus('failed')
       })
       .catch(() => {
@@ -25,9 +28,9 @@ export function AuthCallback() {
       })
 
     return () => { active = false }
-  }, [])
+  }, [onAuthenticated])
 
-  if (status === 'loading') return <PageLoading message="Menyelesaikan masuk ke UtiPlay…"><LoginPage preview /></PageLoading>
+  if (status === 'loading') return <PageLoading />
 
   return (
     <main className="platform-loading" aria-live="polite">

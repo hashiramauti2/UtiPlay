@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useCallback, useState } from 'react'
 import { getGame } from './games/registry'
 import { WordPullController } from './games/word-pull/WordPullController'
 import { WordPullHost } from './games/word-pull/WordPullHost'
@@ -16,7 +16,13 @@ const PickASideHost = lazy(() => import('./games/pick-a-side/PickASideHost').the
 const WordSearchGame = lazy(() => import('./games/word-search/WordSearchGame').then((module) => ({ default: module.WordSearchGame })))
 
 function App() {
-  const params = new URLSearchParams(window.location.search)
+  const [location, setLocation] = useState(() => window.location.href)
+  const url = new URL(location)
+  const params = url.searchParams
+  const finishSignIn = useCallback((destination: string) => {
+    window.history.replaceState({}, '', destination)
+    setLocation(window.location.href)
+  }, [])
   const view = params.get('view')
   const rawTeam = params.get('team')
   const explicitTeam = rawTeam === 'solar' || rawTeam === 'aurora' ? rawTeam : undefined
@@ -27,8 +33,8 @@ function App() {
 
   if (params.has('handoff')) return <UtiClassLaunch />
 
-  if (window.location.pathname === '/auth/callback') {
-    return <AuthCallback />
+  if (url.pathname === '/auth/callback') {
+    return <AuthCallback onAuthenticated={finishSignIn} />
   }
 
   if (view === 'studio') {
@@ -40,11 +46,11 @@ function App() {
   }
 
   if (gameSlug === 'pick-a-side-camera-quiz' && view === 'host') {
-    return <Suspense fallback={<PageLoading message="Menyiapkan Pick A Side…" />}><PickASideHost /></Suspense>
+    return <Suspense fallback={<PageLoading />}><PickASideHost /></Suspense>
   }
 
   if (gameSlug === 'cari-kata') {
-    return <Suspense fallback={<PageLoading message="Menyiapkan Cari Kata…" />}><WordSearchGame /></Suspense>
+    return <Suspense fallback={<PageLoading />}><WordSearchGame /></Suspense>
   }
 
   if (isWordPull && online && view === 'host') return <WordPullOnlineHost matchId={matchId} />

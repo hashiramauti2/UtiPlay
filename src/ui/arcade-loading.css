@@ -1,4 +1,4 @@
-.arcade-loading-page { width: 100%; height: 100%; pointer-events: none; }
+.arcade-loading-page { position: fixed; z-index: 100; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .arcade-loading-page *, .arcade-loading-page *::before, .arcade-loading-page *::after { animation-play-state: paused !important; }
 .arcade-loading {
   position: fixed;

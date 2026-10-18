@@ -22,8 +22,8 @@ export function StudioGate() {
     return () => { active = false }
   }, [leavePage])
 
-  if (state.status === 'loading') return <PageLoading message="Memeriksa akun untuk membuka Studio…" />
-  if (state.status === 'ready') return <Suspense fallback={<PageLoading message="Membuka UtiPlay Studio…" />}><StudioPage session={state.session} /></Suspense>
+  if (state.status === 'loading') return <PageLoading />
+  if (state.status === 'ready') return <Suspense fallback={<PageLoading />}><StudioPage session={state.session} /></Suspense>
   return <>
     <LandingPage unknownGame={null} />
     <StudioAccessDialog destination={`${window.location.pathname}${window.location.search}`} unavailable={state.status === 'unavailable'} onClose={() => leavePage('/', true)} />

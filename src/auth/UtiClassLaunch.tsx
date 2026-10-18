@@ -1,12 +1,11 @@
-import { useEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { safeLoginReturnTo, utiClassLoginUrl } from '../services/play-api'
 import { PageLoading } from '../landing/PageLoading'
-import { LoginPage } from './LoginPage'
 
 export function UtiClassLaunch() {
   const redirectStarted = useRef(false)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (redirectStarted.current) return
     redirectStarted.current = true
 
@@ -18,5 +17,5 @@ export function UtiClassLaunch() {
     window.location.replace(utiClassLoginUrl(returnTo))
   }, [])
 
-  return <PageLoading message="Menghubungkan akun UtiClass ke UtiPlay…"><LoginPage preview /></PageLoading>
+  return <PageLoading />
 }

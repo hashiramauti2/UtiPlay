@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { mockUi } from './fixtures/studio'
+import { mockUi, teacherName } from './fixtures/studio'
 
 const API = 'http://127.0.0.1:8010'
 
@@ -22,7 +22,7 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }
     const overlay = page.getByRole('dialog', { name: 'Sebentar, ya…' })
     try {
       await expect(overlay).toBeVisible()
-      await expect(overlay.getByRole('status')).toHaveText('Memeriksa akun untuk membuka Studio…')
+      await expect(overlay.getByRole('status')).toHaveText('Menyiapkan UtiPlay…')
       await expect(page.locator('.arcade-loading-page .arcade-hero')).toBeVisible()
       await expect(page.locator('.arcade-loading-page')).toHaveAttribute('inert', '')
       const box = (await overlay.boundingBox())!
@@ -48,7 +48,7 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }
   })
 }
 
-test('callback overlay keeps login visible without checking providers and releases the failure actions', async ({ page }) => {
+test('callback uses the general backdrop without checking providers and releases the failure actions', async ({ page }) => {
   await mockUi(page, 'guest')
   await page.emulateMedia({ reducedMotion: 'reduce' })
   const session = deferred()
@@ -62,8 +62,8 @@ test('callback overlay keeps login visible without checking providers and releas
   const overlay = page.getByRole('dialog', { name: 'Sebentar, ya…' })
   try {
     await expect(overlay).toBeVisible()
-    await expect(page.locator('.arcade-loading-page .auth-card')).toBeVisible()
-    await expect(overlay.getByRole('status')).toHaveText('Menyelesaikan masuk ke UtiPlay…')
+    await expect(page.locator('.arcade-loading-page .arcade-hero')).toBeVisible()
+    await expect(overlay.getByRole('status')).toHaveText('Menyiapkan UtiPlay…')
     for (const selector of ['.arcade-loading-mascot', '.arcade-loading-tile-quiz', '.arcade-loading-energy span:first-child']) {
       expect(await overlay.locator(selector).evaluate((element) => getComputedStyle(element).animationName)).toBe('none')
     }
@@ -77,8 +77,8 @@ test('callback overlay keeps login visible without checking providers and releas
 })
 
 for (const game of [
-  { module: 'word-search/WordSearchGame', route: '/?game=cari-kata&view=play', message: 'Menyiapkan Cari Kata…', ready: '.ws-shell' },
-  { module: 'pick-a-side/PickASideHost', route: '/?game=pick-a-side-camera-quiz&view=host', message: 'Menyiapkan Pick A Side…', ready: '.pick-side-root' },
+  { module: 'word-search/WordSearchGame', route: '/?game=cari-kata&view=play', ready: '.ws-shell' },
+  { module: 'pick-a-side/PickASideHost', route: '/?game=pick-a-side-camera-quiz&view=host', ready: '.pick-side-root' },
 ]) {
   test(`lazy ${game.module} stays over the page until its module is ready`, async ({ page }) => {
     await mockUi(page, 'guest')
@@ -88,11 +88,69 @@ for (const game of [
     const overlay = page.getByRole('dialog', { name: 'Sebentar, ya…' })
     try {
       await expect(overlay).toBeVisible()
-      await expect(overlay.getByRole('status')).toHaveText(game.message)
+      await expect(overlay.getByRole('status')).toHaveText('Menyiapkan UtiPlay…')
       await expect(page.locator('.arcade-loading-page .arcade-shell')).toBeVisible()
     } finally { module.release() }
     await expect(overlay).toHaveCount(0)
     await expect(page.locator(game.ready)).toBeVisible()
     await expect(page.locator('.arcade-loading-page')).toHaveCount(0)
+  })
+}
+
+for (const width of [390, 1440]) {
+  test(`callback keeps one uninterrupted loader through Studio preparation at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 })
+    await mockUi(page)
+    const session = deferred()
+    const module = deferred()
+    const documents: string[] = []
+    let sessionRequests = 0
+    page.on('request', (request) => {
+      if (request.isNavigationRequest() && request.frame() === page.mainFrame()) documents.push(request.url())
+    })
+    await page.route(`${API}/api/v1/auth/session`, async (route) => {
+      sessionRequests++
+      await session.pending
+      await route.fallback()
+    })
+    await page.route('**/src/studio/StudioPage.tsx*', async (route) => {
+      await module.pending
+      await route.continue()
+    })
+    const destination = '/?view=studio&game=word-pull'
+    const callback = `/auth/callback?return_to=${encodeURIComponent(destination)}`
+    await page.goto(callback)
+    const overlay = page.getByRole('dialog', { name: 'Sebentar, ya…' })
+    try {
+      await expect(overlay).toBeVisible()
+      const initialDialog = await overlay.elementHandle()
+      const initialBackdrop = await page.locator('.arcade-loading-page').elementHandle()
+      await overlay.evaluate((dialog) => {
+        dialog.addEventListener('close', () => dialog.setAttribute('data-closed-during-loading', 'true'))
+      })
+      const moduleRequested = page.waitForRequest('**/src/studio/StudioPage.tsx*')
+      session.release()
+      await moduleRequested
+
+      await expect(page).toHaveURL(`http://127.0.0.1:5174${destination}`)
+      await expect(overlay).toBeVisible()
+      await expect(overlay.getByRole('status')).toHaveText('Menyiapkan UtiPlay…')
+      await expect(page.locator('.arcade-loading[open]')).toHaveCount(1)
+      expect(await overlay.evaluate((dialog, original) => dialog === original, initialDialog)).toBe(true)
+      expect(await page.locator('.arcade-loading-page').evaluate((backdrop, original) => backdrop === original, initialBackdrop)).toBe(true)
+      await expect(overlay).not.toHaveAttribute('data-closed-during-loading')
+      expect(sessionRequests).toBe(1)
+      expect(documents).toEqual([`http://127.0.0.1:5174${callback}`])
+    } finally {
+      session.release()
+      module.release()
+    }
+
+    await expect(page.locator('.studio-layout')).toBeVisible()
+    await expect(page.getByRole('button', { name: `Menu akun ${teacherName}`, exact: true })).toBeVisible()
+    await expect(overlay).toHaveCount(0)
+    await expect(page.locator('.arcade-loading-page')).toHaveCount(0)
+    expect(sessionRequests).toBe(1)
+    expect(documents).toHaveLength(1)
   })
 }

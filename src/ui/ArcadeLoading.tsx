@@ -1,24 +1,27 @@
-import { useEffect, useId, useRef, type CSSProperties } from 'react'
+import { useId, useLayoutEffect, useRef, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { Icon } from './Icon'
 import './arcade-loading.css'
 
 type Props = {
+  active: boolean
   message: string
   title?: string
 }
 
-export function ArcadeLoading({ message, title = 'Sebentar, ya…' }: Props) {
+export function ArcadeLoading({ active, message, title = 'Sebentar, ya…' }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   const messageId = useId()
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = dialog.current
-    element?.showModal()
-    element?.focus()
+    if (active) {
+      element?.showModal()
+      element?.focus()
+    }
     return () => { element?.close() }
-  }, [])
+  }, [active])
 
   return createPortal(<dialog ref={dialog} className="arcade-loading" tabIndex={-1} aria-modal="true" aria-busy="true"
     aria-labelledby={titleId} aria-describedby={messageId} onCancel={(event) => event.preventDefault()}>
