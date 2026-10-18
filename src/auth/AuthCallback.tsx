@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { playApi, playLoginUrl, safeLoginReturnTo } from '../services/play-api'
 import { Brand } from '../ui/Brand'
 import { Icon } from '../ui/Icon'
-import { ArcadeLoading } from '../ui/ArcadeLoading'
+import { PageLoading } from '../landing/PageLoading'
+import { LoginPage } from './LoginPage'
 import { authorizedReturnTo } from './studio-access'
 
 export function AuthCallback() {
@@ -26,7 +27,7 @@ export function AuthCallback() {
     return () => { active = false }
   }, [])
 
-  if (status === 'loading') return <ArcadeLoading message="Menyelesaikan masuk ke UtiPlay…" />
+  if (status === 'loading') return <PageLoading message="Menyelesaikan masuk ke UtiPlay…"><LoginPage preview /></PageLoading>
 
   return (
     <main className="platform-loading" aria-live="polite">

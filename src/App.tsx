@@ -8,12 +8,12 @@ import { AuthCallback } from './auth/AuthCallback'
 import { UtiClassLaunch } from './auth/UtiClassLaunch'
 import { StudioGate } from './auth/StudioGate'
 import { LandingPage } from './landing/LandingPage'
-import { ArcadeLoading } from './ui/ArcadeLoading'
+import { PageLoading } from './landing/PageLoading'
+import { LoginPage } from './auth/LoginPage'
 import './styles/app.css'
 
 const PickASideHost = lazy(() => import('./games/pick-a-side/PickASideHost').then((module) => ({ default: module.PickASideHost })))
 const WordSearchGame = lazy(() => import('./games/word-search/WordSearchGame').then((module) => ({ default: module.WordSearchGame })))
-const LoginPage = lazy(() => import('./auth/LoginPage').then((module) => ({ default: module.LoginPage })))
 
 function App() {
   const params = new URLSearchParams(window.location.search)
@@ -28,7 +28,7 @@ function App() {
   if (params.has('handoff')) return <UtiClassLaunch />
 
   if (window.location.pathname === '/auth/callback') {
-    return <Suspense fallback={<ArcadeLoading message="Menyelesaikan masuk…" />}><AuthCallback /></Suspense>
+    return <AuthCallback />
   }
 
   if (view === 'studio') {
@@ -36,15 +36,15 @@ function App() {
   }
 
   if (view === 'login') {
-    return <Suspense fallback={<ArcadeLoading message="Membuka halaman masuk…" />}><LoginPage /></Suspense>
+    return <LoginPage />
   }
 
   if (gameSlug === 'pick-a-side-camera-quiz' && view === 'host') {
-    return <Suspense fallback={<ArcadeLoading message="Menyiapkan Pick A Side…" />}><PickASideHost /></Suspense>
+    return <Suspense fallback={<PageLoading message="Menyiapkan Pick A Side…" />}><PickASideHost /></Suspense>
   }
 
   if (gameSlug === 'cari-kata') {
-    return <Suspense fallback={<ArcadeLoading message="Menyiapkan Cari Kata…" />}><WordSearchGame /></Suspense>
+    return <Suspense fallback={<PageLoading message="Menyiapkan Cari Kata…" />}><WordSearchGame /></Suspense>
   }
 
   if (isWordPull && online && view === 'host') return <WordPullOnlineHost matchId={matchId} />

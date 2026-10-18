@@ -13,7 +13,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   google_account_disabled: 'Akun UtiPlay ini dinonaktifkan. Hubungi pengelola untuk bantuan.',
 }
 
-export function LoginPage() {
+export function LoginPage({ preview = false }: { preview?: boolean }) {
   const params = new URLSearchParams(window.location.search)
   const returnTo = safeLoginReturnTo(params.get('return_to'))
   const authError = params.get('auth_error')
@@ -21,12 +21,13 @@ export function LoginPage() {
   const [providerError, setProviderError] = useState(false)
 
   useEffect(() => {
+    if (preview) return
     let active = true
     void playApi.authProviders().then((providers) => {
       if (active) setGoogleAvailable(providers.google)
     }).catch(() => { if (active) setProviderError(true) })
     return () => { active = false }
-  }, [])
+  }, [preview])
 
   return (
     <main className="auth-shell">

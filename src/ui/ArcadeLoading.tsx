@@ -1,5 +1,5 @@
-import type { CSSProperties } from 'react'
-import { Brand } from './Brand'
+import { useEffect, useId, useRef, type CSSProperties } from 'react'
+import { createPortal } from 'react-dom'
 import { Icon } from './Icon'
 import './arcade-loading.css'
 
@@ -8,12 +8,21 @@ type Props = {
   title?: string
 }
 
-export function ArcadeLoading({ message, title = 'Petualangan segera dimulai.' }: Props) {
-  return <main className="arcade-loading" aria-busy="true">
-    <div className="arcade-loading-horizon" aria-hidden="true" />
-    <div className="arcade-loading-content">
-      <Brand linked={false} className="arcade-loading-brand" />
+export function ArcadeLoading({ message, title = 'Sebentar, ya…' }: Props) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const titleId = useId()
+  const messageId = useId()
 
+  useEffect(() => {
+    const element = dialog.current
+    element?.showModal()
+    element?.focus()
+    return () => { element?.close() }
+  }, [])
+
+  return createPortal(<dialog ref={dialog} className="arcade-loading" tabIndex={-1} aria-modal="true" aria-busy="true"
+    aria-labelledby={titleId} aria-describedby={messageId} onCancel={(event) => event.preventDefault()}>
+    <div className="arcade-loading-content">
       <div className="arcade-loading-scene" aria-hidden="true">
         <div className="arcade-loading-beam" />
         <div className="arcade-loading-platform" />
@@ -28,13 +37,12 @@ export function ArcadeLoading({ message, title = 'Petualangan segera dimulai.' }
       </div>
 
       <div className="arcade-loading-copy">
-        <h1>{title}</h1>
-        <p className="arcade-loading-message" role="status" aria-live="polite">{message}</p>
+        <h2 id={titleId}>{title}</h2>
+        <p id={messageId} className="arcade-loading-message" role="status" aria-live="polite">{message}</p>
         <div className="arcade-loading-energy" aria-hidden="true">
           {Array.from({ length: 12 }, (_, index) => <span key={index} style={{ '--segment': index } as CSSProperties} />)}
         </div>
-        <p className="arcade-loading-caption">Ruang untuk belajar. Waktu untuk bermain.</p>
       </div>
     </div>
-  </main>
+  </dialog>, document.body)
 }
