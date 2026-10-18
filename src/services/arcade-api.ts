@@ -17,6 +17,8 @@ export type ArcadeSnapshot = {
   server_now: number; deadline: number | null; remaining_ms: number; score: number; results: RoundResult[]; feedback: string
   question: ArcadeQuestion; units: number; puzzle: Puzzle | null; deck: ArcadeRun['decks'][number]; order: number[]
   presentation: ArcadePresentation; found: string[]; opened: number[]; revealUntil: number | null; arrangement: number[]; fill: (number | null)[]; hintUsed: boolean
+  streak?: number; charges?: number; powerUpsUsed?: number; roundPowerUpsUsed?: number
+  wordHint?: ArcadeRun['wordHint']; peekUntil?: number | null; eliminatedChoices?: number[]
 }
 export type ArcadeLeaderboard = { version: number; ruleset: string; entries: { rank: number; name: string; score: number; is_me: boolean }[]; me: { rank: number; score: number; gap: number | null } | null }
 type Data<T> = { data: T }

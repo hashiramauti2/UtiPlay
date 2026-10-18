@@ -1,6 +1,6 @@
 # Rencana Produk — UtiPlay Arcade
 
-**Status, diperbarui 19 Oktober 2026:** delapan tipe sudah tersedia dalam latihan dan putaran dengan skor server. Lobby, musik/efek asli legacy, draf akun, publikasi versi tetap, akses melalui tautan/publik/pribadi, pemulihan putaran, rekor terbaik, dan leaderboard sudah diimplementasikan serta diperiksa lokal. Rilis produksi, pilot siswa, impor konten lama, akses organisasi, streak/power-up penuh, dan AI Lab tetap terbuka. Checkpoint terbaru: `docs/arcade/MIXED-PRACTICE-CHECKPOINT.md`.
+**Status, diperbarui 19 Oktober 2026:** delapan tipe sudah tersedia dalam latihan dan putaran dengan skor server. Lobby, musik/efek asli legacy, draf akun, publikasi versi tetap, akses melalui tautan/publik/pribadi, pemulihan putaran, rekor terbaik, dan leaderboard sudah diimplementasikan serta diperiksa lokal. Streak/charge dan bantuan Cari Kata, Memory, Matching, serta 50:50 sudah diimplementasikan pada aturan baru. Rilis produksi, pilot siswa, impor konten lama, akses organisasi, bonus tanpa bantuan, dan AI Lab tetap terbuka. Checkpoint terbaru: `docs/arcade/MIXED-PRACTICE-CHECKPOINT.md`.
 
 **Tanggal:** 18 Oktober 2026 (WITA).
 
@@ -142,7 +142,13 @@ Setiap tipe mempunyai satu lingkup lengkap: format data, editor/preview, rendere
 
 ### Tahap 5 — Streak, power-up, dan penyempurnaan rasa bermain
 
-**Sebagian tersedia:** musik lobby/bermain serta efek benar, salah, klik, mulai, beep, dan menang sudah memakai aset legacy. Clue Tebak Gambar tersedia; sistem streak/charge dan bantuan penuh belum diimplementasikan.
+**Status lokal, 19 Oktober 2026:** streak/charge serta bantuan Cari Kata, intip Memory, auto-link Matching, dan 50:50 tersedia dalam latihan dan putaran server. Efek charge/bantuan memakai aset legacy. Aturan latihan `arcade.practice.v3` dan kompetitif `arcade.competitive.v2`; versi kompetitif lama mempertahankan aturan serta leaderboardnya. Terbitkan ulang paket untuk memperoleh versi aturan baru. Bonus tanpa bantuan dan acceptance pilot/produksi tetap terbuka.
+
+- Streak menghitung **soal tuntas**, bukan setiap kata/pasangan. Tiga soal tuntas berturut-turut memberi satu charge, maksimal tiga; progres streak kembali nol juga ketika charge penuh. Salah pada hasil soal atau timeout memutus streak, sedangkan charge tersimpan sampai akhir putaran. Percobaan pasangan yang belum tepat tidak memutus streak ant soal.
+- Bantuan memerlukan satu charge yang tersedia. Petunjuk Cari Kata hanya menandai huruf awal; tidak menyelesaikan kata atau memberi bonus waktu. Petunjuk berikutnya dapat dipakai setelah kata tersebut ditemukan.
+- Intip Memory membuka semua kartu selama `1500 + 300 × jumlah_pasangan` milidetik. Kartu tidak dapat dipilih saat intip, dan intip hanya dimulai ketika tidak ada kartu terbuka. Timer soal tetap berjalan; jeda latihan membekukan durasi intip.
+- 50:50 menyisakan jawaban benar dan satu pengecoh, sekali per soal Pilihan Ganda/Tebak Gambar. Soal yang sudah memiliki dua opsi tidak memakai charge. Posisi/huruf opsi tetap; opsi yang dieliminasi tidak dapat dijawab.
+- Auto-link Matching menyelesaikan satu pasangan baru dengan bonus normal +3 detik, tepat sekali. Semua penggunaan bantuan tercatat per soal dan putaran; retry command yang sama tidak menambah penggunaan.
 
 - Hidupkan kembali baseline streak tiga jawaban benar, charge maksimal tiga, serta bantuan sesuai tipe.
 - Contoh bantuan: petunjuk awal kata, intip Memory, auto-link Matching, dan 50:50 Pilihan Ganda.

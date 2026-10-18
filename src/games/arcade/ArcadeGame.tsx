@@ -11,6 +11,7 @@ import { ArcadeLobby } from './ArcadeLobby'
 import { ArcadeOnline } from './ArcadeOnline'
 import { formatTime } from '../word-search/engine'
 import { ArcadeChallenge } from './ArcadeChallenge'
+import { ArcadePowerUps } from './ArcadePowerUps'
 import { usePracticeNavigation } from './use-practice-navigation'
 import { loadArcadeDrafts } from './drafts'
 import { QUESTION_LABELS, SAMPLE_ARCADE_PACK, SAMPLE_MIXED_PACK, applyChallenge, createArcadeRun, instructions, nextArcadeRound, pauseArcade, remainingTime, resumeArcade, startArcadeRound, tickArcade, totalUnits, unitLabel, type ArcadePack, type ArcadeQuestion, type ArcadeRun, type ChallengeCommand } from './engine'
@@ -33,7 +34,9 @@ function reducer(state: ViewState, action: Action): ViewState {
     case 'challenge': {
       next = applyChallenge(run, action.command, action.now)
       const question = run.pack.questions[run.index]
-      if (next.found.length > run.found.length) {
+      if (next.powerUpsUsed > run.powerUpsUsed) {
+        message = question.type === 'word-search' ? `Huruf awal ${next.wordHint?.word} ditandai. Temukan kata itu!` : question.type === 'memory' ? 'Intip aktif. Ingat letak kartu; waktu tetap berjalan.' : question.type === 'matching' ? 'Satu pasangan dibantu. Waktu tetap berjalan.' : '50:50 aktif. Pilih dari dua jawaban yang tersisa.'
+      } else if (next.found.length > run.found.length) {
         message = question.type === 'word-search' ? `${next.found.at(-1)} ditemukan! +10 detik.` : question.type === 'memory' ? 'Pasangan ditemukan! +5 detik.' : question.type === 'matching' ? 'Pasangan benar! +3 detik.' : 'Benar! Lanjutkan tantangannya.'
       } else if (next.events.at(-1)?.type === 'miss') message = 'Belum tepat. Periksa lagi dan coba susunan atau pasangan lain.'
       else if (action.command.kind === 'hint') message = 'Clue dibuka. Hasil soal ini dikurangi 50 poin, minimal 0.'
@@ -116,6 +119,7 @@ function ArcadeSession({ pack, onExit, onReplay, onChooseSample }: { pack: Arcad
   const remainingMs = remainingTime(run, now)
   const totalScore = run.results.reduce((total, result) => total + result.score, 0)
   const lastEvent = run.events.at(-1)
+  const previousPower = useRef({ used: run.powerUpsUsed, charges: run.charges })
   useEffect(() => {
     if (run.phase !== 'playing') { if (run.phase === 'paused') audio.controls.pause(); else audio.controls.lobby(); return }
     audio.controls.start()
@@ -125,10 +129,15 @@ function ArcadeSession({ pack, onExit, onReplay, onChooseSample }: { pack: Arcad
     return () => { window.clearInterval(interval); document.removeEventListener('visibilitychange', hide) }
   }, [run.phase, audio.controls])
   useEffect(() => {
+    const powerUsed = run.powerUpsUsed > previousPower.current.used
+    const chargeEarned = run.charges > previousPower.current.charges
+    previousPower.current = { used: run.powerUpsUsed, charges: run.charges }
+    if (chargeEarned) { audio.controls.playStreak(); return }
+    if (powerUsed) { audio.controls.playPowerUp(); return }
     if (lastEvent?.type === 'found') audio.controls.playFound()
     if (lastEvent?.type === 'complete') audio.controls.playFinish()
     if (lastEvent?.type === 'miss' || lastEvent?.type === 'incorrect') audio.controls.playWrong()
-  }, [lastEvent, audio.controls])
+  }, [lastEvent, run.powerUpsUsed, run.charges, audio.controls])
   useEffect(() => { heading.current?.focus({ preventScroll: true }); heading.current?.scrollIntoView({ block: 'start' }) }, [run.phase, run.index])
   const start = () => { audio.controls.start(true); audio.controls.playStart(); dispatch({ type: 'start', now: Date.now() }) }
   const exitPreview = async () => {
@@ -146,13 +155,14 @@ function ArcadeSession({ pack, onExit, onReplay, onChooseSample }: { pack: Arcad
       {!onExit && <StudioLink className="ui-button" href="/?view=studio&game=arcade"><Icon name="studio" />Susun paket Arcade sendiri</StudioLink>}
     </> : run.phase === 'finished' ? <section className="am-card am-summary">
       <span className="am-emblem"><Icon name="spark" /></span><span className="ws-eyebrow">Putaran tuntas</span><h1 ref={heading} tabIndex={-1}>Perjuanganmu bernilai!</h1><p>{pack.title} · {run.results.length} soal</p><strong className="am-final-score">{totalScore}<small>POIN LATIHAN</small></strong>
-      <ol className="am-round-list" aria-label="Hasil setiap soal">{run.results.map((item, index) => <li key={item.questionId}><span className="am-number">{index + 1}</span><div><strong>{item.title}</strong><p>{QUESTION_LABELS[pack.questions[index].type]} · {item.status === 'complete' ? 'Tuntas' : item.status === 'incorrect' ? 'Belum tepat' : 'Waktu habis'} · {item.found}/{item.total} {unitLabel(pack.questions[index])}</p></div><strong>+{item.score}</strong></li>)}</ol>
+      <p className="am-result-power">{run.powerUpsUsed} power-up dipakai · {run.charges} charge tersisa</p><ol className="am-round-list" aria-label="Hasil setiap soal">{run.results.map((item, index) => <li key={item.questionId}><span className="am-number">{index + 1}</span><div><strong>{item.title}</strong><p>{QUESTION_LABELS[pack.questions[index].type]} · {item.status === 'complete' ? 'Tuntas' : item.status === 'incorrect' ? 'Belum tepat' : 'Waktu habis'} · {item.found}/{item.total} {unitLabel(pack.questions[index])}{item.powerUpsUsed ? ` · ${item.powerUpsUsed} bantuan` : ''}</p></div><strong>+{item.score}</strong></li>)}</ol>
       <div className="am-actions"><button type="button" className="ui-button ui-button-primary" onClick={onReplay}><Icon name="refresh" />Main lagi</button>{onExit && <button type="button" className="ui-button" onClick={onExit}>Kembali ke editor</button>}</div>
     </section> : run.phase === 'round-result' ? <section className="am-card am-summary">
       <span className="am-emblem"><Icon name={run.results.at(-1)!.status === 'complete' ? 'check' : 'clock'} /></span><span className="ws-eyebrow">Soal {run.index + 1} / {pack.questions.length}</span>
       <h1 ref={heading} tabIndex={-1}>{run.results.at(-1)!.status === 'complete' ? question.type === 'word-search' ? 'Papan ditaklukkan!' : 'Tantangan ditaklukkan!' : run.results.at(-1)!.status === 'incorrect' ? 'Belum tepat. Terus berjuang!' : run.results.at(-1)!.score > 0 ? 'Waktu habis. Tetap dapat poin!' : 'Waktu habis. Terus berjuang!'}</h1>
       <p>{question.title}</p><strong className="am-final-score">+{run.results.at(-1)!.score}<small>POIN SOAL INI</small></strong>
       <dl className="am-result-stats"><div><dt>Bagian tuntas</dt><dd>{run.found.length}/{totalUnits(question)} {unitLabel(question)}</dd></div><div><dt>{run.results.at(-1)!.status === 'complete' ? 'Sisa waktu' : 'Poin soal'}</dt><dd>{run.results.at(-1)!.status === 'complete' ? `${Math.floor(run.results.at(-1)!.remainingMs / 1000)} detik` : `${run.results.at(-1)!.score} poin`}</dd></div><div><dt>Total sementara</dt><dd>{totalScore} poin</dd></div></dl>
+      <p className="am-result-power">Streak {run.streak}/3 · {run.charges}/3 charge · {run.results.at(-1)?.powerUpsUsed ?? 0} bantuan pada soal ini</p>
       <AnswerReview question={question} />
       <p>{run.index + 1 < pack.questions.length ? `Berikutnya: ${pack.questions[run.index + 1].title}. Waktu dimulai setelah kamu menekan lanjut.` : 'Semua soal sudah dilewati. Lihat hasil perjuanganmu.'}</p><button type="button" className="ui-button ui-button-primary" onClick={() => { if (run.index + 1 < pack.questions.length) audio.controls.start(true); dispatch({ type: 'next', now: Date.now() }) }}>{run.index + 1 < pack.questions.length ? `Lanjut ke soal ${run.index + 2}` : 'Lihat hasil putaran'}<Icon name="arrowRight" /></button>
     </section> : <>
@@ -160,7 +170,8 @@ function ArcadeSession({ pack, onExit, onReplay, onChooseSample }: { pack: Arcad
       <div className={`ws-round-layout${question.type === 'word-search' ? '' : ' am-challenge-layout'}`}><section className="ws-board-panel" aria-label={`Tantangan ${QUESTION_LABELS[question.type]}`}>
         <div className="ws-board-toolbar"><span className={`ws-timer${remainingMs <= 10_000 ? ' am-timer-urgent' : ''}`} aria-label={`Sisa waktu ${Math.ceil(remainingMs / 1000)} detik`}><Icon name="clock" />{formatTime(Math.ceil(remainingMs / 1000) * 1000)}</span><span className="ws-counter"><strong>{run.found.length}</strong> / {totalUnits(question)} {unitLabel(question)}</span><button type="button" className="ws-icon-button" aria-label="Jeda permainan" disabled={run.phase === 'paused'} onClick={pause}><Icon name="pause" /></button></div>
         <div className="am-time-track" aria-hidden="true"><span style={{ width: `${Math.min(100, remainingMs / (question.seconds * 1000) * 100)}%` }} /></div>
-        {run.phase === 'paused' ? <div className="am-paused"><Icon name="pause" /><h2>Tarik napas sebentar.</h2><p>Latihan dijeda. Waktu dan progresmu tetap aman.</p><button type="button" className="ui-button ui-button-primary" onClick={() => { audio.controls.start(); resume() }}>Lanjut bermain</button></div> : <ArcadeChallenge key={question.id} run={run} onAction={(command) => dispatch({ type: 'challenge', command, now: Date.now() })} />}
+        <ArcadePowerUps run={run} now={now} disabled={remainingMs <= 0} onUse={() => dispatch({ type: 'challenge', command: { kind: 'power-up' }, now: Date.now() })} />
+        {run.phase === 'paused' ? <div className="am-paused"><Icon name="pause" /><h2>Tarik napas sebentar.</h2><p>Latihan dijeda. Waktu dan progresmu tetap aman.</p><button type="button" className="ui-button ui-button-primary" onClick={() => { audio.controls.start(); resume() }}>Lanjut bermain</button></div> : <ArcadeChallenge key={question.id} run={run} now={now} onAction={(command) => dispatch({ type: 'challenge', command, now: Date.now() })} />}
         <p className="ws-feedback" role="status">{run.phase === 'paused' ? 'Permainan dijeda.' : message}</p><p className="ws-board-help" id="arcade-board-help">{question.type === 'word-search' ? 'Seret huruf awal ke akhir, atau ketuk keduanya. Keyboard: panah dan Enter. Esc membatalkan pilihan.' : instructions(question)}</p>
       </section><aside className="ws-word-panel"><div className="ws-word-heading"><h2>{question.type === 'word-search' ? 'Kata incaranmu' : 'Cara main'}</h2>{question.type === 'word-search' && <span className="am-bonus">+10 detik / kata</span>}</div>
         {question.type === 'word-search' && run.phase !== 'paused' && <ul className="ws-word-list" aria-label="Daftar kata">{question.words.map((word) => <li key={word} className={run.found.includes(word) ? 'is-found' : ''}><span>{word}</span><Icon name={run.found.includes(word) ? 'check' : 'search'} /><span className="ws-sr-only">{run.found.includes(word) ? 'Ditemukan' : 'Belum ditemukan'}</span></li>)}</ul>}

@@ -4,7 +4,7 @@ import { ArcadeBoard } from './ArcadeBoard'
 import type { ArcadePresentation } from '../../services/arcade-api'
 import { fillParts, groupItems, type ArcadeRun, type ChallengeCommand, type ChoiceQuestion, type FillQuestion, type GroupQuestion, type PairQuestion, type ScrambleQuestion } from './engine'
 
-type Props = { run: ArcadeRun; onAction: (command: ChallengeCommand) => void; presentation?: ArcadePresentation }
+type Props = { run: ArcadeRun; onAction: (command: ChallengeCommand) => void; presentation?: ArcadePresentation; now?: number }
 const dragType = 'application/x-utiplay-arcade'
 function drag(event: DragEvent, question: string, value: number | string) { event.dataTransfer.setData(dragType, JSON.stringify({ question, value })); event.dataTransfer.effectAllowed = 'move' }
 function dropped(event: DragEvent, question: string): unknown {
@@ -12,14 +12,15 @@ function dropped(event: DragEvent, question: string): unknown {
   try { const data = JSON.parse(event.dataTransfer.getData(dragType)) as { question?: string; value?: unknown }; return data.question === question ? data.value : null } catch { return null }
 }
 
-export function ArcadeChallenge({ run, onAction, presentation }: Props) {
+export function ArcadeChallenge({ run, onAction, presentation, now = Date.now() }: Props) {
   const question = run.pack.questions[run.index]
+  const peeking = run.peekUntil !== null && run.peekUntil > now
   switch (question.type) {
-    case 'word-search': return <ArcadeBoard puzzle={run.puzzles[run.index]!} found={run.found} onSelect={(start, end) => onAction({ kind: 'word', start, end })} />
+    case 'word-search': return <ArcadeBoard puzzle={run.puzzles[run.index]!} found={run.found} hint={run.wordHint} onSelect={(start, end) => onAction({ kind: 'word', start, end })} />
     case 'memory': return <div className="am-memory-grid" role="group" aria-label="Kartu Memory">{run.decks[run.index].map((card, index) => {
       const matched = run.found.includes(card.pairId)
-      const open = matched || run.opened.includes(index)
-      return <button type="button" key={index} className={`am-memory-card${open ? ' is-open' : ''}${matched ? ' is-matched' : ''}`} disabled={matched || run.opened.length >= 2} aria-pressed={open} aria-label={open ? `Kartu ${index + 1}: ${card.text}` : `Kartu ${index + 1}, tertutup`} onClick={() => onAction({ kind: 'flip', index })}><span className="am-memory-inner" aria-hidden="true"><span className="am-memory-back"><Icon name="game" /><small>UTIPLAY</small></span><span className="am-memory-front">{card.text}{matched && <Icon name="check" />}</span></span></button>
+      const open = matched || run.opened.includes(index) || peeking
+      return <button type="button" key={index} className={`am-memory-card${open ? ' is-open' : ''}${matched ? ' is-matched' : ''}${peeking && !matched ? ' is-peeking' : ''}`} disabled={matched || peeking || run.opened.length >= 2} aria-pressed={open} aria-label={open ? `Kartu ${index + 1}: ${card.text}` : `Kartu ${index + 1}, tertutup`} onClick={() => onAction({ kind: 'flip', index })}><span className="am-memory-inner" aria-hidden="true"><span className="am-memory-back"><Icon name="game" /><small>UTIPLAY</small></span><span className="am-memory-front">{open ? card.text : null}{matched && <Icon name="check" />}</span></span></button>
     })}</div>
     case 'multiple-choice': case 'image-quiz': return <ChoiceChallenge question={question} run={run} onAction={onAction} />
     case 'matching': return <MatchingChallenge question={question} run={run} onAction={onAction} presentation={presentation} />
@@ -34,13 +35,14 @@ function ChoiceChallenge({ question, run, onAction }: Props & { question: Choice
   return <div className="am-choice-challenge">
     {question.type === 'image-quiz' && <><div className="am-quiz-image">{imageError ? <p role="alert">Gambar belum dapat dimuat. Periksa sumber gambar pada paket.</p> : <img src={question.imageUrl} alt={question.imageAlt} style={{ filter: `blur(${run.hintUsed ? 5 : 18}px)` }} onError={() => setImageError(true)} />}</div><button type="button" className="ui-button am-image-clue" disabled={run.hintUsed || imageError} onClick={() => onAction({ kind: 'hint' })}><Icon name="bolt" />{run.hintUsed ? 'Clue dipakai · −50 poin' : 'Buka clue · −50 poin'}</button></>}
     <p className="am-question-prompt">{question.prompt}</p>
-    <div className="am-choice-list" role="group" aria-label="Pilihan jawaban">{run.orders[run.index].map((index, position) => <button type="button" key={index} className="am-choice" onClick={() => onAction({ kind: 'choice', index })}><span>{String.fromCharCode(65 + position)}</span>{question.options[index]}</button>)}</div>
+    <div className="am-choice-list" role="group" aria-label="Pilihan jawaban">{run.orders[run.index].map((index, position) => { const eliminated = run.eliminatedChoices.includes(index); return <button type="button" key={index} className={`am-choice${eliminated ? ' is-eliminated' : ''}`} disabled={eliminated} aria-label={eliminated ? `${String.fromCharCode(65 + position)}: ${question.options[index]}, dieliminasi oleh 50:50` : undefined} onClick={() => onAction({ kind: 'choice', index })}><span>{String.fromCharCode(65 + position)}</span><span className="am-choice-text">{question.options[index]}{eliminated && <small>Dieliminasi</small>}</span></button> })}</div>
   </div>
 }
 
 function MatchingChallenge({ question, run, onAction, presentation }: Props & { question: PairQuestion }) {
   const [left, setLeft] = useState<string | null>(null)
-  return <div className="am-matching"><div role="group" aria-label="Sisi kiri"><h3>Kata</h3>{question.pairs.map((pair) => <button key={pair.id} type="button" className={`am-token${left === pair.id ? ' is-selected' : ''}`} disabled={run.found.includes(pair.id)} aria-pressed={left === pair.id} onClick={() => setLeft(pair.id)}>{pair.left}{run.found.includes(pair.id) && <Icon name="check" />}</button>)}</div><div role="group" aria-label="Sisi kanan"><h3>Pasangan</h3>{run.orders[run.index].map((index) => { const pair = presentation?.matchingRight?.[index] ?? { id: question.pairs[index].id, text: question.pairs[index].right, matched: run.found.includes(question.pairs[index].id) }; return <button key={pair.id} type="button" className="am-token" disabled={pair.matched || left === null} onClick={() => { if (left) onAction({ kind: 'match', left, right: pair.id }); setLeft(null) }}>{pair.text}{pair.matched && <Icon name="check" />}</button> })}</div></div>
+  const activeLeft = left && !run.found.includes(left) ? left : null
+  return <div className="am-matching"><div role="group" aria-label="Sisi kiri"><h3>Kata</h3>{question.pairs.map((pair) => <button key={pair.id} type="button" className={`am-token${activeLeft === pair.id ? ' is-selected' : ''}`} disabled={run.found.includes(pair.id)} aria-pressed={activeLeft === pair.id} onClick={() => setLeft(pair.id)}>{pair.left}{run.found.includes(pair.id) && <Icon name="check" />}</button>)}</div><div role="group" aria-label="Sisi kanan"><h3>Pasangan</h3>{run.orders[run.index].map((index) => { const pair = presentation?.matchingRight?.[index] ?? { id: question.pairs[index].id, text: question.pairs[index].right, matched: run.found.includes(question.pairs[index].id) }; return <button key={pair.id} type="button" className="am-token" disabled={pair.matched || activeLeft === null} onClick={() => { if (activeLeft) onAction({ kind: 'match', left: activeLeft, right: pair.id }); setLeft(null) }}>{pair.text}{pair.matched && <Icon name="check" />}</button> })}</div></div>
 }
 
 function ScrambleChallenge({ question, run, onAction }: Props & { question: ScrambleQuestion }) {
