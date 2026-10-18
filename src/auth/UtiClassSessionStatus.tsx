@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { playApi, playLoginUrl, type PlaySession } from '../services/play-api'
+import { playApi, playLoginUrl, profileSettingsUrl, type PlaySession } from '../services/play-api'
+import { AccountAvatar } from '../ui/AccountAvatar'
 import { Icon } from '../ui/Icon'
 import { useUi } from '../ui/UiContext'
 import { canAccessStudio } from './studio-access'
@@ -64,18 +65,20 @@ export function UtiClassSessionStatus({ compact = false }: { compact?: boolean }
   </details>
 
   const name = state.session.name
-  const initials = name.trim().split(/\s+/).slice(0, 2).map((word) => word[0]).join('').toUpperCase() || 'U'
+  const provider = state.session.profile_provider === 'uticlass' ? 'UtiClass' : state.session.profile_provider === 'google' ? 'Google' : null
+  const settingsUrl = profileSettingsUrl(state.session)
   const membership = state.session.memberships.find((item) => item.status === 'active' && ['teacher', 'admin'].includes(item.role))
     ?? state.session.memberships.find((item) => item.status === 'active')
   const role = ROLE_LABEL[membership?.role ?? 'member'] ?? 'Member'
 
   return <details ref={menu} className={`${className} account-menu`}>
     <summary role="button" aria-label={`Menu akun ${name}`}>
-      <span className="account-avatar" aria-hidden="true">{initials}</span>
+      <AccountAvatar name={name} avatarUrl={state.session.avatar_url} />
       <span className="account-name">{name}</span><Icon name="chevronDown" className="account-chevron" />
     </summary>
     <div className="account-popover">
-      <div className="account-profile"><strong>{name}</strong><small>Akun UtiPlay · {role}</small></div>
+      <div className="account-profile"><strong>{name}</strong><small>Akun UtiPlay · {role}</small>{provider && <small>Profil mengikuti {provider}</small>}</div>
+      {settingsUrl && <a href={settingsUrl} target="_blank" rel="noopener noreferrer"><Icon name="user" />Kelola profil di {provider}<Icon name="arrowRight" /></a>}
       {canAccessStudio(state.session) && <a href="/?view=studio"><Icon name="studio" />Studio saya</a>}
       <button type="button" onClick={() => void logout()} disabled={loggingOut}><Icon name="logOut" />{loggingOut ? 'Keluar…' : 'Keluar'}</button>
       {logoutError && <p className="ui-inline-error" role="alert">{logoutError}</p>}

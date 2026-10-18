@@ -1,12 +1,81 @@
 import { expect, test, type Page } from '@playwright/test'
+import { readFileSync } from 'node:fs'
+import type { PlaySession } from '../src/services/play-api'
 
 const API = 'http://127.0.0.1:8010'
-const publicSession = {
+const publicSession: PlaySession = {
   id: 'public-user', name: 'Public Player', email: 'player@example.test', status: 'active',
   capabilities: { studio: false },
   identities: [{ provider: 'google', issuer: 'https://accounts.google.com', subject: 'google-test-subject', email: 'player@example.test' }],
   memberships: [{ organization: { id: 'public-org', name: 'UtiPlay Public', slug: 'utiplay-public', type: 'community' }, role: 'member', status: 'active' }],
 }
+
+for (const provider of ['google', 'uticlass'] as const) {
+  for (const width of [390, 1440]) {
+    test(`${provider} profile photo and management link work at ${width}px`, async ({ page, context }) => {
+      await page.setViewportSize({ width, height: 844 })
+      const { state } = await mockAuth(page, true)
+      state.session = {
+        ...publicSession, profile_provider: provider, avatar_url: '/api/v1/auth/avatar?v=test-photo',
+        identities: [{ ...publicSession.identities[0], provider, issuer: provider === 'uticlass' ? 'https://class.utiverse.app' : 'https://accounts.google.com' }],
+      }
+      await context.addCookies([{ name: 'utiplay_session', value: 'test-profile-session', url: API }])
+      const avatarRequests: string[] = []
+      await page.route(`${API}/api/v1/auth/avatar**`, async (route) => {
+        avatarRequests.push(route.request().url())
+        expect(route.request().headers().cookie).toContain('utiplay_session=test-profile-session')
+        await route.fulfill({ contentType: 'image/jpeg', body: readFileSync(new URL('./fixtures/profile-avatar.jpg', import.meta.url)) })
+      })
+
+      await page.goto('/')
+
+      const photo = page.locator('.account-avatar img')
+      await expect(photo).toBeVisible()
+      await expect(photo).toHaveAttribute('src', /^blob:/)
+      await expect.poll(() => photo.evaluate((element: HTMLImageElement) => element.complete && element.naturalWidth > 0)).toBe(true)
+      await page.getByRole('button', { name: 'Menu akun Public Player', exact: true }).click()
+      const label = provider === 'uticlass' ? 'UtiClass' : 'Google'
+      await expect(page.getByText(`Profil mengikuti ${label}`, { exact: true })).toBeVisible()
+      await expect(page.getByRole('link', { name: `Kelola profil di ${label}` })).toHaveAttribute('href',
+        provider === 'uticlass' ? 'https://class.utiverse.app/settings?tab=profile' : 'https://myaccount.google.com/personal-info')
+      expect(avatarRequests).toContain(`${API}/api/v1/auth/avatar?v=test-photo`)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+      await page.screenshot({ path: `test-results/profile-${provider}-${width}.png`, fullPage: false })
+    })
+  }
+}
+
+for (const failure of ['missing', 'unreadable'] as const) {
+  test(`${failure} profile photo keeps initials and account menu usable`, async ({ page }) => {
+    const { state } = await mockAuth(page, true)
+    state.session = { ...publicSession, profile_provider: 'google', avatar_url: '/api/v1/auth/avatar?v=failed-photo' }
+    await page.route(`${API}/api/v1/auth/avatar**`, (route) => route.fulfill({
+      status: failure === 'missing' ? 404 : 200, contentType: 'image/jpeg', body: failure === 'missing' ? '' : 'invalid image',
+    }))
+    const avatarResponse = page.waitForResponse((response) => response.url().includes('/api/v1/auth/avatar'))
+
+    await page.goto('/')
+    await avatarResponse
+
+    await expect(page.locator('.account-avatar')).toHaveText('PP')
+    await expect(page.locator('.account-avatar img')).toHaveCount(0)
+    await page.getByRole('button', { name: 'Menu akun Public Player', exact: true }).click()
+    await expect(page.getByRole('button', { name: 'Keluar', exact: true })).toBeVisible()
+  })
+}
+
+test('external profile photo URL is ignored without requesting a third party', async ({ page }) => {
+  const { state } = await mockAuth(page, true)
+  state.session = { ...publicSession, avatar_url: 'https://attacker.test/photo' }
+  const externalRequests: string[] = []
+  await page.route('https://attacker.test/**', async (route) => { externalRequests.push(route.request().url()); await route.abort() })
+
+  await page.goto('/')
+
+  await expect(page.getByRole('button', { name: 'Menu akun Public Player', exact: true })).toBeVisible()
+  await expect(page.locator('.account-avatar')).toHaveText('PP')
+  expect(externalRequests).toEqual([])
+})
 
 async function mockAuth(page: Page, authenticated = false, googleAvailable = true) {
   const requests: string[] = []

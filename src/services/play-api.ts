@@ -1,6 +1,8 @@
 export type PlaySession = {
   id: string
   name: string
+  avatar_url?: string | null
+  profile_provider?: 'uticlass' | 'google' | null
   email: string | null
   status: string
   capabilities?: { studio: boolean }
@@ -166,6 +168,17 @@ export class PlayApiError extends Error {
 
 export const PLAY_API_BASE_URL = (import.meta.env.VITE_PLAY_API_BASE_URL || 'http://127.0.0.1:8010').replace(/\/$/, '')
 const ACCOUNT_CHECK_TIMEOUT_MS = 15_000
+
+export function profileSettingsUrl(session: PlaySession): string | null {
+  if (session.profile_provider === 'google') return 'https://myaccount.google.com/personal-info'
+  if (session.profile_provider !== 'uticlass') return null
+  const issuer = session.identities.find((identity) => identity.provider === 'uticlass')?.issuer
+  if (!issuer) return null
+  try {
+    const url = new URL('/settings?tab=profile', issuer)
+    return ['http:', 'https:'].includes(url.protocol) ? url.href : null
+  } catch { return null }
+}
 
 export function utiClassLoginUrl(returnTo?: string): string {
   const query = returnTo === undefined ? '' : `?return_to=${encodeURIComponent(safeLoginReturnTo(returnTo))}`
