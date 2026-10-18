@@ -8,6 +8,7 @@ UtiPlay memiliki backend dan database sendiri. UtiClass tetap melayani akademik 
 
 - `PRD-DUEL-RASI-WORD-PULL.md` — kontrak produk dan implementasi Duel Rasi.
 - `PRD-PICK-A-SIDE-CAMERA-QUIZ.md` — kontrak lengkap game kamera **Pick A Side**, termasuk privasi, API, state machine, fase implementasi, pengujian, dan handoff.
+- `PRD-UTIPLAY-ARCADE.md` — rancangan bertahap kuis campuran mandiri: soal berurutan, countdown, bonus waktu, nilai parsial, Memory, dan leaderboard.
 - `utiplay_standalone_editor_plan.md` — kontrak arsitektur platform mandiri, identitas, backend, migrasi Studio, dan cutover.
 - `docs/platform/PHASE-0-CHECKPOINT.md` — inventory legacy dan keputusan deployment yang menutup Phase 0.
 
@@ -21,6 +22,12 @@ npm run dev
 ```
 
 Server memakai `http://127.0.0.1:5174` agar tidak bertabrakan dengan Vite UtiClass pada port 5173.
+
+**UtiPlay Arcade — lobby dan kejar rekor:** buka `http://127.0.0.1:5174/?game=arcade&view=play` untuk memilih tantangan terbit, mencari/filter mata pelajaran, dan melihat leaderboard sebelum mulai. Akun aktif dapat bermain mandiri serta mengulang untuk memperbaiki rekor. Versi paket tetap, timer/skor/bonus diperiksa API, peringkat memakai rekor terbaik per pemain pada versi yang sama, dan refresh memulihkan putaran. Timer kompetitif terus berjalan saat tab disembunyikan atau jaringan putus. Musik lobby, bermain, dan efek memakai MP3 legacy; mulai setelah interaksi pertama dan mengikuti tombol mute.
+
+Di **Studio → UtiPlay Arcade**, akun berakses Studio membuat paket campuran, memilih tipe setiap soal, menggandakan/mengurutkan, dan melakukan preview latihan. **Simpan ke akun → Terbitkan tantangan** menyediakan tautan siswa. Pilih akses melalui tautan, lobby publik, atau pribadi. Mengedit draf tidak mengubah versi soal yang sudah terbit; menerbitkan perubahan isi membuat versi dan leaderboard baru. Draf browser sebelumnya tetap tersedia dan dapat disimpan ke akun. Draf/paket hilang tidak beralih diam-diam ke contoh. Paket contoh tetap tersedia tanpa akun melalui lobby, `&demo=mixed` (delapan tipe), atau `&demo=words` (tiga Cari Kata); hasil latihan tidak masuk leaderboard. Tebak Gambar menerima HTTPS atau unggahan PNG/JPG/WebP maksimal 750 KB; total paket akun maksimal 5 MB. Cari Kata +10 detik per kata, Memory +5 detik per pasangan, Matching +3 detik; keempat tipe progres termasuk Pengelompokan tetap memberi nilai parsial ketika timeout.
+
+Backend memerlukan migrasi `2026_10_18_160915_create_arcade_tables.php` di repo UtiPlay-API. Skema dan tes SQLite lokal sudah diperiksa; migrasi/deployment produksi belum dilakukan. Checkpoint terbaru: `docs/arcade/MIXED-PRACTICE-CHECKPOINT.md`.
 
 Vertical slice lokal:
 

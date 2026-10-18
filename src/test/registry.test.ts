@@ -35,4 +35,11 @@ describe('game registry', () => {
     await expect(gameRegistry[0].load()).resolves.toMatchObject({ wordPullGame: { slug: 'duel-rasi-word-pull' } })
     await expect(gameRegistry[1].load()).resolves.toMatchObject({ pickASideGame: { slug: 'pick-a-side-camera-quiz' } })
   })
+
+  it('exposes the Arcade lobby with its competitive contract and its own loader', async () => {
+    const game = getGame('arcade')
+    expect(game?.capabilities).toEqual(['solo', 'audio'])
+    expect(game?.launchPath).toBe('?game=arcade&view=play')
+    await expect(game?.load()).resolves.toMatchObject({ arcadeGame: { protocolVersion: 'arcade.competitive.v1' } })
+  })
 })

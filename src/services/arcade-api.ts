@@ -1,0 +1,38 @@
+import { playApi } from './play-api'
+import type { ArcadePack, ArcadeQuestion, ArcadeRun, ChallengeCommand, QuestionType, RoundResult } from '../games/arcade/engine'
+import type { Puzzle } from '../games/word-search/engine'
+
+export type ArcadeVisibility = 'private' | 'unlisted' | 'public'
+export type ArcadeCloudPack = ArcadePack & { subject: string; visibility: ArcadeVisibility; status: 'draft' | 'published' | 'archived'; published_version: number | null; questions_count: number }
+export type ArcadeCloudSummary = Omit<ArcadeCloudPack, 'questions'>
+export type ArcadeCatalogPack = { id: string; title: string; description: string; subject: string; version: number; questions_count: number; types: QuestionType[]; ruleset: string }
+export type ArcadePresentation = {
+  fillBank?: string[]
+  groupItems?: { id: string; text: string; groupId: string }[]
+  matchingRight?: { id: string; text: string; matched: boolean }[]
+}
+export type ArcadeSnapshot = {
+  id: string; pack_id: string; title: string; version: number; ruleset: string; sequence: number
+  index: number; count: number; phase: 'ready' | 'playing' | 'round-result' | 'finished' | 'expired'
+  server_now: number; deadline: number | null; remaining_ms: number; score: number; results: RoundResult[]; feedback: string
+  question: ArcadeQuestion; units: number; puzzle: Puzzle | null; deck: ArcadeRun['decks'][number]; order: number[]
+  presentation: ArcadePresentation; found: string[]; opened: number[]; revealUntil: number | null; arrangement: number[]; fill: (number | null)[]; hintUsed: boolean
+}
+export type ArcadeLeaderboard = { version: number; ruleset: string; entries: { rank: number; name: string; score: number; is_me: boolean }[]; me: { rank: number; score: number; gap: number | null } | null }
+type Data<T> = { data: T }
+const pathId = (value: string) => encodeURIComponent(value)
+export const arcadeApi = {
+  catalog: (page = 1, subject = '', search = '') => playApi.readArcade<Data<ArcadeCatalogPack[]> & { meta: { page: number; last_page: number; total: number; subjects: string[] } }>('/catalog?' + new URLSearchParams({ page: String(page), subject, search })),
+  catalogPack: (id: string) => playApi.readArcade<Data<ArcadeCatalogPack>>('/catalog/' + pathId(id)).then((v) => v.data),
+  leaderboard: (id: string, version?: number) => playApi.readArcade<Data<ArcadeLeaderboard>>('/catalog/' + pathId(id) + '/leaderboard' + (version ? '?version=' + version : '')).then((v) => v.data),
+  packs: () => playApi.readArcade<Data<ArcadeCloudSummary[]>>('/packs').then((v) => v.data),
+  pack: (id: string) => playApi.readArcade<Data<ArcadeCloudPack>>('/packs/' + pathId(id)).then((v) => v.data),
+  save: (id: string | null, pack: ArcadePack, subject: string, visibility: ArcadeVisibility, revision?: number) =>
+    playApi.writeArcade<Data<ArcadeCloudPack>>('/packs' + (id ? '/' + pathId(id) : ''), { title: pack.title, description: pack.description, questions: pack.questions, subject, visibility, ...(id ? { revision } : {}) }, id ? 'PUT' : 'POST').then((v) => v.data),
+  publish: (id: string, revision: number) => playApi.writeArcade<Data<ArcadeCloudPack>>('/packs/' + pathId(id) + '/publish', { revision }).then((v) => v.data),
+  archive: (id: string) => playApi.writeArcade<Data<ArcadeCloudPack>>('/packs/' + pathId(id) + '/archive', {}).then((v) => v.data),
+  createRun: (id: string, requestId: string, version?: number) => playApi.writeArcade<Data<ArcadeSnapshot>>('/catalog/' + pathId(id) + '/runs', { request_id: requestId, version }).then((v) => v.data),
+  snapshot: (id: string) => playApi.readArcade<Data<ArcadeSnapshot>>('/runs/' + pathId(id)).then((v) => v.data),
+  command: (run: ArcadeSnapshot, action: 'start' | 'next' | 'challenge', commandId: string, command?: ChallengeCommand) =>
+    playApi.writeArcade<Data<ArcadeSnapshot>>('/runs/' + pathId(run.id) + '/commands', { command_id: commandId, sequence: run.sequence, round: run.index, action, ...(command ? { command } : {}) }).then((v) => v.data),
+}

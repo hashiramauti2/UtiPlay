@@ -10,6 +10,7 @@ import { PackEditor } from './PackEditor'
 import { WordPullPackEditor } from './WordPullPackEditor'
 import { WordPullStudioList } from './WordPullStudioList'
 import { WordSearchStudio } from './WordSearchStudio'
+import { ArcadeStudio } from './ArcadeStudio'
 import { AppHeader } from '../ui/AppHeader'
 import { StudioNavigation } from './StudioNavigation'
 import { StudioDashboard } from './StudioDashboard'
@@ -194,12 +195,13 @@ export function StudioPage({ session }: { session: PlaySession }) {
       <StudioNavigation section={section} game={game} onNavigate={navigate} />
       <main className="studio-body arcade-scrollbar" id="studio-content" tabIndex={-1} key={`${section}-${game}`}>
         <div className="studio-page-heading">
-          <div><span className="section-kicker">UtiPlay Studio</span><h1>{section === 'dashboard' ? 'Dashboard' : section === 'settings' ? 'Pengaturan' : game === 'word-search' ? 'Cari Kata' : game === 'word-pull' ? 'Word Pull' : 'Pick A Side'}</h1><p>{section === 'dashboard' ? 'Dari ide kecil, jadi keseruan satu kelas.' : section === 'settings' ? 'Atur ruang kerja yang nyaman untukmu.' : game === 'word-search' ? 'Buat paket kosakata sendiri, simpan, dan mainkan kembali.' : game === 'word-pull' ? 'Rangkai tantangan kosakata untuk adu cepat antartim.' : 'Siapkan kuis dua pilihan, ajak kelas bergerak bersama.'}</p></div>
+          <div><span className="section-kicker">UtiPlay Studio</span><h1>{section === 'dashboard' ? 'Dashboard' : section === 'settings' ? 'Pengaturan' : game === 'arcade' ? 'UtiPlay Arcade' : game === 'word-search' ? 'Cari Kata' : game === 'word-pull' ? 'Word Pull' : 'Pick A Side'}</h1><p>{section === 'dashboard' ? 'Dari ide kecil, jadi keseruan satu kelas.' : section === 'settings' ? 'Atur ruang kerja yang nyaman untukmu.' : game === 'arcade' ? 'Susun tantangan berurutan untuk mengejar waktu dan poin.' : game === 'word-search' ? 'Buat paket kosakata sendiri, simpan, dan mainkan kembali.' : game === 'word-pull' ? 'Rangkai tantangan kosakata untuk adu cepat antartim.' : 'Siapkan kuis dua pilihan, ajak kelas bergerak bersama.'}</p></div>
           <a className="studio-button studio-back-games" href="/#games"><Icon name="game" />Koleksi game<Icon name="arrowUpRight" /></a>
         </div>
         {section === 'dashboard' && <StudioDashboard session={session} canAuthor={canAuthor} onSelectGame={(next) => navigate('games', next)} />}
         {section === 'settings' && <StudioSettings session={session} compact={compact} onCompactChange={setCompact} />}
         {section === 'games' && <>
+        {game === 'arcade' && <ArcadeStudio key={editingPackId ?? 'list'} owner={session.id} packId={editingPackId} canAuthor={canAuthor} onOpen={openPack} onExit={closePack} />}
         {game === 'word-search' && <WordSearchStudio key={editingPackId ?? 'list'} packId={editingPackId} canAuthor={canAuthor} onOpen={openPack} onExit={closePack} />}
         {game === 'pick-a-side' && <nav className="studio-tabs studio-scope-tabs" aria-label="Tab Studio">
           {TABS.map((item) => <button key={item.id} type="button" className={tab === item.id ? 'is-active' : ''} aria-pressed={tab === item.id} onClick={() => { if (tab !== item.id) void requestNavigation(() => { setTab(item.id); setSearch(''); setStatusFilter('all'); closePack() }) }}>{item.label}</button>)}
@@ -213,7 +215,7 @@ export function StudioPage({ session }: { session: PlaySession }) {
           </section>
         )}
 
-        {game !== 'word-search' && editingPackId && !(game === 'word-pull' && !canAuthor) && (
+        {(game === 'pick-a-side' || game === 'word-pull') && editingPackId && !(game === 'word-pull' && !canAuthor) && (
           game === 'word-pull' ? (
             <WordPullPackEditor
               packId={editingPackId}
@@ -232,7 +234,7 @@ export function StudioPage({ session }: { session: PlaySession }) {
           )
         )}
 
-        {game !== 'word-search' && !editingPackId && (
+        {(game === 'pick-a-side' || game === 'word-pull') && !editingPackId && (
           <>
             {game === 'word-pull' && !canAuthor ? (
               <section className="studio-panel">

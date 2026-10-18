@@ -1,0 +1,124 @@
+import { describe, expect, it } from 'vitest'
+import { SAMPLE_MIXED_PACK, applyChallenge, createArcadeRun, fillParts, groupItems, nextArcadeRound, pauseArcade, remainingTime, resumeArcade, startArcadeRound, tickArcade, validateArcadePack, validImageSource, type ArcadeQuestion, type ArcadeRun, type QuestionType } from '../games/arcade/engine'
+import { draftOf, packOf } from '../studio/arcade-draft'
+
+function question(type: QuestionType): ArcadeQuestion { return SAMPLE_MIXED_PACK.questions.find((q) => q.type === type)! }
+function fresh(type: QuestionType): ArcadeRun { return startArcadeRound(createArcadeRun({ ...SAMPLE_MIXED_PACK, questions: [question(type)] }, 42), 1000) }
+
+describe('Arcade mixed rules', () => {
+  it('keeps all eight types and their editor content through a draft round trip', () => {
+    expect(new Set(SAMPLE_MIXED_PACK.questions.map((q) => q.type)).size).toBe(8)
+    expect(packOf(draftOf(SAMPLE_MIXED_PACK))).toEqual(validateArcadePack(SAMPLE_MIXED_PACK))
+    const run = createArcadeRun(SAMPLE_MIXED_PACK, 42)
+    expect(run.puzzles.filter(Boolean)).toHaveLength(1)
+    expect(run.decks[1]).toHaveLength(6)
+    expect(createArcadeRun(SAMPLE_MIXED_PACK, 42).orders).toEqual(run.orders)
+  })
+  it('keeps two mismatched Memory cards visible briefly and prevents a third flip', () => {
+    let run = fresh('memory')
+    const deck = run.decks[0]
+    const other = deck.findIndex((card) => card.pairId !== deck[0].pairId)
+    run = applyChallenge(run, { kind: 'flip', index: 0 }, 1000)
+    run = applyChallenge(run, { kind: 'flip', index: other }, 1000)
+    expect(run.opened).toEqual([0, other])
+    expect(applyChallenge(run, { kind: 'flip', index: 5 }, 1500)).toBe(run)
+    expect(tickArcade(run, 1899).opened).toHaveLength(2)
+    expect(tickArcade(run, 1900).opened).toEqual([])
+    expect(run.found).toEqual([])
+    expect(remainingTime(run, 1000)).toBe(45_000)
+  })
+  it('awards Memory time once per matched pair and partial credit at timeout', () => {
+    let run = fresh('memory')
+    const deck = run.decks[0]
+    const mate = deck.findIndex((card, index) => index !== 0 && card.pairId === deck[0].pairId)
+    run = applyChallenge(run, { kind: 'flip', index: 0 }, 1000)
+    run = applyChallenge(run, { kind: 'flip', index: mate }, 1000)
+    expect(remainingTime(run, 1000)).toBe(50_000)
+    expect(applyChallenge(run, { kind: 'flip', index: mate }, 1000)).toBe(run)
+    expect(tickArcade(run, run.deadline!).results[0]).toMatchObject({ score: 33, found: 1, total: 3 })
+  })
+  it('ends a wrong choice with zero points, keeps the correct answer in content, and rejects late choices', () => {
+    const run = fresh('multiple-choice')
+    const wrong = applyChallenge(run, { kind: 'choice', index: 1 }, 1000)
+    expect(wrong.results[0]).toMatchObject({ status: 'incorrect', score: 0 })
+    expect(applyChallenge(wrong, { kind: 'choice', index: 0 }, 1000)).toBe(wrong)
+    expect(applyChallenge(run, { kind: 'choice', index: 0 }, run.deadline!).results[0]).toMatchObject({ status: 'timeout', score: 0 })
+    expect(applyChallenge(run, { kind: 'choice', index: 0 }, 1000).results[0].score).toBe(400)
+  })
+  it('applies the image clue penalty once and never makes an incorrect answer negative', () => {
+    const hinted = applyChallenge(fresh('image-quiz'), { kind: 'hint' }, 1000)
+    expect(applyChallenge(hinted, { kind: 'hint' }, 1000)).toBe(hinted)
+    expect(applyChallenge(hinted, { kind: 'choice', index: 0 }, 1000).results[0].score).toBe(350)
+    expect(applyChallenge(hinted, { kind: 'choice', index: 1 }, 1000).results[0].score).toBe(0)
+  })
+  it('only grants Matching time for a new correct pair', () => {
+    const run = fresh('matching')
+    const miss = applyChallenge(run, { kind: 'match', left: 'cat', right: 'dog' }, 1000)
+    expect(miss.found).toEqual([])
+    const matched = applyChallenge(miss, { kind: 'match', left: 'cat', right: 'cat' }, 1000)
+    expect(remainingTime(matched, 1000)).toBe(43_000)
+    expect(applyChallenge(matched, { kind: 'match', left: 'cat', right: 'cat' }, 1000)).toBe(matched)
+  })
+  it('retains an editable incorrect sentence, accepts equivalent repeated words and rejects reused tokens', () => {
+    let run = fresh('scramble')
+    run = applyChallenge(run, { kind: 'arrange', order: [3, 2, 1, 0] }, 1000)
+    expect(run.phase).toBe('playing')
+    expect(run.arrangement).toEqual([3, 2, 1, 0])
+    expect(applyChallenge(run, { kind: 'arrange', order: [0, 0, 1, 2] }, 1000)).toBe(run)
+    expect(applyChallenge(run, { kind: 'arrange', order: [0, 1, 2, 3] }, 1000).phase).toBe('round-result')
+    const duplicateWords = startArcadeRound(createArcadeRun({ ...SAMPLE_MIXED_PACK, questions: [{ id: 'repeat', type: 'scramble', title: 'Repeated words', seconds: 30, tokens: ['I', 'am', 'what', 'I', 'am'] }] }, 1), 1000)
+    expect(applyChallenge(duplicateWords, { kind: 'arrange', order: [3, 4, 2, 0, 1] }, 1000).results[0].status).toBe('complete')
+  })
+  it('retains fill answers over a pause and does not allow one bank token in two slots', () => {
+    let run = fresh('fill')
+    run = applyChallenge(run, { kind: 'fill', values: [0, null] }, 1000)
+    expect(applyChallenge(run, { kind: 'fill', values: [0, 0] }, 1000)).toBe(run)
+    const resumed = resumeArcade(pauseArcade(run, 1000), 90_000)
+    expect(resumed.fill).toEqual([0, null])
+    expect(applyChallenge(resumed, { kind: 'fill', values: [0, 1] }, 90_000).results[0].status).toBe('complete')
+    expect(fillParts('I *go* to *school*.').answers).toEqual(['go', 'school'])
+  })
+  it('keeps incorrectly sorted items in the bank and calculates partial credit from correct items only', () => {
+    let run = fresh('grouping')
+    run = applyChallenge(run, { kind: 'group', item: '0:0', group: 'fruits' }, 1000)
+    expect(run.found).toEqual([])
+    run = applyChallenge(run, { kind: 'group', item: '0:0', group: 'animals' }, 1000)
+    expect(applyChallenge(run, { kind: 'group', item: '0:0', group: 'animals' }, 1000)).toBe(run)
+    run = applyChallenge(run, { kind: 'group', item: '1:0', group: 'fruits' }, 1000)
+    expect(remainingTime(run, 1000)).toBe(40_000)
+    expect(tickArcade(run, run.deadline!).results[0]).toMatchObject({ score: 50, found: 2, total: 4 })
+  })
+  it('plays all eight types in one run, resets type state between rounds and produces one total', () => {
+    let run = startArcadeRound(createArcadeRun(SAMPLE_MIXED_PACK, 42), 1000)
+    for (const q of run.pack.questions) {
+      expect(run.found).toEqual([])
+      expect(run.opened).toEqual([])
+      expect(run.arrangement).toEqual([])
+      switch (q.type) {
+        case 'word-search': for (const placement of run.puzzles[run.index]!.placements) run = applyChallenge(run, { kind: 'word', start: placement.cells[0], end: placement.cells.at(-1)! }, 1000); break
+        case 'memory': for (const pair of q.pairs) for (const index of run.decks[run.index].flatMap((card, index) => card.pairId === pair.id ? [index] : [])) run = applyChallenge(run, { kind: 'flip', index }, 1000); break
+        case 'multiple-choice': case 'image-quiz': run = applyChallenge(run, { kind: 'choice', index: q.answer }, 1000); break
+        case 'matching': for (const pair of q.pairs) run = applyChallenge(run, { kind: 'match', left: pair.id, right: pair.id }, 1000); break
+        case 'scramble': run = applyChallenge(run, { kind: 'arrange', order: q.tokens.map((_, index) => index) }, 1000); break
+        case 'fill': run = applyChallenge(run, { kind: 'fill', values: fillParts(q.sentence).answers.map((_, index) => index) }, 1000); break
+        case 'grouping': for (const item of groupItems(q)) run = applyChallenge(run, { kind: 'group', item: item.id, group: item.groupId }, 1000); break
+      }
+      expect(run.results.at(-1)?.status).toBe('complete')
+      run = nextArcadeRound(run, 1000)
+    }
+    expect(run.phase).toBe('finished')
+    expect(run.results).toHaveLength(8)
+    expect(run.results.reduce((sum, result) => sum + result.score, 0)).toBe(4290)
+    expect(run.events.filter((event) => event.type === 'finish')).toHaveLength(1)
+  })
+  it('rejects invalid keys, ambiguous pairs, malformed blanks, duplicate categories and unsafe images', () => {
+    const invalid = (q: unknown) => () => validateArcadePack({ ...SAMPLE_MIXED_PACK, questions: [q] })
+    expect(invalid({ ...question('multiple-choice'), answer: 9 })).toThrow('kunci jawaban')
+    expect(invalid({ ...question('memory'), pairs: [{ id: 'a', left: 'Same', right: 'One' }, { id: 'b', left: 'Same', right: 'Two' }] })).toThrow('ambigu')
+    expect(invalid({ ...question('fill'), sentence: 'I *go to school' })).toThrow('bintang')
+    expect(invalid({ ...question('grouping'), groups: [{ id: 'a', title: 'Same', items: ['One'] }, { id: 'b', title: 'Same', items: ['Two'] }] })).toThrow('berbeda')
+    expect(invalid({ ...question('image-quiz'), imageUrl: 'javascript:alert(1)' })).toThrow('gambar')
+    expect(validImageSource('data:image/svg+xml;base64,PHN2Zz4=')).toBe(false)
+    expect(validImageSource('https://user:pass@example.test/a.png')).toBe(false)
+  })
+})

@@ -14,6 +14,7 @@ import './styles/app.css'
 
 const PickASideHost = lazy(() => import('./games/pick-a-side/PickASideHost').then((module) => ({ default: module.PickASideHost })))
 const WordSearchGame = lazy(() => import('./games/word-search/WordSearchGame').then((module) => ({ default: module.WordSearchGame })))
+const ArcadeGame = lazy(() => import('./games/arcade/ArcadeGame').then((module) => ({ default: module.ArcadeGame })))
 
 function App() {
   const [location, setLocation] = useState(() => window.location.href)
@@ -51,6 +52,10 @@ function App() {
 
   if (gameSlug === 'cari-kata') {
     return <Suspense fallback={<PageLoading />}><WordSearchGame /></Suspense>
+  }
+
+  if (gameSlug === 'arcade') {
+    return <Suspense fallback={<PageLoading />}><ArcadeGame /></Suspense>
   }
 
   if (isWordPull && online && view === 'host') return <WordPullOnlineHost matchId={matchId} />

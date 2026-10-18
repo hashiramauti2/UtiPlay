@@ -1,0 +1,97 @@
+# Checkpoint — Arcade: lobby, publikasi, dan kejar rekor
+
+Tanggal pembaruan: 19 Oktober 2026 (WITA).
+
+Status: implementasi lokal tersedia pada UtiPlay dan UtiPlay-API. Delapan tipe dapat dimainkan dalam satu putaran yang waktu dan skornya diperiksa server. Publikasi paket, leaderboard, audio legacy, dan pemulihan run sudah diperiksa lokal. Ini belum merupakan rilis produksi atau acceptance siswa.
+
+## Hasil tahap terbaru
+
+- Halaman Arcade membuka lobby: katalog tantangan terbit, pencarian nama dan filter mata pelajaran di server, pagination, detail tantangan, leaderboard sebelum bermain, dan latihan tanpa akun.
+- Delapan MP3 asli dipakai kembali dari backup legacy atas persetujuan pengguna: bgm-lobby, bgm-play, correct, wrong, click, start, beep, dan win. Musik menunggu interaksi pertama, mengikuti mute bersama, berganti sesuai layar, berhenti di tab tersembunyi, dan dibersihkan saat keluar. Chrome memeriksa playback MP3, pergantian track, dan mute; kualitas suara perangkat fisik belum diperiksa.
+- Studio mempertahankan draf browser lama. Simpan ke akun menyalin paket ke backend; draf akun dapat diedit, dipratinjau, diterbitkan, dibagikan, dan diarsipkan. Formulir tetap tersedia ketika simpan gagal. Penyimpanan memakai revisi untuk menolak penimpaan perubahan dari tab/perangkat lain.
+- Pilihan akses: pribadi pemilik, melalui tautan, atau lobby publik. Gate Studio tetap wajib di API; member bisa bermain tetapi tidak menulis paket. Paket tidak tersedia tidak beralih ke contoh.
+- Versi terbit menyimpan snapshot isi dan aturan arcade.competitive.v1. Perubahan isi yang diterbitkan membuat versi baru; publikasi isi yang sama tidak menggandakan versi. Draf yang diedit tidak mengubah soal aktif atau leaderboard versi lama.
+- Server memeriksa koordinat Cari Kata, flip Memory, pilihan, matching, susunan, isian, dan kategori. Kunci pilihan, kartu tertutup, urutan benar, serta tujuan kategori tidak dikirim sebagai kunci ke browser selama soal berlangsung.
+- Skor/bonus/partial sesuai aturan latihan v2, termasuk bonus unit terakhir sebelum skor. Waktu server terus berjalan saat tab disembunyikan atau jaringan putus; latihan masih dapat dijeda.
+- Run tercatat pada URL dan tersimpan di server; refresh/login akun pemilik memulihkannya. Run belum tuntas kedaluwarsa setelah 24 jam dan tidak diperingkatkan.
+- Command UUID dan sequence, row lock, fingerprint retry, serta transaksi melindungi pengiriman ulang. Respons terputus dapat dikirim ulang dengan command yang sama. Server menolak angka skor/waktu dari client dan mencegah satu kartu dihitung sebagai pasangan melalui variasi tipe angka.
+- Rekor memakai MAX skor tiap akun pada satu versi; percobaan lebih rendah tidak menurunkan rekor. Skor sama mendapat peringkat sama. Top 50 dan posisi/selisih rekor pribadi tersedia tanpa email/NISN/ID internal. XP belum diberikan.
+- CSP gambar Vercel dan Apache diselaraskan untuk URL gambar HTTPS yang didukung editor. Kebijakan script, koneksi API, kamera, dan audio tetap dibatasi seperti sebelumnya.
+
+## Penyimpanan dan berkas
+
+Frontend: modul lobby, online run, audio, leaderboard di src/games/arcade; typed client src/services/arcade-api.ts memakai CSRF dan timeout client yang ada. ArcadeCloudList dan editor Studio menyediakan penyimpanan/publikasi akun.
+
+Backend: ArcadePack/ArcadeVersion/ArcadeRun/ArcadeCommand, policy/request/resource/controllers dan layanan ArcadeContent/ArcadeEngine/ArcadePublishing/ArcadeRunService. Rute berada pada /api/v1/utiplay/arcade. Migrasi 2026_10_18_160915_create_arcade_tables.php menambah empat tabel Arcade; sudah dijalankan pada SQLite lokal setelah menyalin backup database lokal ke storage/app. Tidak ada migrasi produksi.
+
+Gambar unggahan tetap menjadi data gambar tervalidasi pada JSON paket; batas 750 KB per gambar, total 5 MB per paket. Daftar paket akun tidak memuat data soal/gambar, dan katalog memakai ringkasan versi terbit. Akses organisasi dan pemindahan media ke storage terpisah belum tersedia.
+
+## Bukti verifikasi terbaru
+
+- Unit frontend: 22 file / 147 test lulus.
+- API: 198 test / 1.733 assertion lulus, termasuk 12 test Arcade. Cakupan baru: delapan tipe dalam satu run, skor server, kunci tersembunyi, publikasi/revisi, isolation pemilik, unlisted/private/arsip, rekor/ties/versi, timer/partial, mismatch Memory, retry, angka/string indeks, dan kedaluwarsa.
+- Chrome lokal: 48 skenario lulus. Termasuk tiga skenario dengan API HTTP nyata pada port 8011 dan SQLite/akun uji terpisah: guru menyimpan/menerbitkan serta dua pemain mencatat peringkat; respons command terputus dan retry; satu putaran kompetitif lengkap delapan tipe. Skenario lainnya mencakup fixture UI, playback aset audio nyata, viewport 320/390 px, dan regresi Cari Kata/editor.
+- Fixture API browser berada di UtiPlay-API/tests/Fixtures/arcade-browser.php. Hanya berjalan dengan APP_ENV=testing dan SQLite khusus di storage/framework/testing/arcade-browser-*.sqlite; tidak menulis akun produksi. HTTP QA memakai PHP server langsung dan sesi file agar cookie/CSRF bertahan; otorisasi memakai bearer akun uji. Ini belum membuktikan login provider live.
+- Browser bawaan aplikasi tidak dapat tersambung. Screenshot dan interaksi berasal dari runner Chrome proyek. Screenshot lobby desktop, nama leaderboard panjang pada 320 px, dan hasil putaran API nyata diperiksa.
+- Lint, typecheck aplikasi/E2E, build produksi, Pint, dan diff-check lulus. Build masih menampilkan warning ukuran chunk Phaser yang sudah ada.
+
+## Pekerjaan berikutnya
+
+Impor bank soal/media Firebase memerlukan snapshot terpisah; dua SQL lama bukan sumber bank soal. Akses organisasi, storage media terpisah, pilot siswa, HP fisik, MySQL/production, source push, deployment dan smoke produksi tetap terbuka. Streak/charge/power-up penuh dan AI Lab belum dikerjakan. Legacy Firebase live tidak diubah.
+
+---
+
+## Snapshot latihan campuran — 18 Oktober 2026
+
+Bagian berikut adalah catatan historis sebelum backend tahap 2 tersedia.
+
+Tanggal: 18 Oktober 2026 (WITA).
+
+Status: runtime dan editor delapan tipe sudah diimplementasikan pada frontend. Backend kompetitif, publikasi siswa, leaderboard, impor konten Firebase, dan deployment belum dilakukan.
+
+## Prioritas produk
+
+Pemilik produk meminta agar Arcade dapat membuat berbagai jenis permainan seperti versi lama. Editor/runtime campuran diprioritaskan sebelum tahap backend/leaderboard. Rencana produk sudah diperbarui; fase publikasi dan validasi server tetap terbuka.
+
+Satu paket menerima 1–20 soal. Jenis yang sama dapat diulang, diselingi jenis lain, digandakan, dan diurutkan. Skor akhir menggabungkan hasil seluruh soal. Paket contoh utama sekarang berisi delapan permainan; contoh Jelajah Kata tiga papan tetap tersedia dan draf tahap pertama tetap kompatibel.
+
+## Tipe dan aturan latihan
+
+| Tipe | Isi editor dan mekanik | Waktu/skor |
+|---|---|---|
+| Cari Kata | Daftar kata serta ukuran/difficulty papan; seleksi seret, ketuk, keyboard. | +10 detik per kata unik; nilai parsial saat timeout. |
+| Memory / Flip Card | 2–8 pasangan teks, kartu diacak dan dibalik dua-dua; pasangan salah ditutup kembali. | +5 detik per pasangan unik; klik ketiga diblokir selama dua kartu salah terlihat; nilai parsial saat timeout. |
+| Pilihan Ganda | Pertanyaan, 2–6 pilihan berbeda, kunci jawaban; tampilan pilihan diacak. | Satu jawaban; benar mendapat skor waktu, salah mengakhiri soal dengan 0 dan memperlihatkan kunci. |
+| Tebak Gambar | Gambar blur, pertanyaan, pilihan dan kunci, deskripsi gambar; URL HTTPS atau unggahan PNG/JPG/WebP. | Clue sekali per soal mengurangi blur dan 50 poin hasil akhir, minimal 0; kunci/gambar jelas ditampilkan setelah soal. |
+| Menjodohkan | 2–8 pasangan; sisi kiri dipilih lalu sisi kanan; pasangan benar dikunci. | +3 detik per pasangan baru; pasangan salah dapat diperbaiki; nilai parsial saat timeout. |
+| Susun Kata / Kalimat | Kalimat benar 2–24 token; bank diacak, token dipindahkan ke susunan. | Selesai saat susunan benar; dapat dikoreksi; token yang sama boleh muncul lebih dari sekali dengan indeks tersendiri. Timeout belum tuntas memberi 0. |
+| Melengkapi Kalimat | Tandai jawaban dengan `*bintang*`, tambah pengecoh; pilih slot lalu kata atau seret kata. | Semua slot harus benar untuk tuntas. Isi sementara bertahan selama pause. Timeout belum tuntas memberi 0. |
+| Pengelompokan / Sort Tabel | 2–4 kategori, total maksimal 24 item; pindahkan ke kolom melalui drag atau ketuk item lalu kategori. | Item salah tetap di bank, item benar terkunci; nilai parsial berdasarkan item benar. Tidak ada bonus waktu per item. |
+
+Skor tuntas tetap `100 + floor(sisa_ms / 1000) × 10`, termasuk bonus unit terakhir sebelum perhitungan. Partial score empat tipe progres memakai `floor(100 × benar / total)`. Deadline diperiksa sebelum input diproses. Double click, pilihan ulang pasangan/kata, hint berulang, dan input setelah timeout tidak menggandakan poin.
+
+Aturan latihan versi `arcade.practice.v2`. Clue dibatasi hasil soal minimal 0; ini adalah keputusan latihan baru, berbeda dari pengurangan skor global pada legacy. Streak/power-up penuh tetap tahap berikutnya.
+
+## Implementasi dan batas penyimpanan
+
+- `src/games/arcade/content.ts`: union soal, label/instruksi, validasi tiap tipe, dua paket contoh.
+- `src/games/arcade/engine.ts`: seeded board/deck/order, interaksi tiap tipe, bonus, timeout/partial, pause, transisi dan hasil.
+- `src/games/arcade/ArcadeChallenge.tsx`: tampilan kartu, kuis gambar/pilihan, pasangan, susunan, isian, dan tabel. Generator/interaksi huruf memakai modul Cari Kata yang sudah ada.
+- `src/studio/arcade-draft.ts` dan `ArcadeQuestionFields.tsx`: konversi draf tiap tipe dan formulir yang sesuai. ID pasangan/kategori yang tidak berubah dipertahankan saat simpan ulang.
+- `src/studio/ArcadeStudio.tsx`: tambah/ubah jenis, paket contoh campuran, urutan, duplikasi, simpan, dan preview.
+- Draf tetap pada storage browser per akun. Unggahan maksimal 750 KB per gambar; quota browser dapat membatasi jumlah paket bergambar. Jika simpan gagal, formulir tetap tersedia untuk preview.
+- Akun tanpa capability Studio tidak mendapat editor atau draf milik pembuat. Draf tidak tersedia tidak beralih ke contoh secara diam-diam.
+- Progress/run/hasil masih dalam memori. Replay membuat run baru. Ledger ini belum membuktikan skor server atau kompetisi yang adil.
+- Native drag mempunyai alternatif tombol/ketuk dan keyboard. Pada layar 320 px, Memory memakai dua kolom; tabel kategori membungkus tanpa scroll horizontal.
+
+## Verifikasi
+
+- Unit terbaru: 22 file / 147 test lulus. Sebelas test campuran mencakup delapan tipe dalam satu run, round trip editor, Memory mismatch/bonus/partial, pilihan salah/terlambat, hint, matching, token duplikat, pause isian, sort salah/partial, dan validasi konten.
+- Browser Chrome lokal: 41 skenario lulus, mencakup satu putaran delapan tipe melalui kontrol yang terlihat, penyimpanan/reload semua tipe serta unggahan, koreksi/drag/ketuk/keyboard, Memory/tabel mobile 320 px, serta regresi Cari Kata dan editornya. Screenshot Memory/tabel pada desktop dan ponsel serta setup campuran diperiksa.
+- Pada pemeriksaan awal ditemukan lebar intrinsik kartu Memory yang keluar viewport 320 px. Lebar kartu dan grid mobile diperbaiki, kemudian skenario diulang.
+- Browser bawaan aplikasi belum dapat tersambung; bukti interaksi/screenshot berasal dari runner Chrome lokal dengan API fixture. Ini bukan bukti ponsel fisik atau akun/backend live.
+- Lint, typecheck aplikasi/E2E, production build, dan pemeriksaan whitespace lulus. Warning chunk Phaser yang sudah ada tetap muncul; build berhasil.
+
+## Pekerjaan terbuka
+
+Backend paket/versi, publikasi dan akses siswa, run dengan waktu serta skor server, leaderboard, XP idempoten, impor bank soal/media Firebase, pengujian akun nyata, perangkat fisik, pilot siswa, source push, deployment, dan smoke production tetap terbuka. Legacy Firebase live tidak dimodifikasi.

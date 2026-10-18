@@ -147,6 +147,7 @@
 .arcade-cover-pick-a-side { background-position: right top; }
 .arcade-cover-word-builder { background-position: left bottom; }
 .arcade-cover-word-search { background-position: right bottom; }
+.arcade-cover-arcade { background-position: left bottom; }
 .arcade-category, .arcade-coming-soon { position: absolute; z-index: 1; top: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; border: 1px solid #ffffff20; border-radius: 20px; font-size: 12px; font-weight: 900; line-height: 1.4; }
 .arcade-category { left: 18px; min-width: 64px; padding: 5px 14px; color: white; text-transform: uppercase; letter-spacing: .04em; box-shadow: 0 3px 12px #0003; }
 .arcade-category-blue { background: linear-gradient(#138fff, #064dff); }

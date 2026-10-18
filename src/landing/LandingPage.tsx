@@ -8,7 +8,7 @@ import { HeroAtmosphere } from './HeroAtmosphere'
 import './landing.css'
 
 type Category = 'all' | 'quiz' | 'team' | 'movement'
-type Cover = 'word-pull' | 'pick-a-side' | 'word-builder' | 'word-search'
+type Cover = 'word-pull' | 'pick-a-side' | 'word-builder' | 'word-search' | 'arcade'
 type GamePreview = {
   id: string
   title: string
@@ -30,7 +30,7 @@ const previews: GamePreview[] = [
     categories: game.capabilities.includes('solo') ? ['quiz'] : game.capabilities.includes('camera') ? ['quiz', 'movement'] : ['quiz', 'team'],
     badge: game.capabilities.includes('solo') ? 'Mandiri' : game.capabilities.includes('camera') ? 'Gerak' : 'Tim',
     badgeColor: game.capabilities.includes('solo') ? 'purple' : game.capabilities.includes('camera') ? 'green' : 'blue',
-    cover: game.presentation.theme === 'word-search' ? 'word-search' : game.presentation.theme === 'duel-rasi' ? 'word-pull' : 'pick-a-side',
+    cover: game.presentation.theme === 'arcade' ? 'arcade' : game.presentation.theme === 'word-search' ? 'word-search' : game.presentation.theme === 'duel-rasi' ? 'word-pull' : 'pick-a-side',
     game,
   })),
   {

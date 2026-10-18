@@ -1,0 +1,125 @@
+import { DIFFICULTIES, parseCustomWords, type Difficulty } from '../word-search/engine'
+
+type BaseQuestion = { id: string; title: string; seconds: number }
+export type WordSearchQuestion = BaseQuestion & { type: 'word-search'; difficulty: Difficulty; words: string[] }
+export type Pair = { id: string; left: string; right: string }
+export type PairQuestion = BaseQuestion & { type: 'memory' | 'matching'; pairs: Pair[] }
+export type ChoiceQuestion = BaseQuestion & { type: 'multiple-choice' | 'image-quiz'; prompt: string; options: string[]; answer: number; imageUrl?: string; imageAlt?: string }
+export type ScrambleQuestion = BaseQuestion & { type: 'scramble'; tokens: string[] }
+export type FillQuestion = BaseQuestion & { type: 'fill'; sentence: string; distractors: string[] }
+export type GroupQuestion = BaseQuestion & { type: 'grouping'; groups: { id: string; title: string; items: string[] }[] }
+export type ArcadeQuestion = WordSearchQuestion | PairQuestion | ChoiceQuestion | ScrambleQuestion | FillQuestion | GroupQuestion
+export type ArcadePack = { id: string; revision: number; title: string; description: string; questions: ArcadeQuestion[] }
+export type QuestionType = ArcadeQuestion['type']
+export const QUESTION_LABELS: Record<QuestionType, string> = {
+  'word-search': 'Cari Kata', memory: 'Memory / Flip Card', 'multiple-choice': 'Pilihan Ganda', 'image-quiz': 'Tebak Gambar',
+  matching: 'Menjodohkan', scramble: 'Susun Kata / Kalimat', fill: 'Melengkapi Kalimat', grouping: 'Pengelompokan / Sort Tabel',
+}
+export function fillParts(sentence: string) {
+  const parts = sentence.split(/\*([^*]+)\*/g)
+  return { parts, answers: parts.filter((_, index) => index % 2 === 1) }
+}
+export function groupItems(question: GroupQuestion) {
+  return question.groups.flatMap((group, gi) => group.items.map((text, index) => ({ id: `${gi}:${index}`, groupId: group.id, text })))
+}
+export function totalUnits(q: ArcadeQuestion): number {
+  if (q.type === 'word-search') return q.words.length
+  if (q.type === 'memory' || q.type === 'matching') return q.pairs.length
+  if (q.type === 'grouping') return groupItems(q).length
+  return 1
+}
+export function unitLabel(q: ArcadeQuestion): string {
+  return q.type === 'word-search' ? 'kata' : q.type === 'memory' || q.type === 'matching' ? 'pasangan' : q.type === 'grouping' ? 'item' : 'tantangan'
+}
+export function instructions(q: ArcadeQuestion): string {
+  switch (q.type) {
+    case 'word-search': return 'Temukan kata dalam satu garis. Kata baru memberi +10 detik.'
+    case 'memory': return 'Balik dua kartu dan ingat letaknya. Pasangan benar memberi +5 detik.'
+    case 'matching': return 'Pilih sisi kiri, lalu pasangannya di kanan. Benar memberi +3 detik.'
+    case 'multiple-choice': return 'Pilih satu jawaban. Jawaban benar lebih cepat memberi lebih banyak poin.'
+    case 'image-quiz': return 'Kenali gambar yang diburamkan, lalu pilih jawabannya. Clue mengurangi 50 poin hasil soal, minimal 0.'
+    case 'scramble': return 'Susun potongan menjadi kalimat yang benar. Ketuk atau seret untuk memindahkannya.'
+    case 'fill': return 'Isi bagian kosong dari bank kata. Ketuk bagian kosong, lalu pilih kata.'
+    case 'grouping': return 'Pindahkan setiap item ke kolom yang tepat. Ketuk item lalu kolom, atau seret item.'
+  }
+}
+
+function record(value: unknown): value is Record<string, unknown> { return typeof value === 'object' && value !== null && !Array.isArray(value) }
+function text(value: unknown, max = 160): value is string { return typeof value === 'string' && !!value.trim() && value.length <= max }
+function strings(value: unknown, min: number, max: number): value is string[] { return Array.isArray(value) && value.length >= min && value.length <= max && value.every((entry) => text(entry)) }
+function unique(values: string[]): boolean { return new Set(values.map((v) => v.trim().toLocaleLowerCase())).size === values.length }
+export function validImageSource(value: unknown): value is string {
+  if (typeof value !== 'string' || value.length > 1_400_000) return false
+  if (/^data:image\/(png|jpeg|webp);base64,[a-zA-Z0-9+/=]+$/.test(value)) return true
+  if (/^\/assets\/[a-zA-Z0-9/_ .%-]+\.(png|jpg|jpeg|webp|svg)$/i.test(value)) return true
+  try { const url = new URL(value); return url.protocol === 'https:' && !url.username && !url.password } catch { return false }
+}
+export function validateArcadePack(value: unknown): ArcadePack {
+  if (!record(value) || !text(value.id, 100) || !Number.isSafeInteger(value.revision) || (value.revision as number) < 1 || !text(value.title, 120) || value.title.trim().length < 3 || typeof value.description !== 'string' || value.description.length > 500 || !Array.isArray(value.questions) || value.questions.length < 1 || value.questions.length > 20) throw new Error('Paket harus memiliki nama (3–120 karakter) dan 1–20 soal.')
+  const ids = new Set<string>()
+  const questions = value.questions.map((q: unknown, index: number): ArcadeQuestion => {
+    try {
+      if (!record(q) || !text(q.id, 100) || ids.has(q.id) || !text(q.title, 100) || !Number.isInteger(q.seconds) || (q.seconds as number) < 10 || (q.seconds as number) > 300) throw new Error('Isi judul dan waktu 10–300 detik; setiap soal harus memiliki ID sendiri.')
+      ids.add(q.id)
+      const base = { id: q.id, title: q.title.trim(), seconds: q.seconds as number }
+      switch (q.type) {
+        case 'word-search': {
+          if (!['easy', 'medium', 'hard'].includes(q.difficulty as string) || !strings(q.words, 3, 12)) throw new Error('Periksa tingkat dan daftar kata.')
+          const difficulty = q.difficulty as Difficulty
+          return { ...base, type: q.type, difficulty, words: parseCustomWords(q.words.join('\n'), DIFFICULTIES[difficulty].size) }
+        }
+        case 'memory': case 'matching': {
+          if (!Array.isArray(q.pairs) || q.pairs.length < 2 || q.pairs.length > 8 || q.pairs.some((p) => !record(p) || !text(p.id, 100) || !text(p.left, 80) || !text(p.right, 80))) throw new Error('Isi 2–8 pasangan; setiap sisi maksimal 80 karakter.')
+          const pairs = (q.pairs as Pair[]).map((p) => ({ id: p.id, left: p.left.trim(), right: p.right.trim() }))
+          if (!unique(pairs.map((p) => p.id)) || !unique(pairs.map((p) => p.left)) || !unique(pairs.map((p) => p.right))) throw new Error('Gunakan pasangan yang berbeda agar jawabannya tidak ambigu.')
+          return { ...base, type: q.type, pairs }
+        }
+        case 'multiple-choice': case 'image-quiz': {
+          if (!text(q.prompt, 500) || !strings(q.options, 2, 6) || !unique(q.options) || !Number.isInteger(q.answer) || (q.answer as number) < 0 || (q.answer as number) >= q.options.length) throw new Error('Isi pertanyaan, 2–6 pilihan yang berbeda, dan kunci jawaban yang tersedia.')
+          if (q.type === 'image-quiz' && (!validImageSource(q.imageUrl) || !text(q.imageAlt, 160))) throw new Error('Tambahkan gambar HTTPS/unggahan PNG, JPG, atau WebP dan deskripsi gambarnya.')
+          return { ...base, type: q.type, prompt: q.prompt.trim(), options: q.options.map((option) => option.trim()), answer: q.answer as number, ...(q.type === 'image-quiz' ? { imageUrl: q.imageUrl as string, imageAlt: (q.imageAlt as string).trim() } : {}) }
+        }
+        case 'scramble':
+          if (!strings(q.tokens, 2, 24)) throw new Error('Kalimat harus memiliki 2–24 potongan kata.')
+          return { ...base, type: q.type, tokens: q.tokens.map((token) => token.trim()) }
+        case 'fill': {
+          if (!text(q.sentence, 800) || !Array.isArray(q.distractors) || q.distractors.length > 12 || q.distractors.some((word) => !text(word, 80))) throw new Error('Periksa kalimat dan kata pengecoh.')
+          const blanks = fillParts(q.sentence).answers
+          if (blanks.length < 1 || blanks.length > 8 || blanks.some((answer) => !text(answer, 80)) || (q.sentence.match(/\*/g)?.length ?? 0) !== blanks.length * 2) throw new Error('Tandai 1–8 jawaban dengan *bintang*, misalnya I *go* to *school*.')
+          return { ...base, type: q.type, sentence: q.sentence.trim(), distractors: (q.distractors as string[]).map((word) => word.trim()) }
+        }
+        case 'grouping': {
+          if (!Array.isArray(q.groups) || q.groups.length < 2 || q.groups.length > 4 || q.groups.some((group) => !record(group) || !text(group.id, 100) || !text(group.title, 80) || !strings(group.items, 1, 12))) throw new Error('Isi 2–4 kategori, masing-masing dengan judul dan item.')
+          const groups = (q.groups as GroupQuestion['groups']).map((g) => ({ id: g.id, title: g.title.trim(), items: g.items.map((item) => item.trim()) }))
+          if (!unique(groups.map((g) => g.id)) || !unique(groups.map((g) => g.title)) || !unique(groups.flatMap((g) => g.items)) || groups.flatMap((g) => g.items).length > 24) throw new Error('Gunakan judul/item yang berbeda, maksimal 24 item per soal.')
+          return { ...base, type: q.type, groups }
+        }
+        default: throw new Error('Jenis permainan belum dikenal.')
+      }
+    } catch (error) { throw new Error(`Periksa soal ${index + 1}: ${error instanceof Error ? error.message : 'Isi soal tidak valid.'}`) }
+  })
+  return { id: value.id, revision: value.revision as number, title: value.title.trim(), description: value.description.trim(), questions }
+}
+
+export const SAMPLE_ARCADE_PACK: ArcadePack = {
+  id: 'jelajah-kata', revision: 1, title: 'Jelajah Kata', description: 'Tiga papan, satu putaran. Temukan kata dan rebut tambahan waktu!',
+  questions: [
+    { id: 'alam', type: 'word-search', title: 'Pemanasan di alam', difficulty: 'easy', seconds: 30, words: ['HUTAN', 'LAUT', 'BUMI'] },
+    { id: 'hewan', type: 'word-search', title: 'Animal rush', difficulty: 'easy', seconds: 30, words: ['CAT', 'DOG', 'BIRD', 'FISH'] },
+    { id: 'angkasa', type: 'word-search', title: 'Terbang lebih jauh', difficulty: 'medium', seconds: 30, words: ['PLANET', 'BULAN', 'BINTANG', 'MATAHARI', 'ROKET'] },
+  ],
+}
+const pairs: Pair[] = [{ id: 'cat', left: 'Cat', right: 'Kucing' }, { id: 'dog', left: 'Dog', right: 'Anjing' }, { id: 'bird', left: 'Bird', right: 'Burung' }]
+export const SAMPLE_MIXED_PACK: ArcadePack = {
+  id: 'arcade-campuran', revision: 1, title: 'Arcade Campuran', description: 'Delapan permainan, satu petualangan. Kejar waktu dan taklukkan setiap tantangan!',
+  questions: [
+    SAMPLE_ARCADE_PACK.questions[0],
+    { id: 'memory', type: 'memory', title: 'Ingat pasangan hewan', seconds: 45, pairs },
+    { id: 'multiple', type: 'multiple-choice', title: 'Pilih yang tepat', seconds: 30, prompt: 'Manakah bahasa Inggris dari buku?', options: ['Book', 'Chair', 'Table', 'Door'], answer: 0 },
+    { id: 'picture', type: 'image-quiz', title: 'Kenali logo ini', seconds: 30, prompt: 'Logo aplikasi apakah ini?', imageUrl: '/assets/brand/utiplay-icon.png', imageAlt: 'Maskot robot biru dengan cincin di sekelilingnya', options: ['UtiPlay', 'UtiClass', 'Kalkulator', 'Kamera'], answer: 0 },
+    { id: 'sentence', type: 'scramble', title: 'Susun kalimatnya', seconds: 40, tokens: ['I', 'love', 'learning', 'English'] },
+    { id: 'match', type: 'matching', title: 'Pasangkan artinya', seconds: 40, pairs },
+    { id: 'fill', type: 'fill', title: 'Lengkapi kalimat', seconds: 40, sentence: 'I *go* to *school* every day.', distractors: ['eat', 'house'] },
+    { id: 'groups', type: 'grouping', title: 'Masukkan ke tabel yang tepat', seconds: 40, groups: [{ id: 'animals', title: 'Hewan', items: ['Kucing', 'Anjing'] }, { id: 'fruits', title: 'Buah', items: ['Apel', 'Pisang'] }] },
+  ],
+}

@@ -161,7 +161,7 @@ export type WordPullPromptInput = {
 }
 
 export class PlayApiError extends Error {
-  constructor(public status: number, message: string, public code?: string, public details?: Record<string, string[]>) {
+  constructor(public status: number, message: string, public code?: string, public details?: Record<string, string[]>, public payload?: unknown) {
     super(message)
   }
 }
@@ -482,6 +482,14 @@ export class PlayApiClient {
     await this.mutate<unknown>(`/api/v1/utiplay/word-search/packs/${encodeURIComponent(id)}`, {}, 'DELETE', true)
   }
 
+  async readArcade<T>(path: string): Promise<T> {
+    return this.request<T>('/api/v1/utiplay/arcade' + path)
+  }
+
+  async writeArcade<T>(path: string, body: unknown, method: 'POST' | 'PUT' = 'POST'): Promise<T> {
+    return this.mutate<T>('/api/v1/utiplay/arcade' + path, body, method)
+  }
+
   private async ensureCsrf(): Promise<void> {
     if (this.csrfToken) return
 
@@ -558,7 +566,7 @@ export class PlayApiClient {
 
     if (!response.ok) {
       const message = payload.error?.message || payload.message || 'UtiPlay tidak dapat memproses permintaan ini.'
-      throw new PlayApiError(response.status, message, payload.error?.code, payload.error?.details)
+      throw new PlayApiError(response.status, message, payload.error?.code, payload.error?.details, payload)
     }
 
     return payload as T

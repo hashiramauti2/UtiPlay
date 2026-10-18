@@ -6,7 +6,7 @@ export type GamePresentation = {
   duration: string
   players: string
   device: string
-  theme: 'duel-rasi' | 'pick-a-side' | 'word-search'
+  theme: 'duel-rasi' | 'pick-a-side' | 'word-search' | 'arcade'
 }
 
 export type GameDefinition = {
@@ -75,6 +75,13 @@ export const gameRegistry: readonly GameDefinition[] = [
       theme: 'word-search',
     },
     load: () => import('./word-search/game-definition'),
+  },
+  {
+    slug: 'arcade', version: '0.3.0', displayName: 'UtiPlay Arcade',
+    description: 'Cari Kata, Memory, kuis, dan susun kata. Taklukkan delapan jenis permainan dalam satu putaran.',
+    launchPath: '?game=arcade&view=play', capabilities: ['solo', 'audio'], protocolVersion: 'arcade.competitive.v1',
+    presentation: { category: 'Tantangan berurutan', badge: 'Kejar Rekor', duration: '3–10 menit', players: '1 pemain', device: 'HP atau laptop', theme: 'arcade' },
+    load: () => import('./arcade/game-definition'),
   },
 ]
 
