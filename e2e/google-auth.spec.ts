@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 const API = 'http://127.0.0.1:8010'
 const publicSession = {
   id: 'public-user', name: 'Public Player', email: 'player@example.test', status: 'active',
+  capabilities: { studio: false },
   identities: [{ provider: 'google', issuer: 'https://accounts.google.com', subject: 'google-test-subject', email: 'player@example.test' }],
   memberships: [{ organization: { id: 'public-org', name: 'UtiPlay Public', slug: 'utiplay-public', type: 'community' }, role: 'member', status: 'active' }],
 }
@@ -127,13 +128,12 @@ test('Google cancel shows a retryable message on mobile without horizontal overf
   await page.screenshot({ path: 'test-results/google-login-mobile.png', fullPage: true })
 })
 
-test('Google callback opens member Studio without creator controls', async ({ page }) => {
+test('Google callback sends members to Game when Studio was requested', async ({ page }) => {
   await mockAuth(page, true)
   await page.goto('/auth/callback?return_to=%2F%3Fview%3Dstudio')
-  await expect(page).toHaveURL('http://127.0.0.1:5174/?view=studio')
-  await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Main Pick A Side' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Buat paket', exact: true })).toHaveCount(0)
+  await expect(page).toHaveURL('http://127.0.0.1:5174/')
+  await expect(page.locator('.studio-layout')).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Studio', exact: true })).toHaveCount(0)
 })
 
 test('callback rejects external destination and failed session offers login retry', async ({ page }) => {
@@ -155,11 +155,11 @@ test('Google member can log out and landing becomes guest again', async ({ page 
   expect(requests).toContain('DELETE /api/v1/auth/session')
 })
 
-test('member Word Pull Studio has play action without calling editor APIs', async ({ page }) => {
+test('member direct Word Pull Studio URL returns to Game without editor requests', async ({ page }) => {
   const { requests } = await mockAuth(page, true)
   await page.goto('/?view=studio&game=word-pull')
-  await expect(page.getByRole('heading', { name: 'Mainkan Word Pull' })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Buka permainan' })).toBeVisible()
+  await expect(page).toHaveURL('http://127.0.0.1:5174/')
+  await expect(page.locator('.studio-layout')).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Buat paket', exact: true })).toHaveCount(0)
   expect(requests.some((request) => request.includes('/word-pull/packs'))).toBe(false)
 })
@@ -177,7 +177,7 @@ for (const alreadyLoggedIn of [false, true]) {
       expect(new URL(request.url()).searchParams.get('return_to')).toBe('/')
       state.authenticated = true
       state.session = {
-        ...publicSession, id: 'school-user', name: 'Guru UtiClass',
+        ...publicSession, id: 'school-user', name: 'Guru UtiClass', capabilities: { studio: true },
         identities: [{ provider: 'uticlass', issuer: 'https://class.utiverse.app', subject: 'school-subject', email: 'teacher@example.test' }],
         memberships: [{ ...publicSession.memberships[0], role: 'teacher' }],
       }

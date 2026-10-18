@@ -123,12 +123,12 @@ test('guest cannot use the Studio editor and missing private game packs do not f
   await expect(page.getByRole('button', { name: 'Mulai mencari' })).toHaveCount(0)
 })
 
-test('member sees a play action without authoring controls or package requests', async ({ page }) => {
+test('member opening Cari Kata Studio returns to Game without package requests', async ({ page }) => {
   const requests = await mockUi(page)
   await page.route(`${API}/api/v1/auth/session`, (route) => route.fulfill({ json: { data: { id: 'member', name: 'Member', email: null, status: 'active', identities: [], memberships: [] } } }))
   await page.goto(studioUrl)
-  await expect(page.getByRole('heading', { name: 'Main Cari Kata', exact: true })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Main Cari Kata', exact: true })).toBeVisible()
+  await expect(page).toHaveURL('http://127.0.0.1:5174/')
+  await expect(page.locator('.studio-layout')).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Buat paket Cari Kata' })).toHaveCount(0)
   expect(requests.filter((request) => request.includes('/word-search/packs'))).toHaveLength(0)
 })

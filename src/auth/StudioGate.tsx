@@ -4,6 +4,7 @@ import { LandingPage } from '../landing/LandingPage'
 import { ArcadeLoading } from '../ui/ArcadeLoading'
 import { useUi } from '../ui/UiContext'
 import { StudioAccessDialog } from './StudioAccessDialog'
+import { canAccessStudio } from './studio-access'
 
 const StudioPage = lazy(() => import('../studio/StudioPage').then((module) => ({ default: module.StudioPage })))
 type State = { status: 'loading' | 'guest' | 'unavailable' } | { status: 'ready'; session: PlaySession }
@@ -14,10 +15,12 @@ export function StudioGate() {
   useEffect(() => {
     let active = true
     void playApi.session().then((session) => {
-      if (active) setState(session ? { status: 'ready', session } : { status: 'guest' })
+      if (!active) return
+      if (session && !canAccessStudio(session)) { leavePage('/', true); return }
+      setState(session ? { status: 'ready', session } : { status: 'guest' })
     }).catch(() => { if (active) setState({ status: 'unavailable' }) })
     return () => { active = false }
-  }, [])
+  }, [leavePage])
 
   if (state.status === 'loading') return <ArcadeLoading message="Memeriksa akun untuk membuka Studio…" />
   if (state.status === 'ready') return <Suspense fallback={<ArcadeLoading message="Membuka UtiPlay Studio…" />}><StudioPage session={state.session} /></Suspense>

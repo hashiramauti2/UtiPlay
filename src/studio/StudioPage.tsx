@@ -18,6 +18,7 @@ import { readStudioLocation, writeStudioLocation, type StudioSection, type Studi
 import { Icon } from '../ui/Icon'
 import { useUi } from '../ui/UiContext'
 import './studio.css'
+import { canAccessStudio } from '../auth/studio-access'
 
 type Tab = 'mine' | 'public' | 'organization'
 
@@ -71,9 +72,7 @@ export function StudioPage({ session }: { session: PlaySession }) {
   const [newPackName, setNewPackName] = useState('')
   const [creating, setCreating] = useState(false)
   const [createError, setCreateError] = useState<string | null>(null)
-  const canAuthor = session.memberships.some(
-    (membership) => membership.status === 'active' && ['teacher', 'admin'].includes(membership.role),
-  )
+  const canAuthor = canAccessStudio(session)
 
   useEffect(() => {
     window.history.replaceState({ ...window.history.state, studioIndex: historyIndex.current }, '')

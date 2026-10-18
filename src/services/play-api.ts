@@ -3,6 +3,7 @@ export type PlaySession = {
   name: string
   email: string | null
   status: string
+  capabilities?: { studio: boolean }
   identities: Array<{ provider: string; issuer: string; subject: string; email: string | null }>
   memberships: Array<{
     organization: { id: string; name: string; slug: string; type: string }

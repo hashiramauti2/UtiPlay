@@ -3,6 +3,7 @@ import { playApi, playLoginUrl, safeLoginReturnTo } from '../services/play-api'
 import { Brand } from '../ui/Brand'
 import { Icon } from '../ui/Icon'
 import { ArcadeLoading } from '../ui/ArcadeLoading'
+import { authorizedReturnTo } from './studio-access'
 
 export function AuthCallback() {
   const [status, setStatus] = useState<'loading' | 'failed'>('loading')
@@ -15,7 +16,7 @@ export function AuthCallback() {
     playApi.session()
       .then((session) => {
         if (!active) return
-        if (session) window.location.replace(returnTo)
+        if (session) window.location.replace(authorizedReturnTo(session, returnTo))
         else setStatus('failed')
       })
       .catch(() => {

@@ -4,6 +4,7 @@ import { playApi, playLoginUrl } from '../services/play-api'
 import { Brand } from '../ui/Brand'
 import { Icon } from '../ui/Icon'
 import { useUi } from '../ui/UiContext'
+import { authorizedReturnTo } from './studio-access'
 import './studio-access.css'
 
 export function StudioAccessDialog({ destination, unavailable = false, onClose }: {
@@ -26,7 +27,7 @@ export function StudioAccessDialog({ destination, unavailable = false, onClose }
     playApi.refreshSession()
     try {
       const session = await playApi.session()
-      if (session) leavePage(destination)
+      if (session) leavePage(authorizedReturnTo(session, destination))
       else setFailed(false)
     } catch { setFailed(true) }
     finally { setRetrying(false) }
@@ -39,12 +40,12 @@ export function StudioAccessDialog({ destination, unavailable = false, onClose }
       <Brand variant="mark" linked={false} />
       <span className="studio-access-kicker">Ruang kreatifmu menanti</span>
       <h2 id="studio-access-title">{failed ? 'Akun belum bisa diperiksa' : 'Masuk dulu, yuk!'}</h2>
-      <p id="studio-access-description">{failed ? 'Status akun belum dapat diperiksa. Kamu bisa masuk atau mencoba memeriksa akun lagi.' : 'Studio adalah ruangmu menyiapkan paket soal dan merancang keseruan kelas. Masuk untuk melanjutkan.'}</p>
+      <p id="studio-access-description">{failed ? 'Status akun belum dapat diperiksa. Kamu bisa masuk atau mencoba memeriksa akun lagi.' : 'Studio tersedia untuk guru yang terdaftar di UtiClass. Masuk dengan akun guru untuk menyiapkan paket soal dan permainan kelas.'}</p>
       <div className="studio-access-benefits"><span><Icon name="layers" />Kelola paket soal</span><span><Icon name="game" />Siap untuk dimainkan</span></div>
       <a className="ui-button ui-button-primary" href={playLoginUrl(destination)}><Icon name="user" />Masuk ke UtiPlay<Icon name="arrowRight" /></a>
       {failed && <button type="button" className="ui-button" disabled={retrying} onClick={() => void retry()}><Icon name="refresh" />{retrying ? 'Memeriksa akun…' : 'Coba lagi'}</button>}
       <button ref={later} type="button" className="studio-access-later" onClick={dismiss}>Jelajahi game dulu</button>
-      <small>Gunakan akun Google atau akun sekolah UtiClass.</small>
+      <small>Akun siswa dan member umum dapat bermain melalui halaman Game.</small>
     </div>
   </dialog>, document.body)
 }

@@ -4,6 +4,7 @@ const API = process.env.E2E_PLAY_API_BASE_URL || 'http://127.0.0.1:8010'
 export const teacherName = 'Guru UtiPlay dengan Nama Lengkap yang Sangat Panjang'
 const session = {
   id: 'ui-teacher', name: teacherName, email: 'teacher@example.test', status: 'active',
+  capabilities: { studio: true },
   identities: [{ provider: 'uticlass', issuer: 'https://class.example.test', subject: 'ui-teacher', email: 'teacher@example.test' }],
   memberships: [{ organization: { id: 'school', name: 'Sekolah Uji', slug: 'sekolah-uji', type: 'school' }, role: 'teacher', status: 'active' }],
 }

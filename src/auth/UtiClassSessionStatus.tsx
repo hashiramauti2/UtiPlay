@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { playApi, playLoginUrl, type PlaySession } from '../services/play-api'
 import { Icon } from '../ui/Icon'
 import { useUi } from '../ui/UiContext'
+import { canAccessStudio } from './studio-access'
 
 type SessionState =
   | { status: 'loading' }
@@ -75,7 +76,7 @@ export function UtiClassSessionStatus({ compact = false }: { compact?: boolean }
     </summary>
     <div className="account-popover">
       <div className="account-profile"><strong>{name}</strong><small>Akun UtiPlay · {role}</small></div>
-      <a href="/?view=studio"><Icon name="studio" />Studio saya</a>
+      {canAccessStudio(state.session) && <a href="/?view=studio"><Icon name="studio" />Studio saya</a>}
       <button type="button" onClick={() => void logout()} disabled={loggingOut}><Icon name="logOut" />{loggingOut ? 'Keluar…' : 'Keluar'}</button>
       {logoutError && <p className="ui-inline-error" role="alert">{logoutError}</p>}
     </div>
