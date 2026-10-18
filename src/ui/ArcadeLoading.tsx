@@ -24,8 +24,6 @@ export function ArcadeLoading({ message, title = 'Sebentar, ya…' }: Props) {
     aria-labelledby={titleId} aria-describedby={messageId} onCancel={(event) => event.preventDefault()}>
     <div className="arcade-loading-content">
       <div className="arcade-loading-scene" aria-hidden="true">
-        <div className="arcade-loading-beam" />
-        <div className="arcade-loading-platform" />
         <div className="arcade-loading-mascot"><img src="/assets/landing/arcade-loading-mascot.webp" alt="" width="1254" height="1254" fetchPriority="high" /></div>
         <span className="arcade-loading-tile arcade-loading-tile-quiz"><Icon name="help" /></span>
         <span className="arcade-loading-tile arcade-loading-tile-letter">A</span>
