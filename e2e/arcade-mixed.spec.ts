@@ -150,7 +150,7 @@ test('teacher can choose, save and reload all eight kinds and upload an image', 
   await page.getByLabel('Kunci jawaban soal 1', { exact: true }).selectOption('1')
   await page.getByRole('button', { name: 'Pratinjau putaran' }).click()
   await page.getByRole('button', { name: 'Mulai putaran' }).click()
-  await page.getByRole('group', { name: 'Pilihan jawaban' }).getByRole('button', { name: /^[A-Z] 4$/ }).click()
+  await page.getByRole('group', { name: 'Pilihan jawaban' }).getByRole('button', { name: /^[A-Z]: 4$/ }).click()
   await expect(page.getByRole('heading', { name: 'Tantangan ditaklukkan!' })).toBeVisible()
 })
 

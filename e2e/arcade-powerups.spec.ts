@@ -44,7 +44,7 @@ async function word(page: Page, target: string, real: boolean) {
       const body = await (await received).json() as { data: { found: string[] } }
       if (body.data.found.includes(target)) return
     }
-    if (!await page.locator('.ws-board').isVisible() || await page.getByRole('list', { name: 'Daftar kata' }).locator('li.is-found').filter({ hasText: target }).count()) break
+    if (!await page.locator('.ws-board').isVisible() || await page.getByRole('list', { name: 'Daftar kata' }).locator('[role=listitem].is-found').filter({ hasText: target }).count()) break
   }
 }
 async function playPowers(page: Page, real: boolean) {

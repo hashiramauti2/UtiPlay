@@ -21,4 +21,5 @@ export function usePracticeNavigation(active: boolean, playing: boolean, pause: 
     document.addEventListener('click', follow, true)
     return () => { window.removeEventListener('beforeunload', unload); document.removeEventListener('click', follow, true) }
   }, [active, playing, pause, resume, confirm, leavePage])
+  return () => { approved.current = true }
 }

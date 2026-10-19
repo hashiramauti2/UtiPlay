@@ -49,7 +49,8 @@
 .am-power-counts svg { width: 17px; height: 17px; color: var(--am-accent); }
 .am-power-counts strong { color: #eaffcd; font-variant-numeric: tabular-nums; }
 .am-power-button { min-height: 44px; gap: 7px; padding: 9px 12px; border-color: #89bd61; color: #e5ffc7; background: #294333; font-size: .8rem; }
-.am-power-button > span { font-size: .65rem; padding-left: 6px; border-left: 1px solid #8bb26966; white-space: nowrap; }
+.am-power-cost { font-size: 12px; padding-left: 6px; border-left: 1px solid #8bb26966; white-space: nowrap; }
+.am-power-short { display: none; }
 .am-power-button:disabled { cursor: default; opacity: .55; }
 .am-power-button:focus-visible { outline: 3px solid #c5ff75; outline-offset: 3px; }
 .am-power-detail, .am-power-rule, .am-power-legacy { margin: 9px 0 0; color: #c4d9da; font-size: .75rem; line-height: 1.5; }

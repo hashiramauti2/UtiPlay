@@ -1,3 +1,4 @@
+import { useVisualViewport } from '../shared/use-visual-viewport'
 import { Brand } from '../../ui/Brand'
 import { Icon } from '../../ui/Icon'
 import { FormEvent, useState } from 'react'
@@ -9,6 +10,7 @@ import { useAudioPreference } from './use-audio-preference'
 const teamNames: Record<TeamId, string> = { aurora: 'Aurora', solar: 'Solar' }
 
 export function WordPullController({ team }: { team: TeamId }) {
+  const viewport = useVisualViewport<HTMLElement>()
   const { state, dispatch } = useMockMatch(false)
   const [answer, setAnswer] = useState('')
   const { muted, toggleMuted, playCue } = useAudioPreference()
@@ -28,7 +30,7 @@ export function WordPullController({ team }: { team: TeamId }) {
   }
 
   return (
-    <main className={`game-shell controller-view team-${team}`}>
+    <main ref={viewport} className={`game-shell controller-view team-${team}`}>
       <header className="topbar">
         <div className="runtime-brand-lockup">
           <Brand variant="mark" className="wordmark" />

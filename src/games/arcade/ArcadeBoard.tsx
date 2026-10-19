@@ -1,4 +1,4 @@
-import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
 import { cellKey, selectionPath, type Cell, type Puzzle } from '../word-search/engine'
 
 export function ArcadeBoard({ puzzle, found, hint, onSelect }: { puzzle: Puzzle; found: string[]; hint?: { word: string; cell: Cell } | null; onSelect: (start: Cell, end: Cell) => void }) {
@@ -10,6 +10,11 @@ export function ArcadeBoard({ puzzle, found, hint, onSelect }: { puzzle: Puzzle;
   const highlighted = new Set(selection ? selectionPath(selection.start, selection.end, puzzle.size).map(cellKey) : [])
   const marked = new Map(puzzle.placements.filter((placement) => found.includes(placement.word)).flatMap((placement, index) => placement.cells.map((cell) => [cellKey(cell), index % 4] as const)))
   const clear = () => { gesture.current = null; setAnchor(null); setSelection(null) }
+  useEffect(() => {
+    const observer = new ResizeObserver(() => { gesture.current = null; setAnchor(null); setSelection(null) })
+    if (board.current) observer.observe(board.current)
+    return () => observer.disconnect()
+  }, [])
   const pick = (cell: Cell) => {
     if (anchor) { if (cellKey(anchor) !== cellKey(cell)) onSelect(anchor, cell); clear() }
     else { setAnchor(cell); setSelection({ start: cell, end: cell }) }

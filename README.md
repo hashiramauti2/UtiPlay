@@ -9,6 +9,7 @@ UtiPlay memiliki backend dan database sendiri. UtiClass tetap melayani akademik 
 - `PRD-DUEL-RASI-WORD-PULL.md` — kontrak produk dan implementasi Duel Rasi.
 - `PRD-PICK-A-SIDE-CAMERA-QUIZ.md` — kontrak lengkap game kamera **Pick A Side**, termasuk privasi, API, state machine, fase implementasi, pengujian, dan handoff.
 - `PRD-UTIPLAY-ARCADE.md` — rancangan bertahap kuis campuran mandiri: soal berurutan, countdown, bonus waktu, nilai parsial, Memory, dan leaderboard.
+- `PRD-GAME-VIEWPORT-UX.md` — kontrak dan checklist arena satu viewport untuk delapan tipe Arcade, fullscreen, HP/laptop, serta layar bermain game lain. Implementasi lokal, screenshot, hasil tes dan acceptance terbuka ada di `docs/arcade/VIEWPORT-CHECKPOINT.md`.
 - `utiplay_standalone_editor_plan.md` — kontrak arsitektur platform mandiri, identitas, backend, migrasi Studio, dan cutover.
 - `docs/platform/PHASE-0-CHECKPOINT.md` — inventory legacy dan keputusan deployment yang menutup Phase 0.
 

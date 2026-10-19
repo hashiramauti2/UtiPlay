@@ -1,3 +1,4 @@
+import { useVisualViewport } from '../shared/use-visual-viewport'
 import { ConnectionStatus } from '../../ui/ConnectionStatus'
 import { Brand } from '../../ui/Brand'
 import { Icon } from '../../ui/Icon'
@@ -16,6 +17,7 @@ export function WordPullOnlineController({
   matchId: string
   requestedTeam?: 'aurora' | 'solar'
 }) {
+  const viewport = useVisualViewport<HTMLElement>()
   const [selectedTeam, setSelectedTeam] = useState<'aurora' | 'solar' | undefined>(requestedTeam)
   const [joining, setJoining] = useState(false)
   const [answer, setAnswer] = useState('')
@@ -143,7 +145,7 @@ export function WordPullOnlineController({
   // Sign in before claiming a controller slot.
   if (online.status === 'guest') {
     return (
-      <main className="game-shell controller-view online-view">
+      <main ref={viewport} className="game-shell controller-view online-view">
         <header className="topbar">
           <div className="runtime-brand-lockup">
             <Brand variant="mark" className="wordmark" />
@@ -167,7 +169,7 @@ export function WordPullOnlineController({
   // Loading state before session is ready
   if (online.status === 'loading' && !online.authReady) {
     return (
-      <main className="game-shell controller-view online-view">
+      <main ref={viewport} className="game-shell controller-view online-view">
         <header className="topbar">
           <div className="runtime-brand-lockup">
             <Brand variant="mark" className="wordmark" />
@@ -191,7 +193,7 @@ export function WordPullOnlineController({
     const solarTeam = snapshot?.teams.find((t) => t.team === 'solar')
 
     return (
-      <main className="game-shell controller-view online-view">
+      <main ref={viewport} className="game-shell controller-view online-view">
         <header className="topbar">
           <div className="runtime-brand-lockup">
             <Brand variant="mark" className="wordmark" />
@@ -261,7 +263,7 @@ export function WordPullOnlineController({
           : currentTeam?.is_ready ? 'Ready · tunggu Host' : hasJoined ? 'Belum Ready' : 'Menghubungkan…'
 
   return (
-    <main className={`game-shell controller-view team-${activeTeam} online-view`}>
+    <main ref={viewport} className={`game-shell controller-view team-${activeTeam} online-view`}>
       <header className="topbar">
         <div className="runtime-brand-lockup">
           <Brand variant="mark" className="wordmark" />

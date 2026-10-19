@@ -1,3 +1,4 @@
+import { useGameFullscreen } from '../shared/use-game-fullscreen'
 import { Brand } from '../../ui/Brand'
 import { Icon } from '../../ui/Icon'
 import { useMockMatch } from './use-mock-match'
@@ -11,13 +12,9 @@ export function WordPullHost() {
   const phaseLabel = state.phase === 'active' ? 'LIVE' : state.phase.toUpperCase()
   const { muted, toggleMuted, playCue } = useAudioPreference()
 
-  function toggleFullscreen() {
-    if (!document.fullscreenElement) {
-      void document.documentElement.requestFullscreen().catch(() => {})
-    } else {
-      void document.exitFullscreen().catch(() => {})
-    }
-  }
+  const fullscreen = useGameFullscreen()
+  function toggleFullscreen() { void fullscreen.toggle() }
+
 
   function startMatch() {
     playCue('start')
@@ -26,6 +23,7 @@ export function WordPullHost() {
 
   return (
     <main className="game-shell host-view arena-live">
+      {fullscreen.error && <p className="runtime-fullscreen-error" role="status">{fullscreen.error}</p>}
       <header className="topbar">
         <div className="runtime-brand-lockup">
           <Brand variant="mark" className="wordmark" />
@@ -36,7 +34,7 @@ export function WordPullHost() {
           <a href="?view=host&amp;online=1">Sesi kelas</a>
         </div>
         <div className="topbar-actions">
-          <button className="btn-chip" type="button" onClick={toggleFullscreen} aria-label="Layar penuh">
+          <button className="btn-chip" type="button" onClick={toggleFullscreen} aria-label="Layar penuh" aria-pressed={fullscreen.active}>
             <Icon name="fullscreen" /> <span className="chip-label">Layar penuh</span>
           </button>
           <button className={`btn-chip ${!muted ? 'active' : ''}`} type="button" onClick={toggleMuted} aria-pressed={muted} aria-label={muted ? 'Aktifkan suara' : 'Matikan suara'}>

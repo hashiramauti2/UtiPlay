@@ -1,3 +1,4 @@
+import { useGameFullscreen } from '../shared/use-game-fullscreen'
 import { ConnectionStatus } from '../../ui/ConnectionStatus'
 import { Brand } from '../../ui/Brand'
 import { Icon } from '../../ui/Icon'
@@ -167,16 +168,13 @@ export function WordPullOnlineHost({ matchId }: { matchId?: string }) {
   const loadingMatch = Boolean(requestedMatchId && !snapshot && online.status === 'loading')
   const failedMatch = Boolean(requestedMatchId && !snapshot && online.status !== 'loading')
 
-  function toggleFullscreen() {
-    if (!document.fullscreenElement) {
-      void document.documentElement.requestFullscreen().catch(() => {})
-    } else {
-      void document.exitFullscreen().catch(() => {})
-    }
-  }
+  const fullscreen = useGameFullscreen()
+  function toggleFullscreen() { void fullscreen.toggle() }
+
 
   return (
     <main className={`game-shell host-view online-view ${showArena ? 'arena-live' : ''}`}>
+      {fullscreen.error && <p className="runtime-fullscreen-error" role="status">{fullscreen.error}</p>}
       <header className="topbar">
         <div className="runtime-brand-lockup">
           <Brand variant="mark" className="wordmark" />
@@ -187,7 +185,7 @@ export function WordPullOnlineHost({ matchId }: { matchId?: string }) {
           <a className="active" href="?view=host&online=1">Sesi kelas</a>
         </div>
         <div className="topbar-actions">
-          <button className="btn-chip" type="button" onClick={toggleFullscreen} aria-label="Layar penuh">
+          <button className="btn-chip" type="button" onClick={toggleFullscreen} aria-label="Layar penuh" aria-pressed={fullscreen.active}>
             <Icon name="fullscreen" /> <span className="chip-label">Layar penuh</span>
           </button>
           <button className={`btn-chip ${!muted ? 'active' : ''}`} type="button" onClick={toggleMuted} aria-pressed={muted} aria-label={muted ? 'Aktifkan suara' : 'Matikan suara'}>

@@ -10,7 +10,7 @@ function seededRandom(seed: number) {
 describe('Cari Kata', () => {
   it('registers a standalone game without a network or controller requirement', async () => {
     const game = getGame('cari-kata')
-    expect(game?.capabilities).toEqual(['solo', 'audio'])
+    expect(game?.capabilities).toEqual(['solo', 'audio', 'fullscreen'])
     expect(game?.launchPath).toBe('?game=cari-kata&view=play')
     await expect(game?.load()).resolves.toMatchObject({ wordSearchGame: { slug: 'cari-kata' } })
   })

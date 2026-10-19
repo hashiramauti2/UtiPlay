@@ -1,0 +1,79 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Brand } from '../../ui/Brand'
+import { Icon } from '../../ui/Icon'
+import { useUi } from '../../ui/UiContext'
+import { GameViewport } from '../shared/GameViewport'
+import { GameDialog } from '../shared/GameDialog'
+import { useGameFullscreen } from '../shared/use-game-fullscreen'
+import { GameReadingContext } from '../shared/game-reading-context'
+import { formatTime } from '../word-search/engine'
+import { ArcadeChallenge } from './ArcadeChallenge'
+import { ArcadePowerUps } from './ArcadePowerUps'
+import { PagedGrid } from './ArenaContent'
+import { useArcadeAudio } from './arcade-audio'
+import { instructions, QUESTION_LABELS, totalUnits, type ArcadeRun, type ChallengeCommand } from './engine'
+import type { ArcadePresentation } from '../../services/arcade-api'
+import './arcade-play.css'
+
+type Props = {
+  run: ArcadeRun; now: number; remaining: number; score: number; index: number; count: number
+  competitive?: boolean; powerEnabled?: boolean; blocked?: boolean; feedback: string; network?: ReactNode
+  presentation?: ArcadePresentation; onAction: (command: ChallengeCommand) => void
+  onPause?: () => void; onResume?: () => void; onExit: () => void; exitLabel: string
+  result?: ReactNode; resultAction?: ReactNode
+}
+
+export function ArcadePlayLayout({ run, now, remaining, score, index, count, competitive = false, powerEnabled = true, blocked = false, feedback, network, presentation, onAction, onPause, onResume, onExit, exitLabel, result, resultAction }: Props) {
+  const [menuAt, setMenuAt] = useState<{ question: string; result: boolean } | null>(null)
+  const audio = useArcadeAudio()
+  const fullscreen = useGameFullscreen()
+  const { confirm } = useUi()
+  const q = run.pack.questions[run.index]
+  const paused = run.phase === 'paused'
+  const heading = useRef<HTMLHeadingElement>(null)
+  const resultStage = useRef<HTMLElement>(null)
+  const isResult = Boolean(result)
+  useEffect(() => {
+    const target = isResult ? resultStage.current?.querySelector('h1') : heading.current
+    if (target) { target.tabIndex = -1; target.focus({ preventScroll: true }) }
+  }, [q.id, run.phase, isResult])
+  const exit = async () => {
+    if (competitive && !result && !await confirm({ title: 'Kembali ke lobby?', message: 'Progres tersimpan. Waktu soal tetap berjalan saat kamu meninggalkan putaran.', confirmLabel: 'Kembali ke lobby', cancelLabel: 'Lanjut bermain' })) return
+    onExit()
+  }
+  return <GameViewport className={`arcade-play ap-type-${q.type}${result ? ' ap-result-mode' : ''}`} label="Arena Arcade">
+    <header className="ap-header">
+      <button type="button" className="ws-icon-button" aria-label={exitLabel} onClick={() => { void exit() }}><Icon name="arrowLeft" /></button>
+      <Brand variant="mark" className="ap-brand" linked={false} />
+      <div className="ap-heading"><span>{competitive ? 'Kejar Rekor' : 'Latihan Arcade'} · {index + 1}/{count}</span><h1 ref={heading} tabIndex={-1}>{q.title}</h1></div>
+      <button type="button" className="ws-icon-button ap-fullscreen" aria-label={fullscreen.active ? 'Keluar layar penuh' : 'Layar penuh'} aria-pressed={fullscreen.active} disabled={fullscreen.pending} onClick={() => { void fullscreen.toggle() }}><Icon name={fullscreen.active ? 'minimize' : 'fullscreen'} /></button>
+      <button type="button" className="ws-icon-button" aria-label="Menu dan cara main" onClick={() => { if (!competitive && !paused && !result) onPause?.(); setMenuAt({ question: q.id, result: isResult }) }}><Icon name="help" /></button>
+    </header>
+    <div className="ap-hud">
+      <span className={`ws-timer${remaining <= 10_000 && !result ? ' am-timer-urgent' : ''}`} aria-label={`Sisa waktu ${Math.ceil(remaining / 1000)} detik`}><Icon name="clock" />{formatTime(Math.ceil(remaining / 1000) * 1000)}</span>
+      <span className="ap-unit">{run.found.length}/{totalUnits(q)}<span> tuntas</span></span>
+      <strong className="ap-score">{score.toLocaleString('id-ID')}<span> poin</span></strong>
+      <div className="ap-time-track" aria-hidden="true"><span style={{ width: `${Math.min(100, remaining / (q.seconds * 1000) * 100)}%` }} /></div>
+    </div>
+    {result ? <section ref={resultStage} className="ap-stage ap-result">{result}</section> : <section className={`ap-stage${q.type === 'word-search' ? ' ap-stage-word' : ''}`} aria-label={`Tantangan ${QUESTION_LABELS[q.type]}`}>
+      <fieldset className="ap-input" disabled={blocked || paused || remaining <= 0} aria-busy={blocked} inert={paused} aria-hidden={paused || undefined}>
+        <GameReadingContext.Provider value={{ allowed: !paused && !blocked && remaining > 0, clock: competitive ? `Waktu tetap berjalan · ${formatTime(Math.ceil(remaining / 1000) * 1000)}` : '' }}><ArcadeChallenge key={q.id} run={run} now={now} presentation={presentation} onAction={onAction} /></GameReadingContext.Provider>
+      </fieldset>
+      {q.type === 'word-search' && <aside className="ap-targets" inert={paused} aria-hidden={paused || undefined}><h2>Kata incaranmu</h2><div className="ws-word-list" role="list" aria-label="Daftar kata"><PagedGrid sideControls="wide" label="daftar kata" minWidth={q.words.some((word) => word.length > 8) ? 160 : 88} rowHeight={30} maxColumns={3} items={q.words.map((word) => ({ key: word, content: <div role="listitem" className={run.found.includes(word) ? 'is-found' : ''}><span>{word}</span><Icon name={run.found.includes(word) ? 'check' : 'search'} /><span className="ws-sr-only">{run.found.includes(word) ? 'Ditemukan' : 'Belum ditemukan'}</span></div> }))} /></div></aside>}
+      {paused && <div className="ap-pause"><Icon name="pause" /><h2>Tarik napas sebentar.</h2><p>Latihan dijeda. Waktu dan progresmu tetap aman.</p><button type="button" className="ui-button ui-button-primary" onClick={() => { audio.controls.start(); onResume?.() }}>Lanjut bermain</button></div>}
+    </section>}
+    <footer className={`ap-footer${network ? ' has-network' : ''}`}>
+      {network && <div className="ap-network">{network}</div>}
+      <p className="ws-feedback" role="status">{fullscreen.error || (paused ? 'Permainan dijeda.' : feedback)}</p>
+      {resultAction ?? <div className="ap-controls"><ArcadePowerUps compact run={run} now={now} enabled={powerEnabled} disabled={blocked || remaining <= 0} onUse={() => onAction({ kind: 'power-up' })} />{onPause && <button type="button" className="ws-icon-button" aria-label={paused ? 'Lanjutkan permainan' : 'Jeda permainan'} onClick={paused ? onResume : onPause}><Icon name={paused ? 'play' : 'pause'} /></button>}</div>}
+    </footer>
+    <p className="ws-sr-only" id="arcade-board-help">{q.type === 'word-search' ? 'Seret huruf awal ke akhir, atau ketuk keduanya. Keyboard: panah dan Enter. Esc membatalkan pilihan.' : instructions(q)}</p>
+    {menuAt?.question === q.id && menuAt.result === isResult && <GameDialog title="Menu dan cara main" onClose={() => setMenuAt(null)}>
+      <p><strong>{q.title}</strong> · {QUESTION_LABELS[q.type]}</p><p>{instructions(q)}</p>
+      <p>{feedback}</p>
+      <p>{result ? 'Soal selesai. Waktu soal berikutnya dimulai setelah menekan lanjut.' : competitive ? `Waktu tetap berjalan · ${formatTime(Math.ceil(remaining / 1000) * 1000)} tersisa.` : 'Latihan dijeda saat membuka menu. Tutup menu, lalu lanjut bermain.'}</p>
+      {powerEnabled ? <p>3 soal tuntas berturut-turut = 1 charge. Maksimal 3. Bantuan menghabiskan 1 charge. Petunjuk Cari Kata menandai huruf awal; intip Memory membuka kartu sebentar; Matching menghubungkan satu pasangan; 50:50 menyisakan dua pilihan.</p> : <p>Aturan versi ini belum memakai power-up.</p>}
+      <div className="am-actions"><button type="button" className="ui-button" disabled={audio.unavailable} aria-pressed={!audio.muted} onClick={audio.toggle}><Icon name={audio.muted ? 'volumeOff' : 'volume'} />{audio.unavailable ? 'Suara tidak tersedia' : audio.muted ? 'Suara mati' : 'Suara aktif'}</button><button type="button" className="ui-button" disabled={fullscreen.pending} onClick={() => { void fullscreen.toggle() }}><Icon name="fullscreen" />{fullscreen.active ? 'Keluar layar penuh' : 'Layar penuh'}</button></div>
+    </GameDialog>}
+  </GameViewport>
+}

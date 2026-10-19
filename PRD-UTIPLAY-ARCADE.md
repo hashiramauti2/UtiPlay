@@ -4,6 +4,8 @@
 
 **Tanggal:** 18 Oktober 2026 (WITA).
 
+**UX arena, 19 Oktober 2026:** [PRD Arena Bermain Satu Viewport](PRD-GAME-VIEWPORT-UX.md) sudah diterapkan secara lokal untuk delapan tipe latihan/kompetitif/preview Studio: HUD ringkas, stage berdasarkan lebar dan tinggi, menu/detail, pagination konten padat, dan fullscreen beserta fallback. Cari Kata mandiri dan Word Pull ikut disesuaikan; Pick A Side mempertahankan arena existing dengan tes regresi. [Checkpoint viewport](docs/arcade/VIEWPORT-CHECKPOINT.md) mencatat hasil pengujian dan acceptance yang masih terbuka. Emulasi Chrome lokal tidak menggantikan Safari/HP fisik/keyboard/zoom, push, deployment atau smoke produksi.
+
 **Frontend:** `C:\laragon\www\UtiPlay` — React, Vite, TypeScript.
 
 **Backend:** `C:\laragon\www\UtiPlay-API` — Laravel API yang sudah dipakai UtiPlay.

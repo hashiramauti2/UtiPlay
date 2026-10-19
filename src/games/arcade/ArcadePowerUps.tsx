@@ -1,9 +1,9 @@
 import { Icon } from '../../ui/Icon'
 import type { ArcadeRun } from './engine'
 
-type Props = { run: ArcadeRun; now: number; disabled?: boolean; enabled?: boolean; onUse: () => void }
+type Props = { run: ArcadeRun; now: number; disabled?: boolean; enabled?: boolean; compact?: boolean; onUse: () => void }
 
-export function ArcadePowerUps({ run, now, disabled = false, enabled = true, onUse }: Props) {
+export function ArcadePowerUps({ run, now, disabled = false, enabled = true, compact = false, onUse }: Props) {
   const question = run.pack.questions[run.index]
   const peeking = run.peekUntil !== null && run.peekUntil > now
   let label = 'Bantuan tersimpan'
@@ -33,8 +33,9 @@ export function ArcadePowerUps({ run, now, disabled = false, enabled = true, onU
   }
   if (!enabled) return <p className="am-power-legacy">Aturan versi ini belum memakai power-up.</p>
   const canUse = !disabled && run.phase === 'playing' && run.charges > 0 && !unavailable
-  return <section className={`am-power-ups${peeking ? ' is-peeking' : ''}`} aria-label="Streak dan power-up">
-    <div className="am-power-row"><div className="am-power-counts" aria-live="polite" aria-atomic="true"><span className="am-streak"><Icon name="spark" /><span>Streak <strong>{run.streak}/3</strong></span></span><span className="am-charge"><Icon name="bolt" /><span><strong>{run.charges}</strong> / 3 charge</span></span></div><button type="button" className="ui-button am-power-button" disabled={!canUse} onClick={onUse} aria-describedby="arcade-power-detail"><Icon name="bolt" />{label}<span>1 charge</span></button></div>
+  const shortLabel = question.type === 'word-search' ? 'Petunjuk' : question.type === 'memory' ? 'Intip' : question.type === 'matching' ? 'Pasangkan' : question.type === 'multiple-choice' || question.type === 'image-quiz' ? '50:50' : 'Tersimpan'
+  return <section className={`am-power-ups${compact ? ' am-power-compact' : ''}${peeking ? ' is-peeking' : ''}`} aria-label="Streak dan power-up">
+    <div className="am-power-row"><div className="am-power-counts" aria-live="polite" aria-atomic="true"><span className="am-streak"><Icon name="spark" /><span>Streak <strong>{run.streak}/3</strong></span></span><span className="am-charge"><Icon name="bolt" /><span><strong>{run.charges}</strong> / 3 charge</span></span></div><button type="button" className="ui-button am-power-button" disabled={!canUse} onClick={onUse} aria-label={`${label} · 1 charge`} aria-describedby="arcade-power-detail"><Icon name="bolt" /><span className="am-power-label">{label}</span><span className="am-power-short" aria-hidden="true">{shortLabel}</span><small className="am-power-cost">1⚡</small></button></div>
     <p id="arcade-power-detail" className="am-power-detail">{detail}</p><p className="am-power-rule">3 soal tuntas berturut-turut = 1 charge. Maksimal 3.</p>
   </section>
 }

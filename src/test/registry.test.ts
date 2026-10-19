@@ -7,7 +7,7 @@ describe('game registry', () => {
 
     expect(game).toBe(gameRegistry[0])
     expect(game?.protocolVersion).toBe('word-pull.v1')
-    expect(game?.capabilities).toEqual(['host', 'controller', 'realtime', 'audio'])
+    expect(game?.capabilities).toEqual(['host', 'controller', 'realtime', 'audio', 'fullscreen'])
     expect(game?.launchPath).toBe('?view=host&online=1')
     expect(game?.presentation).toMatchObject({
       category: 'Kosakata & kolaborasi',
@@ -38,7 +38,7 @@ describe('game registry', () => {
 
   it('exposes the Arcade lobby with its competitive contract and its own loader', async () => {
     const game = getGame('arcade')
-    expect(game?.capabilities).toEqual(['solo', 'audio'])
+    expect(game?.capabilities).toEqual(['solo', 'audio', 'fullscreen'])
     expect(game?.launchPath).toBe('?game=arcade&view=play')
     await expect(game?.load()).resolves.toMatchObject({ arcadeGame: { protocolVersion: 'arcade.competitive.v1' } })
   })

@@ -1,0 +1,57 @@
+/* Active Word Pull layouts. Setup, catalogs and reports retain natural scrolling. */
+.controller-view:has(.answer-form) { height: var(--visual-height, 100dvh); top: var(--visual-top, 0px); padding-top: max(8px, env(safe-area-inset-top)); padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+.controller-view:has(.answer-form) .controller-card { flex: 1; margin-block: 8px 0; display: flex; flex-direction: column; gap: 8px; padding: 16px; min-height: 0; }
+.controller-view:has(.answer-form) .controller-heading { margin: 0; gap: 12px; flex-shrink: 0; }
+.controller-view:has(.answer-form) .controller-heading img { width: 48px; height: 48px; }
+.controller-view:has(.answer-form) .controller-heading h1 { font-size: 22px; }
+.controller-view:has(.answer-form) .controller-heading .subcopy { margin: 0; font-size: 12px; }
+.controller-view:has(.answer-form) .controller-prompt { flex: 1; min-height: 0; align-content: center; margin: 0; padding: 8px; gap: 8px; }
+.controller-view:has(.answer-form) .controller-status { padding: 6px 10px; flex-shrink: 0; }
+.controller-view:has(.answer-form) .controller-prompt > .controller-emoji,
+.controller-view:has(.answer-form) .controller-prompt > .online-prompt-image { width: clamp(44px, 12dvh, 96px); height: clamp(44px, 12dvh, 96px); font-size: clamp(32px, 8dvh, 64px); }
+.controller-view:has(.answer-form) .answer-row { flex-direction: row; gap: 6px; }
+.controller-view:has(.answer-form) .answer-form { flex-shrink: 0; gap: 4px; }
+.controller-view:has(.answer-form) .answer-row input { padding: 10px; min-height: 44px; }
+.controller-view:has(.answer-form) .answer-row button { padding: 10px; min-height: 44px; font-size: 13px; }
+.controller-view:has(.answer-form) .controller-message { flex-shrink: 0; min-height: 0; margin: 0; font-size: 12px; }
+.controller-view:has(.answer-form) .controller-hint, .controller-view:has(.answer-form) > .helper { display: none; }
+.controller-view[data-compact-viewport]:has(.answer-form) .controller-heading { display: none; }
+.controller-view[data-compact-viewport]:has(.answer-form) .controller-card { padding: 8px; gap: 6px; }
+.controller-view[data-compact-viewport]:has(.answer-form) .controller-prompt { display: flex; justify-content: center; text-align: left; }
+.controller-view[data-compact-viewport]:has(.answer-form) .controller-prompt > .controller-emoji,
+.controller-view[data-compact-viewport]:has(.answer-form) .controller-prompt > .online-prompt-image { width: 44px; height: 44px; flex: 0 0 44px; font-size: 32px; }
+.controller-view[data-short-viewport]:has(.answer-form) .controller-prompt { flex: 0 1 auto; }
+.controller-view[data-short-viewport]:has(.answer-form) .controller-prompt p { font-size: 12px; }
+.runtime-fullscreen-error { color: #ffd899; font-size: 12px; margin: 0; }
+@media (max-height: 600px) {
+  .controller-view:has(.answer-form) .controller-heading { display: none; }
+  .controller-view:has(.answer-form) .controller-card { padding: 8px; gap: 6px; }
+  .controller-view:has(.answer-form) .topbar { min-height: 44px; padding: 0; }
+  .controller-view:has(.answer-form) .controller-prompt { display: flex; justify-content: center; text-align: left; }
+  .controller-view:has(.answer-form) .controller-prompt p { font-size: 14px; }
+  .controller-view:has(.answer-form) .controller-prompt > .controller-emoji,
+  .controller-view:has(.answer-form) .controller-prompt > .online-prompt-image { width: 44px; height: 44px; flex: 0 0 44px; font-size: 32px; }
+  .controller-view:has(.answer-form) .answer-form > label { font-size: 12px; }
+}
+@media (max-height: 420px) {
+  .controller-view:has(.answer-form) { padding: 4px 8px; }
+  .controller-view:has(.answer-form) .topbar { min-height: 32px; }
+  .controller-view:has(.answer-form) .controller-card { margin-top: 4px; gap: 4px; }
+  .controller-view:has(.answer-form) .controller-prompt { flex: 0 1 auto; }
+  .controller-view:has(.answer-form) .controller-prompt p { font-size: 12px; }
+  .controller-view:has(.answer-form) .controller-message { font-size: 11px; }
+}
+@media (max-width: 700px) and (max-height: 700px) {
+  .host-view.arena-live { padding: 8px; gap: 6px; }
+  .host-view.arena-live > .topbar { min-height: 44px; margin: 0; padding: 0; }
+  .host-view.arena-live > .helper { display: none; }
+  .host-view.arena-live .stage-arena-container { gap: 6px; padding: 8px; }
+  .host-view.arena-live .stage-hud-bar { flex-wrap: wrap; gap: 4px; padding: 0; }
+  .host-view.arena-live .hud-info { flex-wrap: wrap; gap: 4px; }
+  .host-view.arena-live .hud-tag { display: none; }
+  .host-view.arena-live .stage-clue-box { gap: 8px; padding: 4px; }
+  .host-view.arena-live .prompt-art { width: 44px; height: 44px; flex-basis: 44px; font-size: 32px; }
+  .host-view.arena-live .prompt-kicker, .host-view.arena-live .prompt-note { display: none; }
+  .host-view.arena-live .clue-text { font-size: 16px; }
+  .host-view.arena-live .arena-message { font-size: 12px; }
+}

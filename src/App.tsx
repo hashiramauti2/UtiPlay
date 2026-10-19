@@ -11,6 +11,7 @@ import { LandingPage } from './landing/LandingPage'
 import { PageLoading } from './landing/PageLoading'
 import { LoginPage } from './auth/LoginPage'
 import './styles/app.css'
+import './styles/runtime-viewport.css'
 
 const PickASideHost = lazy(() => import('./games/pick-a-side/PickASideHost').then((module) => ({ default: module.PickASideHost })))
 const WordSearchGame = lazy(() => import('./games/word-search/WordSearchGame').then((module) => ({ default: module.WordSearchGame })))

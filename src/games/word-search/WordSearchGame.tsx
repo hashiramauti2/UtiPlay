@@ -1,12 +1,18 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { AppHeader } from '../../ui/AppHeader'
+import { Brand } from '../../ui/Brand'
 import { Icon } from '../../ui/Icon'
 import { useUi } from '../../ui/UiContext'
 import { StudioLink } from '../../auth/StudioLink'
+import { GameViewport } from '../shared/GameViewport'
+import { GameDialog } from '../shared/GameDialog'
+import { useGameFullscreen } from '../shared/use-game-fullscreen'
+import { PagedGrid } from '../arcade/ArenaContent'
 import { playApi, playLoginUrl, PlayApiError, type WordSearchPack } from '../../services/play-api'
 import { useWordSearchAudio, type WordSearchAudioControls } from './use-word-search-audio'
 import { DIFFICULTIES, THEMES, cellKey, createPuzzle, formatTime, matchSelection, parseCustomWords, selectionPath, shuffled, type Cell, type Difficulty, type Placement, type Puzzle } from './engine'
 import './word-search.css'
+import './word-search-play.css'
 
 type Settings = { theme: string; difficulty: Difficulty; custom: string }
 type Round = { puzzle: Puzzle; title: string; difficulty: Difficulty }
@@ -116,6 +122,8 @@ function SoundButton({ muted, unavailable, onToggle }: { muted: boolean; unavail
 function WordSearchRound({ round, audio, soundButton, onReplay, onSetup }: { round: Round; audio: WordSearchAudioControls; soundButton: ReactNode; onReplay: () => void; onSetup: () => void }) {
   const { puzzle, title, difficulty } = round
   const { confirm } = useUi()
+  const fullscreen = useGameFullscreen()
+  const [help, setHelp] = useState(false)
   const [found, setFound] = useState<Placement[]>([])
   const [selection, setSelection] = useState<{ start: Cell; end: Cell } | null>(null)
   const anchor = useRef<Cell | null>(null)
@@ -244,8 +252,8 @@ function WordSearchRound({ round, audio, soundButton, onReplay, onSetup }: { rou
     else if (wasRunning) { const timestamp = Date.now(); setNow(timestamp); setClock((current) => ({ ...current, since: timestamp })) }
   }
 
-  return <>
-    <div className="ws-round-heading"><div><span className="ws-eyebrow"><Icon name="search" />Cari Kata · Mandiri</span><h1>{title}</h1><p>{DIFFICULTIES[difficulty].label} · {puzzle.size} × {puzzle.size} · {DIFFICULTIES[difficulty].description}</p></div><div className="ws-round-actions">{soundButton}<button type="button" className="ui-button" onClick={() => { void leave(onSetup) }}><Icon name="settings" />Ganti permainan</button></div></div>
+  return <GameViewport className="solo-play" label="Arena Cari Kata">
+    <div className="ws-round-heading"><Brand variant="mark" className="solo-brand" linked={false} /><div><span className="ws-eyebrow"><Icon name="search" />Cari Kata · Mandiri</span><h1>{title}</h1><p>{DIFFICULTIES[difficulty].label} · {puzzle.size} × {puzzle.size} · {DIFFICULTIES[difficulty].description}</p></div><div className="ws-round-actions">{soundButton}<button type="button" className="ws-icon-button" aria-label="Layar penuh" aria-pressed={fullscreen.active} onClick={() => { void fullscreen.toggle() }}><Icon name={fullscreen.active ? 'minimize' : 'fullscreen'} /></button><button type="button" className="ws-icon-button" aria-label="Cara main Cari Kata" onClick={() => { if (!paused && !finished) togglePause(); setHelp(true) }}><Icon name="help" /></button><button type="button" className="ui-button" aria-label="Ganti permainan" onClick={() => { void leave(onSetup) }}><Icon name="settings" /><span>Ganti permainan</span></button></div></div>
     <div className="ws-round-layout">
       <section className="ws-board-panel" aria-label="Permainan Cari Kata">
         <div className="ws-board-toolbar"><span className="ws-timer" aria-label={`Waktu bermain ${formatTime(elapsed)}`}><Icon name="clock" /><span>{formatTime(elapsed)}</span></span><span className="ws-counter"><strong>{found.length}</strong> / {puzzle.placements.length} kata</span><button type="button" className="ws-icon-button" aria-label={paused ? 'Lanjutkan permainan' : 'Jeda permainan'} onClick={togglePause} disabled={finished}><Icon name={paused ? 'play' : 'pause'} /></button></div>
@@ -255,12 +263,13 @@ function WordSearchRound({ round, audio, soundButton, onReplay, onSetup }: { rou
           </div>
           {paused && <div className="ws-pause"><span className="ws-pause-icon"><Icon name="pause" /></span><h2>Istirahat sebentar?</h2><p>Waktu berhenti. Lanjut saat kamu siap.</p><button ref={resumeButton} type="button" className="ui-button ui-button-primary" onClick={togglePause}><Icon name="play" />Lanjut bermain</button></div>}
         </div>
-        <p className="ws-feedback" role="status" aria-live="polite">{finished ? 'Semua kata ditemukan. Petualangan selesai!' : paused ? 'Permainan dijeda.' : message}</p>
+        <p className="ws-feedback" role="status" aria-live="polite">{fullscreen.error || (finished ? 'Semua kata ditemukan. Petualangan selesai!' : paused ? 'Permainan dijeda.' : message)}</p>
         <p className="ws-board-help" id="ws-board-help">Seret huruf awal ke akhir, atau ketuk keduanya. Keyboard: gunakan panah dan Enter. Esc untuk membatalkan pilihan.</p>
       </section>
       <aside className="ws-word-panel">
-        {finished ? <div className="ws-result"><span className="ws-result-emblem"><Icon name="spark" /></span><span className="ws-eyebrow">Petualangan tuntas</span><h2 ref={resultHeading} tabIndex={-1}>Jeli sekali!</h2><p>Semua {found.length} kata berhasil kamu temukan.</p><dl><div><dt>Waktu bermain</dt><dd>{formatTime(elapsed)}</dd></div><div><dt>Petunjuk dipakai</dt><dd>{hints}</dd></div></dl><button type="button" className="ui-button ui-button-primary" onClick={onReplay}><Icon name="refresh" />Main lagi · papan baru</button><button type="button" className="ui-button" onClick={onSetup}>Pilih tema lain<Icon name="arrowRight" /></button></div> : <><div className="ws-word-heading"><h2>Kata incaranmu</h2><span>{found.length}/{puzzle.placements.length}</span></div><p className="ws-word-subtitle">Cari, tandai, temukan semuanya.</p><progress className="ws-progress" max={puzzle.placements.length} value={found.length} aria-label="Kata ditemukan" /><ul className="ws-word-list" aria-label="Daftar kata" aria-hidden={paused || undefined} data-paused={paused}>{puzzle.placements.map(({ word }) => { const complete = found.some((item) => item.word === word); return <li key={word} className={complete ? 'is-found' : ''}><span>{word}</span><Icon name={complete ? 'check' : 'search'} /><span className="ws-sr-only">{complete ? 'Ditemukan' : 'Belum ditemukan'}</span></li> })}</ul><button type="button" className="ui-button ws-hint-button" disabled={paused || hint !== null} onClick={() => { const next = puzzle.placements.find(({ word }) => !found.some((item) => item.word === word)); if (!next) return; clearSelection(); setHint(next.cells[0]); setHints((current) => current + 1); setMessage(`Petunjuk untuk ${next.word}: mulai dari huruf bercahaya di baris ${next.cells[0].row + 1}, kolom ${next.cells[0].col + 1}.`) }}><Icon name="bolt" />{hint ? 'Petunjuk sedang ditampilkan' : 'Beri aku petunjuk'}</button><p className="ws-hint-note">Petunjuk menandai huruf awal satu kata.</p></>}
+        {finished ? <div className="ws-result"><span className="ws-result-emblem"><Icon name="spark" /></span><span className="ws-eyebrow">Petualangan tuntas</span><h2 ref={resultHeading} tabIndex={-1}>Jeli sekali!</h2><p>Semua {found.length} kata berhasil kamu temukan.</p><dl><div><dt>Waktu bermain</dt><dd>{formatTime(elapsed)}</dd></div><div><dt>Petunjuk dipakai</dt><dd>{hints}</dd></div></dl><button type="button" className="ui-button ui-button-primary" onClick={onReplay}><Icon name="refresh" />Main lagi · papan baru</button><button type="button" className="ui-button" onClick={onSetup}>Pilih tema lain<Icon name="arrowRight" /></button></div> : <><div className="ws-word-heading"><h2>Kata incaranmu</h2><span>{found.length}/{puzzle.placements.length}</span></div><p className="ws-word-subtitle">Cari, tandai, temukan semuanya.</p><progress className="ws-progress" max={puzzle.placements.length} value={found.length} aria-label="Kata ditemukan" /><div className="ws-word-list" role="list" aria-label="Daftar kata" aria-hidden={paused || undefined} data-paused={paused}><PagedGrid sideControls="wide" label="daftar kata mandiri" minWidth={puzzle.placements.some(({ word }) => word.length > 8) ? 160 : 88} rowHeight={30} maxColumns={3} items={puzzle.placements.map(({ word }) => { const complete = found.some((item) => item.word === word); return { key: word, content: <div role="listitem" className={complete ? 'is-found' : ''}><span>{word}</span><Icon name={complete ? 'check' : 'search'} /><span className="ws-sr-only">{complete ? 'Ditemukan' : 'Belum ditemukan'}</span></div> } })} /></div><button type="button" className="ui-button ws-hint-button" disabled={paused || hint !== null} onClick={() => { const next = puzzle.placements.find(({ word }) => !found.some((item) => item.word === word)); if (!next) return; clearSelection(); setHint(next.cells[0]); setHints((current) => current + 1); setMessage(`Petunjuk untuk ${next.word}: mulai dari huruf bercahaya di baris ${next.cells[0].row + 1}, kolom ${next.cells[0].col + 1}.`) }}><Icon name="bolt" />{hint ? 'Petunjuk sedang ditampilkan' : 'Beri aku petunjuk'}</button><p className="ws-hint-note">Petunjuk menandai huruf awal satu kata.</p></>}
       </aside>
     </div>
-  </>
+    {help && <GameDialog title="Cara main Cari Kata" onClose={() => setHelp(false)}><p><strong>{title}</strong> · {DIFFICULTIES[difficulty].label} · {puzzle.size} × {puzzle.size}</p><p>Seret huruf awal ke akhir, atau ketuk keduanya. Keyboard: gunakan panah dan Enter. Esc membatalkan pilihan. Petunjuk menandai huruf awal satu kata.</p><p>Permainan dijeda. Tutup petunjuk lalu lanjut bermain.</p><button type="button" className="ui-button" onClick={() => { void fullscreen.toggle() }}><Icon name="fullscreen" />{fullscreen.active ? 'Keluar layar penuh' : 'Layar penuh'}</button></GameDialog>}
+  </GameViewport>
 }

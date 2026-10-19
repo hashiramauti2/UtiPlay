@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import type { ArcadeSnapshot } from '../src/services/arcade-api'
 import { mockUi } from './fixtures/studio'
+import { expectArcadeViewport } from './fixtures/viewport'
 
 const API = process.env.E2E_PLAY_API_BASE_URL || 'http://127.0.0.1:8010'
 const lobby = '/?game=arcade&view=play'
@@ -46,13 +47,15 @@ test('legacy lobby music plays after a gesture, changes for play, mutes and stop
   await page.getByRole('button', { name: 'Mulai putaran' }).click()
   await expect.poll(() => page.evaluate(() => (window as unknown as { arcadeAudioProbe: HTMLAudioElement[] }).arcadeAudioProbe.some((track) => track.src.endsWith('bgm-play.mp3') && !track.paused))).toBe(true)
   await expect.poll(() => page.evaluate(() => (window as unknown as { arcadeAudioProbe: HTMLAudioElement[] }).arcadeAudioProbe.filter((track) => track.loop && !track.paused).length)).toBe(1)
+  await page.getByRole('button', { name: 'Menu dan cara main', exact: true }).click()
   await page.getByRole('button', { name: 'Suara aktif', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Suara mati' })).toHaveAttribute('aria-pressed', 'false')
   await expect.poll(() => page.evaluate(() => (window as unknown as { arcadeAudioProbe: HTMLAudioElement[] }).arcadeAudioProbe.every((track) => track.paused))).toBe(true)
-  await page.getByRole('button', { name: 'Jeda permainan' }).click()
   await page.getByRole('button', { name: 'Suara mati' }).click()
   await expect.poll(() => page.evaluate(() => (window as unknown as { arcadeAudioProbe: HTMLAudioElement[] }).arcadeAudioProbe.filter((track) => track.loop && !track.paused).length)).toBe(0)
+  await page.getByRole('button', { name: 'Tutup detail' }).click()
   await page.getByRole('button', { name: 'Lanjut bermain', exact: true }).click()
+  await page.getByRole('button', { name: 'Menu dan cara main', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Suara aktif', exact: true })).toBeVisible()
 })
 test('unavailable catalog leaves practice reachable and missing shared content is explicit', async ({ page }) => {
@@ -127,6 +130,37 @@ test.describe('Arcade with real local API and isolated test accounts', () => {
       await context.close()
     }
   })
+  test('a real server deadline closes open details and keeps the final action reachable', async ({ page, browser }) => {
+    test.setTimeout(60_000)
+    await connect(page, 'teacher')
+    await page.goto('/?view=studio&game=arcade&pack=new')
+    await page.getByRole('textbox', { name: 'Nama paket', exact: true }).fill('Batas Waktu Panel Detail')
+    await page.getByRole('button', { name: 'Hapus soal 3', exact: true }).click()
+    await page.getByRole('button', { name: 'Hapus soal 2', exact: true }).click()
+    await page.getByLabel('Jenis permainan soal 1', { exact: true }).selectOption('multiple-choice')
+    await page.getByLabel('Waktu awal soal 1 (detik)', { exact: true }).fill('10')
+    await page.getByLabel('Pertanyaan soal 1', { exact: true }).fill('Baca pertanyaan ini sambil waktu server terus berjalan. '.repeat(5))
+    await page.getByRole('button', { name: 'Simpan ke akun', exact: true }).click()
+    await expect(page.getByLabel('Akses tantangan')).toBeVisible()
+    await page.getByRole('button', { name: 'Terbitkan tantangan', exact: true }).click()
+    const url = await page.getByLabel('Tautan tantangan').inputValue()
+    const context = await browser.newContext({ viewport: { width: 320, height: 568 } })
+    try {
+      const player = await context.newPage()
+      await connect(player, 'first')
+      await player.goto(url)
+      await player.getByRole('button', { name: 'Mulai tantangan', exact: true }).click()
+      await player.getByRole('button', { name: 'Mulai putaran', exact: true }).click()
+      await player.getByRole('button', { name: 'Baca soal', exact: true }).click()
+      await expect(player.getByRole('dialog')).toContainText('Waktu tetap berjalan')
+      await expect(player.getByRole('heading', { name: 'Waktu habis. Terus berjuang!' })).toBeVisible({ timeout: 20_000 })
+      await expect(player.getByRole('dialog')).toHaveCount(0)
+      await expect(player.getByRole('button', { name: 'Simpan dan lihat hasil', exact: true })).toBeInViewport({ ratio: 1 })
+      await expectArcadeViewport(player)
+      await player.getByRole('button', { name: 'Simpan dan lihat hasil', exact: true }).click()
+      await expect(player.getByRole('heading', { name: 'Rekormu sudah tercatat!' })).toBeVisible()
+    } finally { await context.close() }
+  })
   test('a lost command response can be retried without duplicating the result', async ({ page }) => {
     const fixture = await connect(page, 'first')
     await page.goto(lobby + '&pack=' + fixture.pack_id)
@@ -162,7 +196,7 @@ test.describe('Arcade with real local API and isolated test accounts', () => {
     await expect(page.getByLabel('Akses tantangan')).toBeVisible()
     await page.getByRole('button', { name: 'Terbitkan tantangan', exact: true }).click()
     const url = await page.getByLabel('Tautan tantangan').inputValue()
-    const context = await browser.newContext()
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 } })
     const player = await context.newPage()
     await connect(player, 'first')
     let snapshot: ArcadeSnapshot | null = null
@@ -177,6 +211,7 @@ test.describe('Arcade with real local API and isolated test accounts', () => {
     const current = () => snapshot!
     const act = async (button: Locator) => {
       const sequence = current()?.sequence ?? -1
+      await expectArcadeViewport(player)
       await button.click()
       await expect.poll(() => current()?.sequence ?? -1).toBeGreaterThan(sequence)
     }

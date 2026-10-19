@@ -1,0 +1,63 @@
+/* The standalone game keeps its untimed rules and shares only arena presentation. */
+.solo-play { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 10px; padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+.solo-play .ws-round-heading { margin: 0; gap: 12px; min-width: 0; }
+.solo-play .ws-round-heading > div:first-child { min-width: 0; }
+.solo-play .ws-round-heading h1 { margin: 2px 0; font-size: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.solo-play .ws-round-heading p { display: none; }
+.solo-play .ws-round-layout { min-height: 0; min-width: 0; width: 100%; max-width: 1500px; grid-template-columns: minmax(0, 1fr) minmax(210px, 280px); align-items: stretch; gap: 12px; }
+.solo-play .ws-board-panel { min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 8px; padding: 10px; }
+.solo-play .ws-board-toolbar { padding: 0; }
+.solo-play .ws-board-wrap { min-height: 0; min-width: 0; container-type: size; display: grid; place-items: center; }
+.solo-play .ws-board { width: min(100cqw, 100cqh); height: min(100cqw, 100cqh); gap: clamp(1px, .45cqh, 4px); padding: clamp(2px, 1cqh, 8px); }
+.solo-play .ws-cell { aspect-ratio: auto; min-height: 0; height: 100%; font-size: clamp(12px, 4cqh, 28px); }
+.solo-play .ws-feedback { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; font-size: 12px; min-height: 16px; margin: 0; }
+.solo-play .ws-board-help, .solo-play .ws-word-subtitle, .solo-play .ws-progress, .solo-play .ws-hint-note { position: absolute; height: 1px; width: 1px; clip-path: inset(50%); overflow: hidden; }
+.solo-play .ws-word-panel { min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 8px; padding: 10px; }
+.solo-play .ws-word-heading { margin: 0; }
+.solo-play .ws-word-heading h2 { font-size: 16px; }
+.solo-play .ws-word-list { display: block; min-height: 0; margin: 0; padding: 0; }
+.solo-play .ws-word-list [role='listitem'] { display: flex; justify-content: space-between; align-items: center; gap: 4px; min-height: 28px; padding: 3px 5px; border-radius: 6px; background: #183148; font-size: 12px; }
+.solo-play .ws-word-list [role='listitem'] .ui-icon { width: 14px; }
+.solo-play .ws-word-list .is-found { color: #c5ff75; text-decoration: line-through; background: #294631; }
+.solo-play .ws-hint-button { margin: 0; font-size: 12px; padding: 6px; }
+.solo-play:has(.ws-result) .ws-board-panel { display: none; }
+.solo-play:has(.ws-result) .ws-round-layout { display: block; overflow-y: auto; }
+.solo-play:has(.ws-result) .ws-word-panel { width: min(100%, 600px); margin: auto; display: block; }
+@media (max-width: 700px) {
+  .solo-play { padding: 8px; gap: 6px; }
+  .solo-play .ws-round-heading h1 { font-size: 16px; }
+  .solo-play .ws-round-heading .ws-eyebrow { font-size: 10px; letter-spacing: 0; }
+  .solo-play .ws-round-actions { flex-wrap: nowrap; gap: 4px; }
+  .solo-play .ws-round-actions .ui-button { min-width: 44px; padding: 6px; }
+  .solo-play .ws-round-actions .ui-button > span { display: none; }
+  .solo-play .ws-round-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 102px; gap: 6px; }
+  .solo-play .ws-board-panel { padding: 4px; gap: 4px; }
+  .solo-play .ws-word-panel { padding: 4px; grid-template-rows: minmax(0, 1fr) 44px; gap: 4px; }
+  .solo-play .ws-word-heading { display: none; }
+  .solo-play .ws-word-list [role='listitem'] > .ui-icon { display: none; }
+  .solo-play .ap-paged.has-pages.has-side-controls { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr); }
+  .solo-play .ap-pagination { gap: 2px; }
+  .solo-play .ap-pagination .ws-icon-button { min-width: 44px; }
+}
+@media (max-height: 480px) and (min-width: 500px) {
+  .solo-play { grid-template-areas: 'header stage' 'hud stage' 'targets stage' 'footer stage'; grid-template-columns: 168px minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; padding: 8px; gap: 6px; }
+  .solo-play .ws-round-layout, .solo-play .ws-board-panel { display: contents; }
+  .solo-play .ws-round-heading { grid-area: header; }
+  .solo-play .ws-round-heading > div:first-child { display: none; }
+  .solo-play .ws-round-actions { gap: 4px; flex-wrap: wrap; }
+  .solo-play .ws-round-actions > button[aria-label='Layar penuh'] { display: none; }
+  .solo-play .ws-round-actions .ui-button > span { display: none; }
+  .solo-play .ws-round-actions .ui-button { width: 44px; padding: 6px; }
+  .solo-play .ws-board-toolbar { grid-area: hud; gap: 5px; }
+  .solo-play .ws-board-wrap { grid-area: stage; }
+  .solo-play .ws-word-panel { grid-area: targets; }
+  .solo-play .ws-feedback { grid-area: footer; }
+  .solo-play .ws-word-panel { padding: 0; border: 0; background: none; }
+  .solo-play .ws-word-heading { display: none; }
+  .solo-play .ws-result { grid-column: 1/-1; }
+}
+
+.solo-play .solo-brand { flex: 0 0 38px; width: 38px; }
+.solo-play .ws-round-heading > div:first-of-type { flex: 1; min-width: 0; }
+@media (max-width: 700px) { .solo-play .solo-brand { display: none; } }
+@media (max-height: 480px) and (min-width: 500px) { .solo-play .solo-brand { display: none; } .solo-play .ws-round-heading > div:first-of-type { display: none; } }

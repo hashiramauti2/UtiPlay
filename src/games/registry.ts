@@ -28,7 +28,7 @@ export const gameRegistry: readonly GameDefinition[] = [
     displayName: 'Duel Rasi: Word Pull',
     description: 'Tarik Word Star bersama tim dengan jawaban kosakata yang tepat.',
     launchPath: '?view=host&online=1',
-    capabilities: ['host', 'controller', 'realtime', 'audio'],
+    capabilities: ['host', 'controller', 'realtime', 'audio', 'fullscreen'],
     protocolVersion: 'word-pull.v1',
     presentation: {
       category: 'Kosakata & kolaborasi',
@@ -64,7 +64,7 @@ export const gameRegistry: readonly GameDefinition[] = [
     displayName: 'Cari Kata',
     description: 'Jelajahi kotak huruf dan temukan kata-kata yang tersembunyi.',
     launchPath: '?game=cari-kata&view=play',
-    capabilities: ['solo', 'audio'],
+    capabilities: ['solo', 'audio', 'fullscreen'],
     protocolVersion: 'word-search.v1',
     presentation: {
       category: 'Kosakata & ketelitian',
@@ -79,7 +79,7 @@ export const gameRegistry: readonly GameDefinition[] = [
   {
     slug: 'arcade', version: '0.3.0', displayName: 'UtiPlay Arcade',
     description: 'Cari Kata, Memory, kuis, dan susun kata. Taklukkan delapan jenis permainan dalam satu putaran.',
-    launchPath: '?game=arcade&view=play', capabilities: ['solo', 'audio'], protocolVersion: 'arcade.competitive.v1',
+    launchPath: '?game=arcade&view=play', capabilities: ['solo', 'audio', 'fullscreen'], protocolVersion: 'arcade.competitive.v1',
     presentation: { category: 'Tantangan berurutan', badge: 'Kejar Rekor', duration: '3–10 menit', players: '1 pemain', device: 'HP atau laptop', theme: 'arcade' },
     load: () => import('./arcade/game-definition'),
   },

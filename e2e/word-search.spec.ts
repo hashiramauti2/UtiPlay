@@ -96,7 +96,7 @@ test('mouse drag and two clicks complete a board, freeze time, and replay a new 
   await selectWord(page, 'BULAN')
   await expect(page.getByRole('heading', { name: 'Jeli sekali!' })).toBeFocused()
   await expect(page.getByText('Semua 3 kata berhasil kamu temukan.')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Jeda permainan' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Jeda permainan', includeHidden: true })).toBeDisabled()
   await page.getByRole('button', { name: 'Main lagi · papan baru' }).click()
   await expect(page.locator('.ws-word-list .is-found')).toHaveCount(0)
   expect(await page.locator('.ws-cell').allTextContents()).not.toEqual(original)
@@ -224,7 +224,7 @@ test('desktop setup and game retain shared branding and readable board geometry'
   await page.getByRole('radio', { name: /Seru/ }).check()
   await page.getByRole('button', { name: 'Mulai mencari' }).click()
   await expect(page.locator('.ws-cell')).toHaveCount(100)
-  await expect(page.getByRole('list', { name: 'Daftar kata' }).locator('li')).toHaveCount(8)
+  await expect(page.getByRole('list', { name: 'Daftar kata' }).locator('[role=listitem]')).toHaveCount(8)
   await page.screenshot({ path: 'test-results/word-search-board-desktop.png', fullPage: true })
 })
 

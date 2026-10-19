@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Icon } from '../ui/Icon'
 import { useUi } from '../ui/UiContext'
 import { useUnsavedChanges } from '../ui/use-unsaved-changes'
@@ -57,6 +57,7 @@ function ArcadeEditor({ owner, packId, onOpen, onExit, initialPack }: Props & { 
   const [error, setError] = useState(initial.error)
   const [notice, setNotice] = useState('')
   const [preview, setPreview] = useState<ArcadePack | null>(null)
+  const previewScroll = useRef(0)
   const [newType, setNewType] = useState<QuestionType>('word-search')
   const [remote, setRemote] = useState(initialPack ?? null)
   const [subject, setSubject] = useState(initialPack?.subject ?? 'Umum')
@@ -108,7 +109,14 @@ function ArcadeEditor({ owner, packId, onOpen, onExit, initialPack }: Props & { 
     ;[questions[index], questions[index + delta]] = [questions[index + delta], questions[index]]
     setDraft({ ...draft, questions })
   }
-  if (preview) return <ArcadeGame previewPack={preview} onExit={() => setPreview(null)} />
+  if (preview) return <ArcadeGame previewPack={preview} onExit={() => {
+    setPreview(null)
+    requestAnimationFrame(() => {
+      const content = document.querySelector<HTMLElement>('.studio-body')
+      if (content) content.scrollTop = previewScroll.current
+      document.getElementById('arcade-preview-button')?.focus({ preventScroll: true })
+    })
+  }} />
   return <section className="studio-panel">
     <div className="studio-panel-heading"><h2>{isNew ? 'Paket Arcade baru' : 'Edit paket Arcade'}</h2><button type="button" className="studio-button" onClick={() => { void requestNavigation(onExit) }}><Icon name="arrowLeft" />Daftar paket</button></div>
     <p className="studio-notice">{initialPack ? 'Paket tersimpan di akun. Simpan perubahan, lalu terbitkan versi baru. Preview selalu latihan.' : 'Draf di browser ini. Simpan ke akun untuk menerbitkan; preview selalu latihan.'}</p>
@@ -124,7 +132,7 @@ function ArcadeEditor({ owner, packId, onOpen, onExit, initialPack }: Props & { 
       </fieldset>)}
       <div className="studio-field"><label htmlFor="arcade-new-type">Jenis soal baru</label><select id="arcade-new-type" value={newType} onChange={(event) => setNewType(event.target.value as QuestionType)}>{(Object.entries(QUESTION_LABELS) as [QuestionType, string][]).map(([type, label]) => <option key={type} value={type}>{label}</option>)}</select></div>
       <button type="button" className="studio-button" disabled={draft.questions.length >= 20} onClick={() => setDraft({ ...draft, questions: [...draft.questions, { ...newArcadeQuestion(newType), title: `Tantangan ${draft.questions.length + 1}`, ...(newType === 'fill' ? { sentence: 'I *go* to *school* every day.' } : {}) }] })}><Icon name="plus" />Tambah soal {QUESTION_LABELS[newType]}</button>
-      <div className="studio-editor-actions"><button type="submit" className="studio-button studio-button-primary" disabled={!dirty || busy}>{busy ? 'Menyimpan…' : initialPack ? 'Simpan perubahan ke akun' : 'Simpan draf latihan'}</button>{!initialPack && <button type="button" className="studio-button" disabled={busy} onClick={() => { void saveAccount() }}>Simpan ke akun</button>}{initialPack && <button type="button" className="studio-button" disabled={dirty || busy} onClick={() => { void publish() }}>{dirty ? 'Simpan sebelum menerbitkan' : remote?.status === 'archived' ? 'Terbitkan kembali' : 'Terbitkan tantangan'}</button>}<button type="button" className="studio-button" onClick={() => { if (!draft) return; try { setPreview(packOf(draft)); setError('') } catch (problem) { setError(problem instanceof Error ? problem.message : 'Periksa isi paket.') } }}><Icon name="play" />Pratinjau putaran</button></div>
+      <div className="studio-editor-actions"><button type="submit" className="studio-button studio-button-primary" disabled={!dirty || busy}>{busy ? 'Menyimpan…' : initialPack ? 'Simpan perubahan ke akun' : 'Simpan draf latihan'}</button>{!initialPack && <button type="button" className="studio-button" disabled={busy} onClick={() => { void saveAccount() }}>Simpan ke akun</button>}{initialPack && <button type="button" className="studio-button" disabled={dirty || busy} onClick={() => { void publish() }}>{dirty ? 'Simpan sebelum menerbitkan' : remote?.status === 'archived' ? 'Terbitkan kembali' : 'Terbitkan tantangan'}</button>}<button id="arcade-preview-button" type="button" className="studio-button" onClick={() => { if (!draft) return; try { const pack = packOf(draft); previewScroll.current = document.querySelector<HTMLElement>('.studio-body')?.scrollTop ?? 0; setPreview(pack); setError('') } catch (problem) { setError(problem instanceof Error ? problem.message : 'Periksa isi paket.') } }}><Icon name="play" />Pratinjau putaran</button></div>
     </form>}
   </section>
 }

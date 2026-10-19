@@ -1,0 +1,14 @@
+/* Bounded content areas: only explicit reading dialogs scroll. */
+.ap-paged { min-width: 0; min-height: 0; height: 100%; display: grid; grid-template-rows: minmax(0, 1fr); gap: 4px; }
+.ap-paged.has-pages { grid-template-rows: minmax(0, 1fr) 44px; }
+.ap-page-grid { min-height: 0; min-width: 0; display: grid; grid-template-columns: repeat(var(--page-columns), minmax(0, 1fr)); grid-auto-rows: var(--page-row-height, 60px); align-content: start; gap: 6px; }
+.ap-page-grid[data-stretch='true'] { grid-template-rows: repeat(var(--page-rows), minmax(0, 1fr)); align-content: stretch; }
+.ap-page-item, .ap-tile { min-width: 0; min-height: 0; }
+.ap-page-item > .ap-tile { height: 100%; }
+.ap-pagination { display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 12px; color: #b9d1df; }
+.ap-tile { display: flex; align-items: stretch; }
+.ap-tile > button:first-child { flex: 1; min-width: 0; width: 100%; }
+.ap-tile-text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.ap-inspect, .ap-read-button { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; gap: 6px; min-height: 44px; min-width: 44px; color: #b5e7fa; background: #193750; border: 1px solid #43677f; border-radius: 9px; font: inherit; cursor: pointer; }
+.ap-read-button { font-size: 12px; padding: 6px 10px; }
+.ap-inspect { width: 44px; }
