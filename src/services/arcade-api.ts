@@ -19,6 +19,7 @@ export type ArcadeSnapshot = {
   question: ArcadeQuestion; units: number; puzzle: Puzzle | null; deck: ArcadeRun['decks'][number]; order: number[]
   presentation: ArcadePresentation; found: string[]; opened: number[]; revealUntil: number | null; arrangement: number[]; fill: (number | null)[]; hintUsed: boolean
   streak?: number; charges?: number; powerUpsUsed?: number; roundPowerUpsUsed?: number
+  record?: { previous_top_score: number | null; previous_best_score: number | null; new_top_score: boolean; new_personal_best: boolean } | null
   wordHint?: ArcadeRun['wordHint']; peekUntil?: number | null; eliminatedChoices?: number[]
 }
 export type ArcadeLeaderboard = { version: number; ruleset: string; entries: { rank: number; name: string; score: number; is_me: boolean }[]; me: { rank: number; score: number; gap: number | null } | null }

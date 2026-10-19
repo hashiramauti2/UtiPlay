@@ -28,6 +28,7 @@ export function ArcadeOnline({ runId, onLobby, onStart }: { runId: string; onLob
   const audio = useArcadeAudio()
   const heading = useRef<HTMLHeadingElement>(null)
   const previousPower = useRef<{ used: number; charges: number } | null>(null)
+  const finishCelebrated = useRef(false)
   const apply = useCallback((next: ArcadeSnapshot) => {
     const previous = latest.current
     if (!active.current || previous && (next.sequence < previous.sequence || next.sequence === previous.sequence && next.server_now < previous.server_now)) return
@@ -56,6 +57,7 @@ export function ArcadeOnline({ runId, onLobby, onStart }: { runId: string; onLob
   }, [clock])
   useEffect(() => {
     if (snapshot?.phase === 'playing') audio.controls.start()
+    else if (snapshot?.phase === 'finished' || snapshot?.phase === 'expired') audio.controls.stopMusic()
     else audio.controls.lobby()
     return () => audio.controls.pause()
   }, [snapshot?.phase, audio.controls])
@@ -84,7 +86,16 @@ export function ArcadeOnline({ runId, onLobby, onStart }: { runId: string; onLob
       apply(next); setPending(null); pendingRef.current = null
       if ((next.powerUpsUsed ?? 0) > (input.run.powerUpsUsed ?? 0) || (next.charges ?? 0) > (input.run.charges ?? 0)) { /* Dedicated cue follows the confirmed state change. */ }
       else if (next.feedback === 'found') audio.controls.playFound()
-      else if (next.feedback === 'complete' || next.feedback === 'finish') { audio.controls.playFinish(); fireArcadeConfetti(next.feedback === 'finish' ? 'finish' : 'round') }
+      else if (next.phase === 'finished') {
+        if (!finishCelebrated.current) {
+          finishCelebrated.current = true
+          audio.controls.stopMusic()
+          if (next.record?.new_top_score) audio.controls.playRecord()
+          else audio.controls.playFinish()
+          fireArcadeConfetti('finish')
+        }
+      }
+      else if (next.feedback === 'complete' || next.feedback === 'finish') { audio.controls.playFinish(); fireArcadeConfetti('round') }
       else if (next.feedback === 'miss' || next.feedback === 'incorrect') audio.controls.playWrong()
       else if (next.feedback === 'start') audio.controls.playStart()
       else audio.controls.playClick()
@@ -145,8 +156,9 @@ export function ArcadeOnline({ runId, onLobby, onStart }: { runId: string; onLob
     {error && <div className="am-network" role="alert"><p>{error}</p>{login ? <a className="ui-button" href={playLoginUrl()}>Masuk kembali</a> : <button type="button" className="ui-button" disabled={busy} onClick={() => { if (pending) void send(pending); else void refresh() }}>{pending ? 'Kirim ulang tindakan' : 'Sambungkan kembali'}</button>}</div>}
     {!snapshot || !q || !run ? <p role="status">Memuat putaran tersimpan…</p> : snapshot.phase === 'ready' ? <section className="am-card am-intro"><div><span className="ws-eyebrow">Putaran siap · hasil tercatat</span><h1 ref={heading} tabIndex={-1}>{snapshot.title}</h1><p>{snapshot.count} soal berurutan. Waktu dimulai ketika kamu menekan mulai. Timer terus berjalan saat kamu meninggalkan tab.</p><p>{instructions(q)}</p><button type="button" className="ui-button ui-button-primary" disabled={busy || !!pending} onClick={() => command('start')}>Mulai putaran</button></div></section>
       : snapshot.phase === 'finished' || snapshot.phase === 'expired' ? <>
-        <section className="am-card am-summary"><span className="ws-eyebrow">{snapshot.phase === 'finished' ? 'Hasil tersimpan' : 'Putaran kedaluwarsa'}</span><h1 ref={heading} tabIndex={-1}>{snapshot.phase === 'finished' ? 'Rekormu sudah tercatat!' : 'Mulai tantangan baru, yuk.'}</h1><p>{snapshot.title} · versi {snapshot.version}</p><strong className="am-final-score">{snapshot.score.toLocaleString('id-ID')}<small>{snapshot.phase === 'finished' ? 'POIN PUTARAN' : 'POIN SEMENTARA · TIDAK DIPERINGKATKAN'}</small></strong>{powerUpsEnabled && <p className="am-result-power">{run.powerUpsUsed} power-up dipakai · {run.charges} charge tersisa</p>}<ol className="am-round-list" aria-label="Hasil setiap soal">{snapshot.results.map((result, index) => <li key={result.questionId}><span className="am-number">{index + 1}</span><div><strong>{result.title}</strong><p>{QUESTION_LABELS[result.questionType]} · {result.found}/{result.total} tuntas{result.powerUpsUsed ? ` · ${result.powerUpsUsed} bantuan` : ''}</p></div><strong>+{result.score}</strong></li>)}</ol><button type="button" className="ui-button ui-button-primary" disabled={retrying} onClick={() => { void replay() }}>{retrying ? 'Menyiapkan…' : 'Main lagi, kejar rekor'}</button></section>
-        {snapshot.phase === 'finished' && <ArcadeLeaderboard packId={snapshot.pack_id} title={snapshot.title} version={snapshot.version} />}
+        {snapshot.phase === 'finished' ? <ArcadeLeaderboard packId={snapshot.pack_id} title={snapshot.title} version={snapshot.version} result={{ score: snapshot.score, newTopScore: snapshot.record?.new_top_score === true, headingRef: heading, actions: <button type="button" className="ui-button ui-button-primary" disabled={retrying} onClick={() => { void replay() }}><Icon name="refresh" />{retrying ? 'Menyiapkan…' : 'Main lagi, kejar rekor'}</button> }} />
+          : <section className="am-card am-summary"><span className="ws-eyebrow">Putaran kedaluwarsa</span><h1 ref={heading} tabIndex={-1}>Mulai tantangan baru, yuk.</h1><p>{snapshot.title} · versi {snapshot.version}</p><strong className="am-final-score">{snapshot.score.toLocaleString('id-ID')}<small>POIN SEMENTARA · TIDAK DIPERINGKATKAN</small></strong><button type="button" className="ui-button ui-button-primary" disabled={retrying} onClick={() => { void replay() }}>{retrying ? 'Menyiapkan…' : 'Main lagi, kejar rekor'}</button></section>}
+        <details className="am-card am-result-details"><summary>Rincian hasil setiap soal <Icon name="chevronDown" /></summary>{powerUpsEnabled && <p className="am-result-power">{run.powerUpsUsed} power-up dipakai · {run.charges} charge tersisa</p>}<ol className="am-round-list" aria-label="Hasil setiap soal">{snapshot.results.map((result, index) => <li key={result.questionId}><span className="am-number">{index + 1}</span><div><strong>{result.title}</strong><p>{QUESTION_LABELS[result.questionType]} · {result.found}/{result.total} tuntas{result.powerUpsUsed ? ` · ${result.powerUpsUsed} bantuan` : ''}</p></div><strong>+{result.score}</strong></li>)}</ol></details>
       </> : null}
   </>
 }

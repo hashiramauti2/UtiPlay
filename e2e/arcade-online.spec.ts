@@ -123,10 +123,12 @@ test.describe('Arcade with real local API and isolated test accounts', () => {
       await player.getByRole('group', { name: 'Pilihan jawaban' }).getByRole('button', { name: new RegExp(answer) }).click()
       await player.getByRole('button', { name: 'Simpan dan lihat hasil', exact: true }).click()
       await expect(player.getByRole('heading', { name: 'Rekormu sudah tercatat!' })).toBeVisible()
+      await player.getByText('Lihat semua peringkat', { exact: true }).click()
       await expect(player.getByRole('list', { name: 'Peringkat pemain' }).getByText(role === 'first' ? 'Pemain Arcade Satu' : 'Pemain Arcade Dua', { exact: false })).toBeVisible()
       if (role === 'second') {
         await expect(player.getByRole('list', { name: 'Peringkat pemain' }).locator('li')).toHaveCount(2)
-        await expect(player.getByText('Rekormu: 0 poin · #2', { exact: true })).toBeVisible()
+        await expect(player.locator('.am-result-metrics')).toContainText('#2')
+        await expect(player.locator('.am-result-metrics')).toContainText('Rekor 0 poin')
         await player.screenshot({ path: 'test-results/arcade-real-results.png', fullPage: true })
       }
       await context.close()
@@ -283,6 +285,8 @@ test.describe('Arcade with real local API and isolated test accounts', () => {
     }
     await act(player.getByRole('button', { name: 'Simpan dan lihat hasil', exact: true }))
     await expect(player.getByRole('heading', { name: 'Rekormu sudah tercatat!' })).toBeVisible()
+    await player.getByText('Rincian hasil setiap soal', { exact: true }).click()
+    await player.getByText('Lihat semua peringkat', { exact: true }).click()
     await expect(player.getByRole('list', { name: 'Hasil setiap soal' }).locator('li')).toHaveCount(8)
     await expect(player.getByRole('list', { name: 'Peringkat pemain' }).locator('li')).toHaveCount(1)
     await player.screenshot({ path: 'test-results/arcade-real-mixed-results.png', fullPage: true })

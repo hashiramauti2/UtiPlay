@@ -1,0 +1,142 @@
+import { expect, test, type Page } from '@playwright/test'
+import type { ArcadeLeaderboard, ArcadeSnapshot } from '../src/services/arcade-api'
+import { mockUi } from './fixtures/studio'
+
+const API = process.env.E2E_PLAY_API_BASE_URL || 'http://127.0.0.1:8010'
+const resultUrl = '/?game=arcade&view=play&run=result-run'
+const question = { id: 'planet', type: 'multiple-choice' as const, title: 'Planet kita', prompt: 'Planet tempat kita tinggal?', options: ['Bumi', 'Mars'], answer: 0, seconds: 30 }
+const longName = 'Nama Pemain Sangat Panjang yang Harus Tetap Terbaca Seluruhnya'
+const entries: ArcadeLeaderboard['entries'] = [
+  { rank: 1, name: longName, score: 1200, is_me: false },
+  { rank: 2, name: 'Pemain Kedua', score: 1100, is_me: false },
+  { rank: 3, name: 'Guru dengan Nama Lengkap', score: 1000, is_me: true },
+]
+
+async function mockResult(page: Page, options: { newTop?: boolean; muted?: boolean; phase?: 'round-result' | 'finished' | 'expired'; ranking?: ArcadeLeaderboard; rankingFails?: boolean } = {}) {
+  await mockUi(page)
+  await page.addInitScript(({ muted }) => {
+    localStorage.setItem('utiplay.sound-muted', String(muted))
+    const NativeAudio = window.Audio
+    const played: string[] = []
+    const tracks: HTMLAudioElement[] = []
+    Object.assign(window, { resultAudioProbe: { played, tracks } })
+    window.Audio = class extends NativeAudio {
+      constructor(src?: string) { super(src); tracks.push(this) }
+      play() { played.push(new URL(this.src).pathname.split('/').at(-1)!); return super.play() }
+    }
+  }, { muted: options.muted ?? false })
+  let snapshot: ArcadeSnapshot = {
+    id: 'result-run', pack_id: 'planet-pack', title: 'Tantangan Planet Kita', version: 2, ruleset: 'arcade.competitive.v3', sequence: 2,
+    index: 0, count: 1, phase: options.phase ?? 'finished', server_now: Date.now(), deadline: null, remaining_ms: 0, score: 400,
+    results: [{ questionId: question.id, questionType: question.type, title: question.title, status: 'complete', found: 1, total: 1, score: 400, remainingMs: 30000 }],
+    feedback: 'complete', question, units: 1, puzzle: null, deck: [], order: [], presentation: {}, found: ['answer'], opened: [], revealUntil: null, arrangement: [], fill: [], hintUsed: false,
+    streak: 0, charges: 0, powerUpsUsed: 0, roundPowerUpsUsed: 0,
+    record: { previous_top_score: options.newTop ? 350 : 1200, previous_best_score: 1000, new_top_score: options.newTop ?? false, new_personal_best: options.newTop ?? false },
+  }
+  const ranking = options.ranking ?? { version: 2, ruleset: snapshot.ruleset, entries, me: { rank: 3, score: 1000, gap: 100 } }
+  await page.route(API + '/api/v1/utiplay/arcade/**', async route => {
+    if (route.request().url().includes('/leaderboard')) {
+      if (options.rankingFails) return route.fulfill({ status: 503, json: { message: 'Peringkat sedang tidak tersedia' } })
+      return route.fulfill({ json: { data: ranking } })
+    }
+    if (route.request().method() === 'POST') snapshot = { ...snapshot, phase: 'finished', sequence: 3, feedback: 'finish' }
+    await route.fulfill({ json: { data: snapshot } })
+  })
+}
+
+for (const width of [320, 390, 1440]) {
+  test(`finished challenge puts score, personal rank and full podium names before question details at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await mockResult(page)
+    await page.goto(resultUrl)
+    const metrics = page.locator('.am-result-metrics')
+    await expect(metrics).toContainText('400')
+    await expect(metrics).toContainText('#3')
+    await expect(metrics).toContainText('Rekor 1.000 poin')
+    await expect(page.getByText('101 poin lagi untuk melewati peringkat di atas.', { exact: true })).toBeVisible()
+    const podium = page.getByRole('list', { name: 'Podium tiga pemain teratas' })
+    await expect(podium.getByRole('listitem')).toHaveCount(3)
+    await expect(podium.getByText(longName, { exact: true })).toBeVisible()
+    const boxes = await page.locator('.am-result-metrics, .am-podium, .am-result-details').evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().top))
+    expect(boxes[0]).toBeLessThan(boxes[1])
+    expect(boxes[1]).toBeLessThan(boxes[2])
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await expect(page.getByRole('list', { name: 'Hasil setiap soal' })).toHaveCount(0)
+    await page.screenshot({ path: `test-results/arcade-results-${width}.png`, fullPage: true })
+    await page.getByText('Rincian hasil setiap soal', { exact: true }).click()
+    await expect(page.getByRole('list', { name: 'Hasil setiap soal' }).getByRole('listitem')).toHaveCount(1)
+    await page.getByText('Lihat semua peringkat', { exact: true }).click()
+    await expect(page.getByRole('list', { name: 'Peringkat pemain' }).getByRole('listitem')).toHaveCount(3)
+  })
+}
+
+for (const count of [0, 1, 2]) {
+  test(`podium handles ${count} recorded players without inventing opponents`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 740 })
+    await mockResult(page, { ranking: { version: 2, ruleset: 'arcade.competitive.v3', entries: entries.slice(0, count).map(entry => ({ ...entry, rank: 1, score: 1200 })), me: null } })
+    await page.goto(resultUrl)
+    if (count === 0) {
+      await expect(page.getByText('Belum ada rekor. Jadilah pemain pertama yang menuntaskan paket ini!', { exact: true })).toBeVisible()
+      await expect(page.getByRole('list', { name: 'Podium tiga pemain teratas' })).toHaveCount(0)
+    } else {
+      const podium = page.getByRole('list', { name: 'Podium tiga pemain teratas' })
+      await expect(podium.getByText('#1', { exact: true })).toHaveCount(count)
+      await expect(podium.getByText('Belum ada pemain', { exact: true })).toHaveCount(3 - count)
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  })
+}
+
+for (const newTop of [true, false]) {
+  test(`confirmed ${newTop ? 'new record plays epic audio once' : 'tied or lower finish plays normal win audio'}`, async ({ page }) => {
+    await mockResult(page, { newTop, phase: 'round-result' })
+    await page.goto(resultUrl)
+    await page.getByRole('button', { name: 'Simpan dan lihat hasil', exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'Rekormu sudah tercatat!' })).toBeVisible()
+    const cue = newTop ? 'epic-rank.mp3' : 'win.mp3'
+    await expect.poll(() => page.evaluate(filename => (window as unknown as { resultAudioProbe: { played: string[] } }).resultAudioProbe.played.filter(name => name === filename).length, cue)).toBe(1)
+    await expect.poll(() => page.evaluate(filename => (window as unknown as { resultAudioProbe: { tracks: HTMLAudioElement[] } }).resultAudioProbe.tracks.some(track => track.src.endsWith(filename) && track.currentTime > 0 && !track.paused), cue)).toBe(true)
+    const otherCue = newTop ? 'win.mp3' : 'epic-rank.mp3'
+    expect(await page.evaluate(filename => (window as unknown as { resultAudioProbe: { played: string[] } }).resultAudioProbe.played.includes(filename), otherCue)).toBe(false)
+    await expect(page.getByText('Rekor tertinggi baru saat finis!', { exact: true })).toHaveCount(newTop ? 1 : 0)
+    await page.getByRole('button', { name: 'Segarkan peringkat', exact: true }).click()
+    expect(await page.evaluate(filename => (window as unknown as { resultAudioProbe: { played: string[] } }).resultAudioProbe.played.filter(name => name === filename).length, cue)).toBe(1)
+    await page.reload()
+    await expect(page.getByRole('heading', { name: 'Rekormu sudah tercatat!' })).toBeVisible()
+    await page.getByRole('button', { name: 'Segarkan peringkat', exact: true }).click()
+    expect(await page.evaluate(() => (window as unknown as { resultAudioProbe: { played: string[] } }).resultAudioProbe.played.filter(name => ['win.mp3', 'epic-rank.mp3'].includes(name)))).toEqual([])
+  })
+}
+
+test('muting suppresses the special record sound', async ({ page }) => {
+  await mockResult(page, { newTop: true, muted: true, phase: 'round-result' })
+  await page.goto(resultUrl)
+  await page.getByRole('button', { name: 'Simpan dan lihat hasil', exact: true }).click()
+  await expect(page.getByText('Rekor tertinggi baru saat finis!', { exact: true })).toBeVisible()
+  expect(await page.evaluate(() => (window as unknown as { resultAudioProbe: { played: string[] } }).resultAudioProbe.played)).toEqual([])
+})
+
+test('leaderboard failure keeps the saved score and retry accessible', async ({ page }) => {
+  await mockResult(page, { rankingFails: true })
+  await page.goto(resultUrl)
+  await expect(page.locator('.am-result-metrics')).toContainText('400')
+  await expect(page.getByRole('alert')).toContainText('Peringkat belum dapat dimuat')
+  await expect(page.getByRole('button', { name: 'Segarkan peringkat', exact: true })).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Podium tiga pemain teratas' })).toHaveCount(0)
+})
+
+test('players outside the visible top fifty still see their personal rank', async ({ page }) => {
+  await mockResult(page, { ranking: { version: 2, ruleset: 'arcade.competitive.v3', entries: entries.map(entry => ({ ...entry, is_me: false })), me: { rank: 51, score: 400, gap: 50 } } })
+  await page.goto(resultUrl)
+  await expect(page.locator('.am-result-metrics')).toContainText('#51')
+  await expect(page.getByText('51 poin lagi untuk melewati peringkat di atas.', { exact: true })).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Podium tiga pemain teratas' })).toBeVisible()
+})
+
+test('expired runs show temporary points without a podium or record badge', async ({ page }) => {
+  await mockResult(page, { phase: 'expired' })
+  await page.goto(resultUrl)
+  await expect(page.getByText('POIN SEMENTARA · TIDAK DIPERINGKATKAN', { exact: true })).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Podium tiga pemain teratas' })).toHaveCount(0)
+  await expect(page.getByText('Rekor tertinggi baru saat finis!', { exact: true })).toHaveCount(0)
+})
