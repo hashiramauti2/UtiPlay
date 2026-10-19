@@ -16,6 +16,7 @@ import type { ArcadePresentation } from '../../services/arcade-api'
 import './arcade-play.css'
 import './multiple-choice.css'
 import './image-quiz.css'
+import './true-false.css'
 
 type Props = {
   run: ArcadeRun; now: number; remaining: number; score: number; index: number; count: number
@@ -35,7 +36,7 @@ export function ArcadePlayLayout({ run, now, remaining, score, index, count, com
   const heading = useRef<HTMLHeadingElement>(null)
   const resultStage = useRef<HTMLElement>(null)
   const isResult = Boolean(result)
-  const multipleChoice = q.type === 'multiple-choice'
+  const multipleChoice = q.type === 'multiple-choice' || q.type === 'true-false'
   useEffect(() => {
     const target = isResult ? resultStage.current?.querySelector('h1') : heading.current
     if (target) { target.tabIndex = -1; target.focus({ preventScroll: true }) }
@@ -44,7 +45,7 @@ export function ArcadePlayLayout({ run, now, remaining, score, index, count, com
     if (competitive && !result && !await confirm({ title: 'Kembali ke lobby?', message: 'Progres tersimpan. Waktu soal tetap berjalan saat kamu meninggalkan putaran.', confirmLabel: 'Kembali ke lobby', cancelLabel: 'Lanjut bermain' })) return
     onExit()
   }
-  return <GameViewport className={`arcade-play ap-type-${q.type}${result ? ' ap-result-mode' : ''}`} label="Arena Arcade">
+  return <GameViewport className={`arcade-play ap-type-${q.type}${q.type === 'true-false' ? ' ap-type-multiple-choice' : ''}${result ? ' ap-result-mode' : ''}`} label="Arena Arcade">
     <header className="ap-header">
       <button type="button" className="ws-icon-button" aria-label={exitLabel} onClick={() => { void exit() }}><Icon name="arrowLeft" /></button>
       <Brand variant={multipleChoice ? 'landscape' : 'mark'} className="ap-brand" linked={false} />

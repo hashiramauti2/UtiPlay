@@ -1,0 +1,39 @@
+.tf-challenge { display: grid; grid-template-rows: minmax(0, 1fr) minmax(112px, .65fr); min-width: 0; min-height: 0; gap: 16px; }
+.tf-statement-panel { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 12px; min-width: 0; min-height: 0; position: relative; }
+.tf-statement-row { display: flex; gap: 12px; min-width: 0; min-height: 0; }
+.tf-prompt { --fit-max: 42; flex: 1; height: 100%; min-width: 0; min-height: 0; }
+.tf-prompt > p { width: 100%; line-height: 1.25; font-weight: 850; overflow-wrap: anywhere; text-align: left; }
+.tf-mascot { width: 24%; min-width: 0; height: 100%; object-fit: contain; }
+.tf-statement-panel > .ap-read-button { position: absolute; top: 0; right: 0; padding: 4px; width: 44px; }
+.tf-statement-panel > .ap-read-button span { display: none; }
+.tf-options { min-width: 0; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; padding-bottom: 6px; }
+.tf-card { display: flex; align-items: center; justify-content: center; gap: 16px; min-width: 0; min-height: 44px; color: #fff; border: 2px solid var(--tf-edge); border-radius: 20px; background: linear-gradient(150deg, var(--tf-top), var(--tf-bottom)); box-shadow: 0 5px 0 var(--tf-shadow), inset 0 1px 2px #ffffff66; font: inherit; cursor: pointer; }
+.tf-true { --tf-top: #04dca0; --tf-bottom: #009d76; --tf-edge: #49f9c4; --tf-shadow: #006b50; }
+.tf-false { --tf-top: #ff4779; --tf-bottom: #d90544; --tf-edge: #ff8cab; --tf-shadow: #95032e; }
+.tf-card > .ui-icon { width: clamp(28px, 4vw, 48px); height: clamp(28px, 4vw, 48px); padding: 5px; border-radius: 12px; background: #ffffff30; }
+.tf-card > span { font-size: clamp(20px, 3vw, 32px); font-weight: 900; text-align: left; line-height: 1.2; }
+.tf-card small { display: block; font-size: 12px; font-weight: 650; }
+.tf-card:hover:not(:disabled) { filter: brightness(1.08); }
+.tf-card:active:not(:disabled) { transform: translateY(2px); }
+.tf-card:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.tf-card:disabled { cursor: default; }
+.tf-long-prompt .tf-mascot { display: none; }
+.tf-long-prompt .tf-statement-panel { padding-top: 44px; grid-template-rows: minmax(0, 1fr); }
+.tf-long-prompt .mc-type { position: absolute; top: 4px; left: 0; }
+@media (max-width: 700px) {
+  .tf-challenge { grid-template-rows: minmax(0, 1fr) minmax(112px, .65fr); gap: 12px; }
+  .tf-options { grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .tf-prompt { --fit-max: 30; }
+  .tf-mascot { width: 27%; }
+  .tf-card { border-radius: 16px; gap: 12px; }
+  .tf-statement-panel { gap: 8px; }
+}
+@media (max-height: 480px) and (min-width: 500px) {
+  .tf-challenge { grid-template-rows: minmax(0, 1fr) minmax(64px, .6fr); gap: 8px; }
+  .tf-options { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); gap: 8px; }
+  .tf-prompt { --fit-max: 25; }
+  .tf-card { gap: 8px; }
+  .tf-long-prompt .tf-statement-panel { padding-top: 28px; }
+  .tf-long-prompt .mc-type { font-size: 10px; }
+  .tf-long-prompt .ap-read-button { min-height: 28px; height: 28px; width: 32px; }
+}

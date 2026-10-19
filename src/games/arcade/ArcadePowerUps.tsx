@@ -10,6 +10,9 @@ export function ArcadePowerUps({ run, now, disabled = false, enabled = true, com
   let detail = 'Charge tersimpan untuk Cari Kata, Memory, Pilihan Ganda, Tebak Gambar, atau Matching.'
   let unavailable = true
   switch (question.type) {
+    case 'true-false':
+      detail = 'Benar atau Salah sudah memiliki dua pilihan. Charge tetap tersimpan untuk soal berikutnya.'
+      break
     case 'word-search':
       label = 'Petunjuk Cari Kata'
       unavailable = !!run.wordHint && !run.found.includes(run.wordHint.word)

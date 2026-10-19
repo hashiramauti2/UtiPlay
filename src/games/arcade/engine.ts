@@ -2,7 +2,7 @@ import { createPuzzle, matchSelection, shuffled, type Cell, type Puzzle } from '
 import { fillParts, groupItems, totalUnits, validateArcadePack, type ArcadePack, type ArcadeQuestion, type QuestionType } from './content'
 export * from './content'
 
-export const ARCADE_RULESET = 'arcade.practice.v3'
+export const ARCADE_RULESET = 'arcade.practice.v4'
 export const WORD_BONUS_MS = 10_000
 export type RoundResult = { questionId: string; questionType: QuestionType; title: string; status: 'complete' | 'timeout' | 'incorrect'; found: number; total: number; score: number; remainingMs: number; powerUpsUsed?: number }
 export type ArcadeEvent = { sequence: number; at: number; round: number; type: 'start' | 'found' | 'pause' | 'resume' | 'complete' | 'timeout' | 'next' | 'finish' | 'flip' | 'miss' | 'answer' | 'arrange' | 'fill' | 'hint' | 'incorrect' | 'power-up'; word?: string; cells?: Cell[]; values?: number[]; item?: string }
@@ -21,6 +21,7 @@ export type ChallengeCommand =
   | { kind: 'word'; start: Cell; end: Cell }
   | { kind: 'flip'; index: number }
   | { kind: 'choice'; index: number }
+  | { kind: 'truth'; value: boolean }
   | { kind: 'match'; left: string; right: string }
   | { kind: 'group'; item: string; group: string }
   | { kind: 'arrange'; order: number[] }
@@ -128,6 +129,11 @@ export function applyChallenge(run: ArcadeRun, command: ChallengeCommand, now: n
       if ((q.type !== 'multiple-choice' && q.type !== 'image-quiz') || !Number.isInteger(command.index) || command.index < 0 || command.index >= q.options.length || current.eliminatedChoices.includes(command.index)) return current
       const next = event(current, 'answer', now, { values: [command.index] })
       return command.index === q.answer ? award(next, 'answer', now) : finishRound(next, 'incorrect', now)
+    }
+    case 'truth': {
+      if (q.type !== 'true-false' || typeof command.value !== 'boolean') return current
+      const next = event(current, 'answer', now, { values: [Number(command.value)] })
+      return command.value === q.answer ? award(next, 'answer', now) : finishRound(next, 'incorrect', now)
     }
     case 'match': {
       if (q.type !== 'matching' || !q.pairs.some((pair) => pair.id === command.left) || !q.pairs.some((pair) => pair.id === command.right) || current.found.includes(command.left) || current.found.includes(command.right)) return current

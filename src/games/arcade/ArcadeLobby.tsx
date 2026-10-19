@@ -11,7 +11,7 @@ import { HeroAtmosphere } from '../../landing/HeroAtmosphere'
 import { ArcadeCoverArt } from './ArcadeCoverArt'
 import { coverStyle, defaultArcadeCover } from './covers'
 
-export function ArcadeLobby({ selectedId, onStart, onPractice }: { selectedId?: string | null; onStart: (id: string) => void; onPractice: (sample: 'mixed' | 'words') => void }) {
+export function ArcadeLobby({ selectedId, onStart, onPractice }: { selectedId?: string | null; onStart: (id: string) => void; onPractice: (sample: 'mixed' | 'words' | 'truth') => void }) {
   const [packs, setPacks] = useState<ArcadeCatalogPack[]>([])
   const [selected, setSelected] = useState<ArcadeCatalogPack | null>(null)
   const [session, setSession] = useState<PlaySession | null | undefined>(undefined)
@@ -83,7 +83,7 @@ export function ArcadeLobby({ selectedId, onStart, onPractice }: { selectedId?: 
           <div className="am-hero-actions">
             <details className="am-warmup" ref={warmup} onKeyDown={(event) => { if (event.key === 'Escape') { event.currentTarget.open = false; event.currentTarget.querySelector('summary')?.focus() } }}>
               <summary><Icon name="rocket" /><span>Coba dulu (Pemanasan)</span><Icon name="chevronDown" /></summary>
-              <div className="am-warmup-menu"><strong>Langsung coba, tanpa akun</strong><button type="button" onClick={() => onPractice('mixed')}><Icon name="game" /><span>Arcade Campuran · 8 jenis<small>Delapan game, satu putaran seru.</small></span><Icon name="chevronRight" /></button><button type="button" onClick={() => onPractice('words')}><Icon name="grid" /><span>Jelajah Kata · 3 papan<small>Cari kata dan kejar tambahan waktu.</small></span><Icon name="chevronRight" /></button><p>Latihan tidak mencatat rekor peringkat.</p></div>
+              <div className="am-warmup-menu"><strong>Langsung coba, tanpa akun</strong><button type="button" onClick={() => onPractice('mixed')}><Icon name="game" /><span>Arcade Campuran · 8 jenis<small>Delapan game, satu putaran seru.</small></span><Icon name="chevronRight" /></button><button type="button" onClick={() => onPractice('words')}><Icon name="grid" /><span>Jelajah Kata · 3 papan<small>Cari kata dan kejar tambahan waktu.</small></span><Icon name="chevronRight" /></button><button type="button" onClick={() => onPractice('truth')}><Icon name="check" /><span>Benar atau Salah<small>Tiga pernyataan, dua pilihan.</small></span><Icon name="chevronRight" /></button><p>Latihan tidak mencatat rekor peringkat.</p></div>
             </details>
             <StudioLink className="am-studio-link" href="/?view=studio&game=arcade"><Icon name="studio" />Studio Arcade</StudioLink>
           </div>

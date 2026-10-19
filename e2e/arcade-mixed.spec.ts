@@ -84,7 +84,7 @@ test('all eight game types play in a single public practice run', async ({ page 
   await page.getByRole('button', { name: 'Lihat hasil putaran' }).click()
   const results = page.getByRole('list', { name: 'Hasil setiap soal' })
   await expect(results.locator('li')).toHaveCount(8)
-  for (const label of Object.values(QUESTION_LABELS)) await expect(results).toContainText(label)
+  for (const question of SAMPLE_MIXED_PACK.questions) await expect(results).toContainText(QUESTION_LABELS[question.type])
   await expect(page.locator('.am-final-score')).not.toHaveText('0POIN LATIHAN')
 })
 

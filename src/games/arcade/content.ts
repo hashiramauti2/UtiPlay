@@ -6,15 +6,17 @@ export type WordSearchQuestion = BaseQuestion & { type: 'word-search'; difficult
 export type Pair = { id: string; left: string; right: string }
 export type PairQuestion = BaseQuestion & { type: 'memory' | 'matching'; pairs: Pair[] }
 export type ChoiceQuestion = BaseQuestion & { type: 'multiple-choice' | 'image-quiz'; prompt: string; options: string[]; answer: number; imageUrl?: string; imageAlt?: string }
+export type TrueFalseQuestion = BaseQuestion & { type: 'true-false'; prompt: string; answer: boolean }
 export type ScrambleQuestion = BaseQuestion & { type: 'scramble'; tokens: string[] }
 export type FillQuestion = BaseQuestion & { type: 'fill'; sentence: string; distractors: string[] }
 export type GroupQuestion = BaseQuestion & { type: 'grouping'; groups: { id: string; title: string; items: string[] }[] }
-export type ArcadeQuestion = WordSearchQuestion | PairQuestion | ChoiceQuestion | ScrambleQuestion | FillQuestion | GroupQuestion
+export type ArcadeQuestion = WordSearchQuestion | PairQuestion | ChoiceQuestion | TrueFalseQuestion | ScrambleQuestion | FillQuestion | GroupQuestion
 export type ArcadePack = { id: string; revision: number; title: string; description: string; cover?: ArcadeCover; questions: ArcadeQuestion[] }
 export type QuestionType = ArcadeQuestion['type']
 export const QUESTION_LABELS: Record<QuestionType, string> = {
   'word-search': 'Cari Kata', memory: 'Memory / Flip Card', 'multiple-choice': 'Pilihan Ganda', 'image-quiz': 'Tebak Gambar',
   matching: 'Menjodohkan', scramble: 'Susun Kata / Kalimat', fill: 'Melengkapi Kalimat', grouping: 'Pengelompokan / Sort Tabel',
+  'true-false': 'Benar atau Salah',
 }
 export function fillParts(sentence: string) {
   const parts = sentence.split(/\*([^*]+)\*/g)
@@ -38,6 +40,7 @@ export function instructions(q: ArcadeQuestion): string {
     case 'memory': return 'Balik dua kartu dan ingat letaknya. Pasangan benar memberi +5 detik.'
     case 'matching': return 'Pilih sisi kiri, lalu pasangannya di kanan. Benar memberi +3 detik.'
     case 'multiple-choice': return 'Pilih satu jawaban. Jawaban benar lebih cepat memberi lebih banyak poin.'
+    case 'true-false': return 'Baca pernyataan, lalu pilih Benar atau Salah.'
     case 'image-quiz': return 'Kenali gambar yang diburamkan, lalu pilih jawabannya. Clue mengurangi 50 poin hasil soal, minimal 0.'
     case 'scramble': return 'Susun potongan menjadi kalimat yang benar. Ketuk atau seret untuk memindahkannya.'
     case 'fill': return 'Isi bagian kosong dari bank kata. Ketuk bagian kosong, lalu pilih kata.'
@@ -80,6 +83,9 @@ export function validateArcadePack(value: unknown): ArcadePack {
           if (q.type === 'image-quiz' && (!validImageSource(q.imageUrl) || !text(q.imageAlt, 160))) throw new Error('Tambahkan gambar HTTPS/unggahan PNG, JPG, atau WebP dan deskripsi gambarnya.')
           return { ...base, type: q.type, prompt: q.prompt.trim(), options: q.options.map((option) => option.trim()), answer: q.answer as number, ...(q.type === 'image-quiz' ? { imageUrl: q.imageUrl as string, imageAlt: (q.imageAlt as string).trim() } : {}) }
         }
+        case 'true-false':
+          if (!text(q.prompt, 500) || typeof q.answer !== 'boolean') throw new Error('Isi pernyataan dan pilih kunci Benar atau Salah.')
+          return { ...base, type: q.type, prompt: q.prompt.trim(), answer: q.answer }
         case 'scramble':
           if (!strings(q.tokens, 2, 24)) throw new Error('Kalimat harus memiliki 2–24 potongan kata.')
           return { ...base, type: q.type, tokens: q.tokens.map((token) => token.trim()) }
@@ -123,5 +129,14 @@ export const SAMPLE_MIXED_PACK: ArcadePack = {
     { id: 'match', type: 'matching', title: 'Pasangkan artinya', seconds: 40, pairs },
     { id: 'fill', type: 'fill', title: 'Lengkapi kalimat', seconds: 40, sentence: 'I *go* to *school* every day.', distractors: ['eat', 'house'] },
     { id: 'groups', type: 'grouping', title: 'Masukkan ke tabel yang tepat', seconds: 40, groups: [{ id: 'animals', title: 'Hewan', items: ['Kucing', 'Anjing'] }, { id: 'fruits', title: 'Buah', items: ['Apel', 'Pisang'] }] },
+  ],
+}
+
+export const SAMPLE_TRUE_FALSE_PACK: ArcadePack = {
+  id: 'benar-atau-salah', revision: 1, title: 'Benar atau Salah', description: 'Tiga pernyataan, dua pilihan. Baca dengan teliti dan kejar poinmu!',
+  questions: [
+    { id: 'bumi', type: 'true-false', title: 'Jelajah angkasa', seconds: 30, prompt: 'Bumi mengelilingi Matahari.', answer: true },
+    { id: 'laba-laba', type: 'true-false', title: 'Kenali hewan', seconds: 30, prompt: 'Laba-laba memiliki enam kaki.', answer: false },
+    { id: 'kosakata', type: 'true-false', title: 'Kosakata sehari-hari', seconds: 30, prompt: 'Book dalam bahasa Inggris berarti buku.', answer: true },
   ],
 }

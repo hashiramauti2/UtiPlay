@@ -20,7 +20,7 @@ export function ArcadeQuestionFields({ q, index, update }: { q: ArcadeQuestionDr
   return <>
     {field('type', `Jenis permainan soal ${n}`, <select id={`arcade-type-${q.id}`} value={q.type} onChange={(event) => {
       const type = event.target.value as QuestionType
-      update({ type, ...(type === 'fill' && !q.sentence.includes('*') ? { sentence: 'I *go* to *school* every day.' } : {}), ...(type === 'scramble' ? { sentence: q.sentence.replace(/\*/g, '') } : {}), ...(type === 'image-quiz' && q.prompt === 'Manakah bahasa Inggris dari buku?' ? { prompt: 'Logo aplikasi apakah ini?', options: 'UtiPlay\nUtiClass\nKalkulator\nKamera', answer: 0 } : {}) })
+      update({ type, ...(type === 'true-false' && ['Manakah bahasa Inggris dari buku?', 'Logo aplikasi apakah ini?'].includes(q.prompt) ? { prompt: 'Bumi mengelilingi Matahari.' } : {}), ...(type === 'fill' && !q.sentence.includes('*') ? { sentence: 'I *go* to *school* every day.' } : {}), ...(type === 'scramble' ? { sentence: q.sentence.replace(/\*/g, '') } : {}), ...(type === 'image-quiz' && q.prompt === 'Manakah bahasa Inggris dari buku?' ? { prompt: 'Logo aplikasi apakah ini?', options: 'UtiPlay\nUtiClass\nKalkulator\nKamera', answer: 0 } : {}) })
     }}>{(Object.entries(QUESTION_LABELS) as [QuestionType, string][]).map(([type, label]) => <option key={type} value={type}>{label}</option>)}</select>)}
     {input('title', `Judul soal ${n}`, 100)}
     {field('time', `Waktu awal soal ${n} (detik)`, <input id={`arcade-time-${q.id}`} type="number" min={10} max={300} step={1} required value={Number.isNaN(q.seconds) ? '' : q.seconds} onChange={(event) => update({ seconds: event.target.valueAsNumber })} />)}
@@ -41,6 +41,10 @@ export function ArcadeQuestionFields({ q, index, update }: { q: ArcadeQuestionDr
       {input('imageAlt', `Deskripsi gambar soal ${n}`, 160)}
       {imageError && <p className="studio-error" role="alert">{imageError}</p>}
       {q.imageUrl && <img className="am-upload-preview" src={q.imageUrl} alt="Pratinjau gambar soal" />}
+    </>}
+    {q.type === 'true-false' && <>
+      {input('prompt', `Pernyataan soal ${n}`, 500)}
+      {field('truth', `Kunci Benar atau Salah soal ${n}`, <select id={`arcade-truth-${q.id}`} value={String(q.truth)} onChange={(event) => update({ truth: event.target.value === 'true' })}><option value="true">Benar (True)</option><option value="false">Salah (False)</option></select>, 'Pemain memilih Benar atau Salah. Urutan kedua tombol tetap; bantuan 50:50 tidak digunakan.')}
     </>}
     {q.type === 'scramble' && area('sentence', `Kalimat benar soal ${n}`, 'Tulis kalimat dalam urutan yang benar, 2–24 potongan kata. Kata-katanya akan diacak saat dimainkan.')}
     {q.type === 'fill' && <>{area('sentence', `Kalimat rumpang soal ${n}`, 'Tandai 1–8 jawaban dengan bintang, misalnya I *go* to *school* every day. Pemain mengisi dari bank kata.')}{area('distractors', `Kata pengecoh soal ${n}`, 'Opsional, maksimal 12 kata. Pisahkan dengan koma atau baris baru.', false)}</>}

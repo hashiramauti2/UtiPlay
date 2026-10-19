@@ -13,7 +13,7 @@ import { ArcadePlayLayout } from './ArcadePlayLayout'
 import { GameViewport } from '../shared/GameViewport'
 import { usePracticeNavigation } from './use-practice-navigation'
 import { loadArcadeDrafts } from './drafts'
-import { QUESTION_LABELS, SAMPLE_ARCADE_PACK, SAMPLE_MIXED_PACK, applyChallenge, createArcadeRun, instructions, nextArcadeRound, pauseArcade, remainingTime, resumeArcade, startArcadeRound, tickArcade, totalUnits, unitLabel, type ArcadePack, type ArcadeQuestion, type ArcadeRun, type ChallengeCommand } from './engine'
+import { QUESTION_LABELS, SAMPLE_ARCADE_PACK, SAMPLE_MIXED_PACK, SAMPLE_TRUE_FALSE_PACK, applyChallenge, createArcadeRun, instructions, nextArcadeRound, pauseArcade, remainingTime, resumeArcade, startArcadeRound, tickArcade, totalUnits, unitLabel, type ArcadePack, type ArcadeQuestion, type ArcadeRun, type ChallengeCommand } from './engine'
 import { fireArcadeConfetti } from './arcade-fx'
 import '../word-search/word-search.css'
 import '../../landing/landing.css'
@@ -76,7 +76,7 @@ function ArcadePage() {
 function ArcadePractice({ previewPack, onExit }: { previewPack?: ArcadePack; onExit?: () => void }) {
   const params = new URLSearchParams(window.location.search)
   const draftId = previewPack ? null : params.get('draft')
-  const [source, setSource] = useState<{ pack: ArcadePack | null; error: string | null; login: boolean }>(() => ({ pack: previewPack ?? (draftId === null ? params.get('demo') === 'words' ? SAMPLE_ARCADE_PACK : SAMPLE_MIXED_PACK : null), error: null, login: false }))
+  const [source, setSource] = useState<{ pack: ArcadePack | null; error: string | null; login: boolean }>(() => ({ pack: previewPack ?? (draftId === null ? params.get('demo') === 'words' ? SAMPLE_ARCADE_PACK : params.get('demo') === 'truth' ? SAMPLE_TRUE_FALSE_PACK : SAMPLE_MIXED_PACK : null), error: null, login: false }))
   const [attempt, setAttempt] = useState(0)
   const [replay, setReplay] = useState(0)
   useEffect(() => {
@@ -94,6 +94,7 @@ function ArcadePractice({ previewPack, onExit }: { previewPack?: ArcadePack; onE
     setSource({ pack, error: null, login: false })
     const url = new URL(window.location.href)
     if (pack.id === SAMPLE_ARCADE_PACK.id) url.searchParams.set('demo', 'words')
+    else if (pack.id === SAMPLE_TRUE_FALSE_PACK.id) url.searchParams.set('demo', 'truth')
     else url.searchParams.delete('demo')
     window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}`)
   }
@@ -171,7 +172,7 @@ function ArcadeSession({ pack, onExit, onReplay, onChooseSample }: { pack: Arcad
   return <>
     <div className="am-topline"><span className="am-practice"><Icon name="game" />Latihan Arcade</span><div className="am-actions"><button type="button" className="ui-button" disabled={audio.unavailable} aria-pressed={!audio.muted && !audio.unavailable} onClick={audio.toggle}><Icon name={audio.muted ? 'volumeOff' : 'volume'} />{audio.unavailable ? 'Suara tidak tersedia' : audio.muted ? 'Suara mati' : 'Suara aktif'}</button>{onExit ? <button type="button" className="ui-button" onClick={() => { void exitPreview() }}>Kembali ke editor</button> : <a className="ui-button" href="/#games"><Icon name="arrowLeft" />Koleksi game</a>}</div></div>
     {run.phase === 'ready' ? <>
-      {onChooseSample && <nav className="am-sample-tabs" aria-label="Paket contoh Arcade"><button type="button" className="ui-button" aria-pressed={pack.id === SAMPLE_MIXED_PACK.id} onClick={() => onChooseSample(SAMPLE_MIXED_PACK)}>Arcade Campuran · 8 jenis</button><button type="button" className="ui-button" aria-pressed={pack.id === SAMPLE_ARCADE_PACK.id} onClick={() => onChooseSample(SAMPLE_ARCADE_PACK)}>Jelajah Kata · 3 papan</button></nav>}
+      {onChooseSample && <nav className="am-sample-tabs" aria-label="Paket contoh Arcade"><button type="button" className="ui-button" aria-pressed={pack.id === SAMPLE_MIXED_PACK.id} onClick={() => onChooseSample(SAMPLE_MIXED_PACK)}>Arcade Campuran · 8 jenis</button><button type="button" className="ui-button" aria-pressed={pack.id === SAMPLE_ARCADE_PACK.id} onClick={() => onChooseSample(SAMPLE_ARCADE_PACK)}>Jelajah Kata · 3 papan</button><button type="button" className="ui-button" aria-pressed={pack.id === SAMPLE_TRUE_FALSE_PACK.id} onClick={() => onChooseSample(SAMPLE_TRUE_FALSE_PACK)}>Benar atau Salah · 3 soal</button></nav>}
       <section className="am-card am-intro"><div><span className="ws-eyebrow">Satu putaran. Banyak tantangan.</span><h1>{pack.title}</h1><p>{pack.description}</p><div className="am-tags"><span><Icon name="layers" />{pack.questions.length} soal berurutan</span><span><Icon name="user" />Main mandiri</span><span><Icon name="clock" />Kejar waktu</span></div><div className="am-rules"><p><strong>Beragam permainan, satu putaran.</strong> Taklukkan soal, kumpulkan poin, lalu lanjut ke tantangan berikutnya.</p><p>Cari Kata memberi +10 detik per kata, Memory +5 detik per pasangan, dan Matching +3 detik. Progresnya tetap bernilai jika waktu habis.</p></div><button type="button" className="ui-button ui-button-primary am-start" onClick={start}><Icon name="play" />Mulai putaran</button></div><div className="am-intro-art" aria-hidden="true"><Icon name="game" /><strong>{new Set(pack.questions.map((q) => q.type)).size}<span>JENIS GAME</span></strong><span>SATU PUTARAN, BANYAK KESERUAN</span></div></section>
       <ol className="am-round-list" aria-label="Urutan soal">{pack.questions.map((item, index) => <li key={item.id}><span className="am-number">{index + 1}</span><div><strong>{item.title}</strong><p>{QUESTION_LABELS[item.type]} · {totalUnits(item)} {unitLabel(item)} · {item.seconds} detik</p></div></li>)}</ol>
       {!onExit && <StudioLink className="ui-button" href="/?view=studio&game=arcade"><Icon name="studio" />Susun paket Arcade sendiri</StudioLink>}
@@ -186,6 +187,7 @@ function ArcadeSession({ pack, onExit, onReplay, onChooseSample }: { pack: Arcad
 
 function AnswerReview({ question }: { question: ArcadeQuestion }) {
   if (question.type === 'multiple-choice' || question.type === 'image-quiz') return <div className="am-answer-review">{question.type === 'image-quiz' && <img src={question.imageUrl} alt={question.imageAlt} />}<p>Jawaban benar: <strong>{question.options[question.answer]}</strong></p></div>
+  if (question.type === 'true-false') return <p className="am-answer-review">Jawaban benar: <strong>{question.answer ? 'Benar' : 'Salah'}</strong></p>
   if (question.type === 'scramble') return <p className="am-answer-review">Kalimat yang tepat: <strong>{question.tokens.join(' ')}</strong></p>
   if (question.type === 'fill') return <p className="am-answer-review">Kalimat lengkap: <strong>{question.sentence.replace(/\*/g, '')}</strong></p>
   return null

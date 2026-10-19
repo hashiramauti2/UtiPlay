@@ -3,6 +3,7 @@ import { Icon } from '../../ui/Icon'
 import { ArcadeBoard } from './ArcadeBoard'
 import { ArcadeMultipleChoice } from './ArcadeMultipleChoice'
 import { ArcadeImageQuiz } from './ArcadeImageQuiz'
+import { ArcadeTrueFalse } from './ArcadeTrueFalse'
 import { PagedGrid, ReadMore, TextButton } from './ArenaContent'
 import { useElementSize } from '../shared/use-element-size'
 import type { ArcadePresentation } from '../../services/arcade-api'
@@ -24,6 +25,7 @@ export function ArcadeChallenge({ run, onAction, presentation, now = Date.now() 
     case 'memory': return <MemoryChallenge run={run} onAction={onAction} peeking={peeking} />
     case 'multiple-choice': return <ArcadeMultipleChoice question={question} run={run} onAction={onAction} />
     case 'image-quiz': return <ArcadeImageQuiz question={question} run={run} onAction={onAction} />
+    case 'true-false': return <ArcadeTrueFalse question={question} onAction={onAction} />
     case 'matching': return <MatchingChallenge question={question} run={run} onAction={onAction} presentation={presentation} />
     case 'scramble': return <ScrambleChallenge question={question} run={run} onAction={onAction} />
     case 'fill': return <FillChallenge question={question} run={run} onAction={onAction} presentation={presentation} />
