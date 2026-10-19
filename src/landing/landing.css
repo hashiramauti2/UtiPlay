@@ -263,20 +263,23 @@
   .arcade-footer nav { flex-direction: column; gap: 12px; }
   .arcade-back-top { grid-column: 1 / -1; justify-self: start; }
 }
-@media (max-width: 600px) {
-  .arcade-shell { --arcade-header-height: 105px; --arcade-hero-min-height: 700px; }
-  .arcade-shell .app-header-inner { width: calc(100% - 32px); min-height: 104px; grid-template-columns: 1fr auto; grid-template-rows: 60px 44px; gap: 0 12px; }
-  .arcade-shell .app-header .brand-image-landscape { width: 145px; }
-  .arcade-shell .app-navigation { height: 44px; width: 100%; grid-column: 1 / -1; grid-row: 2; justify-content: center; gap: 24px; }
-  .arcade-shell .app-navigation a { min-height: 44px; padding-inline: 3px; font-size: 13px; gap: 7px; }
+@media (max-width: 760px) {
+  .arcade-shell { --arcade-header-height: 61px; }
+  .arcade-shell .app-header-inner { width: calc(100% - 32px); min-height: 60px; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; }
+  .arcade-shell .app-header .brand-image-landscape { width: 120px; }
+  .arcade-shell .app-navigation { height: 60px; gap: 4px; }
+  .arcade-shell .app-navigation a { min-width: 44px; min-height: 44px; padding-inline: 5px; font-size: 12px; gap: 5px; }
   .arcade-shell .app-navigation .app-navigation-about { display: inline-flex; }
   .arcade-shell .app-navigation a .ui-icon { display: block; width: 18px; height: 18px; }
-  .arcade-shell .app-navigation a[aria-current]::after { bottom: 2px; }
-  .arcade-shell .account-control { grid-column: 2; grid-row: 1; }
-  .arcade-shell .account-signin { min-width: 90px; min-height: 40px; font-size: 13px; padding: 8px 16px; gap: 7px; }
-  .arcade-shell .account-signin .ui-icon { display: block; width: 16px; height: 16px; }
+  .arcade-shell .app-navigation a[aria-current]::after { bottom: 7px; left: 5px; right: 5px; }
+  .arcade-shell .account-menu summary { min-width: 44px; justify-content: center; padding: 0; }
+  .arcade-shell .account-signin { min-width: 60px; min-height: 44px; font-size: 12px; padding: 8px 10px; }
+  .arcade-shell .account-signin .ui-icon { display: none; }
   .arcade-shell .account-unavailable summary { font-size: 11px; }
-  .arcade-shell .account-loading { min-width: 90px; font-size: 12px; }
+  .arcade-shell .account-loading { min-width: 60px; padding-inline: 10px; }
+}
+@media (max-width: 600px) {
+  .arcade-shell { --arcade-hero-min-height: 700px; }
   .arcade-hero { align-items: flex-start; }
   .arcade-hero-art { top: 285px; height: calc(100% - 285px); object-position: 76% center; }
   .arcade-atmosphere { inset: 0; mask-image: linear-gradient(180deg, #0002, #0005 36%, #000 60%); }
@@ -315,7 +318,7 @@
   .arcade-card-body p { font-size: 14px; }
   .arcade-card-action { width: 44px; height: 44px; }
   .arcade-collection-note { max-width: 280px; margin: 22px auto 0 !important; font-size: 12px; }
-  .arcade-how { padding: 44px 24px; scroll-margin-top: 104px; }
+  .arcade-how { padding: 44px 24px; scroll-margin-top: 60px; }
   .arcade-section-heading h2 { font-size: 29px; }
   .arcade-section-heading > p:last-child { font-size: 14px; }
   .arcade-steps { grid-template-columns: minmax(0, 1fr); gap: 30px; margin-top: 32px; }
@@ -343,6 +346,14 @@
   .arcade-footer nav a { font-size: 12px; }
   .arcade-back-top { font-size: 12px; }
   .arcade-footer-bottom { flex-direction: column; align-items: start; gap: 12px; font-size: 11px; }
+}
+@media (max-width: 480px) {
+  .arcade-shell .app-header-inner { width: calc(100% - 24px); gap: 4px; }
+  .arcade-shell .app-header .brand-image-landscape { width: clamp(96px, 28vw, 120px); }
+  .arcade-shell .app-navigation { gap: 0; }
+  .arcade-shell .app-navigation a { width: 44px; padding-inline: 0; }
+  .arcade-shell .app-navigation a .ui-icon { width: 20px; height: 20px; }
+  .arcade-shell .app-navigation a span { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 @media (prefers-reduced-motion: reduce) {
   .arcade-shell { scroll-behavior: auto; }
