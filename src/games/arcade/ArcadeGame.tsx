@@ -16,6 +16,7 @@ import { loadArcadeDrafts } from './drafts'
 import { QUESTION_LABELS, SAMPLE_ARCADE_PACK, SAMPLE_MIXED_PACK, applyChallenge, createArcadeRun, instructions, nextArcadeRound, pauseArcade, remainingTime, resumeArcade, startArcadeRound, tickArcade, totalUnits, unitLabel, type ArcadePack, type ArcadeQuestion, type ArcadeRun, type ChallengeCommand } from './engine'
 import { fireArcadeConfetti } from './arcade-fx'
 import '../word-search/word-search.css'
+import '../../landing/landing.css'
 import './arcade-mode.css'
 import './arcade-lobby.css'
 
@@ -67,7 +68,7 @@ function ArcadePage() {
     setRoute(values)
   }
   if (route.practice) return <ArcadePractice />
-  return <div className="ws-shell arcade-scrollbar arcade-mode"><a className="skip-link" href="#arcade-content">Lewati ke permainan</a><AppHeader current="games" /><main className="ws-main" id="arcade-content">
+  return <div className={`ws-shell arcade-scrollbar arcade-mode${route.run ? '' : ' am-hub-shell'}`}><a className="skip-link" href="#arcade-content">Lewati ke permainan</a><AppHeader current="games" /><main className={`ws-main${route.run ? '' : ' am-hub-main'}`} id="arcade-content">
     {route.run ? <ArcadeOnline key={route.run} runId={route.run} onLobby={() => navigate({ run: null, pack: route.pack, practice: false })} onStart={(id) => navigate({ ...route, run: id })} /> : <ArcadeLobby selectedId={route.pack} onStart={(id) => navigate({ ...route, run: id })} onPractice={(sample) => navigate({ run: null, pack: null, practice: true }, sample)} />}
   </main></div>
 }

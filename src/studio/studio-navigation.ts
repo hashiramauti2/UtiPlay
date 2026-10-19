@@ -2,7 +2,7 @@ export type StudioGame = 'pick-a-side' | 'word-pull' | 'word-search' | 'arcade'
 export type StudioSection = 'dashboard' | 'games' | 'settings'
 
 export const STUDIO_GAMES = [
-  { id: 'arcade', name: 'UtiPlay Arcade', tag: '8 jenis · Campuran', description: 'Campurkan Memory, kuis, Cari Kata, susun kalimat, dan sort tabel dalam satu putaran.', icon: 'game', launch: '/?game=arcade&view=play' },
+  { id: 'arcade', name: 'Arcade', tag: '8 jenis · Campuran', description: 'Campurkan Memory, kuis, Cari Kata, susun kalimat, dan sort tabel dalam satu putaran.', icon: 'game', launch: '/?game=arcade&view=play' },
   { id: 'word-pull', name: 'Word Pull', tag: 'Kosakata · Tim', description: 'Tebak gambar, adu cepat mengetik, dan tarik kemenangan bersama tim.', icon: 'users', launch: '/?view=host&online=1' },
   { id: 'pick-a-side', name: 'Pick A Side', tag: 'Kuis · Gerak', description: 'Dua pilihan, satu jawaban. Ubah kuis kelas menjadi petualangan penuh gerak.', icon: 'run', launch: '/?view=host&game=pick-a-side-camera-quiz' },
   { id: 'word-search', name: 'Cari Kata', tag: 'Kosakata · Mandiri', description: 'Susun kata bahasa Inggris atau materi lainnya, lalu temukan semuanya di papan huruf.', icon: 'search', launch: '/?game=cari-kata&view=play' },

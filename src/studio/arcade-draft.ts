@@ -1,5 +1,6 @@
 import { validateArcadePack, type ArcadePack, type ArcadeQuestion, type Pair, type QuestionType } from '../games/arcade/engine'
 import type { Difficulty } from '../games/word-search/engine'
+import type { ArcadeCover } from '../games/arcade/covers'
 
 export type ArcadeQuestionDraft = {
   id: string; type: QuestionType; title: string; seconds: number; difficulty: Difficulty; words: string
@@ -7,7 +8,7 @@ export type ArcadeQuestionDraft = {
   sentence: string; distractors: string; groups: string
   pairRefs: Pair[]; groupRefs: { id: string; title: string }[]
 }
-export type ArcadeDraft = { id: string; revision: number; title: string; description: string; questions: ArcadeQuestionDraft[] }
+export type ArcadeDraft = { id: string; revision: number; title: string; description: string; cover?: ArcadeCover; questions: ArcadeQuestionDraft[] }
 export const lines = (value: string) => value.split(/\r?\n/).map((entry) => entry.trim()).filter(Boolean)
 const words = (value: string) => value.split(/[,;\n]+/).map((entry) => entry.trim()).filter(Boolean)
 export function newArcadeQuestion(type: QuestionType = 'word-search'): ArcadeQuestionDraft {

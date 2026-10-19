@@ -1,0 +1,8 @@
+.am-cover-art { position: relative; display: block; width: 100%; height: 100%; overflow: hidden; }
+.am-cover-sprite { position: absolute; width: 186px; height: 186px; max-width: 100%; left: 50%; top: 50%; transform: translate(-50%, -50%); background-image: url('/assets/arcade/challenge-icons.webp'); background-size: 200% 200%; background-repeat: no-repeat; }
+.am-cover-camera { background-position: left top; }
+.am-cover-controller { background-position: right top; clip-path: inset(0 0 0 7%); }
+.am-cover-calculator { background-position: left bottom; }
+.am-cover-cards { background-position: right bottom; }
+.am-cover-art > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.am-cover-art > img[hidden] { display: none; }

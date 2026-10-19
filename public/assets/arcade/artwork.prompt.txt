@@ -1,0 +1,21 @@
+Built-in ImageGen. Reference: user-provided Arcade redesign.
+
+Use case: stylized-concept
+Asset type: wide website hero background, 3:1 landscape.
+Primary request: Recreate the illustrated HERO SCENE ONLY from the provided UtiPlay arcade website reference with matching composition and playful polished 3D style. Do not recreate the webpage or any UI. The source is a style/composition reference.
+Scene: dreamy midnight-blue neon arcade room. On the RIGHT HALF a cute white round robot mascot with glossy black face, glowing cyan eyes and a happy small cyan smile, cyan headphones/ear disks, little cyan antenna, sitting on a plush blue-violet sofa and holding a purple game controller. Behind it a softly glowing arcade cabinet, luminous blue and magenta ribbons, floating gold stars, a shelf with books and subtle purple plants, cozy gaming atmosphere.
+Composition: extra-wide landscape. Left 45 percent mostly empty dark navy space with a few subtle distant stars for HTML heading overlay. Mascot is large and dominant on right, entire head visible, controller at lower center-right. Bright highlights stay on right. Scene is cropped like reference hero from below navbar to above cards.
+Color palette: deep navy, electric cyan, royal blue, purple, magenta, warm gold stars.
+Style: high-end friendly 3D game illustration, soft rounded forms, cinematic neon lighting, crisp polished rendering, strong depth.
+Text: NONE. No text, letters, numbers, logos, watermarks, buttons, panels, or UI. Leave any arcade cabinet screen as cyan/magenta abstract glow.
+
+Use case: stylized-concept
+Asset type: transparent 2 by 2 game illustration sprite atlas for a website's colorful challenge cards.
+Reference image: the four bright cards in the attached UtiPlay design; match their glossy playful 3D object style.
+Create ONE square image on a truly transparent background, containing EXACTLY FOUR separate illustrations centered in equal square quadrants, with generous transparent padding and NO overlap between quadrants:
+TOP LEFT: a cute glossy purple and pink camera, bright cyan lens, small photo print leaning in front, tiny gold and lavender sparkles.
+TOP RIGHT: a glossy indigo and blue game controller, luminous cyan directional pad, cyan/magenta buttons, tiny cyan sparkles.
+BOTTOM LEFT: a chunky rounded calculator-like cluster of four colorful keycaps with plus, minus, multiplication and equals symbols, warm yellow/orange glow and tiny stars.
+BOTTOM RIGHT: a stack of mint, cyan, royal blue and purple flashcards, front mint card has one big blue letter A, tiny mint and lavender sparkles.
+Style: premium polished friendly 3D educational game icons with rounded edges, soft shadows, bright neon rim light. Match reference shapes closely. Similar visual weight and scale for all four.
+Constraints: transparent alpha background everywhere outside the four objects, clean cutout edges; no panel backgrounds, no cards enclosing the compositions, no borders, no captions, no words, no watermark. No other objects. Keep each illustration entirely within its own quadrant.

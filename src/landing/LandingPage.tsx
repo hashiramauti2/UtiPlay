@@ -23,7 +23,7 @@ type GamePreview = {
 // Playable cards always use the registry's title, description, and launch route.
 // Planned concepts stay out of the registry until they have a real game runtime.
 const previews: GamePreview[] = [
-  ...gameRegistry.map((game): GamePreview => ({
+  ...[...gameRegistry].sort((a, b) => Number(b.slug === 'arcade') - Number(a.slug === 'arcade')).map((game): GamePreview => ({
     id: game.slug,
     title: game.displayName,
     description: game.description,

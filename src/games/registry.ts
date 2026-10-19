@@ -77,7 +77,7 @@ export const gameRegistry: readonly GameDefinition[] = [
     load: () => import('./word-search/game-definition'),
   },
   {
-    slug: 'arcade', version: '0.3.0', displayName: 'UtiPlay Arcade',
+    slug: 'arcade', version: '0.3.0', displayName: 'Arcade',
     description: 'Cari Kata, Memory, kuis, dan susun kata. Taklukkan delapan jenis permainan dalam satu putaran.',
     launchPath: '?game=arcade&view=play', capabilities: ['solo', 'audio', 'fullscreen'], protocolVersion: 'arcade.competitive.v1',
     presentation: { category: 'Tantangan berurutan', badge: 'Kejar Rekor', duration: '3–10 menit', players: '1 pemain', device: 'HP atau laptop', theme: 'arcade' },

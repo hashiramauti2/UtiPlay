@@ -1,0 +1,117 @@
+import { expect, test, type Page } from '@playwright/test'
+import { mockUi } from './fixtures/studio'
+
+const API = process.env.E2E_PLAY_API_BASE_URL || 'http://127.0.0.1:8010'
+const lobby = '/?game=arcade&view=play'
+const titles = ['Kenali Dunia Sekitarmu', 'English Quest', 'Misi Berhitung', 'Jelajah Kosakata']
+const packs = titles.map((title, index) => ({ id: `pack-${index}`, title, description: ['Kenali gambar, temukan jawaban, dan taklukkan tantangannya.', 'Satu paket seru untuk mengasah kemampuan Bahasa Inggrismu.', 'Ayo uji ketelitian dan kemampuan berhitungmu!', 'Temukan kata, ingat pasangannya, dan rebut rekormu.'][index], subject: ['Pengetahuan Umum', 'Bahasa Inggris', 'Matematika', 'Bahasa Indonesia'][index], version: 1, questions_count: [12, 8, 15, 10][index], types: ['memory', 'multiple-choice'], ruleset: 'arcade.competitive.v2' }))
+
+async function catalog(page: Page) {
+  await mockUi(page, 'guest')
+  await page.route(API + '/api/v1/utiplay/arcade/**', async (route) => {
+    const url = new URL(route.request().url())
+    if (url.pathname.endsWith('/leaderboard')) { await route.fulfill({ json: { data: { version: 1, ruleset: 'arcade.competitive.v2', entries: [], me: null } } }); return }
+    if (url.pathname.endsWith('/catalog')) {
+      const search = url.searchParams.get('search')?.toLowerCase() ?? ''
+      const subject = url.searchParams.get('subject')
+      const data = packs.filter((pack) => (!subject || pack.subject === subject) && pack.title.toLowerCase().includes(search))
+      await route.fulfill({ json: { data, meta: { page: 1, last_page: 1, total: data.length, subjects: packs.map((pack) => pack.subject) } } }); return
+    }
+    await route.fulfill({ json: { data: packs.find((pack) => url.pathname.endsWith('/' + pack.id)) } })
+  })
+}
+
+for (const width of [1440, 768, 390, 320]) test(`published pack titles and counts remain readable at ${width}px`, async ({ page }) => {
+  await page.setViewportSize({ width, height: width > 1000 ? 1100 : 844 })
+  await catalog(page)
+  await page.goto(lobby)
+  await expect(page.getByRole('list', { name: 'Paket tantangan Arcade' }).locator('li')).toHaveCount(4)
+  await expect(page.getByRole('heading', { name: titles[0], exact: true })).toBeVisible()
+  await expect(page.getByText('12 soal', { exact: false })).toBeVisible()
+  const layout = await page.locator('.am-hub-shell').evaluate((shell) => ({ fits: shell.scrollWidth <= shell.clientWidth, columns: getComputedStyle(shell.querySelector('.am-catalog')!).gridTemplateColumns.split(' ').length }))
+  expect(layout.fits).toBe(true)
+  expect(layout.columns).toBe(width === 1440 ? 4 : width === 320 ? 1 : 2)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.screenshot({ path: `test-results/arcade-catalog-${width}.png` })
+  if (width <= 768) {
+    await page.locator('.am-catalog').scrollIntoViewIfNeeded()
+    await page.screenshot({ path: `test-results/arcade-cards-${width}.png` })
+  }
+})
+
+test('catalog filters and pack-specific rankings work together', async ({ page }) => {
+  await catalog(page)
+  await page.goto(lobby)
+  await page.getByRole('searchbox', { name: 'Cari tantangan' }).fill('English')
+  await expect(page.locator('.am-catalog > li')).toHaveCount(1)
+  await expect(page.locator('.am-catalog > li')).toHaveClass(/am-challenge-blue/)
+  await page.getByRole('button', { name: 'Lihat Papan Peringkat', exact: true }).click()
+  await page.getByRole('button', { name: 'Lihat peringkat', exact: true }).click()
+  await expect(page).toHaveURL(/pack=pack-1/)
+  await expect(page.getByRole('heading', { name: 'Leaderboard', exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Semua tantangan', exact: true }).click()
+  await expect(page.getByRole('searchbox', { name: 'Cari tantangan' })).toHaveValue('English')
+  await expect(page.locator('.am-catalog > li')).toHaveCount(1)
+  await page.getByRole('searchbox', { name: 'Cari tantangan' }).fill('')
+  await page.getByRole('button', { name: 'Matematika', exact: true }).click()
+  await expect(page.locator('.am-catalog > li')).toHaveCount(1)
+  await expect(page.getByRole('heading', { name: 'Misi Berhitung', exact: true })).toBeVisible()
+})
+
+test('Arcade leads the landing grid and retains the same launch route', async ({ page }) => {
+  await mockUi(page, 'guest')
+  await page.goto('/#games')
+  await expect(page.locator('.arcade-game-card').first().getByRole('link', { name: 'Mainkan Arcade', exact: true })).toHaveAttribute('href', '?game=arcade&view=play')
+})
+
+test('published upload appears on the catalog card', async ({ page }) => {
+  await catalog(page)
+  await page.route(API + '/api/v1/utiplay/arcade/catalog?**', async (route) => {
+    await route.fulfill({ json: { data: [{ ...packs[0], cover: { preset: 'cards', image: '/assets/arcade/lobby-hero.webp' } }], meta: { page: 1, last_page: 1, total: 1, subjects: [] } } })
+  })
+  await page.goto(lobby)
+  const image = page.locator('.am-challenge-art img')
+  await expect(image).toHaveAttribute('src', '/assets/arcade/lobby-hero.webp')
+  await expect.poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBeGreaterThan(0)
+  await expect(page.getByRole('heading', { name: titles[0], exact: true })).toBeVisible()
+})
+
+test('teacher switches preset, uploads, saves and reopens a cover', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await mockUi(page)
+  let saved: Record<string, unknown> | null = null
+  await page.route(API + '/api/v1/utiplay/arcade/packs**', async (route) => {
+    if (route.request().method() === 'POST') {
+      saved = { ...route.request().postDataJSON(), id: 'cover-pack', revision: 1, status: 'draft', published_version: null, questions_count: 3 }
+      await route.fulfill({ json: { data: saved } }); return
+    }
+    await route.fulfill({ json: { data: saved } })
+  })
+  await page.goto('/?view=studio&game=arcade&pack=new')
+  await page.getByRole('radio', { name: 'Kartu kata', exact: true }).check()
+  await expect(page.getByRole('radio', { name: 'Kartu kata', exact: true })).toBeChecked()
+  await page.getByLabel('Unggah cover sendiri', { exact: true }).setInputFiles('public/assets/arcade/lobby-hero.webp')
+  await expect(page.getByRole('button', { name: 'Gunakan ilustrasi bawaan', exact: true })).toBeVisible()
+  await page.locator('.am-cover-editor').scrollIntoViewIfNeeded()
+  await page.screenshot({ path: 'test-results/arcade-cover-editor-desktop.png' })
+  await page.getByRole('button', { name: 'Simpan ke akun', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Edit paket Arcade', exact: true })).toBeVisible()
+  expect(saved).toMatchObject({ cover: { preset: 'cards', image: expect.stringMatching(/^data:image\/webp;base64,/) } })
+  await expect(page.locator('.am-cover-preview img')).toHaveAttribute('src', /^data:image\/webp;base64,/)
+  await page.setViewportSize({ width: 320, height: 844 })
+  await page.locator('.am-cover-editor').scrollIntoViewIfNeeded()
+  expect(await page.locator('.studio-body').evaluate((body) => body.scrollWidth <= body.clientWidth)).toBe(true)
+  await page.screenshot({ path: 'test-results/arcade-cover-editor-mobile.png' })
+  await page.getByRole('button', { name: 'Gunakan ilustrasi bawaan', exact: true }).click()
+  await expect(page.getByRole('radio', { name: 'Kartu kata', exact: true })).toBeChecked()
+  await expect(page.locator('.am-cover-preview img')).toHaveCount(0)
+})
+
+test('invalid upload keeps the current cover and shows a useful error', async ({ page }) => {
+  await mockUi(page)
+  await page.goto('/?view=studio&game=arcade&pack=new')
+  await page.getByRole('radio', { name: 'Kamera', exact: true }).check()
+  await page.getByLabel('Unggah cover sendiri', { exact: true }).setInputFiles({ name: 'cover.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg/>') })
+  await expect(page.getByRole('alert')).toHaveText('Pilih PNG, JPG, atau WebP maksimal 750 KB.')
+  await expect(page.getByRole('radio', { name: 'Kamera', exact: true })).toBeChecked()
+})

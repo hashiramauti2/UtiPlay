@@ -1,11 +1,12 @@
 import { playApi } from './play-api'
 import type { ArcadePack, ArcadeQuestion, ArcadeRun, ChallengeCommand, QuestionType, RoundResult } from '../games/arcade/engine'
 import type { Puzzle } from '../games/word-search/engine'
+import type { ArcadeCover } from '../games/arcade/covers'
 
 export type ArcadeVisibility = 'private' | 'unlisted' | 'public'
 export type ArcadeCloudPack = ArcadePack & { subject: string; visibility: ArcadeVisibility; status: 'draft' | 'published' | 'archived'; published_version: number | null; questions_count: number }
 export type ArcadeCloudSummary = Omit<ArcadeCloudPack, 'questions'>
-export type ArcadeCatalogPack = { id: string; title: string; description: string; subject: string; version: number; questions_count: number; types: QuestionType[]; ruleset: string }
+export type ArcadeCatalogPack = { id: string; title: string; description: string; subject: string; version: number; questions_count: number; types: QuestionType[]; ruleset: string; cover?: ArcadeCover | null }
 export type ArcadePresentation = {
   fillBank?: string[]
   groupItems?: { id: string; text: string; groupId: string }[]
@@ -30,7 +31,7 @@ export const arcadeApi = {
   packs: () => playApi.readArcade<Data<ArcadeCloudSummary[]>>('/packs').then((v) => v.data),
   pack: (id: string) => playApi.readArcade<Data<ArcadeCloudPack>>('/packs/' + pathId(id)).then((v) => v.data),
   save: (id: string | null, pack: ArcadePack, subject: string, visibility: ArcadeVisibility, revision?: number) =>
-    playApi.writeArcade<Data<ArcadeCloudPack>>('/packs' + (id ? '/' + pathId(id) : ''), { title: pack.title, description: pack.description, questions: pack.questions, subject, visibility, ...(id ? { revision } : {}) }, id ? 'PUT' : 'POST').then((v) => v.data),
+    playApi.writeArcade<Data<ArcadeCloudPack>>('/packs' + (id ? '/' + pathId(id) : ''), { title: pack.title, description: pack.description, cover: pack.cover ?? null, questions: pack.questions, subject, visibility, ...(id ? { revision } : {}) }, id ? 'PUT' : 'POST').then((v) => v.data),
   publish: (id: string, revision: number) => playApi.writeArcade<Data<ArcadeCloudPack>>('/packs/' + pathId(id) + '/publish', { revision }).then((v) => v.data),
   archive: (id: string) => playApi.writeArcade<Data<ArcadeCloudPack>>('/packs/' + pathId(id) + '/archive', {}).then((v) => v.data),
   createRun: (id: string, requestId: string, version?: number) => playApi.writeArcade<Data<ArcadeSnapshot>>('/catalog/' + pathId(id) + '/runs', { request_id: requestId, version }).then((v) => v.data),

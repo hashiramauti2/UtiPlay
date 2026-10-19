@@ -70,7 +70,8 @@ for (const [width, height] of [[390, 844], [1366, 650]]) test(`word selection an
 test('guest plays three boards, earns one bonus per word, keeps partial credit and replays', async ({ page }) => {
   await mockUi(page, 'guest')
   await page.goto('/')
-  await page.getByRole('link', { name: 'Mainkan UtiPlay Arcade', exact: true }).click()
+  await page.getByRole('link', { name: 'Mainkan Arcade', exact: true }).click()
+  await page.getByText('Coba dulu (Pemanasan)', { exact: true }).click()
   await page.getByRole('button', { name: 'Jelajah Kata · 3 papan' }).click()
   await expect(page.getByRole('list', { name: 'Urutan soal' }).locator('li')).toHaveCount(3)
   await freezeClock(page)

@@ -1,4 +1,5 @@
 import { DIFFICULTIES, parseCustomWords, type Difficulty } from '../word-search/engine'
+import { validateArcadeCover, type ArcadeCover } from './covers'
 
 type BaseQuestion = { id: string; title: string; seconds: number }
 export type WordSearchQuestion = BaseQuestion & { type: 'word-search'; difficulty: Difficulty; words: string[] }
@@ -9,7 +10,7 @@ export type ScrambleQuestion = BaseQuestion & { type: 'scramble'; tokens: string
 export type FillQuestion = BaseQuestion & { type: 'fill'; sentence: string; distractors: string[] }
 export type GroupQuestion = BaseQuestion & { type: 'grouping'; groups: { id: string; title: string; items: string[] }[] }
 export type ArcadeQuestion = WordSearchQuestion | PairQuestion | ChoiceQuestion | ScrambleQuestion | FillQuestion | GroupQuestion
-export type ArcadePack = { id: string; revision: number; title: string; description: string; questions: ArcadeQuestion[] }
+export type ArcadePack = { id: string; revision: number; title: string; description: string; cover?: ArcadeCover; questions: ArcadeQuestion[] }
 export type QuestionType = ArcadeQuestion['type']
 export const QUESTION_LABELS: Record<QuestionType, string> = {
   'word-search': 'Cari Kata', memory: 'Memory / Flip Card', 'multiple-choice': 'Pilihan Ganda', 'image-quiz': 'Tebak Gambar',
@@ -98,7 +99,8 @@ export function validateArcadePack(value: unknown): ArcadePack {
       }
     } catch (error) { throw new Error(`Periksa soal ${index + 1}: ${error instanceof Error ? error.message : 'Isi soal tidak valid.'}`) }
   })
-  return { id: value.id, revision: value.revision as number, title: value.title.trim(), description: value.description.trim(), questions }
+  const cover = validateArcadeCover(value.cover)
+  return { id: value.id, revision: value.revision as number, title: value.title.trim(), description: value.description.trim(), ...(cover ? { cover } : {}), questions }
 }
 
 export const SAMPLE_ARCADE_PACK: ArcadePack = {

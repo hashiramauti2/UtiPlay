@@ -8,6 +8,8 @@ import { QUESTION_LABELS, SAMPLE_ARCADE_PACK, SAMPLE_MIXED_PACK, type ArcadePack
 import { draftOf, newArcadeQuestion, packOf, type ArcadeDraft, type ArcadeQuestionDraft } from './arcade-draft'
 import { ArcadeQuestionFields } from './ArcadeQuestionFields'
 import { ArcadeCloudList } from './ArcadeCloudList'
+import { ArcadeCoverEditor } from './ArcadeCoverEditor'
+import { defaultArcadeCover } from '../games/arcade/covers'
 import { arcadeApi, type ArcadeCloudPack, type ArcadeVisibility } from '../services/arcade-api'
 
 type Props = { owner: string; packId: string | null; canAuthor: boolean; onOpen: (id: string) => void; onExit: () => void }
@@ -49,7 +51,7 @@ function ArcadeEditor({ owner, packId, onOpen, onExit, initialPack }: Props & { 
     try {
       const template = packId === 'new-mixed' ? SAMPLE_MIXED_PACK : SAMPLE_ARCADE_PACK
       const pack = initialPack ?? (isNew ? { ...template, id: crypto.randomUUID(), title: 'Paket Arcade baru', questions: template.questions.map((q) => ({ ...q, id: crypto.randomUUID() })) } : loadArcadeDrafts(owner).find((pack) => pack.id === packId))
-      return pack ? { draft: draftOf(pack), error: '' } : { draft: null, error: 'Draf tidak ditemukan pada akun dan browser ini.' }
+      return pack ? { draft: draftOf({ ...pack, cover: pack.cover ?? (isNew ? { preset: 'controller' } : defaultArcadeCover(pack.id)) }), error: '' } : { draft: null, error: 'Draf tidak ditemukan pada akun dan browser ini.' }
     } catch (error) { return { draft: null, error: error instanceof Error ? error.message : 'Draf belum dapat dibuka.' } }
   })
   const [draft, setDraft] = useState<ArcadeDraft | null>(initial.draft)
@@ -64,11 +66,12 @@ function ArcadeEditor({ owner, packId, onOpen, onExit, initialPack }: Props & { 
   const [visibility, setVisibility] = useState<ArcadeVisibility>(initialPack?.visibility ?? 'unlisted')
   const [metaBaseline, setMetaBaseline] = useState(JSON.stringify([subject, visibility]))
   const [busy, setBusy] = useState(false)
-  const dirty = !!draft && (isNew || JSON.stringify(draft) !== baseline || JSON.stringify([subject, visibility]) !== metaBaseline)
+  const [coverBusy, setCoverBusy] = useState(false)
+  const dirty = !!draft && (isNew || coverBusy || JSON.stringify(draft) !== baseline || JSON.stringify([subject, visibility]) !== metaBaseline)
   const { requestNavigation } = useUi()
   useUnsavedChanges(dirty)
   const saveAccount = async () => {
-    if (!draft || busy) return
+    if (!draft || busy || coverBusy) return
     setBusy(true); setError('')
     try {
       const saved = await arcadeApi.save(remote?.id ?? null, packOf(draft), subject, visibility, remote?.revision)
@@ -90,6 +93,7 @@ function ArcadeEditor({ owner, packId, onOpen, onExit, initialPack }: Props & { 
   }
   const save = (event: FormEvent) => {
     event.preventDefault()
+    if (coverBusy) return
     if (initialPack) { void saveAccount(); return }
     if (!draft) return
     try {
@@ -126,13 +130,14 @@ function ArcadeEditor({ owner, packId, onOpen, onExit, initialPack }: Props & { 
       <div className="studio-field"><label htmlFor="arcade-pack-name">Nama paket</label><input id="arcade-pack-name" maxLength={120} minLength={3} required value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} /></div>
       {initialPack && <><div className="studio-field"><label htmlFor="arcade-subject">Mata pelajaran</label><input id="arcade-subject" required maxLength={64} value={subject} onChange={(event) => setSubject(event.target.value)} /></div><div className="studio-field"><label htmlFor="arcade-visibility">Akses tantangan</label><select id="arcade-visibility" value={visibility} onChange={(event) => setVisibility(event.target.value as ArcadeVisibility)}><option value="unlisted">Melalui tautan</option><option value="public">Tampil di lobby publik</option><option value="private">Pribadi</option></select><p className="studio-help">Akses yang disimpan berlaku untuk tautan dan semua versi terbit.</p></div></>}
       <div className="studio-field"><label htmlFor="arcade-pack-description">Deskripsi</label><textarea id="arcade-pack-description" maxLength={500} rows={2} value={draft.description} onChange={(event) => setDraft({ ...draft, description: event.target.value })} /></div>
+      <ArcadeCoverEditor value={draft.cover} title={draft.title} count={draft.questions.length} disabled={busy} onBusy={setCoverBusy} onChange={(cover) => { setDraft((current) => current ? { ...current, cover } : current); setNotice('') }} />
       {draft.questions.map((q, index) => <fieldset key={q.id} className="am-editor-question"><legend>Soal {index + 1} · {QUESTION_LABELS[q.type]}</legend>
         <ArcadeQuestionFields q={q} index={index} update={(values) => update(q.id, values)} />
         <div className="am-actions"><button type="button" className="studio-button" disabled={index === 0} aria-label={`Naikkan soal ${index + 1}`} onClick={() => move(index, -1)}>Naik</button><button type="button" className="studio-button" disabled={index === draft.questions.length - 1} aria-label={`Turunkan soal ${index + 1}`} onClick={() => move(index, 1)}>Turun</button><button type="button" className="studio-button" disabled={draft.questions.length >= 20} aria-label={`Gandakan soal ${index + 1}`} onClick={() => setDraft({ ...draft, questions: [...draft.questions.slice(0, index + 1), { ...q, id: crypto.randomUUID() }, ...draft.questions.slice(index + 1)] })}>Gandakan</button><button type="button" className="studio-button" disabled={draft.questions.length === 1} aria-label={`Hapus soal ${index + 1}`} onClick={() => setDraft({ ...draft, questions: draft.questions.filter((_, i) => i !== index) })}>Hapus</button></div>
       </fieldset>)}
       <div className="studio-field"><label htmlFor="arcade-new-type">Jenis soal baru</label><select id="arcade-new-type" value={newType} onChange={(event) => setNewType(event.target.value as QuestionType)}>{(Object.entries(QUESTION_LABELS) as [QuestionType, string][]).map(([type, label]) => <option key={type} value={type}>{label}</option>)}</select></div>
       <button type="button" className="studio-button" disabled={draft.questions.length >= 20} onClick={() => setDraft({ ...draft, questions: [...draft.questions, { ...newArcadeQuestion(newType), title: `Tantangan ${draft.questions.length + 1}`, ...(newType === 'fill' ? { sentence: 'I *go* to *school* every day.' } : {}) }] })}><Icon name="plus" />Tambah soal {QUESTION_LABELS[newType]}</button>
-      <div className="studio-editor-actions"><button type="submit" className="studio-button studio-button-primary" disabled={!dirty || busy}>{busy ? 'Menyimpan…' : initialPack ? 'Simpan perubahan ke akun' : 'Simpan draf latihan'}</button>{!initialPack && <button type="button" className="studio-button" disabled={busy} onClick={() => { void saveAccount() }}>Simpan ke akun</button>}{initialPack && <button type="button" className="studio-button" disabled={dirty || busy} onClick={() => { void publish() }}>{dirty ? 'Simpan sebelum menerbitkan' : remote?.status === 'archived' ? 'Terbitkan kembali' : 'Terbitkan tantangan'}</button>}<button id="arcade-preview-button" type="button" className="studio-button" onClick={() => { if (!draft) return; try { const pack = packOf(draft); previewScroll.current = document.querySelector<HTMLElement>('.studio-body')?.scrollTop ?? 0; setPreview(pack); setError('') } catch (problem) { setError(problem instanceof Error ? problem.message : 'Periksa isi paket.') } }}><Icon name="play" />Pratinjau putaran</button></div>
+      <div className="studio-editor-actions"><button type="submit" className="studio-button studio-button-primary" disabled={!dirty || busy || coverBusy}>{busy ? 'Menyimpan…' : initialPack ? 'Simpan perubahan ke akun' : 'Simpan draf latihan'}</button>{!initialPack && <button type="button" className="studio-button" disabled={busy || coverBusy} onClick={() => { void saveAccount() }}>Simpan ke akun</button>}{initialPack && <button type="button" className="studio-button" disabled={dirty || busy} onClick={() => { void publish() }}>{dirty ? 'Simpan sebelum menerbitkan' : remote?.status === 'archived' ? 'Terbitkan kembali' : 'Terbitkan tantangan'}</button>}<button id="arcade-preview-button" type="button" disabled={busy || coverBusy} className="studio-button" onClick={() => { if (!draft) return; try { const pack = packOf(draft); previewScroll.current = document.querySelector<HTMLElement>('.studio-body')?.scrollTop ?? 0; setPreview(pack); setError('') } catch (problem) { setError(problem instanceof Error ? problem.message : 'Periksa isi paket.') } }}><Icon name="play" />Pratinjau putaran</button></div>
     </form>}
   </section>
 }
