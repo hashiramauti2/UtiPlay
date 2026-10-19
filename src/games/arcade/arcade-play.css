@@ -134,6 +134,12 @@
 .ap-stage-word { background: none; box-shadow: none; }
 .arcade-play .ws-board { background: #0d1b2ad9; border-color: #244b75; box-shadow: 0 8px 24px #0005; }
 .arcade-play .ws-cell { font-weight: 800; }
+/* Animate the letter inside its tile so pointer targets stay still during a drag. */
+.arcade-play .ws-cell > .ap-letter { display: grid; place-items: center; width: 84%; height: 84%; border-radius: 50%; pointer-events: none; }
+.arcade-play .ws-cell.ws-selected { box-shadow: inset 0 0 12px #d9f7ff66, 0 0 8px #7cddf355; }
+.arcade-play .ws-selected > .ap-letter { animation: ap-letter-pick 240ms ease-out, ap-letter-ring 900ms ease-out infinite; }
+@keyframes ap-letter-pick { 0% { transform: scale(.75); } 65% { transform: scale(1.18); } 100% { transform: scale(1); } }
+@keyframes ap-letter-ring { 0% { box-shadow: 0 0 0 0 #d9f7ff99; } 100% { box-shadow: 0 0 0 7px #d9f7ff00; } }
 .ap-targets { background: #0d1b2ad9; border-color: #23486e; }
 .ap-targets h2 { color: #38bdf8; font-weight: 800; }
 .arcade-play .am-choice > .ap-tile-text { font-weight: 700; }

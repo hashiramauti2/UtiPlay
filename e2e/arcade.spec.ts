@@ -35,6 +35,38 @@ async function findWord(page: Page, word: string, method: 'click' | 'drag' | 'ke
   else { await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2); await page.mouse.down(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 10 }); await page.mouse.up() }
 }
 
+for (const [width, height] of [[390, 844], [1366, 650]]) test(`word selection animates inside stable tiles at ${width}x${height}`, async ({ page }) => {
+  await page.setViewportSize({ width, height }); await mockUi(page, 'guest')
+  await page.goto(playUrl); await freezeClock(page)
+  await page.getByRole('button', { name: 'Mulai putaran' }).click()
+  const cells = page.locator('.ws-cell')
+  const layout = () => cells.evaluateAll((nodes) => nodes.map((node) => { const box = node.getBoundingClientRect(); return [box.x, box.y, box.width, box.height] }))
+  const before = await layout()
+  const [start, end] = await wordEnds(page, 'HUTAN')
+  const first = page.locator(`[data-ws-cell="${start.row}:${start.col}"]`)
+  const last = page.locator(`[data-ws-cell="${end.row}:${end.col}"]`)
+  const a = (await first.boundingBox())!, b = (await last.boundingBox())!
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 8 })
+  await expect(page.locator('.ws-selected')).toHaveCount(5)
+  expect(await last.locator('.ap-letter').evaluate((letter) => getComputedStyle(letter).animationName)).toContain('ap-letter-pick')
+  expect(await last.locator('.ap-letter').evaluate((letter) => letter.getAnimations().some((animation) => animation.playState === 'running' && animation.effect?.getTiming().iterations === Infinity))).toBe(true)
+  expect(await layout()).toEqual(before)
+  await page.screenshot({ path: `test-results/arcade-selection-${width}.png` })
+  await page.mouse.up()
+  await expect(page.locator('.ws-found')).toHaveCount(5)
+  await expect(page.locator('.ws-selected')).toHaveCount(0)
+  await expect(page.locator('.ws-timer')).toHaveText('00:40')
+  await findWord(page, 'HUTAN')
+  await expect(page.locator('.ws-timer')).toHaveText('00:40')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await first.press('Enter')
+  expect(await first.locator('.ap-letter').evaluate((letter) => getComputedStyle(letter).animationName)).toBe('none')
+  await first.press('Escape')
+  await expect(page.locator('.ws-selected')).toHaveCount(0)
+})
+
 test('guest plays three boards, earns one bonus per word, keeps partial credit and replays', async ({ page }) => {
   await mockUi(page, 'guest')
   await page.goto('/')
