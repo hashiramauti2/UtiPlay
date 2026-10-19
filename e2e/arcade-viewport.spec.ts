@@ -62,6 +62,44 @@ for (const [width, height] of [[320, 568], [360, 640], [390, 844], [412, 915], [
   })
 }
 
+for (const [width, height] of [[390, 844], [1366, 650]]) {
+  test(`image question keeps picture, prompt and readable answer labels separate at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height }); await mockUi(page)
+    await load(page, SAMPLE_MIXED_PACK.questions[3])
+    await fit(page)
+    const picture = await page.locator('.ap-picture').boundingBox()
+    const prompt = await page.locator('.ap-prompt').boundingBox()
+    const choices = await page.locator('.ap-choice-options').boundingBox()
+    expect(picture).not.toBeNull(); expect(prompt).not.toBeNull(); expect(choices).not.toBeNull()
+    if (!picture || !prompt || !choices) throw new Error('Missing image challenge panel')
+    if (width > 700) {
+      expect(picture.x + picture.width).toBeLessThanOrEqual(prompt.x)
+      expect(picture.x + picture.width).toBeLessThanOrEqual(choices.x)
+    } else expect(picture.y + picture.height).toBeLessThanOrEqual(prompt.y)
+    expect(prompt.y + prompt.height).toBeLessThanOrEqual(choices.y)
+    await expect(page.locator('.am-choice')).toHaveCount(4)
+    expect(await page.locator('.ap-choice-options .ap-pagination').count()).toBe(0)
+    const labels = await page.locator('.am-choice').evaluateAll((buttons) => buttons.map((button) => {
+      const text = button.querySelector('.ap-tile-text')!
+      const letter = button.querySelector('.ap-choice-letter')!
+      return { textWidth: text.getBoundingClientRect().width, buttonWidth: button.getBoundingClientRect().width, letterWidth: letter.getBoundingClientRect().width, background: getComputedStyle(text).backgroundColor }
+    }))
+    for (const label of labels) {
+      expect(label.textWidth).toBeGreaterThan(label.buttonWidth * .4)
+      expect(label.textWidth).toBeGreaterThan(label.letterWidth)
+      expect(label.background).toBe('rgba(0, 0, 0, 0)')
+    }
+    await page.screenshot({ path: `test-results/image-layout-${width}.png` })
+    await page.getByRole('button', { name: /^[A-D]: Kalkulator$/ }).click()
+    await expect(page.locator('.ap-result')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Belum tepat. Terus berjuang!' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Lihat hasil putaran' })).toBeInViewport({ ratio: 1 })
+    await fit(page)
+    if (width > 700) expect(await page.locator('.ap-result').evaluate((stage) => stage.scrollHeight <= stage.clientHeight + 1)).toBe(true)
+    await page.screenshot({ path: `test-results/image-result-${width}.png` })
+  })
+}
+
 test('help pauses practice, fullscreen fallback preserves the board, resize cancels gestures', async ({ page }) => {
   await mockUi(page)
   await page.addInitScript(() => { Object.defineProperty(document, 'fullscreenEnabled', { get: () => false }) })

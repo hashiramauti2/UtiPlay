@@ -55,7 +55,7 @@ export function ArcadePlayLayout({ run, now, remaining, score, index, count, com
       <strong className="ap-score">{score.toLocaleString('id-ID')}<span> poin</span></strong>
       <div className="ap-time-track" aria-hidden="true"><span style={{ width: `${Math.min(100, remaining / (q.seconds * 1000) * 100)}%` }} /></div>
     </div>
-    {result ? <section ref={resultStage} className="ap-stage ap-result">{result}</section> : <section className={`ap-stage${q.type === 'word-search' ? ' ap-stage-word' : ''}`} aria-label={`Tantangan ${QUESTION_LABELS[q.type]}`}>
+    {result ? <section ref={resultStage} className="ap-stage ap-result arcade-scrollbar">{result}</section> : <section className={`ap-stage${q.type === 'word-search' ? ' ap-stage-word' : ''}`} aria-label={`Tantangan ${QUESTION_LABELS[q.type]}`}>
       <fieldset className="ap-input" disabled={blocked || paused || remaining <= 0} aria-busy={blocked} inert={paused} aria-hidden={paused || undefined}>
         <GameReadingContext.Provider value={{ allowed: !paused && !blocked && remaining > 0, clock: competitive ? `Waktu tetap berjalan · ${formatTime(Math.ceil(remaining / 1000) * 1000)}` : '' }}><ArcadeChallenge key={q.id} run={run} now={now} presentation={presentation} onAction={onAction} /></GameReadingContext.Provider>
       </fieldset>

@@ -3,7 +3,7 @@ import { expect, type Page } from '@playwright/test'
 export async function expectArcadeViewport(page: Page, selector = '.arcade-play') {
   await expect.poll(() => page.locator(selector).evaluate((arena) => {
     const errors: string[] = []
-    const nodes = [arena, ...Array.from(arena.querySelectorAll<HTMLElement>('.ap-header,.ap-hud,.ap-stage,.ap-input,.ap-footer,.ap-paged,.ap-page-grid,.ws-board,.am-memory-grid,.am-choice-challenge,.am-token-bank,.am-fill-sentence,.am-sort-table,.ap-controls'))]
+    const nodes = [arena, ...Array.from(arena.querySelectorAll<HTMLElement>('.ap-header,.ap-hud,.ap-stage,.ap-input,.ap-footer,.ap-paged,.ap-page-grid,.ws-board,.ap-memory,.am-memory-grid,.am-choice-challenge,.ap-picture,.ap-prompt,.ap-choice-options,.am-arrange,.am-matching,.am-fill,.am-sort,.am-token-bank,.am-fill-sentence,.am-sort-table,.ap-controls'))]
     for (const node of nodes) {
       const box = node.getBoundingClientRect()
       const css = getComputedStyle(node)
