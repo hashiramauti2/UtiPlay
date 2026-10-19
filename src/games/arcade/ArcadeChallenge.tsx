@@ -55,7 +55,7 @@ function ChoiceChallenge({ question, run, onAction }: Props & { question: Choice
     <div className="ap-prompt"><p className="am-question-prompt">{question.prompt}</p>{question.prompt.length > 64 && <ReadMore title="Pertanyaan" label="Baca soal">{question.prompt}</ReadMore>}</div>
     <div role="group" aria-label="Pilihan jawaban" className="ap-choice-options"><PagedGrid label="pilihan jawaban" minWidth={180} rowHeight={64} maxColumns={2} items={run.orders[run.index].map((index, position) => {
       const eliminated = run.eliminatedChoices.includes(index)
-      return { key: index, content: <TextButton text={question.options[index]} className={`am-choice${eliminated ? ' is-eliminated' : ''}`} disabled={eliminated} aria-label={`${String.fromCharCode(65 + position)}: ${question.options[index]}${eliminated ? ', dieliminasi oleh 50:50' : ''}`} onClick={() => onAction({ kind: 'choice', index })}><span className="ap-choice-letter" aria-hidden="true">{String.fromCharCode(65 + position)}</span></TextButton> }
+      return { key: index, content: <TextButton text={question.options[index]} className={`am-choice am-choice-opt-${position % 4}${eliminated ? ' is-eliminated' : ''}`} disabled={eliminated} aria-label={`${String.fromCharCode(65 + position)}: ${question.options[index]}${eliminated ? ', dieliminasi oleh 50:50' : ''}`} onClick={() => onAction({ kind: 'choice', index })}><span className="ap-choice-letter" aria-hidden="true">{String.fromCharCode(65 + position)}</span></TextButton> }
     })} /></div>
   </div>
 }

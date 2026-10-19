@@ -7,6 +7,7 @@ import { ReadMore } from './ArenaContent'
 import { ArcadeLeaderboard } from './ArcadeLeaderboard'
 import { ArcadeSoundButton } from './ArcadeAudio'
 import { useArcadeAudio } from './arcade-audio'
+import { fireArcadeConfetti } from './arcade-fx'
 import { ARCADE_RULESET, instructions, QUESTION_LABELS, type ArcadeRun, type ChallengeCommand } from './engine'
 
 type Pending = { run: ArcadeSnapshot; action: 'start' | 'next' | 'challenge'; id: string; command?: ChallengeCommand }
@@ -71,7 +72,7 @@ export function ArcadeOnline({ runId, onLobby, onStart }: { runId: string; onLob
     const previous = previousPower.current
     const current = { used: snapshot.powerUpsUsed ?? 0, charges: snapshot.charges ?? 0 }
     previousPower.current = current
-    if (previous && current.charges > previous.charges) audio.controls.playStreak()
+    if (previous && current.charges > previous.charges) { audio.controls.playStreak(); fireArcadeConfetti('streak') }
     else if (previous && current.used > previous.used) audio.controls.playPowerUp()
   }, [snapshot, audio.controls])
   const send = async (input: Pending) => {
@@ -83,7 +84,7 @@ export function ArcadeOnline({ runId, onLobby, onStart }: { runId: string; onLob
       apply(next); setPending(null); pendingRef.current = null
       if ((next.powerUpsUsed ?? 0) > (input.run.powerUpsUsed ?? 0) || (next.charges ?? 0) > (input.run.charges ?? 0)) { /* Dedicated cue follows the confirmed state change. */ }
       else if (next.feedback === 'found') audio.controls.playFound()
-      else if (next.feedback === 'complete' || next.feedback === 'finish') audio.controls.playFinish()
+      else if (next.feedback === 'complete' || next.feedback === 'finish') { audio.controls.playFinish(); fireArcadeConfetti(next.feedback === 'finish' ? 'finish' : 'round') }
       else if (next.feedback === 'miss' || next.feedback === 'incorrect') audio.controls.playWrong()
       else if (next.feedback === 'start') audio.controls.playStart()
       else audio.controls.playClick()

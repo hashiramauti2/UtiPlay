@@ -14,6 +14,7 @@ import { GameViewport } from '../shared/GameViewport'
 import { usePracticeNavigation } from './use-practice-navigation'
 import { loadArcadeDrafts } from './drafts'
 import { QUESTION_LABELS, SAMPLE_ARCADE_PACK, SAMPLE_MIXED_PACK, applyChallenge, createArcadeRun, instructions, nextArcadeRound, pauseArcade, remainingTime, resumeArcade, startArcadeRound, tickArcade, totalUnits, unitLabel, type ArcadePack, type ArcadeQuestion, type ArcadeRun, type ChallengeCommand } from './engine'
+import { fireArcadeConfetti } from './arcade-fx'
 import '../word-search/word-search.css'
 import './arcade-mode.css'
 import './arcade-lobby.css'
@@ -131,13 +132,19 @@ function ArcadeSession({ pack, onExit, onReplay, onChooseSample }: { pack: Arcad
     const powerUsed = run.powerUpsUsed > previousPower.current.used
     const chargeEarned = run.charges > previousPower.current.charges
     previousPower.current = { used: run.powerUpsUsed, charges: run.charges }
-    if (chargeEarned) { audio.controls.playStreak(); return }
+    if (chargeEarned) { audio.controls.playStreak(); fireArcadeConfetti('streak'); return }
     if (powerUsed) { audio.controls.playPowerUp(); return }
     if (lastEvent?.type === 'found') audio.controls.playFound()
-    if (lastEvent?.type === 'complete') audio.controls.playFinish()
+    if (lastEvent?.type === 'complete') { audio.controls.playFinish(); fireArcadeConfetti('round') }
     if (lastEvent?.type === 'miss' || lastEvent?.type === 'incorrect') audio.controls.playWrong()
   }, [lastEvent, run.powerUpsUsed, run.charges, audio.controls])
-  useEffect(() => { heading.current?.focus({ preventScroll: true }); if (run.phase === 'finished') heading.current?.scrollIntoView({ block: 'start' }) }, [run.phase, run.index])
+  useEffect(() => {
+    heading.current?.focus({ preventScroll: true })
+    if (run.phase === 'finished') {
+      fireArcadeConfetti('finish')
+      heading.current?.scrollIntoView({ block: 'start' })
+    }
+  }, [run.phase, run.index])
   const start = () => { audio.controls.start(true); audio.controls.playStart(); dispatch({ type: 'start', now: Date.now() }) }
   const exitPreview = async () => {
     const wasPlaying = run.phase === 'playing'
