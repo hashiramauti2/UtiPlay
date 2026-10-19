@@ -14,6 +14,7 @@ import { useArcadeAudio } from './arcade-audio'
 import { instructions, QUESTION_LABELS, totalUnits, type ArcadeRun, type ChallengeCommand } from './engine'
 import type { ArcadePresentation } from '../../services/arcade-api'
 import './arcade-play.css'
+import './multiple-choice.css'
 
 type Props = {
   run: ArcadeRun; now: number; remaining: number; score: number; index: number; count: number
@@ -33,6 +34,7 @@ export function ArcadePlayLayout({ run, now, remaining, score, index, count, com
   const heading = useRef<HTMLHeadingElement>(null)
   const resultStage = useRef<HTMLElement>(null)
   const isResult = Boolean(result)
+  const multipleChoice = q.type === 'multiple-choice'
   useEffect(() => {
     const target = isResult ? resultStage.current?.querySelector('h1') : heading.current
     if (target) { target.tabIndex = -1; target.focus({ preventScroll: true }) }
@@ -44,15 +46,16 @@ export function ArcadePlayLayout({ run, now, remaining, score, index, count, com
   return <GameViewport className={`arcade-play ap-type-${q.type}${result ? ' ap-result-mode' : ''}`} label="Arena Arcade">
     <header className="ap-header">
       <button type="button" className="ws-icon-button" aria-label={exitLabel} onClick={() => { void exit() }}><Icon name="arrowLeft" /></button>
-      <Brand variant="mark" className="ap-brand" linked={false} />
-      <div className="ap-heading"><span>{competitive ? 'Kejar Rekor' : 'Latihan Arcade'} · {index + 1}/{count}</span><h1 ref={heading} tabIndex={-1}>{q.title}</h1></div>
+      <Brand variant={multipleChoice ? 'landscape' : 'mark'} className="ap-brand" linked={false} />
+      <div className="ap-heading"><span>{competitive ? 'Kejar Rekor' : 'Latihan Arcade'}{!multipleChoice && ` · ${index + 1}/${count}`}</span><h1 ref={heading} tabIndex={-1} className={multipleChoice ? 'ws-sr-only' : undefined}>{q.title}</h1></div>
+      {multipleChoice && <><span className="mc-round">{index + 1} / {count}</span><strong className="ap-score mc-score"><Icon name="trophy" />{score.toLocaleString('id-ID')}<span> poin</span></strong></>}
       <button type="button" className="ws-icon-button ap-fullscreen" aria-label={fullscreen.active ? 'Keluar layar penuh' : 'Layar penuh'} aria-pressed={fullscreen.active} disabled={fullscreen.pending} onClick={() => { void fullscreen.toggle() }}><Icon name={fullscreen.active ? 'minimize' : 'fullscreen'} /></button>
       <button type="button" className="ws-icon-button" aria-label="Menu dan cara main" onClick={() => { if (!competitive && !paused && !result) onPause?.(); setMenuAt({ question: q.id, result: isResult }) }}><Icon name="help" /></button>
     </header>
     <div className="ap-hud">
       <span className={`ws-timer${remaining <= 10_000 && !result ? ' am-timer-urgent' : ''}`} aria-label={`Sisa waktu ${Math.ceil(remaining / 1000)} detik`}><Icon name="clock" />{formatTime(Math.ceil(remaining / 1000) * 1000)}</span>
       <span className="ap-unit">{run.found.length}/{totalUnits(q)}<span> tuntas</span></span>
-      <strong className="ap-score">{score.toLocaleString('id-ID')}<span> poin</span></strong>
+      {!multipleChoice && <strong className="ap-score">{score.toLocaleString('id-ID')}<span> poin</span></strong>}
       <div className="ap-time-track" aria-hidden="true"><span style={{ width: `${Math.min(100, remaining / (q.seconds * 1000) * 100)}%` }} /></div>
     </div>
     {result ? <section ref={resultStage} className="ap-stage ap-result arcade-scrollbar">{result}</section> : <section className={`ap-stage${q.type === 'word-search' ? ' ap-stage-word' : ''}`} aria-label={`Tantangan ${QUESTION_LABELS[q.type]}`}>

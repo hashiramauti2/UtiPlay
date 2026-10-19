@@ -9,8 +9,8 @@ const pairs = Array.from({ length: 8 }, (_, index) => ({ id: `pair-${index}`, le
 const maximum: ArcadeQuestion[] = [
   { id: 'word-max', type: 'word-search', title: 'Cari Kata tingkat menantang', seconds: 300, difficulty: 'hard', words: ['MATAHARI', 'BINTANG', 'PLANET', 'GALAKSI', 'ANGKASA', 'ASTEROID', 'KOMET', 'SATELIT', 'ORBIT', 'BULAN', 'BUMI', 'ROKET'] },
   { id: 'memory-max', type: 'memory', title: 'Semua enam belas kartu harus terlihat', seconds: 300, pairs },
-  { id: 'choice-max', type: 'multiple-choice', title: 'Baca semua pilihan dengan nyaman', seconds: 300, prompt: 'Baca pertanyaan panjang ini dengan teliti. '.repeat(10), options: Array.from({ length: 6 }, (_, i) => `${i + 1} ${'Pilihan jawaban yang panjang namun harus dapat dibaca. '.repeat(2)}`), answer: 0 },
-  { ...SAMPLE_MIXED_PACK.questions[3], id: 'image-max', seconds: 300, prompt: 'Kenali gambar ini. '.repeat(24), options: Array.from({ length: 6 }, (_, i) => `${i + 1} ${'Pilihan gambar panjang '.repeat(5)}`) } as ArcadeQuestion,
+  { id: 'choice-max', type: 'multiple-choice', title: 'Baca semua pilihan dengan nyaman', seconds: 300, prompt: 'Baca pertanyaan panjang ini dengan teliti. '.repeat(10), options: Array.from({ length: 4 }, (_, i) => `${i + 1} ${'Pilihan jawaban yang panjang namun harus dapat dibaca. '.repeat(2)}`), answer: 0 },
+  { ...SAMPLE_MIXED_PACK.questions[3], id: 'image-max', seconds: 300, prompt: 'Kenali gambar ini. '.repeat(24), options: Array.from({ length: 4 }, (_, i) => `${i + 1} ${'Pilihan gambar panjang '.repeat(5)}`) } as ArcadeQuestion,
   { id: 'match-max', type: 'matching', title: 'Pasangkan delapan pasang', seconds: 300, pairs },
   { id: 'scramble-max', type: 'scramble', title: 'Susun dua puluh empat potongan', seconds: 300, tokens: Array.from({ length: 24 }, (_, i) => `${i + 1} ${'Potongan kata panjang '.repeat(3)}`) },
   { id: 'fill-max', type: 'fill', title: 'Delapan isian dan dua belas pengecoh', seconds: 300, sentence: Array.from({ length: 8 }, (_, i) => `Konteks kalimat yang panjang sebelum isian ${i + 1} *jawaban${i}*`).join(' '), distractors: Array.from({ length: 12 }, (_, i) => `pengecoh${i}`) },
@@ -118,20 +118,14 @@ test('help pauses practice, fullscreen fallback preserves the board, resize canc
   await expect(page.locator('.ws-board')).toHaveText(letters.replaceAll('\n', ''))
 })
 
-test('long choice pages expose every option, inspect it fully, and submit original index', async ({ page }) => {
+test('four long choices stay visible, can be inspected, and submit original index', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 }); await mockUi(page)
   await load(page, maximum[2])
   await page.getByRole('button', { name: 'Baca soal', exact: true }).click()
   await expect(page.getByRole('dialog')).toContainText((maximum[2] as { prompt: string }).prompt)
   await page.getByRole('button', { name: 'Tutup detail' }).click()
-  const seen = new Set<string>()
-  do {
-    for (const name of await page.locator('.am-choice').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('aria-label')!))) seen.add(name)
-    const next = page.getByRole('button', { name: 'pilihan jawaban: halaman berikutnya', exact: true })
-    if (!await next.count() || await next.isDisabled()) break
-    await next.click()
-  } while (seen.size < 6)
-  expect(seen.size).toBe(6)
+  await expect(page.locator('.am-choice')).toHaveCount(4)
+  await expect(page.getByRole('button', { name: 'pilihan jawaban: halaman berikutnya', exact: true })).toHaveCount(0)
   await page.getByRole('button', { name: 'Baca lengkap:', exact: false }).first().click()
   const detail = page.getByRole('dialog')
   await expect(detail).toContainText('Pilihan jawaban yang panjang')
@@ -139,6 +133,36 @@ test('long choice pages expose every option, inspect it fully, and submit origin
   await expect(page.locator('.ap-result')).toContainText('Jawaban benar:')
   await expect(page.getByRole('button', { name: 'Lihat hasil putaran' })).toBeInViewport({ ratio: 1 })
 })
+
+for (const [width, height] of [[320, 568], [360, 640], [390, 844], [568, 320], [844, 390], [1366, 650]]) {
+  test(`multiple choice fits complete text and adapts typography at ${width}x${height}`, async ({ page }) => {
+    await mockUi(page); await page.setViewportSize({ width, height })
+    const base = { id: 'adaptive-choice', type: 'multiple-choice' as const, title: 'Bahasa Inggris', seconds: 300, prompt: 'Manakah bahasa Inggris dari buku?', options: ['Door', 'Chair', 'Table', 'Book'], answer: 3 }
+    await load(page, base)
+    await fit(page)
+    const shortSize = await page.locator('.mc-answer-slot [data-fit-text]').first().evaluate((node) => parseFloat(getComputedStyle(node).fontSize))
+    await expect(page.locator('.mc-mascot')).toBeVisible()
+    expect(await page.locator('.mc-mascot').evaluate((node) => (node as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
+    const cards = await page.locator('.am-choice').evaluateAll((nodes) => nodes.map((node) => { const r = node.getBoundingClientRect(); return { x: r.x, y: r.y } }))
+    if (width <= 700 && height > 480) {
+      expect(cards.every((card) => Math.abs(card.x - cards[0].x) < 1)).toBe(true)
+      expect(cards[1].y).toBeGreaterThan(cards[0].y)
+    } else expect(cards[1].y).toBe(cards[0].y)
+    if (width === 390 || width === 1366) await page.screenshot({ path: `test-results/multiple-choice-short-${width}.png` })
+    await load(page, { ...base, prompt: 'Bacalah pertanyaan ini dengan teliti sebelum memilih jawaban yang sesuai. '.repeat(7).slice(0, 500), options: Array.from({ length: 4 }, (_, index) => `${index + 1}. ${'Pilihan jawaban panjang harus tetap dapat dibaca dengan jelas dan lengkap. '.repeat(3)}`.slice(0, 160)) })
+    await fit(page)
+    await expect.poll(() => page.locator('.mc-challenge [data-fit-text]').evaluateAll((nodes) => nodes.map((node) => {
+      const area = node.parentElement!
+      return { fits: node.scrollHeight <= area.clientHeight + 1 && node.scrollWidth <= area.clientWidth + 1, size: parseFloat(getComputedStyle(node).fontSize), slot: [area.clientWidth, area.clientHeight], text: [node.scrollWidth, node.scrollHeight] }
+    }).filter((text) => !text.fits || text.size < 8))).toEqual([])
+    const longSize = await page.locator('.mc-answer-slot [data-fit-text]').first().evaluate((node) => parseFloat(getComputedStyle(node).fontSize))
+    expect(longSize).toBeLessThan(shortSize)
+    await expect(page.locator('.am-choice')).toHaveCount(4)
+    if (width === 390 || width === 1366) await page.screenshot({ path: `test-results/multiple-choice-long-${width}.png` })
+    await page.setViewportSize({ width: height, height: width })
+    await fit(page)
+  })
+}
 
 test('maximum token, slot, matching and group pages remain actionable through completion', async ({ page }) => {
   test.setTimeout(120_000)

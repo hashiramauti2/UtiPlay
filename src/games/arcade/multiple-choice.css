@@ -1,0 +1,139 @@
+/* Multiple Choice uses bounded rows: all choices stay visible inside GameViewport. */
+.ap-type-multiple-choice { background: radial-gradient(ellipse at 90% 70%, #074a9c66, transparent 50%), radial-gradient(ellipse at 8% 5%, #102c65, transparent 60%), #020c1e; }
+.ap-type-multiple-choice .ap-header { padding: 8px 10px; gap: 14px; background: #06182dd9; border: 1px solid #214971; border-radius: 18px; }
+.ap-type-multiple-choice .ap-brand { display: block; flex: 0 1 150px; min-width: 0; width: 150px; }
+.ap-type-multiple-choice .ap-brand .brand-image { width: 100%; }
+.ap-type-multiple-choice .ap-heading { flex: 0 1 auto; }
+.ap-type-multiple-choice .ap-heading > span { color: #96efff; font-size: 14px; white-space: nowrap; }
+.mc-round { flex-shrink: 0; padding: 7px 18px; border: 1px solid #245378; border-radius: 14px; background: #0d2b49; color: #75edff; font-weight: 800; font-variant-numeric: tabular-nums; }
+.mc-score { margin-left: auto; display: flex; align-items: center; gap: 7px; border: 1px solid #19456f; background: #03142b; padding: 8px 14px; border-radius: 14px; white-space: nowrap; }
+.mc-score .ui-icon { color: #ffcb35; }
+.ap-type-multiple-choice .ap-hud { grid-template-columns: auto minmax(0, 1fr) auto; gap: 16px; padding: 12px 16px; border-color: #12669a; background: #03142be8; border-radius: 18px; }
+.ap-type-multiple-choice .ap-hud .ws-timer { font-size: clamp(18px, 2.2vw, 28px); font-weight: 900; color: #2ce1ff; }
+.ap-type-multiple-choice .ap-time-track { display: block; grid-column: 2; grid-row: 1; height: 13px; border: 1px solid #235a87; background: #102f4f; border-radius: 20px; }
+.ap-type-multiple-choice .ap-time-track > span { background: linear-gradient(90deg, #00b6fa, #25e3f7); box-shadow: inset 0 1px 3px #b0ffff, 0 0 12px #00d9ff88; }
+.ap-type-multiple-choice .ap-unit { grid-column: 3; grid-row: 1; color: #daefff; }
+.ap-type-multiple-choice .ap-stage:not(.ap-result) { padding: clamp(10px, 2vw, 24px); border: 1px solid #0aa3e8; border-radius: 24px; background: radial-gradient(ellipse at 100% 10%, #07377488, transparent 55%), linear-gradient(135deg, #071d38, #020d20); box-shadow: inset 0 1px 0 #68ceff33, 0 10px 50px #0005; }
+.arcade-play .mc-challenge { grid-template-rows: minmax(0, .85fr) minmax(0, 1.6fr); gap: clamp(10px, 2vh, 20px); container-type: size; }
+.mc-question-panel { position: relative; display: flex; min-width: 0; min-height: 0; gap: 12px; }
+.mc-question-copy { min-width: 0; min-height: 0; flex: 1; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 10px; padding: 0 0 4px 4px; }
+.mc-type { justify-self: start; display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border: 1px solid #2b6085; border-radius: 24px; background: linear-gradient(135deg, #174674, #10325a); color: #a8f3ff; font-size: 14px; font-weight: 800; }
+.mc-type .ui-icon { width: 18px; height: 18px; color: #46e4ff; }
+.arcade-play .mc-prompt { --fit-max: 44; display: flex; align-items: center; width: 100%; height: 100%; }
+.arcade-play .mc-prompt .am-question-prompt { display: block; width: 100%; margin: 0; text-align: left; overflow: visible; -webkit-line-clamp: unset; font-weight: 800; line-height: 1.23; overflow-wrap: anywhere; text-shadow: 0 3px 4px #0006; }
+.mc-mascot { flex: 0 1 23%; width: 23%; min-width: 0; height: 100%; object-fit: contain; object-position: center bottom; filter: drop-shadow(0 0 18px #007dff55); pointer-events: none; }
+.mc-read-question { position: absolute; right: 0; bottom: 0; }
+.mc-read-question .ap-read-button { padding: 3px; width: 44px; border-radius: 50%; background: #09233fdd; }
+.mc-read-question .ap-read-button span { display: none; }
+.mc-long-prompt .mc-mascot { flex-basis: 13%; width: 13%; }
+.arcade-play .mc-long-prompt { grid-template-rows: minmax(0, 1.1fr) minmax(0, 1.6fr); }
+.mc-long-prompt .mc-type { display: none; }
+.mc-long-prompt .mc-question-copy { grid-template-rows: minmax(0, 1fr); }
+.mc-long-prompt .mc-read-question { top: 0; bottom: auto; }
+.mc-long-prompt .mc-prompt { padding-right: 46px; }
+.arcade-play .mc-long-prompt.mc-two-choices { grid-template-rows: minmax(0, 1.4fr) minmax(0, 1fr); }
+.mc-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(var(--mc-rows), minmax(0, 1fr)); gap: clamp(10px, 2cqh, 18px); padding-bottom: 7px; }
+.mc-answer-slot { --fit-max: 34; min-width: 0; min-height: 0; }
+.mc-answer-slot .ap-tile { height: 100%; position: relative; }
+.arcade-play .mc-answer-slot .am-choice { height: 100%; min-height: 0; padding: clamp(8px, 2cqh, 20px); gap: clamp(10px, 1.8vw, 24px); border: 2px solid var(--mc-edge); border-radius: 20px; background: linear-gradient(160deg, var(--mc-top), var(--mc-bottom)); box-shadow: 0 6px 0 var(--mc-shadow), 0 10px 20px var(--mc-glow), inset 0 1px 2px #ffffff66; text-shadow: 0 2px 3px #0003; }
+.mc-answer-slot .am-choice-opt-0 { --mc-top: #ff4779; --mc-bottom: #d90544; --mc-edge: #ff8cab; --mc-shadow: #95032e; --mc-glow: #fb1e542e; }
+.mc-answer-slot .am-choice-opt-1 { --mc-top: #04c9f7; --mc-bottom: #0083d5; --mc-edge: #48e7ff; --mc-shadow: #005c99; --mc-glow: #00aaff30; }
+.mc-answer-slot .am-choice-opt-2 { --mc-top: #ffba09; --mc-bottom: #e17b00; --mc-edge: #ffe579; --mc-shadow: #9c4f00; --mc-glow: #ffb00030; }
+.mc-answer-slot .am-choice-opt-3 { --mc-top: #04dca0; --mc-bottom: #009d76; --mc-edge: #49f9c4; --mc-shadow: #006b50; --mc-glow: #00eaa030; }
+.arcade-play .mc-answer-slot .ap-choice-letter { flex: 0 0 clamp(36px, 4.6vw, 58px); height: clamp(36px, 4.6vw, 58px); border-radius: 13px; font-size: clamp(24px, 3vw, 36px); font-weight: 900; background: #ffffff36; }
+.arcade-play .mc-answer-slot .ap-tile-text { display: flex; align-items: center; height: 100%; min-height: 0; min-width: 0; overflow: visible; -webkit-line-clamp: unset; line-height: 1.2; font-weight: 800; }
+.mc-answer-slot [data-fit-text] { display: block; width: 100%; overflow-wrap: anywhere; }
+.mc-answer-slot .ap-inspect { position: absolute; right: 0; top: 0; width: 44px; min-height: 44px; border: 0; background: #062448bb; border-radius: 0 18px 0 12px; }
+.mc-answer-slot:has(.ap-inspect) .am-choice { padding-right: 48px; }
+.ap-type-multiple-choice .ap-footer { padding-top: 4px; }
+.ap-type-multiple-choice .am-power-counts { padding: 10px 14px; border: 1px solid #1d4b73; border-radius: 14px; background: #03152be8; }
+.ap-type-multiple-choice .am-power-compact .am-power-button { min-height: 48px; padding: 10px 20px; border: 1px solid #22ffe1; border-radius: 18px; background: linear-gradient(135deg, #00d8ad, #009d82); }
+@media (max-width: 700px) {
+  .ap-type-multiple-choice .ap-header { gap: 7px; padding: 5px; border-radius: 14px; }
+  .ap-type-multiple-choice .ap-header > .ws-icon-button { width: 36px; min-width: 36px; }
+  .ap-type-multiple-choice .ap-brand { flex-basis: 106px; width: 106px; margin-right: auto; }
+  .ap-type-multiple-choice .ap-heading { display: contents; }
+  .ap-type-multiple-choice .ap-heading > span { display: none; }
+  .mc-round { padding: 6px 9px; font-size: 13px; border-radius: 11px; }
+  .mc-score { margin: 0; gap: 4px; padding: 6px 8px; font-size: 14px; }
+  .mc-score > span { display: none; }
+  .mc-score .ui-icon { width: 16px; height: 16px; }
+  .ap-type-multiple-choice .ap-hud { grid-template-columns: 1fr auto; gap: 6px; padding: 9px 10px; border-radius: 14px; }
+  .ap-type-multiple-choice .ap-unit { grid-column: 2; }
+  .ap-type-multiple-choice .ap-time-track { grid-column: 1/-1; grid-row: 2; height: 9px; }
+  .ap-type-multiple-choice .ap-stage:not(.ap-result) { padding: 10px; border-radius: 18px; }
+  .arcade-play .mc-challenge { grid-template-rows: minmax(0, .78fr) minmax(0, 2fr); gap: 10px; }
+  .mc-options { grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(var(--mc-count), minmax(0, 1fr)); gap: 10px; }
+  .mc-question-copy { gap: 7px; padding-left: 2px; }
+  .mc-type { padding: 5px 9px; font-size: 11px; gap: 6px; }
+  .mc-type .ui-icon { width: 14px; height: 14px; }
+  .arcade-play .mc-prompt { --fit-max: 29; }
+  .mc-mascot { flex-basis: 27%; width: 27%; }
+  .mc-long-prompt .mc-mascot { display: none; }
+  .mc-answer-slot { --fit-max: 25; }
+  .arcade-play .mc-answer-slot .am-choice { padding: 8px 12px; gap: 12px; border-radius: 15px; box-shadow: 0 4px 0 var(--mc-shadow), 0 6px 10px var(--mc-glow), inset 0 1px 2px #ffffff66; }
+  .arcade-play .mc-answer-slot .ap-choice-letter { flex-basis: 38px; height: 38px; border-radius: 10px; font-size: 26px; }
+  .mc-answer-slot:has(.ap-inspect) .am-choice { padding-right: 44px; }
+  .ap-type-multiple-choice .am-power-counts { padding: 7px 8px; }
+  .ap-type-multiple-choice .am-power-compact .am-power-button { min-height: 44px; padding: 8px 12px; }
+}
+@media (max-width: 370px) {
+  .ap-type-multiple-choice .ap-brand { width: 85px; flex-basis: 85px; }
+  .ap-type-multiple-choice .ap-header { gap: 4px; }
+  .mc-round { padding-inline: 6px; }
+  .mc-score { font-size: 12px; padding-inline: 5px; gap: 3px; }
+  .mc-score .ui-icon { display: none; }
+  .ap-type-multiple-choice .am-power-compact .am-power-counts { padding: 6px 5px; font-size: 11px; }
+  .ap-type-multiple-choice .am-streak > span, .ap-type-multiple-choice .am-charge > span { white-space: nowrap; }
+  .ap-type-multiple-choice .am-power-compact .am-power-button { padding-inline: 8px; }
+}
+@media (max-height: 650px) {
+  .mc-long-answers.mc-challenge { grid-template-rows: minmax(0, .65fr) minmax(0, 2fr); }
+  .arcade-play .mc-long-prompt.mc-challenge { grid-template-rows: minmax(0, 1fr) minmax(0, 1.65fr); }
+  .mc-type { font-size: 10px; padding: 3px 8px; }
+  .mc-question-copy { gap: 5px; }
+  .arcade-play .mc-answer-slot .am-choice { padding-block: 6px; }
+  .arcade-play .mc-long-answers .am-choice { gap: 6px; padding: 5px 8px; }
+  .arcade-play .mc-long-answers .ap-choice-letter { flex-basis: 27px; height: 32px; font-size: 20px; }
+  .mc-long-answers .mc-answer-slot:has(.ap-inspect) .am-choice { padding-right: 36px; }
+  .mc-long-answers .mc-answer-slot .ap-inspect { width: 32px; }
+}
+@media (max-height: 650px) and (max-width: 499px) {
+  .ap-type-multiple-choice .ap-header { padding-block: 3px; }
+  .ap-type-multiple-choice .ap-hud { padding-block: 6px; }
+  .ap-type-multiple-choice .ap-footer .ws-feedback { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .arcade-play .mc-challenge.mc-long-answers { grid-template-rows: minmax(0, 1fr) minmax(calc(var(--mc-count) * 54px + (var(--mc-count) - 1) * 8px + 7px), 1.65fr); gap: 8px; }
+  .arcade-play .mc-challenge.mc-long-prompt.mc-two-choices { grid-template-rows: minmax(0, 1.4fr) minmax(123px, 1fr); }
+  .arcade-play .mc-long-prompt .mc-prompt { padding-right: 0; }
+  .mc-long-prompt .am-question-prompt::before { content: ''; float: right; width: 26px; height: 26px; }
+  .mc-long-prompt .mc-read-question { right: 0; top: 0; }
+  .mc-long-prompt .mc-read-question .ap-read-button { width: 24px; min-width: 24px; min-height: 24px; opacity: .8; }
+  .mc-long-prompt .mc-read-question .ui-icon { width: 14px; height: 14px; }
+  .mc-long-answers .mc-options { gap: 8px; }
+}
+@media (max-height: 480px) and (min-width: 500px) {
+  .ap-type-multiple-choice { grid-template-columns: 140px minmax(0, 1fr); }
+  .ap-type-multiple-choice .ap-header { flex-wrap: wrap; gap: 4px; padding: 4px; }
+  .ap-type-multiple-choice .ap-header > .ws-icon-button { width: 36px; min-width: 36px; }
+  .ap-type-multiple-choice .ap-brand, .ap-type-multiple-choice .ap-heading > span { display: none; }
+  .ap-type-multiple-choice .ap-header .mc-round { order: 0; }
+  .ap-type-multiple-choice .ap-header .mc-score { order: 3; width: 100%; justify-content: center; margin: 0; }
+  .ap-type-multiple-choice .ap-hud { grid-template-columns: 1fr auto; padding: 6px; gap: 5px; }
+  .ap-type-multiple-choice .ap-unit { grid-column: 2; }
+  .ap-type-multiple-choice .ap-hud .ws-timer { font-size: 18px; }
+  .ap-type-multiple-choice .ap-time-track { grid-column: 1/-1; grid-row: 2; height: 7px; }
+  .ap-type-multiple-choice .ap-stage:not(.ap-result) { padding: 8px; border-radius: 16px; }
+  .arcade-play .mc-challenge { grid-template-rows: minmax(0, .7fr) minmax(0, 1.6fr); gap: 8px; }
+  .arcade-play .mc-challenge.mc-long-prompt { grid-template-rows: minmax(0, .8fr) minmax(0, 1.6fr); }
+  .arcade-play .mc-challenge.mc-long-prompt.mc-two-choices { grid-template-rows: minmax(0, .85fr) minmax(0, 1fr); }
+  .mc-two-choices.mc-long-prompt .mc-options { grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(2, minmax(0, 1fr)); }
+  .arcade-play .mc-prompt { --fit-max: 24; }
+  .mc-options { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(var(--mc-rows), minmax(0, 1fr)); gap: 8px; }
+  .mc-answer-slot { --fit-max: 22; }
+  .mc-long-prompt .mc-mascot { display: none; }
+  .arcade-play .mc-answer-slot .am-choice { gap: 6px; padding: 6px; }
+  .arcade-play .mc-answer-slot .ap-choice-letter { flex-basis: 26px; height: 30px; font-size: 18px; border-radius: 7px; }
+  .mc-answer-slot:has(.ap-inspect) .am-choice { padding-right: 34px; }
+  .mc-answer-slot .ap-inspect { width: 32px; }
+  .ap-type-multiple-choice .am-power-counts { padding: 4px; }
+}

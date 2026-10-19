@@ -114,6 +114,10 @@ describe('Arcade mixed rules', () => {
   it('rejects invalid keys, ambiguous pairs, malformed blanks, duplicate categories and unsafe images', () => {
     const invalid = (q: unknown) => () => validateArcadePack({ ...SAMPLE_MIXED_PACK, questions: [q] })
     expect(invalid({ ...question('multiple-choice'), answer: 9 })).toThrow('kunci jawaban')
+    for (const type of ['multiple-choice', 'image-quiz'] as const) {
+      expect(() => validateArcadePack({ ...SAMPLE_MIXED_PACK, questions: [{ ...question(type), options: ['Benar', 'Salah'], answer: 0 }] })).not.toThrow()
+      expect(invalid({ ...question(type), options: ['Satu', 'Dua', 'Tiga', 'Empat', 'Lima'], answer: 0 })).toThrow('2–4')
+    }
     expect(invalid({ ...question('memory'), pairs: [{ id: 'a', left: 'Same', right: 'One' }, { id: 'b', left: 'Same', right: 'Two' }] })).toThrow('ambigu')
     expect(invalid({ ...question('fill'), sentence: 'I *go to school' })).toThrow('bintang')
     expect(invalid({ ...question('grouping'), groups: [{ id: 'a', title: 'Same', items: ['One'] }, { id: 'b', title: 'Same', items: ['Two'] }] })).toThrow('berbeda')

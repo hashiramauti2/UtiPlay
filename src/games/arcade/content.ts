@@ -75,7 +75,7 @@ export function validateArcadePack(value: unknown): ArcadePack {
           return { ...base, type: q.type, pairs }
         }
         case 'multiple-choice': case 'image-quiz': {
-          if (!text(q.prompt, 500) || !strings(q.options, 2, 6) || !unique(q.options) || !Number.isInteger(q.answer) || (q.answer as number) < 0 || (q.answer as number) >= q.options.length) throw new Error('Isi pertanyaan, 2–6 pilihan yang berbeda, dan kunci jawaban yang tersedia.')
+          if (!text(q.prompt, 500) || !strings(q.options, 2, 4) || !unique(q.options) || !Number.isInteger(q.answer) || (q.answer as number) < 0 || (q.answer as number) >= q.options.length) throw new Error('Isi pertanyaan, 2–4 pilihan yang berbeda, dan kunci jawaban yang tersedia.')
           if (q.type === 'image-quiz' && (!validImageSource(q.imageUrl) || !text(q.imageAlt, 160))) throw new Error('Tambahkan gambar HTTPS/unggahan PNG, JPG, atau WebP dan deskripsi gambarnya.')
           return { ...base, type: q.type, prompt: q.prompt.trim(), options: q.options.map((option) => option.trim()), answer: q.answer as number, ...(q.type === 'image-quiz' ? { imageUrl: q.imageUrl as string, imageAlt: (q.imageAlt as string).trim() } : {}) }
         }

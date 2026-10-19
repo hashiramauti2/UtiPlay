@@ -7,6 +7,7 @@ const shapes = {
   chevronRight: <path d="m9 5 7 7-7 7" />,
   chevronDown: <path d="m6 9 6 6 6-6" />,
   grid: <><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /></>,
+  trophy: <><path d="M8 3h8v5a4 4 0 0 1-8 0V3Zm0 2H4v2a4 4 0 0 0 4 4m8-6h4v2a4 4 0 0 1-4 4m-4 1v6m-4 3h8m-6-3h4v3h-4Z" /></>,
   help: <><circle cx="12" cy="12" r="9" /><path d="M9.5 9a2.5 2.5 0 1 1 4.3 1.7c-1.1.7-1.8 1.1-1.8 2.8m0 3h.01" /></>,
   users: <><circle cx="9" cy="8" r="3.5" /><path d="M2 21v-2a7 7 0 0 1 14 0v2M16 4.5a3.5 3.5 0 0 1 0 7M19 14a5 5 0 0 1 3 5v2" /></>,
   run: <><circle cx="15" cy="4" r="2" /><path d="m12 8-4 4-4-1m8-3 4 5 4-2m-8-3-2 7 5 3-2 4m-3-7-4 6H2" /></>,

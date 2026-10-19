@@ -1,6 +1,7 @@
 import { useState, type CSSProperties, type DragEvent } from 'react'
 import { Icon } from '../../ui/Icon'
 import { ArcadeBoard } from './ArcadeBoard'
+import { ArcadeMultipleChoice } from './ArcadeMultipleChoice'
 import { PagedGrid, ReadMore, TextButton } from './ArenaContent'
 import { useElementSize } from '../shared/use-element-size'
 import type { ArcadePresentation } from '../../services/arcade-api'
@@ -20,7 +21,8 @@ export function ArcadeChallenge({ run, onAction, presentation, now = Date.now() 
   switch (question.type) {
     case 'word-search': return <ArcadeBoard puzzle={run.puzzles[run.index]!} found={run.found} hint={run.wordHint} onSelect={(start, end) => onAction({ kind: 'word', start, end })} />
     case 'memory': return <MemoryChallenge run={run} onAction={onAction} peeking={peeking} />
-    case 'multiple-choice': case 'image-quiz': return <ChoiceChallenge question={question} run={run} onAction={onAction} />
+    case 'multiple-choice': return <ArcadeMultipleChoice question={question} run={run} onAction={onAction} />
+    case 'image-quiz': return <ChoiceChallenge question={question} run={run} onAction={onAction} />
     case 'matching': return <MatchingChallenge question={question} run={run} onAction={onAction} presentation={presentation} />
     case 'scramble': return <ScrambleChallenge question={question} run={run} onAction={onAction} />
     case 'fill': return <FillChallenge question={question} run={run} onAction={onAction} presentation={presentation} />

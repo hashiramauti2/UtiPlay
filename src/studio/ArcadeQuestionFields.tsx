@@ -31,7 +31,7 @@ export function ArcadeQuestionFields({ q, index, update }: { q: ArcadeQuestionDr
     {(q.type === 'memory' || q.type === 'matching') && area('pairs', `Pasangan soal ${n}`, `Satu pasangan per baris, format Kiri | Kanan. Contoh: Cat | Kucing. Isi 2–8 pasangan berbeda. ${q.type === 'memory' ? '+5' : '+3'} detik per pasangan benar.`)}
     {(q.type === 'multiple-choice' || q.type === 'image-quiz') && <>
       {input('prompt', `Pertanyaan soal ${n}`, 500)}
-      {area('options', `Pilihan jawaban soal ${n}`, 'Isi 2–6 pilihan berbeda, satu pilihan per baris. Urutan tampil di permainan diacak.')}
+      {area('options', `Pilihan jawaban soal ${n}`, 'Isi 2–4 pilihan berbeda, satu pilihan per baris. Urutan tampil di permainan diacak.')}
       {field('answer', `Kunci jawaban soal ${n}`, <select id={`arcade-answer-${q.id}`} value={q.answer} onChange={(event) => update({ answer: Number(event.target.value) })}>{lines(q.options).map((option, i) => <option key={i} value={i}>{String.fromCharCode(65 + i)}. {option}</option>)}</select>)}
     </>}
     {q.type === 'image-quiz' && <>

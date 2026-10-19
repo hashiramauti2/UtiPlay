@@ -12,11 +12,11 @@ export function ReadMore({ title, children, label = 'Baca lengkap' }: { title: s
   return <><button type="button" className="ap-read-button" onClick={() => setOpen(true)} aria-label={label}><Icon name="search" /><span>{label}</span></button>{open && allowed && <GameDialog title={title} onClose={() => setOpen(false)}>{children}</GameDialog>}</>
 }
 
-export function TextButton({ text, children, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { text: string }) {
+export function TextButton({ text, children, fitText = false, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { text: string; fitText?: boolean }) {
   const [open, setOpen] = useState(false)
   const { allowed } = useContext(GameReadingContext)
   useEffect(() => { if (!allowed) setOpen(false) }, [allowed])
-  return <div className="ap-tile"><button type="button" {...props}><span className="ap-tile-text">{text}</span>{children}</button>{text.length > 24 && <button type="button" className="ap-inspect" aria-label={`Baca lengkap: ${text}`} onClick={() => setOpen(true)}><Icon name="search" /></button>}
+  return <div className="ap-tile"><button type="button" {...props}><span className="ap-tile-text">{fitText ? <span data-fit-text>{text}</span> : text}</span>{children}</button>{text.length > (fitText ? 100 : 24) && <button type="button" className="ap-inspect" aria-label={`Baca lengkap: ${text}`} onClick={() => setOpen(true)}><Icon name="search" /></button>}
     {open && allowed && <GameDialog title="Baca pilihan" onClose={() => setOpen(false)} footer={!props.disabled && props.onClick ? <button type="button" className="ui-button ui-button-primary" onClick={(event) => { setOpen(false); props.onClick?.(event) }}>Pilih ini<Icon name="check" /></button> : undefined}>{text}</GameDialog>}
   </div>
 }

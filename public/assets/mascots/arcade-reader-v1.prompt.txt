@@ -1,0 +1,5 @@
+Asset: arcade-reader-v1.webp (512 x 512, transparent WebP)
+Generated with the built-in ImageGen tool; optimized from the original transparent PNG.
+
+Prompt:
+Use case: stylized-concept. Asset type: transparent decorative mascot for UtiPlay educational multiple choice quiz. Create a single adorable polished 3D baby robot, white rounded helmet/body with cobalt blue trim, glossy dark navy face screen, bright cyan happy crescent eyes and small smiling mouth, two tiny cyan antennae. Robot is sitting reading an open orange storybook with blank pages, looking delighted. A few tiny cyan four point sparkles float close around it. Friendly high-quality toy-like 3D rendering, cyan rim glow, crisp silhouette. Full body fully within square canvas, centered with tight but uncropped framing. Transparent background, no scenery, no text, no letters, no logos, no watermark. Must be clearly readable as a small illustration on a dark navy quiz interface.
