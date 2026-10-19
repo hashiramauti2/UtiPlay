@@ -62,6 +62,39 @@ for (const [width, height] of [[320, 568], [360, 640], [390, 844], [412, 915], [
   })
 }
 
+for (const [width, height] of [[320, 568], [360, 640], [390, 844], [412, 915], [568, 320], [844, 390], [768, 1024], [1366, 650]]) {
+  test(`image quiz reference layout keeps image and all answers readable at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height }); await mockUi(page)
+    for (const question of [SAMPLE_MIXED_PACK.questions[3], maximum[3], variants[3]]) {
+      await load(page, question)
+      await fit(page)
+      await expect(page.locator('.am-choice')).toHaveCount('options' in question ? question.options.length : 4)
+      await expect(page.locator('.ap-pagination')).toHaveCount(0)
+      expect(await page.locator('.am-quiz-image').evaluate((node) => node.clientHeight)).toBeGreaterThan(24)
+      await expect.poll(() => page.locator('.iq-challenge [data-fit-text]').evaluateAll((nodes) => nodes.flatMap((node) => {
+        const area = node.parentElement!
+        return node.scrollHeight > area.clientHeight + 1 || node.scrollWidth > area.clientWidth + 1 ? [{ size: getComputedStyle(node).fontSize, text: [node.scrollWidth, node.scrollHeight], slot: [area.clientWidth, area.clientHeight] }] : []
+      }))).toEqual([])
+      if (question === SAMPLE_MIXED_PACK.questions[3]) {
+        const cards = await page.locator('.iq-options .mc-answer-slot').evaluateAll((nodes) => nodes.map((node) => { const box = node.getBoundingClientRect(); return { x: box.x, y: box.y } }))
+        if (height > 480) expect(cards[1].y).toBe(cards[0].y)
+        if (width <= 700 && height > 480) {
+          const picture = (await page.locator('.am-quiz-image').boundingBox())!
+          const clue = (await page.locator('.am-image-clue').boundingBox())!
+          expect(Math.abs(picture.width - clue.width)).toBeLessThan(1)
+          expect(clue.y).toBeGreaterThanOrEqual(picture.y + picture.height)
+        }
+        await page.screenshot({ path: `test-results/image-quiz-${width}x${height}.png` })
+        const before = await page.evaluate(() => window.scrollY)
+        await page.mouse.move(width / 2, height / 2); await page.mouse.wheel(0, 400)
+        await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
+        expect(await page.evaluate(() => window.scrollY)).toBe(before)
+        expect(await page.locator('.game-viewport').evaluate((node) => Math.abs(node.getBoundingClientRect().height - window.visualViewport!.height))).toBeLessThan(1)
+      }
+    }
+  })
+}
+
 for (const [width, height] of [[390, 844], [1366, 650]]) {
   test(`image question keeps picture, prompt and readable answer labels separate at ${width}x${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height }); await mockUi(page)
@@ -203,10 +236,12 @@ test('unsaved Studio preview fills viewport and restores draft, editor position 
   await page.getByRole('button', { name: 'Mulai putaran', exact: true }).click()
   await fit(page)
   await expect(page.locator('#root')).toHaveAttribute('inert', '')
+  await expect(page.locator('body')).toHaveCSS('position', 'fixed')
   await page.getByRole('button', { name: 'Kembali ke editor', exact: true }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Keluar latihan', exact: true }).click()
   await expect(page.getByLabel('Nama paket', { exact: true })).toHaveValue('Perubahan belum disimpan')
   await expect(preview).toBeFocused()
+  await expect(page.locator('body')).not.toHaveCSS('position', 'fixed')
   await expect.poll(() => page.locator('.studio-body').evaluate((node) => node.scrollTop)).toBe(scroll)
 })
 
@@ -252,7 +287,7 @@ test('image detail preserves blur and a failed image leaves its choices usable',
   await page.getByRole('button', { name: 'Lihat gambar', exact: true }).click()
   await expect(page.getByRole('dialog').locator('img')).toHaveCSS('filter', 'blur(18px)')
   await page.getByRole('button', { name: 'Tutup detail' }).click()
-  await page.getByRole('button', { name: 'Buka clue · −50 poin', exact: true }).click()
+  await page.getByRole('button', { name: 'Buka petunjuk · −50 poin', exact: true }).click()
   await page.getByRole('button', { name: 'Lihat gambar', exact: true }).click()
   await expect(page.getByRole('dialog').locator('img')).toHaveCSS('filter', 'blur(5px)')
   await page.getByRole('button', { name: 'Tutup detail' }).click()

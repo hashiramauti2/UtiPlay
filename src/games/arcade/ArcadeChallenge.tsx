@@ -2,10 +2,11 @@ import { useState, type CSSProperties, type DragEvent } from 'react'
 import { Icon } from '../../ui/Icon'
 import { ArcadeBoard } from './ArcadeBoard'
 import { ArcadeMultipleChoice } from './ArcadeMultipleChoice'
+import { ArcadeImageQuiz } from './ArcadeImageQuiz'
 import { PagedGrid, ReadMore, TextButton } from './ArenaContent'
 import { useElementSize } from '../shared/use-element-size'
 import type { ArcadePresentation } from '../../services/arcade-api'
-import { fillParts, groupItems, type ArcadeRun, type ChallengeCommand, type ChoiceQuestion, type FillQuestion, type GroupQuestion, type PairQuestion, type ScrambleQuestion } from './engine'
+import { fillParts, groupItems, type ArcadeRun, type ChallengeCommand, type FillQuestion, type GroupQuestion, type PairQuestion, type ScrambleQuestion } from './engine'
 
 type Props = { run: ArcadeRun; onAction: (command: ChallengeCommand) => void; presentation?: ArcadePresentation; now?: number }
 const dragType = 'application/x-utiplay-arcade'
@@ -22,7 +23,7 @@ export function ArcadeChallenge({ run, onAction, presentation, now = Date.now() 
     case 'word-search': return <ArcadeBoard puzzle={run.puzzles[run.index]!} found={run.found} hint={run.wordHint} onSelect={(start, end) => onAction({ kind: 'word', start, end })} />
     case 'memory': return <MemoryChallenge run={run} onAction={onAction} peeking={peeking} />
     case 'multiple-choice': return <ArcadeMultipleChoice question={question} run={run} onAction={onAction} />
-    case 'image-quiz': return <ChoiceChallenge question={question} run={run} onAction={onAction} />
+    case 'image-quiz': return <ArcadeImageQuiz question={question} run={run} onAction={onAction} />
     case 'matching': return <MatchingChallenge question={question} run={run} onAction={onAction} presentation={presentation} />
     case 'scramble': return <ScrambleChallenge question={question} run={run} onAction={onAction} />
     case 'fill': return <FillChallenge question={question} run={run} onAction={onAction} presentation={presentation} />
@@ -48,18 +49,6 @@ function MemoryChallenge({ run, onAction, peeking }: Props & { peeking: boolean 
     const open = matched || run.opened.includes(index) || peeking
     return <button type="button" key={index} className={`am-memory-card${open ? ' is-open' : ''}${matched ? ' is-matched' : ''}${peeking && !matched ? ' is-peeking' : ''}`} disabled={matched || peeking || run.opened.length >= 2} aria-pressed={open} aria-label={open ? `Kartu ${index + 1}: ${card.text}` : `Kartu ${index + 1}, tertutup`} onClick={() => onAction({ kind: 'flip', index })}><span className="am-memory-inner" aria-hidden="true"><span className="am-memory-back"><Icon name="game" /><small>UTIPLAY</small></span><span className="am-memory-front"><span className="ap-tile-text">{open ? card.text : null}</span>{matched && <Icon name="check" />}</span></span></button>
   })}</div><div className="ap-memory-details">{exposed.length ? <ReadMore title="Kartu terbuka" label="Baca kartu terbuka">{exposed.map(({ card, index }) => 'Kartu ' + (index + 1) + ': ' + card.text).join('\n')}</ReadMore> : <span>Balik dua kartu untuk mencari pasangan.</span>}</div></div>
-}
-
-function ChoiceChallenge({ question, run, onAction }: Props & { question: ChoiceQuestion }) {
-  const [imageError, setImageError] = useState(false)
-  return <div className={`am-choice-challenge${question.type === 'image-quiz' ? ' has-image' : ''}`}>
-    {question.type === 'image-quiz' && <div className="ap-picture"><div className="am-quiz-image">{imageError ? <p role="alert">Gambar belum dapat dimuat. Periksa sumber gambar pada paket.</p> : <><img src={question.imageUrl} alt={question.imageAlt} style={{ filter: `blur(${run.hintUsed ? 5 : 18}px)` }} onError={() => setImageError(true)} /><div className="ap-image-inspect"><ReadMore title="Amati gambar" label="Lihat gambar"><img src={question.imageUrl} alt={question.imageAlt} style={{ filter: `blur(${run.hintUsed ? 5 : 18}px)` }} /></ReadMore></div></>}</div><button type="button" className="ui-button am-image-clue" disabled={run.hintUsed || imageError} onClick={() => onAction({ kind: 'hint' })}><Icon name="bolt" />{run.hintUsed ? 'Clue dipakai · −50 poin' : 'Buka clue · −50 poin'}</button></div>}
-    <div className="ap-prompt"><p className="am-question-prompt">{question.prompt}</p>{question.prompt.length > 64 && <ReadMore title="Pertanyaan" label="Baca soal">{question.prompt}</ReadMore>}</div>
-    <div role="group" aria-label="Pilihan jawaban" className="ap-choice-options"><PagedGrid label="pilihan jawaban" minWidth={180} rowHeight={64} maxColumns={2} items={run.orders[run.index].map((index, position) => {
-      const eliminated = run.eliminatedChoices.includes(index)
-      return { key: index, content: <TextButton text={question.options[index]} className={`am-choice am-choice-opt-${position % 4}${eliminated ? ' is-eliminated' : ''}`} disabled={eliminated} aria-label={`${String.fromCharCode(65 + position)}: ${question.options[index]}${eliminated ? ', dieliminasi oleh 50:50' : ''}`} onClick={() => onAction({ kind: 'choice', index })}><span className="ap-choice-letter" aria-hidden="true">{String.fromCharCode(65 + position)}</span></TextButton> }
-    })} /></div>
-  </div>
 }
 
 function MatchingChallenge({ question, run, onAction, presentation }: Props & { question: PairQuestion }) {

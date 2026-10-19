@@ -262,7 +262,7 @@ test.describe('Arcade with real local API and isolated test accounts', () => {
     await act(player.getByRole('button', { name: 'Lanjut ke soal 3', exact: true }))
     await act(player.getByRole('group', { name: 'Pilihan jawaban' }).getByRole('button', { name: /Book/ }))
     await act(player.getByRole('button', { name: 'Lanjut ke soal 4', exact: true }))
-    await act(player.getByRole('button', { name: 'Buka clue · −50 poin', exact: true }))
+    await act(player.getByRole('button', { name: 'Buka petunjuk · −50 poin', exact: true }))
     await act(player.getByRole('group', { name: 'Pilihan jawaban' }).getByRole('button', { name: /UtiPlay/ }))
     await act(player.getByRole('button', { name: 'Lanjut ke soal 5', exact: true }))
     for (const text of ['I', 'love', 'learning', 'English']) await act(player.getByRole('group', { name: 'Bank kata susun kalimat' }).getByRole('button', { name: text, exact: true }))

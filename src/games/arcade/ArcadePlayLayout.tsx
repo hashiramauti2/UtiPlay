@@ -15,6 +15,7 @@ import { instructions, QUESTION_LABELS, totalUnits, type ArcadeRun, type Challen
 import type { ArcadePresentation } from '../../services/arcade-api'
 import './arcade-play.css'
 import './multiple-choice.css'
+import './image-quiz.css'
 
 type Props = {
   run: ArcadeRun; now: number; remaining: number; score: number; index: number; count: number
@@ -55,7 +56,7 @@ export function ArcadePlayLayout({ run, now, remaining, score, index, count, com
     <div className="ap-hud">
       <span className={`ws-timer${remaining <= 10_000 && !result ? ' am-timer-urgent' : ''}`} aria-label={`Sisa waktu ${Math.ceil(remaining / 1000)} detik`}><Icon name="clock" />{formatTime(Math.ceil(remaining / 1000) * 1000)}</span>
       <span className="ap-unit">{run.found.length}/{totalUnits(q)}<span> tuntas</span></span>
-      {!multipleChoice && <strong className="ap-score">{score.toLocaleString('id-ID')}<span> poin</span></strong>}
+      {!multipleChoice && <strong className="ap-score">{q.type === 'image-quiz' && <Icon name="trophy" />}{score.toLocaleString('id-ID')}<span> poin</span></strong>}
       <div className="ap-time-track" aria-hidden="true"><span style={{ width: `${Math.min(100, remaining / (q.seconds * 1000) * 100)}%` }} /></div>
     </div>
     {result ? <section ref={resultStage} className="ap-stage ap-result arcade-scrollbar">{result}</section> : <section className={`ap-stage${q.type === 'word-search' ? ' ap-stage-word' : ''}`} aria-label={`Tantangan ${QUESTION_LABELS[q.type]}`}>
@@ -67,7 +68,7 @@ export function ArcadePlayLayout({ run, now, remaining, score, index, count, com
     </section>}
     <footer className={`ap-footer${network ? ' has-network' : ''}`}>
       {network && <div className="ap-network">{network}</div>}
-      <p className="ws-feedback" role="status">{fullscreen.error || (paused ? 'Permainan dijeda.' : feedback)}</p>
+      <p className={`ws-feedback${q.type === 'image-quiz' && !paused && !fullscreen.error && feedback === instructions(q) ? ' iq-default-feedback' : ''}`} role="status">{fullscreen.error || (paused ? 'Permainan dijeda.' : feedback)}</p>
       {resultAction ?? <div className="ap-controls"><ArcadePowerUps compact run={run} now={now} enabled={powerEnabled} disabled={blocked || remaining <= 0} onUse={() => onAction({ kind: 'power-up' })} />{onPause && <button type="button" className="ws-icon-button" aria-label={paused ? 'Lanjutkan permainan' : 'Jeda permainan'} onClick={paused ? onResume : onPause}><Icon name={paused ? 'play' : 'pause'} /></button>}</div>}
     </footer>
     <p className="ws-sr-only" id="arcade-board-help">{q.type === 'word-search' ? 'Seret huruf awal ke akhir, atau ketuk keduanya. Keyboard: panah dan Enter. Esc membatalkan pilihan.' : instructions(q)}</p>
