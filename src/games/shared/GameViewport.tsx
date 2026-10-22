@@ -17,7 +17,7 @@ export function GameViewport({ children, className = '', label = 'Arena permaina
       body.style.position = 'fixed'; body.style.top = `${-scroll.y}px`; body.style.left = `${-scroll.x}px`; body.style.width = '100%'
       scrollLocks.set(body, scroll)
     }
-    const siblings = Array.from(document.body.children).filter((node): node is HTMLElement => node instanceof HTMLElement && node !== root.current && !['SCRIPT', 'STYLE'].includes(node.tagName))
+    const siblings = Array.from(document.body.children).filter((node): node is HTMLElement => node instanceof HTMLElement && node !== root.current && !['SCRIPT', 'STYLE', 'DIALOG'].includes(node.tagName))
     for (const node of siblings) {
       const lock = locks.get(node) ?? { count: 0, inert: node.inert }
       lock.count++; locks.set(node, lock); node.inert = true

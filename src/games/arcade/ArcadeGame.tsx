@@ -69,7 +69,7 @@ function ArcadePage() {
   }
   if (route.practice) return <ArcadePractice />
   return <div className={`ws-shell arcade-scrollbar arcade-mode${route.run ? '' : ' am-hub-shell'}`}><a className="skip-link" href="#arcade-content">Lewati ke permainan</a><AppHeader current="games" /><main className={`ws-main${route.run ? '' : ' am-hub-main'}`} id="arcade-content">
-    {route.run ? <ArcadeOnline key={route.run} runId={route.run} onLobby={() => navigate({ run: null, pack: route.pack, practice: false })} onStart={(id) => navigate({ ...route, run: id })} /> : <ArcadeLobby selectedId={route.pack} onStart={(id) => navigate({ ...route, run: id })} onPractice={(sample) => navigate({ run: null, pack: null, practice: true }, sample)} />}
+    {route.run ? <ArcadeOnline key={route.run} runId={route.run} onLobby={() => navigate({ run: null, pack: route.pack, practice: false })} onStart={(id) => navigate({ ...route, run: id })} /> : <ArcadeLobby selectedId={route.pack} onStart={(id) => navigate({ run: id, pack: new URLSearchParams(window.location.search).get('pack'), practice: false })} onPractice={(sample) => navigate({ run: null, pack: null, practice: true }, sample)} />}
   </main></div>
 }
 

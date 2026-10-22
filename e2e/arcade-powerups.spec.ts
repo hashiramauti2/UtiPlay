@@ -48,7 +48,7 @@ async function word(page: Page, target: string, real: boolean) {
   }
 }
 async function playPowers(page: Page, real: boolean) {
-  await page.getByRole('button', { name: 'Mulai putaran', exact: true }).click()
+  if (!real) await page.getByRole('button', { name: 'Mulai putaran', exact: true }).click()
   for (let i = 0; i < 9; i++) { await answer(page); await next(page, i + 2) }
   await expect(hud(page)).toContainText('3 / 3 charge')
   await expect(hud(page)).toContainText('Streak 0/3')
@@ -98,6 +98,7 @@ async function playPowers(page: Page, real: boolean) {
   await expect(hud(page)).toContainText('0 / 3 charge')
   await answer(page)
   await page.getByRole('button', { name: real ? 'Simpan dan lihat hasil' : 'Lihat hasil putaran', exact: true }).click()
+  if (real) await page.getByRole('button', { name: 'Rincian hasil setiap soal', exact: true }).click()
   await expect(page.getByText('4 power-up dipakai · 0 charge tersisa', { exact: true })).toBeVisible()
 }
 
@@ -122,6 +123,6 @@ test('real API retains charges across refresh and records all accepted powers', 
   expect(published.ok()).toBe(true)
   await page.route(API + '/**', (route) => route.continue({ url: route.request().url().replace(API, realApi), headers: { ...route.request().headers(), Authorization: 'Bearer ' + fixture.tokens.first } }))
   await page.goto('/?game=arcade&view=play&pack=' + cloud.id)
-  await page.getByRole('button', { name: 'Mulai tantangan', exact: true }).click()
+  await page.getByRole('button', { name: 'Mainkan', exact: true }).click()
   await playPowers(page, true)
 })

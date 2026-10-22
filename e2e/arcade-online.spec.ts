@@ -26,7 +26,8 @@ test('lobby exposes published challenges and their leaderboard before login', as
   await page.screenshot({ path: 'test-results/arcade-lobby-desktop.png', fullPage: true })
   await page.getByRole('button', { name: 'Lihat leaderboard Planet Kita', exact: true }).click()
   await expect(page.getByRole('list', { name: 'Peringkat pemain' }).locator('li')).toHaveCount(2)
-  await expect(page.getByRole('link', { name: 'Masuk untuk bermain dan mencatat rekor' })).toBeVisible()
+  await page.getByRole('button', { name: 'Tutup detail' }).click()
+  await expect(page.getByRole('link', { name: 'Masuk & mainkan' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Mulai tantangan', exact: true })).toHaveCount(0)
   await expect(page).toHaveURL(/pack=science-pack/)
 })
@@ -73,7 +74,7 @@ test('mobile lobby and full leaderboard names fit 320px', async ({ page }) => {
   await mockLobby(page)
   await page.goto(lobby)
   await page.getByRole('button', { name: 'Lihat leaderboard Planet Kita', exact: true }).click()
-  await expect(page.getByText('Nama Pemain Sangat Panjang yang Harus Tetap Terbaca Seluruhnya', { exact: true })).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Peringkat pemain' }).getByText('Nama Pemain Sangat Panjang yang Harus Tetap Terbaca Seluruhnya', { exact: true })).toBeVisible()
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await page.screenshot({ path: 'test-results/arcade-leaderboard-mobile.png', fullPage: true })
 })
@@ -105,6 +106,7 @@ test.describe('Arcade with real local API and isolated test accounts', () => {
     await expect(page.getByLabel('Tautan tantangan')).toBeVisible()
     const url = await page.getByLabel('Tautan tantangan').inputValue()
     await page.getByRole('link', { name: 'Buka tantangan & leaderboard', exact: true }).click()
+    await page.getByRole('button', { name: 'Leaderboard', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Leaderboard', exact: true })).toBeVisible()
     await page.screenshot({ path: 'test-results/arcade-published-desktop.png', fullPage: true })
     for (const [role, answer] of [['first', 'Book'], ['second', 'Chair']] as const) {
@@ -112,8 +114,7 @@ test.describe('Arcade with real local API and isolated test accounts', () => {
       const player = await context.newPage()
       await connect(player, role)
       await player.goto(url)
-      await player.getByRole('button', { name: 'Mulai tantangan', exact: true }).click()
-      await player.getByRole('button', { name: 'Mulai putaran', exact: true }).click()
+      await player.getByRole('button', { name: 'Mainkan', exact: true }).click()
       await expect(player.getByRole('group', { name: 'Pilihan jawaban' })).toBeVisible()
       const activeUrl = player.url()
       await player.reload()
@@ -123,7 +124,7 @@ test.describe('Arcade with real local API and isolated test accounts', () => {
       await player.getByRole('group', { name: 'Pilihan jawaban' }).getByRole('button', { name: new RegExp(answer) }).click()
       await player.getByRole('button', { name: 'Simpan dan lihat hasil', exact: true }).click()
       await expect(player.getByRole('heading', { name: 'Rekormu sudah tercatat!' })).toBeVisible()
-      await player.getByText('Lihat semua peringkat', { exact: true }).click()
+      await player.getByRole('button', { name: 'Leaderboard', exact: true }).click()
       await expect(player.getByRole('list', { name: 'Peringkat pemain' }).getByText(role === 'first' ? 'Pemain Arcade Satu' : 'Pemain Arcade Dua', { exact: false })).toBeVisible()
       if (role === 'second') {
         await expect(player.getByRole('list', { name: 'Peringkat pemain' }).locator('li')).toHaveCount(2)
@@ -153,8 +154,7 @@ test.describe('Arcade with real local API and isolated test accounts', () => {
       const player = await context.newPage()
       await connect(player, 'first')
       await player.goto(url)
-      await player.getByRole('button', { name: 'Mulai tantangan', exact: true }).click()
-      await player.getByRole('button', { name: 'Mulai putaran', exact: true }).click()
+      await player.getByRole('button', { name: 'Mainkan', exact: true }).click()
       await player.getByRole('button', { name: 'Baca soal', exact: true }).click()
       await expect(player.getByRole('dialog')).toContainText('Waktu tetap berjalan')
       await expect(player.getByRole('heading', { name: 'Waktu habis. Terus berjuang!' })).toBeVisible({ timeout: 20_000 })
@@ -168,8 +168,7 @@ test.describe('Arcade with real local API and isolated test accounts', () => {
   test('a lost command response can be retried without duplicating the result', async ({ page }) => {
     const fixture = await connect(page, 'first')
     await page.goto(lobby + '&pack=' + fixture.pack_id)
-    await page.getByRole('button', { name: 'Mulai tantangan', exact: true }).click()
-    await page.getByRole('button', { name: 'Mulai putaran', exact: true }).click()
+    await page.getByRole('button', { name: 'Mainkan', exact: true }).click()
     let lost = false
     const ids: string[] = []
     await page.route(API + '/api/v1/utiplay/arcade/runs/*/commands', async (route) => {
@@ -189,6 +188,7 @@ test.describe('Arcade with real local API and isolated test accounts', () => {
     expect(new Set(ids).size).toBe(1)
     await page.getByRole('button', { name: 'Simpan dan lihat hasil', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Rekormu sudah tercatat!' })).toBeVisible()
+    await page.getByRole('button', { name: 'Leaderboard', exact: true }).click()
     await expect(page.getByRole('list', { name: 'Peringkat pemain' }).locator('li')).toHaveCount(1)
   })
   test('all eight competitive renderers work with server presentations and persist one final record', async ({ page, browser }) => {
@@ -220,8 +220,7 @@ test.describe('Arcade with real local API and isolated test accounts', () => {
       await expect.poll(() => current()?.sequence ?? -1).toBeGreaterThan(sequence)
     }
     await player.goto(url)
-    await player.getByRole('button', { name: 'Mulai tantangan', exact: true }).click()
-    await player.getByRole('button', { name: 'Mulai putaran', exact: true }).click()
+    await player.getByRole('button', { name: 'Mainkan', exact: true }).click()
     await expect(player.locator('.ws-board')).toBeVisible()
     for (const word of ['HUTAN', 'LAUT', 'BUMI']) {
       const candidates = await player.locator('.ws-board').evaluate((board, target) => {
@@ -285,9 +284,10 @@ test.describe('Arcade with real local API and isolated test accounts', () => {
     }
     await act(player.getByRole('button', { name: 'Simpan dan lihat hasil', exact: true }))
     await expect(player.getByRole('heading', { name: 'Rekormu sudah tercatat!' })).toBeVisible()
-    await player.getByText('Rincian hasil setiap soal', { exact: true }).click()
-    await player.getByText('Lihat semua peringkat', { exact: true }).click()
+    await player.getByRole('button', { name: 'Rincian hasil setiap soal', exact: true }).click()
     await expect(player.getByRole('list', { name: 'Hasil setiap soal' }).locator('li')).toHaveCount(8)
+    await player.getByRole('button', { name: 'Tutup detail', exact: true }).click()
+    await player.getByRole('button', { name: 'Leaderboard', exact: true }).click()
     await expect(player.getByRole('list', { name: 'Peringkat pemain' }).locator('li')).toHaveCount(1)
     await player.screenshot({ path: 'test-results/arcade-real-mixed-results.png', fullPage: true })
     await context.close()

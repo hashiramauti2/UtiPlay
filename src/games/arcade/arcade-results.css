@@ -1,52 +1,20 @@
-.am-result-leaderboard { max-width: 900px; margin: 0 auto 20px; }
-.am-result-header { text-align: center; }
-.am-result-header h1 { margin: 10px 0; color: #f2faff; font-size: clamp(1.65rem, 4vw, 2.7rem); line-height: 1.15; }
-.am-result-header h1:focus { outline: none; }
-.am-result-header p { margin: 8px 0; color: #b9cfdf; overflow-wrap: anywhere; }
-.am-result-header .am-new-record { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 8px 12px; border: 1px solid #e6ca6570; border-radius: 12px; color: #ffe698; background: #d9a62b17; font-size: .85rem; font-weight: 800; }
-.am-new-record .ui-icon { flex-shrink: 0; }
-.am-result-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 24px 0 12px; }
-.am-result-metrics > div { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-width: 0; padding: 18px 8px; border: 1px solid #355971; border-radius: 18px; background: #041526; text-align: center; }
-.am-result-metrics strong { color: #c5ff75; font-size: clamp(2rem, 6vw, 3.4rem); line-height: 1.1; overflow-wrap: anywhere; }
-.am-result-metrics > div + div strong { color: #85e7ff; }
-.am-result-metrics span { font-size: .65rem; font-weight: 800; letter-spacing: .07em; color: #c1d4e2; }
-.am-result-metrics small { color: #9eb9cc; font-size: .75rem; }
-.am-rival-gap { margin: 16px 0 24px; color: #d1edff; text-align: center; font-size: .9rem; line-height: 1.6; }
-.am-podium-heading { margin: 24px 0 18px; color: #ecf6ff; font-size: 1.15rem; text-align: center; }
-.am-podium { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: end; padding: 0; margin: 0 0 24px; list-style: none; }
-.am-podium li { display: flex; flex-direction: column; align-items: center; gap: 12px; min-width: 0; min-height: 210px; padding: 20px 12px 0; border: 1px solid #718fa5; border-radius: 18px 18px 12px 12px; background: linear-gradient(155deg, #34536666, #102337); color: #e3eff8; text-align: center; }
-.am-podium li[data-place="1"] { order: 2; min-height: 250px; border-color: #dec164; background: linear-gradient(155deg, #84672a66, #173132); color: #ffe79e; }
-.am-podium li[data-place="2"] { order: 1; }
-.am-podium li[data-place="3"] { order: 3; min-height: 190px; border-color: #bc8e73; background: linear-gradient(155deg, #64453366, #182a39); color: #f7ccb0; }
-.am-podium .is-me { outline: 2px solid #72d9fa; outline-offset: 3px; }
-.am-podium .is-empty { border-style: dashed; opacity: .65; }
-.am-podium-medal { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid currentColor; border-radius: 50%; background: #051a2870; }
-.am-podium-medal .ui-icon { width: 25px; height: 25px; }
-.am-podium-name { color: #f0f7ff; font-size: .95rem; line-height: 1.4; overflow-wrap: anywhere; }
-.am-podium-you { padding: 3px 9px; border-radius: 12px; background: #65ddff20; color: #a4edff; font-size: .7rem; font-weight: 800; }
-.am-podium-score { display: block; font-size: 1.25rem; font-weight: 800; overflow-wrap: anywhere; }
-.am-podium-score small { display: block; margin-top: 3px; color: #b9d0df; font-size: .65rem; font-weight: 600; }
-.am-podium .is-empty .am-podium-score { color: #bfd0de; font-size: .75rem; font-weight: 400; }
-.am-podium-rank { display: block; width: calc(100% + 24px); padding: 14px 6px; margin-top: auto; border-top: 1px solid #ffffff20; background: #03142255; font-size: 1.5rem; border-radius: 0 0 12px 12px; }
-.am-result-details { max-width: 900px; margin: 0 auto 24px; padding: 0 22px; }
-.am-ranking-details, .am-result-details { color: #e2eff9; }
-.am-ranking-details > summary, .am-result-details > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding-block: 12px; list-style: none; cursor: pointer; font-size: .9rem; font-weight: 800; }
-.am-ranking-details > summary::-webkit-details-marker, .am-result-details > summary::-webkit-details-marker { display: none; }
-.am-ranking-details[open] > summary .ui-icon, .am-result-details[open] > summary .ui-icon { transform: rotate(180deg); }
-.am-result-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 24px; }
-.am-result-leaderboard .am-rule-note { color: #a8c2d4; font-size: .75rem; line-height: 1.6; }
-@media (max-width: 480px) {
-  .am-result-metrics { gap: 8px; margin-top: 18px; }
-  .am-result-metrics > div { padding: 14px 6px; }
-  .am-result-metrics span { font-size: .58rem; letter-spacing: .02em; }
-  .am-podium { gap: 8px; }
-  .am-podium li { min-height: 185px; gap: 10px; padding: 14px 6px 0; border-radius: 12px; }
-  .am-podium li[data-place="1"] { min-height: 220px; }
-  .am-podium li[data-place="3"] { min-height: 170px; }
-  .am-podium-name { font-size: .75rem; }
-  .am-podium-score { font-size: 1rem; }
-  .am-podium-medal { width: 34px; height: 34px; }
-  .am-podium-medal .ui-icon { width: 20px; height: 20px; }
-  .am-podium-rank { width: calc(100% + 12px); font-size: 1.3rem; }
-  .am-result-actions .ui-button { width: 100%; }
-}
+.am-record-badge { display: flex; align-items: center; gap: 10px; width: 100%; padding: 11px 13px; border: 1px solid #b692455e; border-radius: 18px; color: #fff4cf; background: linear-gradient(110deg, #70501c42, #3c31513d); font: inherit; cursor: pointer; text-align: left; box-shadow: inset 0 1px 0 #ffdd7b12; }
+.am-record-icon { display: grid; place-items: center; flex: 0 0 38px; height: 38px; border: 1px solid #f6cf6a88; border-radius: 12px; background: linear-gradient(135deg, #b67f2d, #664216); color: #fff0a9; transform: rotate(-7deg); }.am-record-icon svg { width: 24px; height: 24px; }
+.am-record-player { display: grid; gap: 4px; flex: 1; min-width: 0; }.am-record-player small { color: #e1c482; font-size: 9px; font-weight: 900; letter-spacing: .08em; }.am-record-player strong { color: #fff0cc; font-size: 13px; line-height: 1.25; overflow-wrap: anywhere; }
+.am-record-points { display: grid; gap: 3px; text-align: right; flex: 0 0 auto; }.am-record-points strong { color: #ffe176; font-size: 20px; line-height: 1; font-weight: 900; }.am-record-points small { color: #c0b69f; font-size: 8px; }.am-record-badge > svg { width: 15px; height: 15px; flex-shrink: 0; color: #ddbd78; }
+.am-record-badge:hover { border-color: #f5d469; background-color: #9e70281a; }
+.game-dialog:has(.am-leaderboard) { width: min(720px, calc(100% - 24px)); background: radial-gradient(ellipse at 50% 0, #442a7966, transparent 65%), #0e1831; border-color: #7a68b27a; border-radius: 24px; }
+.game-dialog:has(.am-leaderboard) > header { background: #14203c; border-radius: 12px; padding-inline: 10px; }
+.game-dialog:has(.am-leaderboard) > header h2 { color: #ffe38c; }
+.am-leaderboard { white-space: normal; min-width: 0; }.am-leaderboard .am-ranking-title { color: #b7c9e8; font-size: 12px; margin: 0 0 20px; line-height: 1.5; }
+.am-podium { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 10px; list-style: none; padding: 20px 0 0; margin: 0 0 20px; }
+.am-podium > li { --medal: #b7d8ff; display: flex; align-items: center; flex-direction: column; gap: 8px; min-width: 0; padding: 16px 10px 0; border: 1px solid #accbfa66; border-radius: 22px 22px 12px 12px; background: linear-gradient(#3b56894d, #162641); text-align: center; color: #e0edff; }
+.am-podium > [data-place='1'] { --medal: #ffe17e; order: 2; padding-top: 24px; border-color: #eac15e; background: linear-gradient(#79551e77, #26213d); box-shadow: 0 -8px 36px #e6ac251a; }.am-podium > [data-place='2'] { order: 1; }.am-podium > [data-place='3'] { --medal: #edb391; order: 3; border-color: #ba87615c; background: linear-gradient(#6a3d354d, #24233d); }
+.am-podium-medal { display: grid; place-items: center; width: 42px; height: 42px; border: 1px solid var(--medal); border-radius: 14px; color: var(--medal); background: #ffffff09; transform: rotate(-7deg); }.am-podium-medal svg { width: 25px; height: 25px; }
+.am-podium-name { font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; font-weight: 800; }.am-podium-you { color: #9be7ff; background: #5cd4ff22; border-radius: 999px; padding: 2px 9px; font-size: 10px; }
+.am-podium-score { font-size: 22px; color: var(--medal); font-weight: 900; line-height: 1.2; }.am-podium-score small { display: block; font-size: 10px; font-weight: 500; color: #b1c4df; }.am-podium-rank { align-self: stretch; padding: 10px 4px; border-top: 1px solid #ffffff17; font-size: 23px; color: var(--medal); margin-top: auto; }.am-podium [data-place='1'] .am-podium-rank { padding-block: 18px; }.am-podium .is-me { outline: 2px solid #65e8ff; outline-offset: 3px; }.am-podium .is-empty { opacity: .55; border-style: dashed; }.am-podium .is-empty .am-podium-score { font-size: 10px; color: #b2c2d4; font-weight: 500; }
+.am-leaderboard .am-ranking { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 7px; }.am-leaderboard .am-ranking li { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid #4962944d; border-radius: 13px; background: #1a2b494d; font-size: 12px; }.am-leaderboard .am-ranking .is-me { border-color: #70d9ff; background: #16446566; }.am-ranking .am-rank-number { font-size: 15px; color: #a1bfe3; }.am-ranking li > span { overflow-wrap: anywhere; }.am-ranking li > strong:last-child { color: #d7e9ff; text-align: right; }.am-ranking li small { display: block; font-size: 9px; color: #8baaca; }.am-ranking .is-champion .am-rank-number, .am-ranking .is-champion > strong:last-child { color: #ffe38e; }
+.am-leaderboard .am-personal-record { display: grid; gap: 6px; padding: 12px; border: 1px solid #47bbdb55; border-radius: 14px; background: #16405255; color: #9de8ff; font-size: 12px; }.am-leaderboard .am-rule-note { margin: 14px 0; color: #9fb3cf; font-size: 11px; line-height: 1.5; }.am-leaderboard > .ui-button { width: 100%; justify-content: center; min-height: 42px; padding: 9px; font-size: 12px; background: #223259; color: #c9e2ff; border-color: #596d9b; }
+.am-ranking-empty { text-align: center; padding: 28px 12px; color: #c4d3ec; }.am-ranking-empty > svg { width: 58px; height: 58px; color: #ffd66f; margin-bottom: 16px; }
+@media (max-width: 380px) { .am-record-badge { gap: 8px; padding: 9px 10px; }.am-record-icon { flex-basis: 30px; height: 30px; border-radius: 10px; }.am-record-icon svg { width: 20px; }.am-record-player strong { font-size: 11px; }.am-record-points strong { font-size: 18px; }.am-podium { gap: 7px; }.am-podium > li { padding-inline: 6px; }.am-podium-name { font-size: 10px; }.am-podium-medal { width: 32px; height: 32px; border-radius: 11px; }.am-podium-score { font-size: 18px; } }
+@media (max-height: 500px) { .am-record-badge { padding: 7px 10px; border-radius: 13px; }.am-record-icon { flex-basis: 28px; height: 28px; border-radius: 9px; }.am-record-icon svg { width: 20px; }.am-record-player strong { font-size: 11px; }.am-record-player small { font-size: 8px; }.am-record-points strong { font-size: 18px; } }
