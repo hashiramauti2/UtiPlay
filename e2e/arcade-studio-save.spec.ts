@@ -49,6 +49,7 @@ test('a delayed create response does not reopen the editor after leaving Studio 
     await route.fulfill({ json: { data: { ...pack, ...route.request().postDataJSON() } } })
   })
   await page.goto('/?view=studio&game=arcade&pack=new')
+  await page.getByLabel('Mode permainan', { exact: true }).selectOption('learn')
   await page.getByRole('button', { name: 'Simpan ke akun', exact: true }).click()
   await expect(page.getByLabel('Nama paket', { exact: true })).toBeDisabled()
   await page.getByRole('navigation', { name: 'Menu Studio', exact: true }).getByRole('button', { name: 'Pengaturan', exact: true }).click()

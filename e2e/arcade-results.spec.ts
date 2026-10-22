@@ -68,7 +68,7 @@ for (const [width, height] of [[320, 568], [390, 844], [1440, 900], [568, 320]])
     await page.screenshot({ path: `test-results/arcade-ranking-popup-${width}.png` })
     await page.getByRole('button', { name: 'Tutup detail' }).click()
     await expect(page.getByRole('button', { name: 'Leaderboard', exact: true })).toBeFocused()
-    await page.getByRole('button', { name: 'Rincian hasil setiap soal', exact: true }).click()
+    await page.getByRole('button', { name: 'Lihat pembahasan', exact: true }).click()
     await expect(page.getByRole('list', { name: 'Hasil setiap soal' }).getByRole('listitem')).toHaveCount(1)
   })
 }

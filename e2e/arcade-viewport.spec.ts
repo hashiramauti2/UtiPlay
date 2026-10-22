@@ -228,6 +228,7 @@ test('maximum token, slot, matching and group pages remain actionable through co
 test('unsaved Studio preview fills viewport and restores draft, editor position and focus', async ({ page }) => {
   await mockUi(page); await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/?view=studio&game=arcade&pack=new-mixed')
+  await page.getByLabel('Mode permainan', { exact: true }).selectOption('learn')
   await page.getByLabel('Nama paket', { exact: true }).fill('Perubahan belum disimpan')
   const preview = page.getByRole('button', { name: 'Pratinjau putaran', exact: true })
   await preview.scrollIntoViewIfNeeded()

@@ -46,7 +46,7 @@
 .am-finish-score { display: grid; gap: 0; min-width: 0; }.am-finish-score > strong { font-size: clamp(46px, 9vh, 88px); line-height: 1.05; color: #c7ff6b; font-weight: 950; letter-spacing: -.04em; text-shadow: 0 4px 0 #3e5c39, 0 0 34px #a3ed5326; }.am-finish-score > span { color: #a8b9da; font-size: 10px; font-weight: 800; letter-spacing: .08em; }
 .am-personal-badge { display: grid; justify-items: center; gap: 3px; padding: 10px 14px; min-width: 0; border: 1px solid #5b82be66; border-radius: 18px; background: #162b4a; color: #dcecff; font: inherit; cursor: pointer; }.am-personal-badge > svg { width: 18px; height: 18px; color: #83dfff; }.am-personal-badge > strong { font-size: 26px; line-height: 1; color: #8deaff; }.am-personal-badge > span { font-size: 9px; font-weight: 800; }.am-personal-badge > small { font-size: 11px; color: #b7cbe1; }
 .am-finish > .am-record-badge { width: min(460px, 100%); text-align: left; }
-.am-finish-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; width: 100%; }.am-finish-actions .am-launch-play { flex: 1 1 100%; max-width: 460px; }.am-finish-actions .am-stage-secondary { min-width: 180px; }
+.am-finish-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; width: 100%; }.am-finish-actions .am-launch-play { flex: 1 1 100%; max-width: 460px; }.am-finish-actions .am-stage-secondary { min-width: 0; flex: 1 1 0; max-width: 225px; padding-inline: 10px; }
 @keyframes am-stage-arrive { from { opacity: 0; transform: translateY(15px) scale(.98); } to { opacity: 1; transform: none; } }
 @keyframes am-stage-float { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-10px) rotate(2deg); } }
 @media (max-width: 640px) and (min-height: 501px) {

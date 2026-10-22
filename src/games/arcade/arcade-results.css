@@ -18,3 +18,7 @@
 .am-ranking-empty { text-align: center; padding: 28px 12px; color: #c4d3ec; }.am-ranking-empty > svg { width: 58px; height: 58px; color: #ffd66f; margin-bottom: 16px; }
 @media (max-width: 380px) { .am-record-badge { gap: 8px; padding: 9px 10px; }.am-record-icon { flex-basis: 30px; height: 30px; border-radius: 10px; }.am-record-icon svg { width: 20px; }.am-record-player strong { font-size: 11px; }.am-record-points strong { font-size: 18px; }.am-podium { gap: 7px; }.am-podium > li { padding-inline: 6px; }.am-podium-name { font-size: 10px; }.am-podium-medal { width: 32px; height: 32px; border-radius: 11px; }.am-podium-score { font-size: 18px; } }
 @media (max-height: 500px) { .am-record-badge { padding: 7px 10px; border-radius: 13px; }.am-record-icon { flex-basis: 28px; height: 28px; border-radius: 9px; }.am-record-icon svg { width: 20px; }.am-record-player strong { font-size: 11px; }.am-record-player small { font-size: 8px; }.am-record-points strong { font-size: 18px; } }
+.am-review-list { list-style: none; padding: 0; display: grid; gap: 1rem; }
+.am-review-list > li { padding: 1rem; border: 1px solid #2f5268; border-radius: 16px; background: #0a1c30; overflow-wrap: anywhere; }
+.am-review-list h3 { margin: .5rem 0; }
+.am-review-list p { line-height: 1.6; }

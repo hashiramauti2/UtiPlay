@@ -46,6 +46,7 @@ test('guest finds the new warmup, answers true and false, finishes and replays',
 test('Studio saves a false key, reloads it and previews it inside a mixed pack', async ({ page }) => {
   await mockUi(page)
   await page.goto('/?view=studio&game=arcade&pack=new-mixed')
+  await page.getByLabel('Mode permainan', { exact: true }).selectOption('learn')
   await page.getByLabel('Jenis permainan soal 1', { exact: true }).selectOption('true-false')
   await page.getByLabel('Pernyataan soal 1', { exact: true }).fill(statement.prompt)
   await page.getByLabel('Kunci Benar atau Salah soal 1', { exact: true }).selectOption('false')

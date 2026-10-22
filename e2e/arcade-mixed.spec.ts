@@ -173,6 +173,7 @@ test.describe('mobile mixed games', () => {
   })
   test('the mixed editor shows all type fields without horizontal overflow', async ({ page }) => {
     await mockUi(page); await page.goto(`${studioUrl}&pack=new-mixed`)
+    await page.getByLabel('Mode permainan', { exact: true }).selectOption('learn')
     await expect(page.getByLabel('Kategori dan item soal 8', { exact: true })).toBeVisible()
     expect(await page.locator('.studio-body').evaluate((node) => node.scrollWidth <= node.clientWidth + 1)).toBe(true)
     await page.screenshot({ path: 'test-results/arcade-mixed-editor-mobile.png', fullPage: true })

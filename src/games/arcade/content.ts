@@ -1,7 +1,10 @@
 import { DIFFICULTIES, parseCustomWords, type Difficulty } from '../word-search/engine'
 import { validateArcadeCover, type ArcadeCover } from './covers'
 
-type BaseQuestion = { id: string; title: string; seconds: number }
+type BaseQuestion = { id: string; title: string; seconds: number; stageStart?: boolean; stageSeconds?: number; explanation?: string }
+export type ArcadeFlow = { mode: 'sprint' | 'staged' | 'learn'; seconds: number; bonusSeconds: number; bonusCapSeconds: number }
+export const FLOW_LABELS = { sprint: 'Sprint', staged: 'Per Babak', learn: 'Belajar' }
+export const DEFAULT_ARCADE_FLOW: ArcadeFlow = { mode: 'sprint', seconds: 180, bonusSeconds: 10, bonusCapSeconds: 60 }
 export type WordSearchQuestion = BaseQuestion & { type: 'word-search'; difficulty: Difficulty; words: string[] }
 export type Pair = { id: string; left: string; right: string }
 export type PairQuestion = BaseQuestion & { type: 'memory' | 'matching'; pairs: Pair[] }
@@ -11,7 +14,7 @@ export type ScrambleQuestion = BaseQuestion & { type: 'scramble'; tokens: string
 export type FillQuestion = BaseQuestion & { type: 'fill'; sentence: string; distractors: string[] }
 export type GroupQuestion = BaseQuestion & { type: 'grouping'; groups: { id: string; title: string; items: string[] }[] }
 export type ArcadeQuestion = WordSearchQuestion | PairQuestion | ChoiceQuestion | TrueFalseQuestion | ScrambleQuestion | FillQuestion | GroupQuestion
-export type ArcadePack = { id: string; revision: number; title: string; description: string; cover?: ArcadeCover; questions: ArcadeQuestion[] }
+export type ArcadePack = { id: string; revision: number; title: string; description: string; cover?: ArcadeCover; flow?: ArcadeFlow | null; questions: ArcadeQuestion[] }
 export type QuestionType = ArcadeQuestion['type']
 export const QUESTION_LABELS: Record<QuestionType, string> = {
   'word-search': 'Cari Kata', memory: 'Memory / Flip Card', 'multiple-choice': 'Pilihan Ganda', 'image-quiz': 'Tebak Gambar',
@@ -34,7 +37,12 @@ export function totalUnits(q: ArcadeQuestion): number {
 export function unitLabel(q: ArcadeQuestion): string {
   return q.type === 'word-search' ? 'kata' : q.type === 'memory' || q.type === 'matching' ? 'pasangan' : q.type === 'grouping' ? 'item' : 'tantangan'
 }
-export function instructions(q: ArcadeQuestion): string {
+export function instructions(q: ArcadeQuestion, flow?: ArcadeFlow | null): string {
+  if (flow && flow.mode !== 'learn') {
+    if (q.type === 'word-search') return 'Temukan kata dalam satu garis.'
+    if (q.type === 'memory') return 'Balik dua kartu dan ingat letaknya.'
+    if (q.type === 'matching') return 'Pilih sisi kiri, lalu pasangannya di kanan.'
+  }
   switch (q.type) {
     case 'word-search': return 'Temukan kata dalam satu garis. Kata baru memberi +10 detik.'
     case 'memory': return 'Balik dua kartu dan ingat letaknya. Pasangan benar memberi +5 detik.'
@@ -59,13 +67,20 @@ export function validImageSource(value: unknown): value is string {
   try { const url = new URL(value); return url.protocol === 'https:' && !url.username && !url.password } catch { return false }
 }
 export function validateArcadePack(value: unknown): ArcadePack {
-  if (!record(value) || !text(value.id, 100) || !Number.isSafeInteger(value.revision) || (value.revision as number) < 1 || !text(value.title, 120) || value.title.trim().length < 3 || typeof value.description !== 'string' || value.description.length > 500 || !Array.isArray(value.questions) || value.questions.length < 1 || value.questions.length > 20) throw new Error('Paket harus memiliki nama (3–120 karakter) dan 1–20 soal.')
+  if (!record(value) || !text(value.id, 100) || !Number.isSafeInteger(value.revision) || (value.revision as number) < 1 || !text(value.title, 120) || value.title.trim().length < 3 || typeof value.description !== 'string' || value.description.length > 500 || !Array.isArray(value.questions) || value.questions.length < 1 || value.questions.length > 50) throw new Error('Paket harus memiliki nama (3–120 karakter) dan 1–50 soal.')
+  let flow: ArcadeFlow | undefined
+  if (value.flow != null) {
+    const f = value.flow
+    if (!record(f) || !['sprint', 'staged', 'learn'].includes(String(f.mode)) || !Number.isInteger(f.seconds) || Number(f.seconds) < 10 || Number(f.seconds) > 3600 || !Number.isInteger(f.bonusSeconds) || Number(f.bonusSeconds) < 0 || Number(f.bonusSeconds) > 60 || !Number.isInteger(f.bonusCapSeconds) || Number(f.bonusCapSeconds) < 0 || Number(f.bonusCapSeconds) > 600) throw new Error('Periksa mode, waktu 10–3600 detik, dan batas bonus waktu.')
+    flow = { mode: f.mode as ArcadeFlow['mode'], seconds: Number(f.seconds), bonusSeconds: Number(f.bonusSeconds), bonusCapSeconds: Number(f.bonusCapSeconds) }
+  }
   const ids = new Set<string>()
   const questions = value.questions.map((q: unknown, index: number): ArcadeQuestion => {
     try {
       if (!record(q) || !text(q.id, 100) || ids.has(q.id) || !text(q.title, 100) || !Number.isInteger(q.seconds) || (q.seconds as number) < 10 || (q.seconds as number) > 300) throw new Error('Isi judul dan waktu 10–300 detik; setiap soal harus memiliki ID sendiri.')
       ids.add(q.id)
-      const base = { id: q.id, title: q.title.trim(), seconds: q.seconds as number }
+      if (q.stageStart !== undefined && typeof q.stageStart !== 'boolean' || q.stageSeconds !== undefined && (!Number.isInteger(q.stageSeconds) || Number(q.stageSeconds) < 10 || Number(q.stageSeconds) > 3600) || q.explanation !== undefined && (typeof q.explanation !== 'string' || q.explanation.length > 1000)) throw new Error('Periksa batas babak, waktu babak, dan pembahasan maksimal 1000 karakter.')
+      const base = { id: q.id, title: q.title.trim(), seconds: q.seconds as number, ...(q.stageStart !== undefined ? { stageStart: q.stageStart as boolean } : {}), ...(q.stageSeconds !== undefined ? { stageSeconds: Number(q.stageSeconds) } : {}), ...(typeof q.explanation === 'string' ? { explanation: q.explanation.trim() } : {}) }
       switch (q.type) {
         case 'word-search': {
           if (!['easy', 'medium', 'hard'].includes(q.difficulty as string) || !strings(q.words, 3, 12)) throw new Error('Periksa tingkat dan daftar kata.')
@@ -106,7 +121,7 @@ export function validateArcadePack(value: unknown): ArcadePack {
     } catch (error) { throw new Error(`Periksa soal ${index + 1}: ${error instanceof Error ? error.message : 'Isi soal tidak valid.'}`) }
   })
   const cover = validateArcadeCover(value.cover)
-  return { id: value.id, revision: value.revision as number, title: value.title.trim(), description: value.description.trim(), ...(cover ? { cover } : {}), questions }
+  return { id: value.id, revision: value.revision as number, title: value.title.trim(), description: value.description.trim(), ...(cover ? { cover } : {}), ...(flow ? { flow } : {}), questions }
 }
 
 export const SAMPLE_ARCADE_PACK: ArcadePack = {

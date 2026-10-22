@@ -1,21 +1,22 @@
 import { validateArcadePack, type ArcadePack, type ArcadeQuestion, type Pair, type QuestionType } from '../games/arcade/engine'
 import type { Difficulty } from '../games/word-search/engine'
 import type { ArcadeCover } from '../games/arcade/covers'
+import type { ArcadeFlow } from '../games/arcade/content'
 
 export type ArcadeQuestionDraft = {
   id: string; type: QuestionType; title: string; seconds: number; difficulty: Difficulty; words: string
   pairs: string; prompt: string; options: string; answer: number; truth: boolean; imageUrl: string; imageAlt: string
-  sentence: string; distractors: string; groups: string
+  sentence: string; distractors: string; groups: string; stageStart?: boolean; stageSeconds?: number; explanation?: string
   pairRefs: Pair[]; groupRefs: { id: string; title: string }[]
 }
-export type ArcadeDraft = { id: string; revision: number; title: string; description: string; cover?: ArcadeCover; questions: ArcadeQuestionDraft[] }
+export type ArcadeDraft = { id: string; revision: number; title: string; description: string; cover?: ArcadeCover; flow?: ArcadeFlow | null; questions: ArcadeQuestionDraft[] }
 export const lines = (value: string) => value.split(/\r?\n/).map((entry) => entry.trim()).filter(Boolean)
 const words = (value: string) => value.split(/[,;\n]+/).map((entry) => entry.trim()).filter(Boolean)
 export function newArcadeQuestion(type: QuestionType = 'word-search'): ArcadeQuestionDraft {
   return { id: crypto.randomUUID(), type, title: 'Tantangan baru', seconds: 30, difficulty: 'easy', words: 'BUMI\nLAUT\nHUTAN', pairs: 'Cat | Kucing\nDog | Anjing\nBird | Burung', prompt: type === 'true-false' ? 'Bumi mengelilingi Matahari.' : type === 'image-quiz' ? 'Logo aplikasi apakah ini?' : 'Manakah bahasa Inggris dari buku?', options: type === 'image-quiz' ? 'UtiPlay\nUtiClass\nKalkulator\nKamera' : 'Book\nChair\nTable\nDoor', answer: 0, truth: true, imageUrl: '/assets/brand/utiplay-icon.png', imageAlt: 'Maskot robot biru', sentence: type === 'fill' ? 'I *go* to *school* every day.' : 'I love learning English', distractors: 'eat, house', groups: 'Hewan | Kucing, Anjing\nBuah | Apel, Pisang', pairRefs: [], groupRefs: [] }
 }
 export function questionDraftOf(question: ArcadeQuestion): ArcadeQuestionDraft {
-  const draft = { ...newArcadeQuestion(question.type), id: question.id, title: question.title, seconds: question.seconds }
+  const draft = { ...newArcadeQuestion(question.type), id: question.id, title: question.title, seconds: question.seconds, stageStart: question.stageStart, stageSeconds: question.stageSeconds, explanation: question.explanation }
   switch (question.type) {
     case 'word-search': return { ...draft, difficulty: question.difficulty, words: question.words.join('\n') }
     case 'memory': case 'matching': return { ...draft, pairs: question.pairs.map((p) => `${p.left} | ${p.right}`).join('\n'), pairRefs: question.pairs }
@@ -29,7 +30,7 @@ export function questionDraftOf(question: ArcadeQuestion): ArcadeQuestionDraft {
 export function draftOf(pack: ArcadePack): ArcadeDraft { return { ...pack, questions: pack.questions.map(questionDraftOf) } }
 export function packOf(draft: ArcadeDraft): ArcadePack {
   return validateArcadePack({ ...draft, questions: draft.questions.map((q) => {
-    const base = { id: q.id, type: q.type, title: q.title, seconds: q.seconds }
+    const base = { id: q.id, type: q.type, title: q.title, seconds: q.seconds, stageStart: q.stageStart, stageSeconds: q.stageSeconds, explanation: q.explanation }
     const reserved = new Set([...q.pairRefs, ...q.groupRefs].map((item) => item.id))
     const nextId = (prefix: string) => { let id = prefix; while (reserved.has(id)) id += '-new'; reserved.add(id); return id }
     switch (q.type) {

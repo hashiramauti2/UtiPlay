@@ -4,7 +4,7 @@ export * from './content'
 
 export const ARCADE_RULESET = 'arcade.practice.v4'
 export const WORD_BONUS_MS = 10_000
-export type RoundResult = { questionId: string; questionType: QuestionType; title: string; status: 'complete' | 'timeout' | 'incorrect'; found: number; total: number; score: number; remainingMs: number; powerUpsUsed?: number }
+export type RoundResult = { questionId: string; questionType: QuestionType; title: string; status: 'complete' | 'timeout' | 'incorrect'; found: number; total: number; score: number; remainingMs: number; powerUpsUsed?: number; submitted?: string }
 export type ArcadeEvent = { sequence: number; at: number; round: number; type: 'start' | 'found' | 'pause' | 'resume' | 'complete' | 'timeout' | 'next' | 'finish' | 'flip' | 'miss' | 'answer' | 'arrange' | 'fill' | 'hint' | 'incorrect' | 'power-up'; word?: string; cells?: Cell[]; values?: number[]; item?: string }
 export type MemoryCard = { pairId: string; text: string }
 export type ArcadeAssistState = {
@@ -16,6 +16,7 @@ export type ArcadeRun = ArcadeAssistState & {
   phase: 'ready' | 'playing' | 'paused' | 'round-result' | 'finished'; index: number
   found: string[]; remainingMs: number; deadline: number | null; results: RoundResult[]; events: ArcadeEvent[]
   opened: number[]; revealUntil: number | null; arrangement: number[]; fill: (number | null)[]; hintUsed: boolean
+  autoAdvanceAt?: number | null; bonusMs?: number; budgetSeconds?: number; carryBonusMs?: number; submitted?: string
 }
 export type ChallengeCommand =
   | { kind: 'word'; start: Cell; end: Cell }
@@ -34,6 +35,8 @@ export function seededRandom(seed: number) {
   return () => { value += 0x6d2b79f5; let result = Math.imul(value ^ value >>> 15, 1 | value); result ^= result + Math.imul(result ^ result >>> 7, 61 | result); return ((result ^ result >>> 14) >>> 0) / 4294967296 }
 }
 function emptyRound(q: ArcadeQuestion) { return { found: [] as string[], opened: [] as number[], revealUntil: null, arrangement: [] as number[], fill: q.type === 'fill' ? fillParts(q.sentence).answers.map(() => null) : [], hintUsed: false, roundPowerUpsUsed: 0, wordHint: null, peekUntil: null, eliminatedChoices: [] as number[] } }
+export function sharedArcadeTime(run: ArcadeRun): boolean { return run.pack.flow?.mode === 'sprint' || run.pack.flow?.mode === 'staged' }
+export function arcadeStageEnd(run: ArcadeRun): boolean { return run.index + 1 === run.pack.questions.length || run.pack.flow?.mode === 'staged' && !!run.pack.questions[run.index + 1].stageStart }
 export function createArcadeRun(input: ArcadePack, seed = crypto.getRandomValues(new Uint32Array(1))[0]): ArcadeRun {
   const pack = validateArcadePack(input)
   const random = seededRandom(seed)
@@ -54,25 +57,42 @@ function finishRound(run: ArcadeRun, status: RoundResult['status'], at: number):
   const question = run.pack.questions[run.index]
   const remainingMs = remainingTime(run, at)
   const partial = ['word-search', 'memory', 'matching', 'grouping'].includes(question.type)
-  const rawScore = status === 'complete' ? 100 + Math.floor(remainingMs / 1000) * 10 : status === 'timeout' && partial ? Math.floor(100 * run.found.length / totalUnits(question)) : 0
-  const result: RoundResult = { questionId: question.id, questionType: question.type, title: question.title, status, found: run.found.length, total: totalUnits(question), remainingMs, score: Math.max(0, rawScore - (run.hintUsed ? 50 : 0)), powerUpsUsed: run.roundPowerUpsUsed }
+  const scoringTime = sharedArcadeTime(run) ? Math.min(remainingMs, 30_000) : remainingMs
+  const rawScore = status === 'complete' ? 100 + Math.floor(scoringTime / 1000) * 10 : status === 'timeout' && partial ? Math.floor(100 * run.found.length / totalUnits(question)) : 0
+  const result: RoundResult = { questionId: question.id, questionType: question.type, title: question.title, status, found: run.found.length, total: totalUnits(question), remainingMs, score: Math.max(0, rawScore - (run.hintUsed ? 50 : 0)), powerUpsUsed: run.roundPowerUpsUsed, submitted: run.submitted }
   const completedStreak = status === 'complete' ? run.streak + 1 : 0
   const earnedCharge = completedStreak >= 3
-  return event({ ...run, remainingMs, deadline: null, phase: 'round-result', results: [...run.results, result], streak: earnedCharge ? 0 : completedStreak, charges: Math.min(3, run.charges + (earnedCharge ? 1 : 0)), peekUntil: null }, status, at)
+  const bonus = sharedArcadeTime(run) && earnedCharge ? Math.min(run.pack.flow!.bonusSeconds * 1000, Math.max(0, run.pack.flow!.bonusCapSeconds * 1000 - (run.bonusMs ?? 0))) : 0
+  const autoAdvanceAt = sharedArcadeTime(run) && (!arcadeStageEnd(run) || run.index + 1 === run.pack.questions.length) ? at + 700 : null
+  const carryBonusMs = sharedArcadeTime(run) && arcadeStageEnd(run) && run.index + 1 < run.pack.questions.length ? bonus : 0
+  return event({ ...run, remainingMs, deadline: sharedArcadeTime(run) && !arcadeStageEnd(run) ? run.deadline! + bonus : null, autoAdvanceAt, bonusMs: (run.bonusMs ?? 0) + bonus, carryBonusMs, phase: 'round-result', results: [...run.results, result], streak: earnedCharge ? 0 : completedStreak, charges: Math.min(3, run.charges + (earnedCharge ? 1 : 0)), peekUntil: null }, status, at)
 }
 export function tickArcade(run: ArcadeRun, now: number): ArcadeRun {
+  if (run.phase === 'round-result' && run.autoAdvanceAt != null && now >= run.autoAdvanceAt) run = nextArcadeRound(run, run.autoAdvanceAt)
   if (run.phase !== 'playing') return run
-  if (run.deadline !== null && now >= run.deadline) return finishRound(run, 'timeout', run.deadline)
+  if (run.deadline !== null && now >= run.deadline) {
+    const at = run.deadline
+    let ended = finishRound(run, 'timeout', at)
+    if (sharedArcadeTime(run)) {
+      while (!arcadeStageEnd(ended)) {
+        const index = ended.index + 1
+        ended = finishRound({ ...ended, index, ...emptyRound(run.pack.questions[index]), submitted: undefined, deadline: at }, 'timeout', at)
+      }
+      ended = { ...ended, deadline: null }
+    }
+    return ended
+  }
   let current = run.revealUntil !== null && now >= run.revealUntil ? { ...run, opened: [], revealUntil: null } : run
   if (current.peekUntil !== null && now >= current.peekUntil) current = { ...current, peekUntil: null }
   return current
 }
 export function startArcadeRound(run: ArcadeRun, now: number): ArcadeRun {
-  return run.phase !== 'ready' ? run : event({ ...run, phase: 'playing', deadline: now + run.remainingMs }, 'start', now)
+  const budget = sharedArcadeTime(run) ? (run.pack.flow!.mode === 'staged' ? run.pack.questions[run.index].stageSeconds ?? run.pack.flow!.seconds : run.pack.flow!.seconds) * 1000 : run.remainingMs
+  return run.phase !== 'ready' ? run : event({ ...run, phase: 'playing', budgetSeconds: budget / 1000, carryBonusMs: 0, deadline: now + budget + (run.carryBonusMs ?? 0) }, 'start', now)
 }
 function award(run: ArcadeRun, id: string, now: number, bonusMs = 0, extra: Partial<Pick<ArcadeEvent, 'word' | 'cells'>> = {}): ArcadeRun {
   if (run.found.includes(id)) return run
-  const next = event({ ...run, found: [...run.found, id], deadline: run.deadline! + bonusMs }, 'found', now, { item: id, ...extra })
+  const next = event({ ...run, found: [...run.found, id], deadline: run.deadline! + (sharedArcadeTime(run) ? 0 : bonusMs) }, 'found', now, { item: id, ...extra })
   return next.found.length === totalUnits(next.pack.questions[next.index]) ? finishRound(next, 'complete', now) : next
 }
 export function selectArcadeWord(run: ArcadeRun, start: Cell, end: Cell, now: number): ArcadeRun {
@@ -127,12 +147,12 @@ export function applyChallenge(run: ArcadeRun, command: ChallengeCommand, now: n
     }
     case 'choice': {
       if ((q.type !== 'multiple-choice' && q.type !== 'image-quiz') || !Number.isInteger(command.index) || command.index < 0 || command.index >= q.options.length || current.eliminatedChoices.includes(command.index)) return current
-      const next = event(current, 'answer', now, { values: [command.index] })
+      const next = event({ ...current, submitted: q.options[command.index] }, 'answer', now, { values: [command.index] })
       return command.index === q.answer ? award(next, 'answer', now) : finishRound(next, 'incorrect', now)
     }
     case 'truth': {
       if (q.type !== 'true-false' || typeof command.value !== 'boolean') return current
-      const next = event(current, 'answer', now, { values: [Number(command.value)] })
+      const next = event({ ...current, submitted: command.value ? 'Benar' : 'Salah' }, 'answer', now, { values: [Number(command.value)] })
       return command.value === q.answer ? award(next, 'answer', now) : finishRound(next, 'incorrect', now)
     }
     case 'match': {
@@ -176,7 +196,8 @@ export function resumeArcade(run: ArcadeRun, now: number): ArcadeRun {
 }
 export function nextArcadeRound(run: ArcadeRun, now: number): ArcadeRun {
   if (run.phase !== 'round-result') return run
-  if (run.index + 1 === run.pack.questions.length) return event({ ...run, phase: 'finished' }, 'finish', now)
+  if (run.index + 1 === run.pack.questions.length) return event({ ...run, phase: 'finished', deadline: null, autoAdvanceAt: null }, 'finish', now)
   const index = run.index + 1
-  return startArcadeRound(event({ ...run, index, phase: 'ready', remainingMs: run.pack.questions[index].seconds * 1000, deadline: null, ...emptyRound(run.pack.questions[index]) }, 'next', now), now)
+  const next = event({ ...run, index, phase: 'ready', autoAdvanceAt: null, submitted: undefined, remainingMs: run.pack.questions[index].seconds * 1000, ...emptyRound(run.pack.questions[index]) }, 'next', now)
+  return sharedArcadeTime(run) && !arcadeStageEnd(run) ? { ...next, phase: 'playing' } : startArcadeRound({ ...next, deadline: null }, now)
 }

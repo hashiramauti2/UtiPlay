@@ -1,0 +1,23 @@
+import { FLOW_LABELS, DEFAULT_ARCADE_FLOW, type ArcadeFlow } from '../games/arcade/content'
+import type { ArcadeDraft, ArcadeQuestionDraft } from './arcade-draft'
+
+export function ArcadeFlowFields({ draft, onChange }: { draft: ArcadeDraft; onChange: (draft: ArcadeDraft) => void }) {
+  const flow = draft.flow ?? { ...DEFAULT_ARCADE_FLOW, mode: 'learn' }
+  const change = (values: Partial<ArcadeFlow>) => onChange({ ...draft, flow: { ...flow, ...values } })
+  return <fieldset className="am-editor-question"><legend>Alur permainan</legend>
+    <div className="studio-field"><label htmlFor="arcade-flow-mode">Mode permainan</label><select id="arcade-flow-mode" value={flow.mode} onChange={e => change({ mode: e.target.value as ArcadeFlow['mode'] })}>{Object.entries(FLOW_LABELS).map(([value, label]) => <option value={value} key={value}>{label}</option>)}</select></div>
+    <p className="studio-help">{flow.mode === 'sprint' ? 'Satu timer untuk seluruh paket. Skor tampil singkat, lalu otomatis lanjut. Pembahasan dibuka di akhir.' : flow.mode === 'staged' ? 'Otomatis lanjut dalam babak. Tandai soal yang memulai babak baru untuk memberi jeda. Pembahasan dibuka di akhir putaran.' : 'Waktu per soal. Jawaban dan pembahasan tampil setiap selesai soal, lalu pemain menekan Lanjut.'}</p>
+    {flow.mode !== 'learn' && <>
+      <div className="studio-field"><label htmlFor="arcade-flow-seconds">{flow.mode === 'sprint' ? 'Waktu total (detik)' : 'Waktu bawaan tiap babak (detik)'}</label><input id="arcade-flow-seconds" type="number" min={10} max={3600} required value={Number.isNaN(flow.seconds) ? '' : flow.seconds} onChange={e => change({ seconds: e.target.valueAsNumber })} /></div>
+      <div className="studio-field"><label htmlFor="arcade-flow-bonus">Bonus setiap 3 soal tuntas beruntun (detik)</label><input id="arcade-flow-bonus" type="number" min={0} max={60} required value={Number.isNaN(flow.bonusSeconds) ? '' : flow.bonusSeconds} onChange={e => change({ bonusSeconds: e.target.valueAsNumber })} /></div>
+      <div className="studio-field"><label htmlFor="arcade-flow-cap">Maksimal tambahan waktu satu putaran (detik)</label><input id="arcade-flow-cap" type="number" min={0} max={600} required value={Number.isNaN(flow.bonusCapSeconds) ? '' : flow.bonusCapSeconds} onChange={e => change({ bonusCapSeconds: e.target.valueAsNumber })} /></div>
+      <p className="studio-help">Timer berjalan sejak soal pertama, termasuk saat kilasan skor dan pindah tab. Bonus dari soal tuntas, termasuk yang memakai bantuan. Isi 0 untuk mematikan bonus.</p>
+    </>}
+  </fieldset>
+}
+export function ArcadeStageFields({ q, index, seconds, update }: { q: ArcadeQuestionDraft; index: number; seconds: number; update: (values: Partial<ArcadeQuestionDraft>) => void }) {
+  return <div className="studio-field">
+    {index > 0 && <label><input type="checkbox" checked={q.stageStart ?? false} onChange={e => update({ stageStart: e.target.checked })} />Mulai babak baru di soal {index + 1}</label>}
+    {(index === 0 || q.stageStart) && <><label htmlFor={'stage-time-' + q.id}>Waktu babak mulai soal {index + 1} (detik)</label><input id={'stage-time-' + q.id} type="number" min={10} max={3600} required value={q.stageSeconds !== undefined && Number.isNaN(q.stageSeconds) ? '' : q.stageSeconds ?? seconds} onChange={e => update({ stageSeconds: e.target.valueAsNumber })} /><p className="studio-help">Saat waktu habis, soal tersisa dalam babak ditandai belum selesai.</p></>}
+  </div>
+}

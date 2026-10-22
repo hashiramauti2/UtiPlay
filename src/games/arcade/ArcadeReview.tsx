@@ -1,0 +1,28 @@
+import { QUESTION_LABELS, type ArcadeQuestion } from './content'
+import type { RoundResult } from './engine'
+
+export function AnswerReview({ question: q }: { question: ArcadeQuestion }) {
+  let answer: string
+  switch (q.type) {
+    case 'multiple-choice': case 'image-quiz': answer = q.options[q.answer]; break
+    case 'true-false': answer = q.answer ? 'Benar' : 'Salah'; break
+    case 'scramble': answer = q.tokens.join(' '); break
+    case 'fill': answer = q.sentence.replace(/\*/g, ''); break
+    case 'word-search': answer = q.words.join(', '); break
+    case 'memory': case 'matching': answer = q.pairs.map(p => `${p.left} → ${p.right}`).join(' · '); break
+    case 'grouping': answer = q.groups.map(g => `${g.title}: ${g.items.join(', ')}`).join(' · '); break
+  }
+  return <div className="am-answer-review">{q.type === 'image-quiz' && <img src={q.imageUrl} alt={q.imageAlt} />}<p>Jawaban benar: <strong>{answer}</strong></p>{q.explanation && <p>{q.explanation}</p>}</div>
+}
+
+export function ArcadeReview({ questions, results }: { questions: ArcadeQuestion[]; results: RoundResult[] }) {
+  return <ol className="am-review-list" aria-label="Pembahasan setiap soal">{questions.map((q, index) => {
+    const result = results.find(item => item.questionId === q.id)
+    return <li key={q.id}><span className="ws-eyebrow">Soal {index + 1} · {QUESTION_LABELS[q.type]}</span><h3>{q.title}</h3>
+      {'prompt' in q && <p>{q.prompt}</p>}
+      <p><strong>{result?.status === 'complete' ? 'Tuntas' : result?.status === 'incorrect' ? 'Belum tepat' : 'Waktu habis / belum selesai'}</strong> · +{result?.score ?? 0} poin{result && result.total > 1 ? ` · ${result.found}/${result.total} tuntas` : ''}</p>
+      {result?.submitted && <p>Jawabanmu: <strong>{result.submitted}</strong></p>}
+      <AnswerReview question={q} />
+    </li>
+  })}</ol>
+}

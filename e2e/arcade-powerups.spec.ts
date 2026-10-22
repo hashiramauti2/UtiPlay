@@ -98,7 +98,7 @@ async function playPowers(page: Page, real: boolean) {
   await expect(hud(page)).toContainText('0 / 3 charge')
   await answer(page)
   await page.getByRole('button', { name: real ? 'Simpan dan lihat hasil' : 'Lihat hasil putaran', exact: true }).click()
-  if (real) await page.getByRole('button', { name: 'Rincian hasil setiap soal', exact: true }).click()
+  if (real) await page.getByRole('button', { name: 'Lihat pembahasan', exact: true }).click()
   await expect(page.getByText('4 power-up dipakai · 0 charge tersisa', { exact: true })).toBeVisible()
 }
 

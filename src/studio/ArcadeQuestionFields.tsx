@@ -3,7 +3,7 @@ import { DIFFICULTIES, type Difficulty } from '../games/word-search/engine'
 import { QUESTION_LABELS, type QuestionType } from '../games/arcade/engine'
 import { lines, type ArcadeQuestionDraft } from './arcade-draft'
 
-export function ArcadeQuestionFields({ q, index, update }: { q: ArcadeQuestionDraft; index: number; update: (value: Partial<ArcadeQuestionDraft>) => void }) {
+export function ArcadeQuestionFields({ q, index, update, timed = true }: { q: ArcadeQuestionDraft; index: number; update: (value: Partial<ArcadeQuestionDraft>) => void; timed?: boolean }) {
   const [imageError, setImageError] = useState('')
   const n = index + 1
   const field = (key: string, label: string, children: ReactNode, help?: string) => <div className="studio-field"><label htmlFor={`arcade-${key}-${q.id}`}>{label}</label>{children}{help && <p className="studio-pack-meta">{help}</p>}</div>
@@ -23,7 +23,7 @@ export function ArcadeQuestionFields({ q, index, update }: { q: ArcadeQuestionDr
       update({ type, ...(type === 'true-false' && ['Manakah bahasa Inggris dari buku?', 'Logo aplikasi apakah ini?'].includes(q.prompt) ? { prompt: 'Bumi mengelilingi Matahari.' } : {}), ...(type === 'fill' && !q.sentence.includes('*') ? { sentence: 'I *go* to *school* every day.' } : {}), ...(type === 'scramble' ? { sentence: q.sentence.replace(/\*/g, '') } : {}), ...(type === 'image-quiz' && q.prompt === 'Manakah bahasa Inggris dari buku?' ? { prompt: 'Logo aplikasi apakah ini?', options: 'UtiPlay\nUtiClass\nKalkulator\nKamera', answer: 0 } : {}) })
     }}>{(Object.entries(QUESTION_LABELS) as [QuestionType, string][]).map(([type, label]) => <option key={type} value={type}>{label}</option>)}</select>)}
     {input('title', `Judul soal ${n}`, 100)}
-    {field('time', `Waktu awal soal ${n} (detik)`, <input id={`arcade-time-${q.id}`} type="number" min={10} max={300} step={1} required value={Number.isNaN(q.seconds) ? '' : q.seconds} onChange={(event) => update({ seconds: event.target.valueAsNumber })} />)}
+    {timed && field('time', `Waktu awal soal ${n} (detik)`, <input id={`arcade-time-${q.id}`} type="number" min={10} max={300} step={1} required value={Number.isNaN(q.seconds) ? '' : q.seconds} onChange={(event) => update({ seconds: event.target.valueAsNumber })} />)}
     {q.type === 'word-search' && <>
       {field('difficulty', `Tingkat soal ${n}`, <select id={`arcade-difficulty-${q.id}`} value={q.difficulty} onChange={(event) => update({ difficulty: event.target.value as Difficulty })}>{(Object.keys(DIFFICULTIES) as Difficulty[]).map((level) => <option key={level} value={level}>{DIFFICULTIES[level].label} · {DIFFICULTIES[level].size} × {DIFFICULTIES[level].size}</option>)}</select>)}
       {area('words', `Daftar kata soal ${n}`, `3–${DIFFICULTIES[q.difficulty].size} kata, masing-masing 2–${DIFFICULTIES[q.difficulty].size} huruf A–Z. Pisahkan dengan baris baru atau koma. Setiap kata memberi +10 detik.`)}

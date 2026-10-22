@@ -93,6 +93,7 @@ test('teacher switches preset, uploads, saves and reopens a cover', async ({ pag
     await route.fulfill({ json: { data: saved } })
   })
   await page.goto('/?view=studio&game=arcade&pack=new')
+  await page.getByLabel('Mode permainan', { exact: true }).selectOption('learn')
   await page.getByRole('radio', { name: 'Kartu kata', exact: true }).check()
   await expect(page.getByRole('radio', { name: 'Kartu kata', exact: true })).toBeChecked()
   await page.getByLabel('Unggah cover sendiri', { exact: true }).setInputFiles('public/assets/arcade/lobby-hero.webp')
@@ -115,6 +116,7 @@ test('teacher switches preset, uploads, saves and reopens a cover', async ({ pag
 test('invalid upload keeps the current cover and shows a useful error', async ({ page }) => {
   await mockUi(page)
   await page.goto('/?view=studio&game=arcade&pack=new')
+  await page.getByLabel('Mode permainan', { exact: true }).selectOption('learn')
   await page.getByRole('radio', { name: 'Kamera', exact: true }).check()
   await page.getByLabel('Unggah cover sendiri', { exact: true }).setInputFiles({ name: 'cover.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg/>') })
   await expect(page.getByRole('alert')).toHaveText('Pilih PNG, JPG, atau WebP maksimal 750 KB.')

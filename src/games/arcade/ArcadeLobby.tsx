@@ -1,3 +1,4 @@
+import { FLOW_LABELS } from './content'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { arcadeApi, type ArcadeCatalogPack } from '../../services/arcade-api'
 import { playApi, playLoginUrl, type PlaySession } from '../../services/play-api'
@@ -13,16 +14,20 @@ import { QUESTION_LABELS } from './content'
 import { HeroAtmosphere } from '../../landing/HeroAtmosphere'
 import { ArcadeCoverArt } from './ArcadeCoverArt'
 import { coverStyle, defaultArcadeCover } from './covers'
+import { ArcadeArenaPicker } from './ArcadeArenaPicker'
+import { ARCADE_ARENAS, arenaDuration, readArcadeCatalogFilters, type ArcadeArena } from './arena'
 
 export function ArcadeLobby({ selectedId, onStart, onPractice }: { selectedId?: string | null; onStart: (id: string) => void; onPractice: (sample: 'mixed' | 'words' | 'truth') => void }) {
+  const [initialFilters] = useState(() => readArcadeCatalogFilters(window.location.search))
   const [packs, setPacks] = useState<ArcadeCatalogPack[]>([])
   const [selected, setSelected] = useState<ArcadeCatalogPack | null>(null)
   const [session, setSession] = useState<PlaySession | null | undefined>(undefined)
-  const [subject, setSubject] = useState('Semua')
-  const [search, setSearch] = useState('')
-  const [query, setQuery] = useState('')
+  const [mode, setMode] = useState<ArcadeArena>(initialFilters.mode)
+  const [subject, setSubject] = useState(initialFilters.subject)
+  const [search, setSearch] = useState(initialFilters.search)
+  const [query, setQuery] = useState(initialFilters.search)
   const [subjects, setSubjects] = useState<string[]>([])
-  const [page, setPage] = useState(1)
+  const [page, setPage] = useState(initialFilters.page)
   const [lastPage, setLastPage] = useState(1)
   const [attempt, setAttempt] = useState(0)
   const [error, setError] = useState('')
@@ -43,10 +48,18 @@ export function ArcadeLobby({ selectedId, onStart, onPractice }: { selectedId?: 
   useEffect(() => { let active = true; void playApi.session().then((value) => { if (active) setSession(value) }).catch(() => { if (active) setSession(undefined) }); return () => { active = false } }, [attempt])
   useEffect(() => {
     let active = true
-    void arcadeApi.catalog(page, subject === 'Semua' ? '' : subject, query).then((value) => { if (active) { setPacks(value.data); setLastPage(value.meta.last_page); setSubjects(value.meta.subjects ?? []); setLoading(false); setError('') } }).catch(() => { if (active) { setLoading(false); setError('Daftar tantangan belum dapat dimuat. Periksa koneksi lalu coba lagi.') } })
+    void arcadeApi.catalog(page, subject === 'Semua' ? '' : subject, query, mode === 'all' ? '' : mode).then((value) => { if (active) { setPacks(value.data); setLastPage(value.meta.last_page); setSubjects(value.meta.subjects ?? []); setLoading(false); setError('') } }).catch(() => { if (active) { setLoading(false); setError('Daftar tantangan belum dapat dimuat. Periksa koneksi lalu coba lagi.') } })
     return () => { active = false }
-  }, [page, attempt, subject, query])
-  useEffect(() => { const timer = window.setTimeout(() => { setQuery(search); setPage(1) }, 250); return () => window.clearTimeout(timer) }, [search])
+  }, [page, attempt, subject, query, mode])
+  useEffect(() => { if (search === query) return; const timer = window.setTimeout(() => { setQuery(search); setPage(1); setLoading(true) }, 250); return () => window.clearTimeout(timer) }, [search, query])
+  useEffect(() => {
+    const url = new URL(window.location.href)
+    for (const [key, value] of Object.entries({ mode: mode === 'all' ? '' : mode, subject: subject === 'Semua' ? '' : subject, search: query, page: page > 1 ? String(page) : '' })) {
+      if (value) url.searchParams.set(key, value)
+      else url.searchParams.delete(key)
+    }
+    window.history.replaceState(window.history.state, '', url.pathname + url.search)
+  }, [mode, subject, query, page])
   useEffect(() => {
     if (!selectedId) return
     let active = true
@@ -95,11 +108,12 @@ export function ArcadeLobby({ selectedId, onStart, onPractice }: { selectedId?: 
     catch (problem) { setDetailError(problem instanceof Error ? problem.message : 'Putaran belum dapat dimulai.') }
     finally { setBusy(false) }
   }
+  const filtered = !!query || subject !== 'Semua' || mode !== 'all'
   if (selected) return <ArcadeStage onBack={() => choose(null)}>
     <section className={`am-launch${selected.title.length > 70 ? ' am-launch-long-title' : ''}`} aria-label="Siap bermain">
       <div className={`am-launch-art am-challenge-${coverStyle(selected.cover ?? defaultArcadeCover(selected.id)).tone}`} aria-hidden="true"><span className="am-art-orbit" /><ArcadeCoverArt cover={selected.cover ?? defaultArcadeCover(selected.id)} /><span className="am-art-spark am-art-spark-one"><Icon name="spark" /></span><span className="am-art-spark am-art-spark-two"><Icon name="bolt" /></span></div>
       <div className="am-launch-copy">
-        <span className="am-stage-eyebrow">{selected.subject} <span>·</span> {selected.questions_count} soal</span>
+        <span className="am-stage-eyebrow">{selected.subject} <span>·</span> {selected.questions_count} soal{selected.flow ? ' · ' + FLOW_LABELS[selected.flow.mode] : ''}</span>
         <h1 ref={detailHeading} tabIndex={-1}>{selected.title}</h1>
         <ArcadeRecordBadge state={ranking} onClick={() => setPopup('ranking')} />
         <div className="am-launch-actions">
@@ -111,7 +125,7 @@ export function ArcadeLobby({ selectedId, onStart, onPractice }: { selectedId?: 
       </div>
     </section>
     {popup === 'ranking' && <GameDialog title="Leaderboard" onClose={() => setPopup(null)}><ArcadeLeaderboard state={ranking} title={selected.title} /></GameDialog>}
-    {popup === 'info' && <GameDialog title="Info dan cara main" onClose={() => setPopup(null)}><h3>{selected.title}</h3><p>{selected.description}</p><div className="am-tags"><span>{selected.questions_count} soal</span>{selected.types.map((type) => <span key={type}>{QUESTION_LABELS[type]}</span>)}</div><p>Tekan Mainkan untuk memulai. Waktu berjalan selama soal aktif, termasuk saat pindah tab atau koneksi terputus. Progres putaran tersimpan dan bisa dilanjutkan setelah memuat ulang.</p><p>Kejar poin tertinggi dan rebut posisi di leaderboard versi {selected.version}.</p></GameDialog>}
+    {popup === 'info' && <GameDialog title="Info dan cara main" onClose={() => setPopup(null)}><h3>{selected.title}</h3><p>{selected.description}</p><div className="am-tags"><span>{selected.questions_count} soal{selected.flow ? ' · ' + FLOW_LABELS[selected.flow.mode] : ''}</span>{selected.types.map((type) => <span key={type}>{QUESTION_LABELS[type]}</span>)}</div><p>Tekan Mainkan untuk memulai. Waktu berjalan selama soal aktif, termasuk saat pindah tab atau koneksi terputus. Progres putaran tersimpan dan bisa dilanjutkan setelah memuat ulang.</p><p>{selected.flow && selected.flow.mode !== 'learn' ? `${FLOW_LABELS[selected.flow.mode]}: ${selected.flow.seconds} detik ${selected.flow.mode === 'sprint' ? 'total' : 'per babak'}. Setiap 3 soal tuntas memberi +${selected.flow.bonusSeconds} detik, maksimal +${selected.flow.bonusCapSeconds} detik. Pembahasan dibuka setelah selesai.` : 'Jawaban dan pembahasan tampil setiap selesai soal.'}</p><p>Kejar poin tertinggi dan rebut posisi di leaderboard versi {selected.version}.</p></GameDialog>}
   </ArcadeStage>
   return <div className="am-hub">
     <section className="am-hub-hero" aria-labelledby="am-hero-title">
@@ -135,12 +149,13 @@ export function ArcadeLobby({ selectedId, onStart, onPractice }: { selectedId?: 
     <div className="am-hub-width am-hub-content">
       <section id="am-challenges" aria-labelledby="am-challenges-title">
         <div className="am-catalog-heading"><div><h2 id="am-challenges-title"><span className="am-heading-bolt"><Icon name="bolt" /></span>{rankingMode ? 'Pilih Papan Peringkatmu' : 'Pilih Tantanganmu'}</h2><p>{rankingMode ? 'Setiap paket punya papan peringkat sendiri. Pilih dan temukan rivalmu!' : 'Paket dari guru, beragam permainan. Tantangan mana yang kamu taklukkan hari ini?'}</p></div><div className="am-catalog-tools"><button type="button" className="am-ranking-link" aria-pressed={rankingMode} onClick={() => { setRankingMode((value) => !value); audio.controls.playClick() }}><Icon name="trophy" />{rankingMode ? 'Kembali ke tantangan' : 'Lihat Papan Peringkat'}<Icon name="chevronRight" /></button><ArcadeSoundButton compact /></div></div>
-        <div className="am-lobby-filters"><div className="am-catalog-search"><Icon name="search" /><label className="arcade-sr-only" htmlFor="arcade-search">Cari tantangan</label><input id="arcade-search" type="search" placeholder="Cari tantangan…" maxLength={120} value={search} onChange={(event) => setSearch(event.target.value)} /></div><nav className="am-subjects" aria-label="Mata pelajaran">{['Semua', ...subjects.filter((value) => value !== 'Semua')].map((label) => <button key={label} type="button" aria-pressed={subject === label} onClick={() => { setSubject(label); setPage(1); setLoading(true); audio.controls.playClick() }}>{label}</button>)}</nav></div>
+        <ArcadeArenaPicker value={mode} onChange={value => { setMode(value); setPage(1); setLoading(true); audio.controls.playClick() }} />
+        <div className="am-lobby-filters"><div className="am-catalog-search"><Icon name="search" /><label className="arcade-sr-only" htmlFor="arcade-search">Cari tantangan</label><input id="arcade-search" type="search" placeholder="Cari tantangan…" maxLength={120} value={search} onChange={(event) => setSearch(event.target.value)} /></div><nav className="am-subjects" aria-label="Mata pelajaran">{['Semua', ...subjects.filter((value) => value !== 'Semua')].map((label) => <button key={label} type="button" aria-pressed={subject === label} onClick={() => { if (subject !== label) { setSubject(label); setPage(1); setLoading(true); audio.controls.playClick() } }}>{label}</button>)}</nav></div>
         {loading ? <div className="am-catalog-loading" role="status"><Icon name="spark" />Memuat tantangan…</div> : error ? <div className="am-card am-catalog-message"><Icon name="alert" /><p role="alert">{error}</p><button type="button" className="ui-button" onClick={() => { setLoading(true); setAttempt((v) => v + 1) }}>Coba lagi</button></div> : <>
-          {!packs.length && <div className="am-catalog-message am-empty-catalog"><div className="am-empty-art"><ArcadeCoverArt cover={{ preset: 'controller' }} /></div><h3>{query || subject !== 'Semua' ? 'Tantangannya belum ketemu' : 'Tantangan berikutnya segera hadir!'}</h3><p>{query || subject !== 'Semua' ? 'Coba kata kunci atau mata pelajaran lain.' : 'Belum ada paket yang diterbitkan. Sambil menunggu, yuk coba pemanasan!'}</p>{!query && subject === 'Semua' && <button type="button" className="ui-button ui-button-primary" onClick={() => onPractice('mixed')}><Icon name="rocket" />Coba pemanasan</button>}</div>}
-          <ul className="am-catalog" aria-label="Paket tantangan Arcade">{packs.map((pack, index) => <li key={pack.id} data-arcade-pack={pack.id} className={`am-challenge-card am-challenge-${coverStyle(pack.cover ?? defaultArcadeCover(pack.id)).tone}`}>
+          {!packs.length && <div className="am-catalog-message am-empty-catalog"><div className="am-empty-art"><ArcadeCoverArt cover={{ preset: 'controller' }} /></div><h3>{filtered ? 'Tantangannya belum ketemu' : 'Tantangan berikutnya segera hadir!'}</h3><p>{filtered ? 'Coba arena, kata kunci, atau mata pelajaran lain.' : 'Belum ada paket yang diterbitkan. Sambil menunggu, yuk coba pemanasan!'}</p>{filtered ? <button type="button" className="ui-button am-filter-reset" onClick={() => { setMode('all'); setSubject('Semua'); setSearch(''); setQuery(''); setPage(1); setLoading(true) }}>Reset filter</button> : <button type="button" className="ui-button ui-button-primary" onClick={() => onPractice('mixed')}><Icon name="rocket" />Coba pemanasan</button>}</div>}
+          <ul key={[mode, subject, query, page].join(':')} className="am-catalog am-arena-catalog" aria-label="Paket tantangan Arcade">{packs.map((pack, index) => <li key={pack.id} data-arcade-pack={pack.id} className={`am-challenge-card am-challenge-${coverStyle(pack.cover ?? defaultArcadeCover(pack.id)).tone}`}>
             <div className="am-challenge-art"><ArcadeCoverArt cover={pack.cover ?? defaultArcadeCover(pack.id)} /><span className="am-card-letter" aria-hidden="true">{String.fromCharCode(65 + index)}</span><button type="button" className="am-card-ranking" aria-label={`Lihat leaderboard ${pack.title}`} title={`Papan peringkat ${pack.title}`} onClick={() => choose(pack, true)}><Icon name="trophy" /></button></div>
-            <div className="am-challenge-body"><span className="am-card-subject">{pack.subject}</span><h3>{pack.title}</h3><p className="am-card-meta">{pack.questions_count} soal <span>·</span> {pack.types.length} jenis game</p>{pack.description && <p className="am-card-description">{pack.description}</p>}<button type="button" className="am-play-button" onClick={() => choose(pack, rankingMode)}><Icon name={rankingMode ? 'trophy' : 'play'} />{rankingMode ? 'Lihat peringkat' : 'Main Sekarang'}</button></div>
+            <div className="am-challenge-body"><span className="am-card-subject">{pack.subject}</span><h3>{pack.title}</h3><span className={`am-mode-badge am-arena-${pack.flow?.mode ?? 'learn'}`}><Icon name={ARCADE_ARENAS.find(arena => arena.id === (pack.flow?.mode ?? 'learn'))!.icon} />{FLOW_LABELS[pack.flow?.mode ?? 'learn']}</span><span className="am-card-duration">{arenaDuration(pack.flow)}</span><p className="am-card-meta">{pack.questions_count} soal <span>·</span> {pack.types.length} jenis game</p>{pack.description && <p className="am-card-description">{pack.description}</p>}<button type="button" className="am-play-button" onClick={() => choose(pack, rankingMode)}><Icon name={rankingMode ? 'trophy' : 'play'} />{rankingMode ? 'Lihat peringkat' : 'Main Sekarang'}</button></div>
           </li>)}</ul>
           {lastPage > 1 && <nav className="am-actions am-pagination" aria-label="Halaman tantangan"><button type="button" className="ui-button" disabled={page === 1} onClick={() => { setPage((v) => v - 1); setLoading(true) }}>Sebelumnya</button><span>Halaman {page} / {lastPage}</span><button type="button" className="ui-button" disabled={page === lastPage} onClick={() => { setPage((v) => v + 1); setLoading(true) }}>Berikutnya</button></nav>}
         </>}
