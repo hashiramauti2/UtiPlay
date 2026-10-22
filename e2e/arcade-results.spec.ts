@@ -12,7 +12,7 @@ const entries: ArcadeLeaderboard['entries'] = [
   { rank: 3, name: 'Guru dengan Nama Lengkap', score: 1000, is_me: true },
 ]
 
-async function mockResult(page: Page, options: { newTop?: boolean; muted?: boolean; phase?: 'round-result' | 'finished' | 'expired'; ranking?: ArcadeLeaderboard; rankingFails?: boolean } = {}) {
+async function mockResult(page: Page, options: { newTop?: boolean; muted?: boolean; title?: string; phase?: 'round-result' | 'finished' | 'expired'; ranking?: ArcadeLeaderboard; rankingFails?: boolean } = {}) {
   await mockUi(page)
   await page.addInitScript(({ muted }) => {
     localStorage.setItem('utiplay.sound-muted', String(muted))
@@ -26,7 +26,7 @@ async function mockResult(page: Page, options: { newTop?: boolean; muted?: boole
     }
   }, { muted: options.muted ?? false })
   let snapshot: ArcadeSnapshot = {
-    id: 'result-run', pack_id: 'planet-pack', title: 'Tantangan Planet Kita', version: 2, ruleset: 'arcade.competitive.v3', sequence: 2,
+    id: 'result-run', pack_id: 'planet-pack', title: options.title ?? 'Tantangan Planet Kita', version: 2, ruleset: 'arcade.competitive.v3', sequence: 2,
     index: 0, count: 1, phase: options.phase ?? 'finished', server_now: Date.now(), deadline: null, remaining_ms: 0, score: 400,
     results: [{ questionId: question.id, questionType: question.type, title: question.title, status: 'complete', found: 1, total: 1, score: 400, remainingMs: 30000 }],
     feedback: 'complete', question, units: 1, puzzle: null, deck: [], order: [], presentation: {}, found: ['answer'], opened: [], revealUntil: null, arrangement: [], fill: [], hintUsed: false,
@@ -44,10 +44,10 @@ async function mockResult(page: Page, options: { newTop?: boolean; muted?: boole
   })
 }
 
-for (const [width, height] of [[320, 568], [390, 844], [1440, 900], [568, 320]]) {
+for (const [width, height] of [[320, 568], [390, 844], [1440, 900], [1920, 880], [1536, 704], [568, 320]]) {
   test(`finished challenge keeps score and actions in one viewport at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height })
-    await mockResult(page)
+    await mockResult(page, { newTop: true, title: 'Misi Spreadsheet: IF, COUNTIF, dan SUMIF' })
     await page.goto(resultUrl)
     const metrics = page.locator('.am-result-metrics')
     await expect(metrics).toContainText('400')
@@ -56,6 +56,21 @@ for (const [width, height] of [[320, 568], [390, 844], [1440, 900], [568, 320]])
     await expect(page.getByRole('list', { name: 'Podium tiga pemain teratas' })).toHaveCount(0)
     await expect(page.getByRole('list', { name: 'Hasil setiap soal' })).toHaveCount(0)
     await expect.poll(() => page.locator('.am-stage-content').evaluate(root => Array.from(root.querySelectorAll('h1, button, .am-finish-score, .am-record-badge')).filter(node => getComputedStyle(node).display !== 'none').every(node => { const box = node.getBoundingClientRect(); return box.top >= 0 && box.left >= 0 && box.bottom <= innerHeight + 1 && box.right <= innerWidth + 1 }))).toBe(true)
+    await expect.poll(() => page.locator('.am-finish-actions').evaluate(root => Array.from(root.querySelectorAll('button')).every(button => {
+      const box = button.getBoundingClientRect()
+      const icon = button.querySelector('svg')?.getBoundingClientRect()
+      const nodes = document.createTreeWalker(button, NodeFilter.SHOW_TEXT)
+      while (nodes.nextNode()) {
+        if (!nodes.currentNode.textContent?.trim()) continue
+        const range = document.createRange()
+        range.selectNodeContents(nodes.currentNode)
+        for (const rect of Array.from(range.getClientRects())) {
+          if (rect.left < box.left + 1 || rect.right > box.right - 1 || rect.top < box.top || rect.bottom > box.bottom) return false
+          if (icon && rect.left < icon.right && rect.right > icon.left && rect.top < icon.bottom && rect.bottom > icon.top) return false
+        }
+      }
+      return true
+    }))).toBe(true)
     await page.screenshot({ path: `test-results/arcade-results-${width}.png` })
     await page.getByRole('button', { name: 'Leaderboard', exact: true }).click()
     await expect(page.getByRole('dialog', { name: 'Leaderboard', exact: true })).toBeVisible()
