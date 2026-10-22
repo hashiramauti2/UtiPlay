@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { playApi, playLoginUrl, profileSettingsUrl, type PlaySession } from '../services/play-api'
 import { AccountAvatar } from '../ui/AccountAvatar'
 import { Icon } from '../ui/Icon'
 import { useUi } from '../ui/UiContext'
 import { canAccessStudio } from './studio-access'
+import { SessionChecksContext } from './SessionChecksContext'
 
 type SessionState =
   | { status: 'loading' }
@@ -14,6 +15,7 @@ type SessionState =
 const ROLE_LABEL: Record<string, string> = { teacher: 'Guru', admin: 'Admin', student: 'Siswa', member: 'Member' }
 
 export function UtiClassSessionStatus({ compact = false }: { compact?: boolean }) {
+  const sessionChecksEnabled = useContext(SessionChecksContext)
   const [state, setState] = useState<SessionState>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
   const [loggingOut, setLoggingOut] = useState(false)
@@ -22,12 +24,13 @@ export function UtiClassSessionStatus({ compact = false }: { compact?: boolean }
   const { requestNavigation, leavePage } = useUi()
 
   useEffect(() => {
+    if (!sessionChecksEnabled) return
     let active = true
     void playApi.session().then((session) => {
       if (active) setState(session ? { status: 'authenticated', session } : { status: 'guest' })
     }).catch(() => { if (active) setState({ status: 'unavailable' }) })
     return () => { active = false }
-  }, [attempt])
+  }, [attempt, sessionChecksEnabled])
 
   useEffect(() => {
     const outside = (event: PointerEvent) => {

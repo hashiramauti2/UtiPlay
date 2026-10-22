@@ -1,5 +1,6 @@
 import { useCallback, useState, type ReactNode } from 'react'
 import { LandingPage } from '../landing/LandingPage'
+import { SessionChecksContext } from '../auth/SessionChecksContext'
 import { ArcadeLoading } from './ArcadeLoading'
 import { PageLoadingContext } from './PageLoadingContext'
 
@@ -19,7 +20,10 @@ export function PageLoadingProvider({ children }: { children: ReactNode }) {
   return <PageLoadingContext.Provider value={setLoading}>
     {children}
     {active && <div className="arcade-loading-page" inert aria-hidden="true">
-      <LandingPage unknownGame={null} />
+      {/* The visual backdrop must not create a guest session alongside OAuth redirects. */}
+      <SessionChecksContext.Provider value={false}>
+        <LandingPage unknownGame={null} />
+      </SessionChecksContext.Provider>
     </div>}
     <ArcadeLoading active={active} message="Menyiapkan UtiPlay…" />
   </PageLoadingContext.Provider>

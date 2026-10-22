@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState, type ComponentProps } from 'react'
+import { useContext, useEffect, useRef, useState, type ComponentProps } from 'react'
 import { playApi } from '../services/play-api'
 import { useUi } from '../ui/UiContext'
 import { StudioAccessDialog } from './StudioAccessDialog'
 import { canAccessStudio } from './studio-access'
+import { SessionChecksContext } from './SessionChecksContext'
 
 export function StudioLink({ href = '/?view=studio', children, ...props }: ComponentProps<'a'>) {
+  const sessionChecksEnabled = useContext(SessionChecksContext)
   const [checking, setChecking] = useState(false)
   const [visible, setVisible] = useState(false)
   const [prompt, setPrompt] = useState<'guest' | 'unavailable' | null>(null)
@@ -12,12 +14,13 @@ export function StudioLink({ href = '/?view=studio', children, ...props }: Compo
   const { requestNavigation, leavePage } = useUi()
 
   useEffect(() => {
+    if (!sessionChecksEnabled) return
     let active = true
     void playApi.session().then((session) => {
       if (active) setVisible(!session || canAccessStudio(session))
     }).catch(() => { if (active) setVisible(true) })
     return () => { active = false }
-  }, [])
+  }, [sessionChecksEnabled])
 
   const open = async () => {
     if (checking) return

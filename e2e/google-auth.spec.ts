@@ -233,6 +233,36 @@ test('member direct Word Pull Studio URL returns to Game without editor requests
   expect(requests.some((request) => request.includes('/word-pull/packs'))).toBe(false)
 })
 
+test('UtiClass launcher does not bootstrap a guest session while the first login redirect is pending', async ({ page, context }) => {
+  const { requests, state } = await mockAuth(page)
+  expect(await context.cookies(API)).toEqual([])
+  const guestSessionRequests: string[] = []
+  await page.route(`${API}/api/v1/auth/session`, async (route) => {
+    if (!state.authenticated) guestSessionRequests.push(route.request().url())
+    await route.fallback()
+  })
+  await page.route(`${API}/auth/uticlass/redirect**`, async (route) => {
+    // Keep the original document alive during a slow OAuth redirect.
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    state.authenticated = true
+    state.session = {
+      ...publicSession, id: 'school-user', name: 'Guru UtiClass', capabilities: { studio: true },
+      identities: [{ provider: 'uticlass', issuer: 'https://class.utiverse.app', subject: 'school-subject', email: 'teacher@example.test' }],
+      memberships: [{ ...publicSession.memberships[0], role: 'teacher' }],
+    }
+    await route.fulfill({ status: 302, headers: {
+      Location: 'http://127.0.0.1:5174/auth/callback?return_to=%2F',
+      'Set-Cookie': 'utiplay_session=school-session; Path=/; HttpOnly; SameSite=Lax',
+    } })
+  })
+  await page.goto('/?handoff=first-visit-token')
+  await expect(page.getByRole('button', { name: 'Menu akun Guru UtiClass', exact: true })).toBeVisible()
+  await expect(page).toHaveURL('http://127.0.0.1:5174/')
+  expect(guestSessionRequests).toEqual([])
+  expect(requests.filter((request) => request === 'GET /api/v1/auth/session')).toHaveLength(1)
+  expect((await context.cookies(API)).find((cookie) => cookie.name === 'utiplay_session')?.value).toBe('school-session')
+})
+
 for (const alreadyLoggedIn of [false, true]) {
   test(`UtiClass launcher automatically signs in with the school account when Google session is ${alreadyLoggedIn ? 'active' : 'absent'}`, async ({ page }) => {
     const { requests, state } = await mockAuth(page, alreadyLoggedIn)
