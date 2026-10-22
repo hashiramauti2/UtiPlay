@@ -1,10 +1,12 @@
 import { useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { playApi, playLoginUrl, profileSettingsUrl, type PlaySession } from '../services/play-api'
 import { AccountAvatar } from '../ui/AccountAvatar'
+import { useAccountPhoto } from '../ui/use-account-photo'
 import { Icon } from '../ui/Icon'
 import { useUi } from '../ui/UiContext'
 import { canAccessStudio } from './studio-access'
 import { SessionChecksContext } from './SessionChecksContext'
+import '../ui/account-menu.css'
 
 type SessionState =
   | { status: 'loading' }
@@ -12,7 +14,7 @@ type SessionState =
   | { status: 'guest' }
   | { status: 'unavailable' }
 
-const ROLE_LABEL: Record<string, string> = { teacher: 'Guru', admin: 'Admin', student: 'Siswa', member: 'Member' }
+const ROLE_LABEL: Record<string, string> = { teacher: 'Guru', admin: 'Admin', creator: 'Kreator', student: 'Siswa', member: 'Member' }
 
 export function UtiClassSessionStatus({ compact = false }: { compact?: boolean }) {
   const sessionChecksEnabled = useContext(SessionChecksContext)
@@ -21,6 +23,7 @@ export function UtiClassSessionStatus({ compact = false }: { compact?: boolean }
   const [loggingOut, setLoggingOut] = useState(false)
   const [logoutError, setLogoutError] = useState<string | null>(null)
   const menu = useRef<HTMLDetailsElement>(null)
+  const photoUrl = useAccountPhoto(state.status === 'authenticated' ? state.session.avatar_url : null)
   const { requestNavigation, leavePage } = useUi()
 
   useEffect(() => {
@@ -33,6 +36,9 @@ export function UtiClassSessionStatus({ compact = false }: { compact?: boolean }
   }, [attempt, sessionChecksEnabled])
 
   useEffect(() => {
+    const fitPopover = () => {
+      if (menu.current?.open) menu.current.style.setProperty('--account-menu-top', `${menu.current.getBoundingClientRect().bottom + 12}px`)
+    }
     const outside = (event: PointerEvent) => {
       if (event.target instanceof Node && !menu.current?.contains(event.target)) menu.current?.removeAttribute('open')
     }
@@ -44,7 +50,14 @@ export function UtiClassSessionStatus({ compact = false }: { compact?: boolean }
     }
     document.addEventListener('pointerdown', outside)
     document.addEventListener('keydown', escape)
-    return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', escape) }
+    window.addEventListener('resize', fitPopover)
+    window.visualViewport?.addEventListener('resize', fitPopover)
+    return () => {
+      document.removeEventListener('pointerdown', outside)
+      document.removeEventListener('keydown', escape)
+      window.removeEventListener('resize', fitPopover)
+      window.visualViewport?.removeEventListener('resize', fitPopover)
+    }
   }, [])
 
   const logout = useCallback(() => requestNavigation(async () => {
@@ -68,22 +81,39 @@ export function UtiClassSessionStatus({ compact = false }: { compact?: boolean }
   </details>
 
   const name = state.session.name
+  const profileProvider = state.session.profile_provider
   const provider = state.session.profile_provider === 'uticlass' ? 'UtiClass' : state.session.profile_provider === 'google' ? 'Google' : null
+  const email = state.session.identities.find((identity) => identity.provider === profileProvider)?.email?.trim() || state.session.email?.trim()
   const settingsUrl = profileSettingsUrl(state.session)
   const membership = state.session.memberships.find((item) => item.status === 'active' && ['teacher', 'admin'].includes(item.role))
     ?? state.session.memberships.find((item) => item.status === 'active')
   const role = ROLE_LABEL[membership?.role ?? 'member'] ?? 'Member'
 
-  return <details ref={menu} className={`${className} account-menu`}>
-    <summary role="button" aria-label={`Menu akun ${name}`}>
-      <AccountAvatar name={name} avatarUrl={state.session.avatar_url} />
+  return <details ref={menu} className={`${className} account-menu account-player-menu`} onToggle={(event) => {
+    if (event.currentTarget.open) event.currentTarget.style.setProperty('--account-menu-top', `${event.currentTarget.getBoundingClientRect().bottom + 12}px`)
+  }}>
+    <summary role="button" aria-label={`Menu akun ${name}`} aria-description={provider ? `Masuk dengan ${provider}` : undefined}>
+      <AccountAvatar photoUrl={photoUrl} provider={profileProvider} />
       <span className="account-name">{name}</span><Icon name="chevronDown" className="account-chevron" />
     </summary>
-    <div className="account-popover">
-      <div className="account-profile"><strong>{name}</strong><small>Akun UtiPlay · {role}</small>{provider && <small>Profil mengikuti {provider}</small>}</div>
-      {settingsUrl && <a href={settingsUrl} target="_blank" rel="noopener noreferrer"><Icon name="user" />Kelola profil di {provider}<Icon name="arrowRight" /></a>}
-      {canAccessStudio(state.session) && <a href="/?view=studio"><Icon name="studio" />Studio saya</a>}
-      <button type="button" onClick={() => void logout()} disabled={loggingOut}><Icon name="logOut" />{loggingOut ? 'Keluar…' : 'Keluar'}</button>
+    <div className="account-popover account-player-card">
+      <div className="account-profile">
+        <div className="account-card-heading"><span><Icon name="game" />Kartu pemain</span><Icon name="spark" /></div>
+        <div className="account-player-identity">
+          <AccountAvatar photoUrl={photoUrl} provider={profileProvider} />
+          <div><strong>{name}</strong><small className="account-role">Akun UtiPlay · {role}</small></div>
+        </div>
+      </div>
+      <div className="account-card-body">
+        <div className="account-email"><Icon name="mail" /><div><small>{provider ? `Masuk dengan ${provider}` : 'Email akun'}</small><span>{email || 'Email belum tersedia'}</span></div></div>
+        {provider && <p className="account-provider-note"><Icon name="shield" />Profil mengikuti {provider}</p>}
+        <a className="account-game-link" href="/#games" onClick={() => menu.current?.removeAttribute('open')}><Icon name="game" />Jelajahi game<Icon name="arrowRight" /></a>
+        <div className="account-card-actions">
+          {canAccessStudio(state.session) && <a href="/?view=studio"><span className="account-action-icon"><Icon name="studio" /></span><span>Studio saya</span><Icon name="chevronRight" /></a>}
+          {settingsUrl && <a href={settingsUrl} target="_blank" rel="noopener noreferrer"><span className="account-action-icon"><Icon name="user" /></span><span>Kelola profil di {provider}</span><Icon name="arrowUpRight" /></a>}
+          <button type="button" className="account-logout" onClick={() => void logout()} disabled={loggingOut}><span className="account-action-icon"><Icon name="logOut" /></span><span>{loggingOut ? 'Keluar…' : 'Keluar'}</span></button>
+        </div>
+      </div>
       {logoutError && <p className="ui-inline-error" role="alert">{logoutError}</p>}
     </div>
   </details>

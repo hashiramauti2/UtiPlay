@@ -29,11 +29,15 @@ for (const provider of ['google', 'uticlass'] as const) {
 
       await page.goto('/')
 
-      const photo = page.locator('.account-avatar img')
+      const photo = page.locator('.account-menu > summary .account-avatar img')
       await expect(photo).toBeVisible()
       await expect(photo).toHaveAttribute('src', /^blob:/)
       await expect.poll(() => photo.evaluate((element: HTMLImageElement) => element.complete && element.naturalWidth > 0)).toBe(true)
       await page.getByRole('button', { name: 'Menu akun Public Player', exact: true }).click()
+      await expect(page.locator('.account-profile .account-avatar img')).toHaveAttribute('src', await photo.getAttribute('src') as string)
+      await expect(page.locator('.account-email')).toContainText('player@example.test')
+      await expect(page.locator('.account-email')).toContainText(`Masuk dengan ${provider === 'google' ? 'Google' : 'UtiClass'}`)
+      await expect(page.locator('.account-avatar-provider')).toHaveCount(2)
       const label = provider === 'uticlass' ? 'UtiClass' : 'Google'
       await expect(page.getByText(`Profil mengikuti ${label}`, { exact: true })).toBeVisible()
       await expect(page.getByRole('link', { name: `Kelola profil di ${label}` })).toHaveAttribute('href',
@@ -45,23 +49,27 @@ for (const provider of ['google', 'uticlass'] as const) {
   }
 }
 
-for (const failure of ['missing', 'unreadable'] as const) {
-  test(`${failure} profile photo keeps initials and account menu usable`, async ({ page }) => {
-    const { state } = await mockAuth(page, true)
-    state.session = { ...publicSession, profile_provider: 'google', avatar_url: '/api/v1/auth/avatar?v=failed-photo' }
-    await page.route(`${API}/api/v1/auth/avatar**`, (route) => route.fulfill({
-      status: failure === 'missing' ? 404 : 200, contentType: 'image/jpeg', body: failure === 'missing' ? '' : 'invalid image',
-    }))
-    const avatarResponse = page.waitForResponse((response) => response.url().includes('/api/v1/auth/avatar'))
+for (const provider of ['google', 'uticlass'] as const) {
+  for (const failure of ['missing', 'unreadable'] as const) {
+    test(`${provider} ${failure} photo uses a provider-specific game avatar and keeps the menu usable`, async ({ page }) => {
+      const { state } = await mockAuth(page, true)
+      state.session = { ...publicSession, profile_provider: provider, avatar_url: '/api/v1/auth/avatar?v=failed-photo' }
+      await page.route(`${API}/api/v1/auth/avatar**`, (route) => route.fulfill({
+        status: failure === 'missing' ? 404 : 200, contentType: 'image/jpeg', body: failure === 'missing' ? '' : 'invalid image',
+      }))
+      const avatarResponse = page.waitForResponse((response) => response.url().includes('/api/v1/auth/avatar'))
 
-    await page.goto('/')
-    await avatarResponse
+      await page.goto('/')
+      await avatarResponse
 
-    await expect(page.locator('.account-avatar')).toHaveText('PP')
-    await expect(page.locator('.account-avatar img')).toHaveCount(0)
-    await page.getByRole('button', { name: 'Menu akun Public Player', exact: true }).click()
-    await expect(page.getByRole('button', { name: 'Keluar', exact: true })).toBeVisible()
-  })
+      const avatar = page.locator('.account-menu > summary .account-avatar')
+      await expect(avatar.locator('img')).toHaveAttribute('src', '/assets/brand/utiplay-mark.png')
+      await expect(avatar).toHaveClass(/is-game-avatar/)
+      await expect(page.locator('.account-menu > summary .account-avatar-provider')).toHaveAttribute('title', provider === 'google' ? 'Google' : 'UtiClass')
+      await page.getByRole('button', { name: 'Menu akun Public Player', exact: true }).click()
+      await expect(page.getByRole('button', { name: 'Keluar', exact: true })).toBeVisible()
+    })
+  }
 }
 
 test('external profile photo URL is ignored without requesting a third party', async ({ page }) => {
@@ -73,8 +81,86 @@ test('external profile photo URL is ignored without requesting a third party', a
   await page.goto('/')
 
   await expect(page.getByRole('button', { name: 'Menu akun Public Player', exact: true })).toBeVisible()
-  await expect(page.locator('.account-avatar')).toHaveText('PP')
+  await expect(page.locator('.account-menu > summary .account-avatar img')).toHaveAttribute('src', '/assets/brand/utiplay-mark.png')
   expect(externalRequests).toEqual([])
+})
+
+for (const provider of ['google', 'uticlass'] as const) {
+  for (const width of [320, 390, 1366]) {
+    test(`${provider} player card shows the active email and distinct fallback at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: width === 1366 ? 617 : 740 })
+      const { state } = await mockAuth(page, true)
+      const email = `${'nama.pemain.yang.panjang.'.repeat(2)}${provider}@example.test`
+      state.session = {
+        ...publicSession, name: 'Pemain UtiPlay dengan Nama yang Sangat Panjang', profile_provider: provider, email: 'canonical@example.test',
+        identities: [
+          { provider: 'google', issuer: 'https://accounts.google.com', subject: 'google', email: provider === 'google' ? email : 'other-google@example.test' },
+          { provider: 'uticlass', issuer: 'https://class.utiverse.app', subject: 'school', email: provider === 'uticlass' ? email : 'other-school@example.test' },
+        ],
+      }
+      await page.goto('/')
+      const trigger = page.getByRole('button', { name: `Menu akun ${state.session.name}`, exact: true })
+      await expect(trigger).toHaveAccessibleDescription(`Masuk dengan ${provider === 'google' ? 'Google' : 'UtiClass'}`)
+      await trigger.click()
+      const card = page.locator('.account-player-card')
+      await expect(card.getByText(email, { exact: true })).toBeVisible()
+      await expect(card).not.toContainText('canonical@example.test')
+      await expect(card).not.toContainText('other-google@example.test')
+      await expect(card).not.toContainText('other-school@example.test')
+      await expect(card.locator('.account-avatar-frame')).toHaveClass(new RegExp(`account-avatar-${provider}`))
+      await expect(card.locator('.account-avatar-mascot')).toBeVisible()
+      await expect(card.locator('.account-avatar-cap')).toHaveCount(provider === 'uticlass' ? 1 : 0)
+      await expect(card.getByRole('link', { name: 'Studio saya' })).toHaveCount(0)
+      await expect(card.getByRole('button', { name: 'Keluar', exact: true })).toBeInViewport()
+      expect(await card.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true)
+      await page.screenshot({ path: `test-results/player-card-${provider}-${width}.png` })
+      await page.keyboard.press('Escape')
+      await expect(trigger).toBeFocused()
+      await expect(card).not.toBeVisible()
+      await trigger.press('Enter')
+      await expect(card).toBeVisible()
+      await page.mouse.click(5, 5)
+      await expect(card).not.toBeVisible()
+    })
+  }
+}
+
+test('player card remains scrollable on short screens and reports logout failure without losing the account', async ({ page }) => {
+  const { state } = await mockAuth(page, true)
+  state.session = { ...publicSession, profile_provider: 'uticlass', capabilities: { studio: true }, memberships: [{ ...publicSession.memberships[0], role: 'teacher' }] }
+  await page.route(`${API}/api/v1/auth/session`, async (route) => {
+    if (route.request().method() === 'DELETE') await route.fulfill({ status: 500, json: {} })
+    else await route.fallback()
+  })
+  await page.setViewportSize({ width: 740, height: 320 })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Menu akun Public Player', exact: true }).click()
+  const card = page.locator('.account-player-card')
+  const logout = card.getByRole('button', { name: 'Keluar', exact: true })
+  await logout.scrollIntoViewIfNeeded()
+  await expect(logout).toBeInViewport()
+  await logout.click()
+  await expect(card.getByRole('alert')).toHaveText('Belum bisa keluar. Coba lagi.')
+  await expect(logout).toBeEnabled()
+  const bounds = await card.boundingBox()
+  expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(320)
+  await page.setViewportSize({ width: 320, height: 568 })
+  await logout.scrollIntoViewIfNeeded()
+  await expect(logout).toBeInViewport()
+  expect(await card.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true)
+})
+
+test('missing provider and email use a neutral game avatar without claiming Google or UtiClass', async ({ page }) => {
+  const { state } = await mockAuth(page, true)
+  state.session = { ...publicSession, email: null, identities: [] }
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Menu akun Public Player', exact: true }).click()
+  const card = page.locator('.account-player-card')
+  await expect(card.getByText('Email belum tersedia', { exact: true })).toBeVisible()
+  await expect(card.locator('.account-avatar-mascot')).toBeVisible()
+  await expect(page.locator('.account-avatar-provider')).toHaveCount(0)
+  await expect(card).not.toContainText('Google')
+  await expect(card).not.toContainText('UtiClass')
 })
 
 async function mockAuth(page: Page, authenticated = false, googleAvailable = true) {

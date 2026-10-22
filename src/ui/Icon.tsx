@@ -28,6 +28,8 @@ const shapes = {
   game: <><path d="M7 7h10c3 0 4 3 4 6l1 4c.5 3-2 4-4 2l-3-3H9l-3 3c-2 2-4.5 1-4-2l1-4c0-3 1-6 4-6Z" /><path d="M6 10v5m-2.5-2.5h5M16 11h.01M19 14h.01" /></>,
   studio: <><rect x="3" y="3" width="18" height="18" rx="3" /><path d="M3 9h18M9 9v12m4-8h4m-4 4h4" /></>,
   user: <><circle cx="12" cy="8" r="4" /><path d="M4 21v-2a8 8 0 0 1 16 0v2" /></>,
+  mail: <><rect x="3" y="5" width="18" height="14" rx="3" /><path d="m3 7 9 6 9-6" /></>,
+  school: <><path d="m2 8 10-5 10 5-10 5L2 8Zm4 2v7c3 3 9 3 12 0v-7m4-2v8" /></>,
   logOut: <><path d="M9 4H4v16h5m6-12 4 4-4 4m-7-4h11" /></>,
   alert: <><path d="m12 3 10 18H2L12 3Z" /><path d="M12 9v5m0 3h.01" /></>,
   refresh: <><path d="M20 7V3m0 4h-4M4 17v4m0-4h4" /><path d="M20 7a9 9 0 0 0-15-2M4 17a9 9 0 0 0 15 2" /></>,
