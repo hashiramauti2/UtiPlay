@@ -60,12 +60,15 @@ export function ArcadeOnline({ runId, onLobby, onStart }: { runId: string; onLob
     const timer = window.setInterval(() => setElapsed(Math.max(0, performance.now() - clock.received)), 100)
     return () => window.clearInterval(timer)
   }, [clock])
+  const musicScene = snapshot?.phase === 'playing' || snapshot?.phase === 'round-result' ? 'play' : snapshot?.phase === 'finished' || snapshot?.phase === 'expired' ? 'silent' : 'lobby'
   useEffect(() => {
-    if (snapshot?.phase === 'playing') audio.controls.start()
-    else if (snapshot?.phase === 'finished' || snapshot?.phase === 'expired') audio.controls.stopMusic()
+    if (musicScene === 'play') audio.controls.start()
+    else if (musicScene === 'silent') audio.controls.stopMusic()
     else audio.controls.lobby()
+  }, [musicScene, audio.controls])
+  useEffect(() => {
     return () => audio.controls.pause()
-  }, [snapshot?.phase, audio.controls])
+  }, [audio.controls])
   useEffect(() => { heading.current?.focus({ preventScroll: true }) }, [snapshot?.phase, snapshot?.index])
   useEffect(() => {
     if (!snapshot) return
@@ -100,7 +103,7 @@ export function ArcadeOnline({ runId, onLobby, onStart }: { runId: string; onLob
           fireArcadeConfetti('finish')
         }
       }
-      else if (next.feedback === 'complete' || next.feedback === 'finish') { audio.controls.playFinish(); fireArcadeConfetti('round') }
+      else if (next.feedback === 'complete' || next.feedback === 'finish') { audio.controls.playFound(); fireArcadeConfetti('round') }
       else if (next.feedback === 'miss' || next.feedback === 'incorrect') audio.controls.playWrong()
       else if (next.feedback === 'start') audio.controls.playStart()
       else audio.controls.playClick()

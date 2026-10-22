@@ -123,7 +123,12 @@ function ArcadeSession({ pack, onExit, onReplay, onChooseSample }: { pack: Arcad
   const lastEvent = run.events.at(-1)
   const previousPower = useRef({ used: run.powerUpsUsed, charges: run.charges })
   useEffect(() => {
-    if (run.phase !== 'playing') { if (run.phase === 'paused') audio.controls.pause(); else audio.controls.lobby(); return }
+    if (run.phase !== 'playing') {
+      if (run.phase === 'paused' || run.phase === 'finished') audio.controls.pause()
+      else if (run.phase === 'round-result') audio.controls.start()
+      else audio.controls.lobby()
+      return
+    }
     audio.controls.start()
     const interval = window.setInterval(() => dispatch({ type: 'tick', now: Date.now() }), 100)
     const hide = () => { if (document.hidden) dispatch({ type: 'pause', now: Date.now() }) }
@@ -137,16 +142,17 @@ function ArcadeSession({ pack, onExit, onReplay, onChooseSample }: { pack: Arcad
     if (chargeEarned) { audio.controls.playStreak(); fireArcadeConfetti('streak'); return }
     if (powerUsed) { audio.controls.playPowerUp(); return }
     if (lastEvent?.type === 'found') audio.controls.playFound()
-    if (lastEvent?.type === 'complete') { audio.controls.playFinish(); fireArcadeConfetti('round') }
+    if (lastEvent?.type === 'complete') { audio.controls.playFound(); fireArcadeConfetti('round') }
     if (lastEvent?.type === 'miss' || lastEvent?.type === 'incorrect') audio.controls.playWrong()
   }, [lastEvent, run.powerUpsUsed, run.charges, audio.controls])
   useEffect(() => {
     heading.current?.focus({ preventScroll: true })
     if (run.phase === 'finished') {
+      audio.controls.playFinish()
       fireArcadeConfetti('finish')
       heading.current?.scrollIntoView({ block: 'start' })
     }
-  }, [run.phase, run.index])
+  }, [run.phase, run.index, audio.controls])
   const start = () => { audio.controls.start(true); audio.controls.playStart(); dispatch({ type: 'start', now: Date.now() }) }
   const exitPreview = async () => {
     const wasPlaying = run.phase === 'playing'
@@ -167,7 +173,7 @@ function ArcadeSession({ pack, onExit, onReplay, onChooseSample }: { pack: Arcad
       <p className="am-result-power">Streak {run.streak}/3 · {run.charges}/3 charge · {last.powerUpsUsed ?? 0} bantuan pada soal ini</p><AnswerReview question={question} />
     </div> : undefined
     return <ArcadePlayLayout run={run} now={now} remaining={remainingMs} score={totalScore} index={run.index} count={pack.questions.length} feedback={message} onAction={(command) => dispatch({ type: 'challenge', command, now: Date.now() })} onPause={pause} onResume={() => { audio.controls.start(); resume() }} onExit={() => { void exitPreview() }} exitLabel={onExit ? 'Kembali ke editor' : 'Koleksi game'} result={result}
-      resultAction={result ? <button type="button" className="ui-button ui-button-primary" onClick={() => { if (run.index + 1 < pack.questions.length) audio.controls.start(true); dispatch({ type: 'next', now: Date.now() }) }}>{run.index + 1 < pack.questions.length ? 'Lanjut ke soal ' + (run.index + 2) : 'Lihat hasil putaran'}<Icon name="arrowRight" /></button> : undefined} />
+      resultAction={result ? <button type="button" className="ui-button ui-button-primary" onClick={() => dispatch({ type: 'next', now: Date.now() })}>{run.index + 1 < pack.questions.length ? 'Lanjut ke soal ' + (run.index + 2) : 'Lihat hasil putaran'}<Icon name="arrowRight" /></button> : undefined} />
   }
   return <>
     <div className="am-topline"><span className="am-practice"><Icon name="game" />Latihan Arcade</span><div className="am-actions"><button type="button" className="ui-button" disabled={audio.unavailable} aria-pressed={!audio.muted && !audio.unavailable} onClick={audio.toggle}><Icon name={audio.muted ? 'volumeOff' : 'volume'} />{audio.unavailable ? 'Suara tidak tersedia' : audio.muted ? 'Suara mati' : 'Suara aktif'}</button>{onExit ? <button type="button" className="ui-button" onClick={() => { void exitPreview() }}>Kembali ke editor</button> : <a className="ui-button" href="/#games"><Icon name="arrowLeft" />Koleksi game</a>}</div></div>
