@@ -31,26 +31,31 @@ export function useCameraStream() {
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([])
   const [activeDeviceId, setActiveDeviceId] = useState<string | null>(null)
 
-  // Ref to hold the current active stream for race-free cleanup
   const currentStreamRef = useRef<MediaStream | null>(null)
+  const requestVersion = useRef(0)
+  const mounted = useRef(true)
+
+  const release = useCallback(() => {
+    requestVersion.current++
+    stopMediaStream(currentStreamRef.current)
+    currentStreamRef.current = null
+  }, [])
 
   const stop = useCallback(() => {
-    if (currentStreamRef.current) {
-      stopMediaStream(currentStreamRef.current)
-      currentStreamRef.current = null
-    }
+    release()
     setStream(null)
     setActiveDeviceId(null)
     setStatus('idle')
     setMessage(null)
-  }, [])
+  }, [release])
 
   const refreshDevices = useCallback(async () => {
     if (!navigator.mediaDevices?.enumerateDevices) return []
+    const version = requestVersion.current
     try {
       const allDevices = await navigator.mediaDevices.enumerateDevices()
       const videoDevices = allDevices.filter((device) => device.kind === 'videoinput')
-      setDevices(videoDevices)
+      if (mounted.current && version === requestVersion.current) setDevices(videoDevices)
       return videoDevices
     } catch {
       return []
@@ -58,6 +63,11 @@ export function useCameraStream() {
   }, [])
 
   const start = useCallback(async (targetDeviceId?: string): Promise<boolean> => {
+    if (!mounted.current) return false
+    release()
+    const version = requestVersion.current
+    setStream(null)
+    setActiveDeviceId(null)
     if (!navigator.mediaDevices?.getUserMedia) {
       setStatus('unavailable')
       setMessage('Browser ini tidak menyediakan akses kamera.')
@@ -66,13 +76,6 @@ export function useCameraStream() {
 
     setStatus('requesting')
     setMessage(null)
-
-    // Stop current stream before acquiring the new one to prevent hardware busy errors
-    if (currentStreamRef.current) {
-      stopMediaStream(currentStreamRef.current)
-      currentStreamRef.current = null
-      setStream(null)
-    }
 
     try {
       const constraints: MediaStreamConstraints = {
@@ -86,6 +89,10 @@ export function useCameraStream() {
       }
 
       const nextStream = await navigator.mediaDevices.getUserMedia(constraints)
+      if (!mounted.current || version !== requestVersion.current) {
+        stopMediaStream(nextStream)
+        return false
+      }
       currentStreamRef.current = nextStream
       setStream(nextStream)
       setStatus('streaming')
@@ -96,6 +103,7 @@ export function useCameraStream() {
         const settings = videoTrack.getSettings()
         setActiveDeviceId(settings.deviceId || targetDeviceId || null)
         videoTrack.addEventListener('ended', () => {
+          if (!mounted.current || currentStreamRef.current !== nextStream) return
           setStatus('ended')
           setMessage('Kamera terputus atau dinonaktifkan. Pilih kamera lain atau lanjut tanpa kamera.')
         }, { once: true })
@@ -103,14 +111,15 @@ export function useCameraStream() {
 
       // Refresh devices list once permission is granted so device labels are available
       await refreshDevices()
-      return true
+      return mounted.current && version === requestVersion.current && currentStreamRef.current === nextStream
     } catch (error) {
+      if (!mounted.current || version !== requestVersion.current) return false
       const failure = mapCameraError(error)
       setStatus(failure.status)
       setMessage(failure.message)
       return false
     }
-  }, [refreshDevices])
+  }, [refreshDevices, release])
 
   const switchDevice = useCallback(async (newDeviceId: string): Promise<boolean> => {
     if (newDeviceId === activeDeviceId && status === 'streaming') return true
@@ -131,21 +140,14 @@ export function useCameraStream() {
 
   // Handle pagehide and unmount
   useEffect(() => {
-    const handlePageHide = () => {
-      if (currentStreamRef.current) {
-        stopMediaStream(currentStreamRef.current)
-        currentStreamRef.current = null
-      }
-    }
-    window.addEventListener('pagehide', handlePageHide)
+    mounted.current = true
+    window.addEventListener('pagehide', stop)
     return () => {
-      window.removeEventListener('pagehide', handlePageHide)
-      if (currentStreamRef.current) {
-        stopMediaStream(currentStreamRef.current)
-        currentStreamRef.current = null
-      }
+      mounted.current = false
+      window.removeEventListener('pagehide', stop)
+      release()
     }
-  }, [])
+  }, [release, stop])
 
   return {
     stream,

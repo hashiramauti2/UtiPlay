@@ -10,6 +10,7 @@ type CameraProbe = {
 declare global {
   interface Window {
     __utiplayCameraProbe?: CameraProbe
+    __utiplayCameraRequests?: { stream: MediaStream; resolve: () => void; reject: () => void }[]
   }
 }
 
@@ -48,6 +49,85 @@ async function completeCalibration(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Siap Bermain' }).click()
   await expect(page.getByRole('heading', { name: 'Coba satu ronde pemanasan' })).toBeVisible()
 }
+
+async function deferCameraRequests(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    window.__utiplayCameraRequests = []
+    Object.defineProperty(navigator.mediaDevices, 'enumerateDevices', {
+      configurable: true,
+      value: async () => ['one', 'two'].map((id) => ({ kind: 'videoinput', deviceId: id, groupId: id, label: `Kamera ${id}` })),
+    })
+    Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
+      configurable: true,
+      value: () => {
+        const canvas = document.createElement('canvas')
+        const stream = canvas.captureStream()
+        return new Promise<MediaStream>((resolve, reject) => {
+          window.__utiplayCameraRequests!.push({ stream, resolve: () => resolve(stream), reject: () => reject(new DOMException('Late denial', 'NotAllowedError')) })
+        })
+      },
+    })
+  })
+}
+
+test('No-Camera cancels a pending camera request and stops its late stream', async ({ page }) => {
+  await deferCameraRequests(page)
+  await openLocalPractice(page)
+  await page.getByRole('button', { name: 'Aktifkan Kamera', exact: true }).click()
+  await page.getByRole('button', { name: 'Lanjut Tanpa Kamera', exact: true }).click()
+  await page.evaluate(() => window.__utiplayCameraRequests![0].resolve())
+  await expect.poll(() => page.evaluate(() => window.__utiplayCameraRequests![0].stream.getVideoTracks()[0].readyState)).toBe('ended')
+  await completeCalibration(page)
+  await expect(page.getByText('● Kamera aktif', { exact: true })).toHaveCount(0)
+  await page.screenshot({ path: 'test-results/pick-a-side-cancelled-camera.png' })
+})
+
+test('pagehide cancels a pending camera request before its stream arrives', async ({ page }) => {
+  await deferCameraRequests(page)
+  await openLocalPractice(page)
+  await page.getByRole('button', { name: 'Aktifkan Kamera', exact: true }).click()
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event('pagehide'))
+    window.__utiplayCameraRequests![0].resolve()
+  })
+  await expect.poll(() => page.evaluate(() => window.__utiplayCameraRequests![0].stream.getVideoTracks()[0].readyState)).toBe('ended')
+  await expect(page.getByRole('heading', { name: 'Kamera tetap lokal', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Aktifkan Kamera', exact: true })).toBeEnabled()
+})
+
+test('toolbar fallback cancels an in-flight camera switch', async ({ page }) => {
+  await deferCameraRequests(page)
+  await openLocalPractice(page)
+  await page.getByRole('button', { name: 'Aktifkan Kamera', exact: true }).click()
+  await page.evaluate(() => window.__utiplayCameraRequests![0].resolve())
+  await page.getByLabel('Pilih Perangkat Kamera', { exact: true }).selectOption('two')
+  await page.getByRole('button', { name: 'Tanpa Kamera', exact: true }).click()
+  await page.evaluate(() => window.__utiplayCameraRequests![1].resolve())
+  await expect.poll(() => page.evaluate(() => window.__utiplayCameraRequests!.map((request) => request.stream.getVideoTracks()[0].readyState))).toEqual(['ended', 'ended'])
+  await completeCalibration(page)
+  await expect(page.getByText('● Kamera aktif', { exact: true })).toHaveCount(0)
+})
+
+for (const staleFails of [false, true]) test(`latest camera switch survives an older ${staleFails ? 'failure' : 'stream'}`, async ({ page }) => {
+  await deferCameraRequests(page)
+  await openLocalPractice(page)
+  await page.getByRole('button', { name: 'Aktifkan Kamera', exact: true }).click()
+  await page.evaluate(() => window.__utiplayCameraRequests![0].resolve())
+  const selector = page.getByLabel('Pilih Perangkat Kamera', { exact: true })
+  await selector.selectOption('two')
+  await selector.selectOption('one')
+  await expect.poll(() => page.evaluate(() => window.__utiplayCameraRequests!.length)).toBe(3)
+  await page.evaluate(() => window.__utiplayCameraRequests![2].resolve())
+  await expect(page.getByText('● Kamera aktif', { exact: true })).toBeVisible()
+  await page.evaluate((fails) => {
+    const previous = window.__utiplayCameraRequests![1]
+    if (fails) { previous.stream.getTracks().forEach((track) => track.stop()); previous.reject() }
+    else previous.resolve()
+  }, staleFails)
+  await expect.poll(() => page.evaluate(() => window.__utiplayCameraRequests!.map((request) => request.stream.getVideoTracks()[0].readyState))).toEqual(['ended', 'ended', 'live'])
+  await expect(selector).toHaveValue('one')
+  await expect(page.getByRole('alert')).toHaveCount(0)
+})
 
 function isMediaUpload(request: Request): boolean {
   if (request.method() === 'GET' || request.method() === 'HEAD' || request.method() === 'OPTIONS') return false

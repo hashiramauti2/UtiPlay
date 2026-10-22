@@ -67,6 +67,11 @@ function ArcadeEditor({ owner, packId, onOpen, onExit, initialPack }: Props & { 
   const [metaBaseline, setMetaBaseline] = useState(JSON.stringify([subject, visibility]))
   const [busy, setBusy] = useState(false)
   const [coverBusy, setCoverBusy] = useState(false)
+  const mounted = useRef(true)
+  useEffect(() => {
+    mounted.current = true
+    return () => { mounted.current = false }
+  }, [])
   const dirty = !!draft && (isNew || coverBusy || JSON.stringify(draft) !== baseline || JSON.stringify([subject, visibility]) !== metaBaseline)
   const { requestNavigation } = useUi()
   useUnsavedChanges(dirty)
@@ -75,25 +80,27 @@ function ArcadeEditor({ owner, packId, onOpen, onExit, initialPack }: Props & { 
     setBusy(true); setError('')
     try {
       const saved = await arcadeApi.save(remote?.id ?? null, packOf(draft), subject, visibility, remote?.revision)
+      if (!mounted.current) return
       const next = draftOf(saved)
       setRemote(saved); setDraft(next); setBaseline(JSON.stringify(next)); setMetaBaseline(JSON.stringify([subject, visibility]))
       setNotice('Paket tersimpan di akun. Terbitkan ketika siap dimainkan siswa.')
       if (!initialPack) onOpen('cloud:' + saved.id)
-    } catch (problem) { setError(problem instanceof Error ? problem.message : 'Paket belum dapat disimpan ke akun. Perubahan tetap ada di formulir.') }
-    finally { setBusy(false) }
+    } catch (problem) { if (mounted.current) setError(problem instanceof Error ? problem.message : 'Paket belum dapat disimpan ke akun. Perubahan tetap ada di formulir.') }
+    finally { if (mounted.current) setBusy(false) }
   }
   const publish = async () => {
     if (!remote || dirty || busy) return
     setBusy(true); setError('')
     try {
       const saved = await arcadeApi.publish(remote.id, remote.revision)
+      if (!mounted.current) return
       setRemote(saved); setNotice('Tantangan terbit sebagai versi ' + saved.published_version + '. Tautan sudah bisa dibagikan.')
-    } catch (problem) { setError(problem instanceof Error ? problem.message : 'Paket belum dapat diterbitkan.') }
-    finally { setBusy(false) }
+    } catch (problem) { if (mounted.current) setError(problem instanceof Error ? problem.message : 'Paket belum dapat diterbitkan.') }
+    finally { if (mounted.current) setBusy(false) }
   }
   const save = (event: FormEvent) => {
     event.preventDefault()
-    if (coverBusy) return
+    if (busy || coverBusy) return
     if (initialPack) { void saveAccount(); return }
     if (!draft) return
     try {
@@ -122,11 +129,12 @@ function ArcadeEditor({ owner, packId, onOpen, onExit, initialPack }: Props & { 
     })
   }} />
   return <section className="studio-panel">
-    <div className="studio-panel-heading"><h2>{isNew ? 'Paket Arcade baru' : 'Edit paket Arcade'}</h2><button type="button" className="studio-button" onClick={() => { void requestNavigation(onExit) }}><Icon name="arrowLeft" />Daftar paket</button></div>
+    <div className="studio-panel-heading"><h2>{isNew ? 'Paket Arcade baru' : 'Edit paket Arcade'}</h2><button type="button" className="studio-button" disabled={busy} onClick={() => { void requestNavigation(onExit) }}><Icon name="arrowLeft" />Daftar paket</button></div>
     <p className="studio-notice">{initialPack ? 'Paket tersimpan di akun. Simpan perubahan, lalu terbitkan versi baru. Preview selalu latihan.' : 'Draf di browser ini. Simpan ke akun untuk menerbitkan; preview selalu latihan.'}</p>
     {remote?.published_version && remote.status === 'published' && <div className="studio-notice"><p>Versi terbit: {remote.published_version}. Perubahan isi draf diterapkan setelah diterbitkan kembali.</p><a className="studio-button" href={'/?game=arcade&view=play&pack=' + encodeURIComponent(remote.id)}>Buka tantangan & leaderboard</a><div className="studio-field"><label htmlFor="arcade-share">Tautan tantangan</label><input id="arcade-share" readOnly value={window.location.origin + '/?game=arcade&view=play&pack=' + encodeURIComponent(remote.id)} onFocus={(event) => event.target.select()} /></div></div>}
     {error && <p className="studio-error" role="alert">{error}</p>}{notice && <p className="studio-notice" role="status">{notice}</p>}
-    {draft && <form onSubmit={save} className="studio-editor-form">
+    {draft && <form onSubmit={save} className="studio-editor-form" aria-busy={busy}>
+      <fieldset disabled={busy} className="am-editor-fields">
       <div className="studio-field"><label htmlFor="arcade-pack-name">Nama paket</label><input id="arcade-pack-name" maxLength={120} minLength={3} required value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} /></div>
       {initialPack && <><div className="studio-field"><label htmlFor="arcade-subject">Mata pelajaran</label><input id="arcade-subject" required maxLength={64} value={subject} onChange={(event) => setSubject(event.target.value)} /></div><div className="studio-field"><label htmlFor="arcade-visibility">Akses tantangan</label><select id="arcade-visibility" value={visibility} onChange={(event) => setVisibility(event.target.value as ArcadeVisibility)}><option value="unlisted">Melalui tautan</option><option value="public">Tampil di lobby publik</option><option value="private">Pribadi</option></select><p className="studio-help">Akses yang disimpan berlaku untuk tautan dan semua versi terbit.</p></div></>}
       <div className="studio-field"><label htmlFor="arcade-pack-description">Deskripsi</label><textarea id="arcade-pack-description" maxLength={500} rows={2} value={draft.description} onChange={(event) => setDraft({ ...draft, description: event.target.value })} /></div>
@@ -138,6 +146,7 @@ function ArcadeEditor({ owner, packId, onOpen, onExit, initialPack }: Props & { 
       <div className="studio-field"><label htmlFor="arcade-new-type">Jenis soal baru</label><select id="arcade-new-type" value={newType} onChange={(event) => setNewType(event.target.value as QuestionType)}>{(Object.entries(QUESTION_LABELS) as [QuestionType, string][]).map(([type, label]) => <option key={type} value={type}>{label}</option>)}</select></div>
       <button type="button" className="studio-button" disabled={draft.questions.length >= 20} onClick={() => setDraft({ ...draft, questions: [...draft.questions, { ...newArcadeQuestion(newType), title: `Tantangan ${draft.questions.length + 1}`, ...(newType === 'fill' ? { sentence: 'I *go* to *school* every day.' } : {}) }] })}><Icon name="plus" />Tambah soal {QUESTION_LABELS[newType]}</button>
       <div className="studio-editor-actions"><button type="submit" className="studio-button studio-button-primary" disabled={!dirty || busy || coverBusy}>{busy ? 'Menyimpan…' : initialPack ? 'Simpan perubahan ke akun' : 'Simpan draf latihan'}</button>{!initialPack && <button type="button" className="studio-button" disabled={busy || coverBusy} onClick={() => { void saveAccount() }}>Simpan ke akun</button>}{initialPack && <button type="button" className="studio-button" disabled={dirty || busy} onClick={() => { void publish() }}>{dirty ? 'Simpan sebelum menerbitkan' : remote?.status === 'archived' ? 'Terbitkan kembali' : 'Terbitkan tantangan'}</button>}<button id="arcade-preview-button" type="button" disabled={busy || coverBusy} className="studio-button" onClick={() => { if (!draft) return; try { const pack = packOf(draft); previewScroll.current = document.querySelector<HTMLElement>('.studio-body')?.scrollTop ?? 0; setPreview(pack); setError('') } catch (problem) { setError(problem instanceof Error ? problem.message : 'Periksa isi paket.') } }}><Icon name="play" />Pratinjau putaran</button></div>
+      </fieldset>
     </form>}
   </section>
 }

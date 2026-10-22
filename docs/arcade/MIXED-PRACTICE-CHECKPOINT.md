@@ -1,8 +1,23 @@
 # Checkpoint — Arcade: streak, charge, dan bantuan
 
-Tanggal pembaruan: 19 Oktober 2026 (WITA).
+Tanggal pembaruan: 22 Oktober 2026 (WITA).
 
 Status: implementasi lokal tersedia pada UtiPlay dan UtiPlay-API. Delapan tipe dapat dimainkan dalam satu putaran yang waktu dan skornya diperiksa server. Streak/charge serta bantuan Cari Kata, Memory, Matching, dan 50:50 tersedia dalam latihan dan putaran berskor server. Ini belum merupakan rilis produksi atau acceptance siswa.
+
+## Perbaikan audit — 22 Oktober 2026
+
+Baseline frontend `6136246`, API `9f98cd8`; kedua repo pada `main` dan bersih sebelum perubahan. Perbaikan lokal ini tidak mengubah ruleset, skor, atau skema database.
+
+- Seluruh kontrol editor Arcade dikunci ketika menyimpan/menerbitkan paket. Respons penyimpanan/publikasi setelah editor ditinggalkan diabaikan agar tidak membuka editor lama atau menimpa navigasi baru. Kegagalan simpan mempertahankan isi formulir.
+- Pergantian dari contoh lain ke Arcade Campuran menyimpan `demo=mixed` pada URL; refresh tetap membuka latihan yang dipilih.
+- Endpoint leaderboard memakai izin terpisah dari izin memulai permainan. Paket arsip dapat dibaca pembuat aktif serta pemain aktif yang pernah mempunyai run pada versi tersebut. Akun lain, tamu, versi/paket lain, dan akun nonaktif ditolak; visibility private tetap membatasi akses ke pemilik. Arsip tetap menolak putaran baru dan tidak muncul di katalog.
+- Tes baru: `e2e/arcade-studio-save.spec.ts` untuk respons simpan tertunda, kegagalan, serta navigasi saat respons belum tiba; `e2e/arcade.spec.ts` untuk refresh semua contoh; API `ArcadeLeaderboardAccessTest.php` untuk hasil setelah arsip dan isolasi akses akun/versi/paket.
+- `php vendor/phpunit/phpunit/phpunit tests/Feature/Api/Arcade` pada UtiPlay-API: **49 tes / 707 assertion lulus**, termasuk empat tes baru. `php vendor/bin/pint --dirty --format agent`: lulus.
+- `npm test`: **25 file / 178 tes lulus**. `npm run lint`, `npm run typecheck`, `npm run test:e2e:typecheck`, `npm run build`, dan `git diff --check`: lulus. Warning chunk Phaser tetap ada.
+- `npm run test:e2e -- e2e/arcade-catalog.spec.ts e2e/arcade-mixed.spec.ts e2e/arcade-results.spec.ts e2e/pick-a-side-online-recovery.spec.ts`: **37 tes Chrome lokal lulus**. Screenshot editor saat terkunci dan latihan campuran setelah refresh diperiksa terpisah pada suite regresi perbaikan.
+- `npm run test:e2e -- e2e/arcade-studio-save.spec.ts e2e/pick-a-side.spec.ts e2e/arcade.spec.ts`: **27 tes Chrome lokal lulus**, termasuk sembilan skenario baru untuk penyimpanan, refresh, dan pembatalan kamera. Total kedua suite regresi: **64 skenario lulus**, tanpa skip.
+
+Ini bukti lokal dengan fixture API browser dan SQLite PHPUnit, bukan login provider nyata atau koneksi browser ke API produksi. Perubahan masih di working tree; belum ada commit, push, deployment, atau migrasi produksi. Rincian pembatalan kamera Pick A Side ada pada `docs/pick-a-side/REPAIR-R3-CHECKPOINT.md`.
 
 ## Tahap 5 — aturan dan penyimpanan
 

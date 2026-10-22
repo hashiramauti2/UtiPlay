@@ -957,7 +957,7 @@ export function PickASideHost() {
         <button
           type="button"
           className="pick-side-tool-btn"
-          onClick={() => setNoCamera(true)}
+          onClick={() => { camera.stop(); setNoCamera(true) }}
           title="Lanjutkan sesi tanpa kamera"
         >
           Tanpa Kamera
@@ -1232,6 +1232,7 @@ export function PickASideHost() {
               type="button"
               className="pick-side-secondary"
               onClick={() => {
+                camera.stop()
                 setNoCamera(true)
                 dispatch({ type: 'USE_NO_CAMERA' })
               }}

@@ -95,7 +95,7 @@ function ArcadePractice({ previewPack, onExit }: { previewPack?: ArcadePack; onE
     const url = new URL(window.location.href)
     if (pack.id === SAMPLE_ARCADE_PACK.id) url.searchParams.set('demo', 'words')
     else if (pack.id === SAMPLE_TRUE_FALSE_PACK.id) url.searchParams.set('demo', 'truth')
-    else url.searchParams.delete('demo')
+    else url.searchParams.set('demo', 'mixed')
     window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}`)
   }
   return <div className={`ws-shell arcade-scrollbar arcade-mode${previewPack ? ' arcade-mode-embedded' : ''}`}>

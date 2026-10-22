@@ -3,6 +3,23 @@ import { mockUi } from './fixtures/studio'
 
 const playUrl = '/?game=arcade&view=play&demo=words'
 const studioUrl = '/?view=studio&game=arcade'
+
+test('switching practice samples preserves the selected sample after refresh', async ({ page }) => {
+  await mockUi(page, 'guest')
+  await page.goto(playUrl)
+  await page.getByRole('button', { name: 'Arcade Campuran · 8 jenis', exact: true }).click()
+  await expect(page).toHaveURL(/demo=mixed/)
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Arcade Campuran', exact: true })).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Urutan soal' }).locator('li')).toHaveCount(8)
+  await page.screenshot({ path: 'test-results/arcade-mixed-refresh.png' })
+  await page.getByRole('button', { name: 'Benar atau Salah · 3 soal', exact: true }).click()
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Benar atau Salah · 3 soal', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', { name: 'Jelajah Kata · 3 papan', exact: true }).click()
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Jelajah Kata', exact: true })).toBeVisible()
+})
 async function freezeClock(page: Page) {
   const now = Date.now()
   await page.clock.install({ time: now })

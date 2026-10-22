@@ -103,3 +103,15 @@ Tes ketujuh awalnya gagal: error report masuk ke handler kegagalan restore match
 ### Yang tidak ditutup oleh fixture
 
 Session fixture bukan login UtiClass/PKCE nyata. Respons command fixture bukan bukti transaksi/idempotency backend live. Tidak ada coverage baru kamera fisik, keseluruhan device/viewport matrix, media-network privacy production, ataupun pilot kelas. Full online backend E2E dan seluruh state production recovery tetap terbuka.
+
+## Perbaikan pembatalan kamera — 22 Oktober 2026
+
+Baseline frontend `6136246`, API `9f98cd8`, keduanya pada `main` dan bersih sebelum perubahan. Slice ini memperbaiki lifecycle kamera pada R3; tidak menutup acceptance R3/R4 lainnya.
+
+- `use-camera-stream.ts` membatalkan hasil request lama melalui nomor permintaan. Stream yang tiba setelah stop, pagehide, unmount, atau pergantian perangkat langsung dihentikan. Error dan enumerasi perangkat yang sudah basi tidak menimpa sesi baru.
+- Kedua jalur Tanpa Kamera pada `PickASideHost.tsx` memanggil stop, termasuk fallback toolbar ketika pergantian kamera masih berlangsung.
+- `e2e/pick-a-side.spec.ts` menambah request video sintetis tertunda untuk menguji pembatalan pada izin awal, pagehide, fallback toolbar, serta pergantian perangkat dengan respons sukses/gagal yang datang tidak berurutan. Tes fake camera dan cleanup saat finis yang sudah ada tetap dipertahankan.
+- Regresi `e2e/pick-a-side-online-recovery.spec.ts` diperiksa bersama katalog, delapan tipe Arcade, dan hasil: **37 tes browser lulus**. Unit frontend **178 tes lulus**; lint, typecheck aplikasi/E2E, build, dan diff check lulus. Warning ukuran chunk Phaser tetap ada.
+- `npm run test:e2e -- e2e/arcade-studio-save.spec.ts e2e/pick-a-side.spec.ts e2e/arcade.spec.ts`: **27 tes lulus**, mencakup kelima skenario kamera tertunda di atas, fake camera, denial, No-Camera, serta regresi editor/latihan. Kedua perintah regresi browser menghasilkan **64 tes lulus**, tanpa skip.
+
+Seluruh bukti kamera berasal dari Chrome lokal dengan stream sintetis/fake device. Izin dan hardware kamera nyata, produksi, serta pilot kelas belum diuji. API hanya berubah pada izin leaderboard arsip Arcade; tidak ada migrasi, perubahan UtiClass, commit, push, atau deployment dalam slice ini.

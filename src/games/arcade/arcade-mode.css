@@ -68,6 +68,7 @@
 .am-mode-note { text-align: center; font-size: .8rem; color: #9db9cc; margin: 28px 0 8px; line-height: 1.6; }
 .am-editor-question { padding: 22px; margin: 16px 0; border: 1px solid #25485e; border-radius: 16px; background: #0a1c2c; }
 .am-editor-question legend { padding: 0 8px; color: #c5ff75; font-weight: 800; }
+.am-editor-fields { display: contents; border: 0; margin: 0; padding: 0; min-width: 0; }
 .am-editor-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .am-editor-question .am-actions { margin: 16px 0 0; }
 .am-editor-question .studio-field + .studio-field { margin-top: 12px; }
