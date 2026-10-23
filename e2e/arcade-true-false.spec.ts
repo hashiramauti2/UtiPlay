@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { mockUi } from './fixtures/studio'
 import { expectArcadeViewport } from './fixtures/viewport'
-import { validateArcadePack, type ArcadePack, type TrueFalseQuestion } from '../src/games/arcade/content'
+import { SAMPLE_TRUE_FALSE_PACK, validateArcadePack, type ArcadePack, type TrueFalseQuestion } from '../src/games/arcade/content'
 import type { ArcadeSnapshot } from '../src/services/arcade-api'
 
 const statement: TrueFalseQuestion = { id: 'truth', type: 'true-false', title: 'Benar atau Salah', seconds: 120, prompt: 'Laba-laba memiliki enam kaki.', answer: false }
@@ -17,14 +17,10 @@ async function local(page: Page, prompt: string) {
   await page.getByRole('button', { name: 'Mulai putaran', exact: true }).click()
 }
 
-test('guest finds the new warmup, answers true and false, finishes and replays', async ({ page }) => {
-  await mockUi(page, 'guest')
-  await page.goto('/?game=arcade&view=play')
-  await page.getByText('Coba dulu (Pemanasan)', { exact: true }).click()
-  await page.getByRole('button', { name: /Benar atau Salah/ }).click()
-  await expect(page).toHaveURL(/demo=truth/)
-  await page.reload()
-  await expect(page.getByRole('button', { name: 'Benar atau Salah · 3 soal', exact: true })).toHaveAttribute('aria-pressed', 'true')
+test('true-false practice answers both values, finishes and replays', async ({ page }) => {
+  await mockUi(page)
+  await page.addInitScript((pack) => localStorage.setItem('utiplay.arcade.drafts.v1.ui-teacher', JSON.stringify([pack])), SAMPLE_TRUE_FALSE_PACK)
+  await page.goto('/?game=arcade&view=play&draft=' + SAMPLE_TRUE_FALSE_PACK.id)
   await freeze(page)
   await page.getByRole('button', { name: 'Mulai putaran', exact: true }).click()
   for (const [index, answer] of [true, false, true].entries()) {

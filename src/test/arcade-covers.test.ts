@@ -5,7 +5,7 @@ import { draftOf, packOf } from '../studio/arcade-draft'
 
 describe('Arcade covers', () => {
   it('keeps existing packages compatible and preserves selected covers through the editor', () => {
-    expect(validateArcadePack(SAMPLE_ARCADE_PACK).cover).toBeUndefined()
+    expect(validateArcadePack({ ...SAMPLE_ARCADE_PACK, cover: undefined }).cover).toBeUndefined()
     for (const { id: preset } of ARCADE_COVERS) {
       const cover = { preset, image: 'https://api.example.test/storage/arcade/cover.webp' }
       expect(packOf(draftOf({ ...SAMPLE_ARCADE_PACK, cover })).cover).toEqual(cover)

@@ -1,5 +1,6 @@
 import { DIFFICULTIES, parseCustomWords, type Difficulty } from '../word-search/engine'
 import { validateArcadeCover, type ArcadeCover } from './covers'
+import { SAMPLE_AUDIO_URL, validAudioSource } from './audio-source'
 
 type BaseQuestion = { id: string; title: string; seconds: number; stageStart?: boolean; stageSeconds?: number; explanation?: string }
 export type ArcadeFlow = { mode: 'sprint' | 'staged' | 'learn'; seconds: number; bonusSeconds: number; bonusCapSeconds: number }
@@ -8,7 +9,7 @@ export const DEFAULT_ARCADE_FLOW: ArcadeFlow = { mode: 'sprint', seconds: 180, b
 export type WordSearchQuestion = BaseQuestion & { type: 'word-search'; difficulty: Difficulty; words: string[] }
 export type Pair = { id: string; left: string; right: string }
 export type PairQuestion = BaseQuestion & { type: 'memory' | 'matching'; pairs: Pair[] }
-export type ChoiceQuestion = BaseQuestion & { type: 'multiple-choice' | 'image-quiz'; prompt: string; options: string[]; answer: number; imageUrl?: string; imageAlt?: string }
+export type ChoiceQuestion = BaseQuestion & { type: 'multiple-choice' | 'image-quiz' | 'audio-quiz'; prompt: string; options: string[]; answer: number; imageUrl?: string; imageAlt?: string; audioUrl?: string }
 export type TrueFalseQuestion = BaseQuestion & { type: 'true-false'; prompt: string; answer: boolean }
 export type ScrambleQuestion = BaseQuestion & { type: 'scramble'; tokens: string[] }
 export type FillQuestion = BaseQuestion & { type: 'fill'; sentence: string; distractors: string[] }
@@ -20,6 +21,7 @@ export const QUESTION_LABELS: Record<QuestionType, string> = {
   'word-search': 'Cari Kata', memory: 'Memory / Flip Card', 'multiple-choice': 'Pilihan Ganda', 'image-quiz': 'Tebak Gambar',
   matching: 'Menjodohkan', scramble: 'Susun Kata / Kalimat', fill: 'Melengkapi Kalimat', grouping: 'Pengelompokan / Sort Tabel',
   'true-false': 'Benar atau Salah',
+  'audio-quiz': 'Tebak Audio',
 }
 export function fillParts(sentence: string) {
   const parts = sentence.split(/\*([^*]+)\*/g)
@@ -50,6 +52,7 @@ export function instructions(q: ArcadeQuestion, flow?: ArcadeFlow | null): strin
     case 'multiple-choice': return 'Pilih satu jawaban. Jawaban benar lebih cepat memberi lebih banyak poin.'
     case 'true-false': return 'Baca pernyataan, lalu pilih Benar atau Salah.'
     case 'image-quiz': return 'Kenali gambar yang diburamkan, lalu pilih jawabannya. Clue mengurangi 50 poin hasil soal, minimal 0.'
+    case 'audio-quiz': return 'Putar audio, dengarkan baik-baik, lalu pilih jawaban. Audio boleh diulang; timer tetap berjalan.'
     case 'scramble': return 'Susun potongan menjadi kalimat yang benar. Ketuk atau seret untuk memindahkannya.'
     case 'fill': return 'Isi bagian kosong dari bank kata. Ketuk bagian kosong, lalu pilih kata.'
     case 'grouping': return 'Pindahkan setiap item ke kolom yang tepat. Ketuk item lalu kolom, atau seret item.'
@@ -93,10 +96,11 @@ export function validateArcadePack(value: unknown): ArcadePack {
           if (!unique(pairs.map((p) => p.id)) || !unique(pairs.map((p) => p.left)) || !unique(pairs.map((p) => p.right))) throw new Error('Gunakan pasangan yang berbeda agar jawabannya tidak ambigu.')
           return { ...base, type: q.type, pairs }
         }
-        case 'multiple-choice': case 'image-quiz': {
+        case 'multiple-choice': case 'image-quiz': case 'audio-quiz': {
           if (!text(q.prompt, 500) || !strings(q.options, 2, 4) || !unique(q.options) || !Number.isInteger(q.answer) || (q.answer as number) < 0 || (q.answer as number) >= q.options.length) throw new Error('Isi pertanyaan, 2–4 pilihan yang berbeda, dan kunci jawaban yang tersedia.')
           if (q.type === 'image-quiz' && (!validImageSource(q.imageUrl) || !text(q.imageAlt, 160))) throw new Error('Tambahkan gambar HTTPS/unggahan PNG, JPG, atau WebP dan deskripsi gambarnya.')
-          return { ...base, type: q.type, prompt: q.prompt.trim(), options: q.options.map((option) => option.trim()), answer: q.answer as number, ...(q.type === 'image-quiz' ? { imageUrl: q.imageUrl as string, imageAlt: (q.imageAlt as string).trim() } : {}) }
+          if (q.type === 'audio-quiz' && !validAudioSource(q.audioUrl)) throw new Error('Unggah audio MP3, WAV, OGG, atau M4A maksimal 750 KB.')
+          return { ...base, type: q.type, prompt: q.prompt.trim(), options: q.options.map((option) => option.trim()), answer: q.answer as number, ...(q.type === 'image-quiz' ? { imageUrl: q.imageUrl as string, imageAlt: (q.imageAlt as string).trim() } : {}), ...(q.type === 'audio-quiz' ? { audioUrl: q.audioUrl as string } : {}) }
         }
         case 'true-false':
           if (!text(q.prompt, 500) || typeof q.answer !== 'boolean') throw new Error('Isi pernyataan dan pilih kunci Benar atau Salah.')
@@ -124,33 +128,55 @@ export function validateArcadePack(value: unknown): ArcadePack {
   return { id: value.id, revision: value.revision as number, title: value.title.trim(), description: value.description.trim(), ...(cover ? { cover } : {}), ...(flow ? { flow } : {}), questions }
 }
 
+const pairs: Pair[] = [{ id: 'cat', left: 'Cat', right: 'Kucing' }, { id: 'dog', left: 'Dog', right: 'Anjing' }, { id: 'bird', left: 'Bird', right: 'Burung' }]
+
+export const PRACTICE_QUESTIONS = {
+  'word-search': { id: 'alam', type: 'word-search', title: 'Pemanasan di alam', difficulty: 'easy', seconds: 30, words: ['HUTAN', 'LAUT', 'BUMI'] },
+  memory: { id: 'memory', type: 'memory', title: 'Ingat pasangan hewan', seconds: 45, pairs },
+  'multiple-choice': { id: 'multiple', type: 'multiple-choice', title: 'Pilih yang tepat', seconds: 30, prompt: 'Manakah bahasa Inggris dari buku?', options: ['Book', 'Chair', 'Table', 'Door'], answer: 0 },
+  'image-quiz': { id: 'picture', type: 'image-quiz', title: 'Kenali logo ini', seconds: 30, prompt: 'Logo aplikasi apakah ini?', imageUrl: '/assets/brand/utiplay-icon.png', imageAlt: 'Maskot robot biru dengan cincin di sekelilingnya', options: ['UtiPlay', 'UtiClass', 'Kalkulator', 'Kamera'], answer: 0 },
+  scramble: { id: 'sentence', type: 'scramble', title: 'Susun kalimatnya', seconds: 40, tokens: ['I', 'love', 'learning', 'English'] },
+  matching: { id: 'match', type: 'matching', title: 'Pasangkan artinya', seconds: 40, pairs },
+  fill: { id: 'fill', type: 'fill', title: 'Lengkapi kalimat', seconds: 40, sentence: 'I *go* to *school* every day.', distractors: ['eat', 'house'] },
+  grouping: { id: 'groups', type: 'grouping', title: 'Masukkan ke tabel yang tepat', seconds: 40, groups: [{ id: 'animals', title: 'Hewan', items: ['Kucing', 'Anjing'] }, { id: 'fruits', title: 'Buah', items: ['Apel', 'Pisang'] }] },
+  'true-false': { id: 'bumi', type: 'true-false', title: 'Jelajah angkasa', seconds: 30, prompt: 'Bumi mengelilingi Matahari.', answer: true },
+  'audio-quiz': { id: 'audio-notes', type: 'audio-quiz', title: 'Dengarkan dan hitung', seconds: 30, prompt: 'Berapa bunyi yang kamu dengar?', audioUrl: SAMPLE_AUDIO_URL, options: ['Dua', 'Tiga', 'Empat', 'Lima'], answer: 1, explanation: 'Terdengar tiga bunyi pendek, dengan jeda di antaranya.' },
+} satisfies { [Type in QuestionType]: ArcadeQuestion & { type: Type } }
+
+export const SAMPLE_MIXED_PACK: ArcadePack = {
+  id: 'arcade-campuran', revision: 2, title: 'Arcade Campuran', description: 'Cari kata, ingat pasangan, jawab kuis, dan dengarkan bunyinya. Semua dalam satu putaran.', cover: { preset: 'controller' },
+  questions: Object.values(PRACTICE_QUESTIONS),
+}
+
 export const SAMPLE_ARCADE_PACK: ArcadePack = {
-  id: 'jelajah-kata', revision: 1, title: 'Jelajah Kata', description: 'Tiga papan, satu putaran. Temukan kata dan rebut tambahan waktu!',
+  id: 'jelajah-kata', revision: 1, title: 'Jelajah Kata', description: 'Tiga papan, satu putaran. Temukan kata dan rebut tambahan waktu!', cover: { preset: 'cards' },
   questions: [
-    { id: 'alam', type: 'word-search', title: 'Pemanasan di alam', difficulty: 'easy', seconds: 30, words: ['HUTAN', 'LAUT', 'BUMI'] },
+    PRACTICE_QUESTIONS['word-search'],
     { id: 'hewan', type: 'word-search', title: 'Animal rush', difficulty: 'easy', seconds: 30, words: ['CAT', 'DOG', 'BIRD', 'FISH'] },
     { id: 'angkasa', type: 'word-search', title: 'Terbang lebih jauh', difficulty: 'medium', seconds: 30, words: ['PLANET', 'BULAN', 'BINTANG', 'MATAHARI', 'ROKET'] },
   ],
 }
-const pairs: Pair[] = [{ id: 'cat', left: 'Cat', right: 'Kucing' }, { id: 'dog', left: 'Dog', right: 'Anjing' }, { id: 'bird', left: 'Bird', right: 'Burung' }]
-export const SAMPLE_MIXED_PACK: ArcadePack = {
-  id: 'arcade-campuran', revision: 1, title: 'Arcade Campuran', description: 'Delapan permainan, satu petualangan. Kejar waktu dan taklukkan setiap tantangan!',
-  questions: [
-    SAMPLE_ARCADE_PACK.questions[0],
-    { id: 'memory', type: 'memory', title: 'Ingat pasangan hewan', seconds: 45, pairs },
-    { id: 'multiple', type: 'multiple-choice', title: 'Pilih yang tepat', seconds: 30, prompt: 'Manakah bahasa Inggris dari buku?', options: ['Book', 'Chair', 'Table', 'Door'], answer: 0 },
-    { id: 'picture', type: 'image-quiz', title: 'Kenali logo ini', seconds: 30, prompt: 'Logo aplikasi apakah ini?', imageUrl: '/assets/brand/utiplay-icon.png', imageAlt: 'Maskot robot biru dengan cincin di sekelilingnya', options: ['UtiPlay', 'UtiClass', 'Kalkulator', 'Kamera'], answer: 0 },
-    { id: 'sentence', type: 'scramble', title: 'Susun kalimatnya', seconds: 40, tokens: ['I', 'love', 'learning', 'English'] },
-    { id: 'match', type: 'matching', title: 'Pasangkan artinya', seconds: 40, pairs },
-    { id: 'fill', type: 'fill', title: 'Lengkapi kalimat', seconds: 40, sentence: 'I *go* to *school* every day.', distractors: ['eat', 'house'] },
-    { id: 'groups', type: 'grouping', title: 'Masukkan ke tabel yang tepat', seconds: 40, groups: [{ id: 'animals', title: 'Hewan', items: ['Kucing', 'Anjing'] }, { id: 'fruits', title: 'Buah', items: ['Apel', 'Pisang'] }] },
-  ],
+export const ARCADE_PRACTICE_PACKS = [
+  { key: 'mixed', pack: SAMPLE_MIXED_PACK, caption: 'Coba semua jenis permainan Arcade.' },
+  { key: 'words', pack: SAMPLE_ARCADE_PACK, caption: 'Tiga papan khusus mencari kata.' },
+] as const
+export type ArcadePracticeSample = typeof ARCADE_PRACTICE_PACKS[number]['key']
+export function practicePack(sample: string | null): ArcadePack {
+  return ARCADE_PRACTICE_PACKS.find((item) => item.key === sample)?.pack ?? SAMPLE_MIXED_PACK
+}
+export function practicePackLabel(pack: ArcadePack): string {
+  const kinds = new Set(pack.questions.map((question) => question.type)).size
+  return `${pack.title} · ${kinds > 1 ? kinds + ' jenis' : pack.questions.length + ' papan'}`
+}
+
+export const SAMPLE_AUDIO_PACK: ArcadePack = {
+  id: 'tebak-audio', revision: 1, title: 'Tebak Audio', description: 'Dengarkan tiga nada, lalu pilih jawabanmu.', questions: [PRACTICE_QUESTIONS['audio-quiz']],
 }
 
 export const SAMPLE_TRUE_FALSE_PACK: ArcadePack = {
   id: 'benar-atau-salah', revision: 1, title: 'Benar atau Salah', description: 'Tiga pernyataan, dua pilihan. Baca dengan teliti dan kejar poinmu!',
   questions: [
-    { id: 'bumi', type: 'true-false', title: 'Jelajah angkasa', seconds: 30, prompt: 'Bumi mengelilingi Matahari.', answer: true },
+    PRACTICE_QUESTIONS['true-false'],
     { id: 'laba-laba', type: 'true-false', title: 'Kenali hewan', seconds: 30, prompt: 'Laba-laba memiliki enam kaki.', answer: false },
     { id: 'kosakata', type: 'true-false', title: 'Kosakata sehari-hari', seconds: 30, prompt: 'Book dalam bahasa Inggris berarti buku.', answer: true },
   ],

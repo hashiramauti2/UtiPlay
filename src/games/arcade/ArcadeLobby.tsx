@@ -1,4 +1,4 @@
-import { FLOW_LABELS } from './content'
+import { ARCADE_PRACTICE_PACKS, FLOW_LABELS, practicePackLabel, type ArcadePracticeSample } from './content'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { arcadeApi, type ArcadeCatalogPack } from '../../services/arcade-api'
 import { playApi, playLoginUrl, type PlaySession } from '../../services/play-api'
@@ -17,7 +17,7 @@ import { coverStyle, defaultArcadeCover } from './covers'
 import { ArcadeArenaPicker } from './ArcadeArenaPicker'
 import { ARCADE_ARENAS, arenaDuration, readArcadeCatalogFilters, type ArcadeArena } from './arena'
 
-export function ArcadeLobby({ selectedId, onStart, onPractice }: { selectedId?: string | null; onStart: (id: string) => void; onPractice: (sample: 'mixed' | 'words' | 'truth') => void }) {
+export function ArcadeLobby({ selectedId, onStart, onPractice }: { selectedId?: string | null; onStart: (id: string) => void; onPractice: (sample: ArcadePracticeSample) => void }) {
   const [initialFilters] = useState(() => readArcadeCatalogFilters(window.location.search))
   const [packs, setPacks] = useState<ArcadeCatalogPack[]>([])
   const [selected, setSelected] = useState<ArcadeCatalogPack | null>(null)
@@ -138,7 +138,7 @@ export function ArcadeLobby({ selectedId, onStart, onPractice }: { selectedId?: 
           <div className="am-hero-actions">
             <details className="am-warmup" ref={warmup} onKeyDown={(event) => { if (event.key === 'Escape') { event.currentTarget.open = false; event.currentTarget.querySelector('summary')?.focus() } }}>
               <summary><Icon name="rocket" /><span>Coba dulu (Pemanasan)</span><Icon name="chevronDown" /></summary>
-              <div className="am-warmup-menu"><strong>Langsung coba, tanpa akun</strong><button type="button" onClick={() => onPractice('mixed')}><Icon name="game" /><span>Arcade Campuran · 8 jenis<small>Delapan game, satu putaran seru.</small></span><Icon name="chevronRight" /></button><button type="button" onClick={() => onPractice('words')}><Icon name="grid" /><span>Jelajah Kata · 3 papan<small>Cari kata dan kejar tambahan waktu.</small></span><Icon name="chevronRight" /></button><button type="button" onClick={() => onPractice('truth')}><Icon name="check" /><span>Benar atau Salah<small>Tiga pernyataan, dua pilihan.</small></span><Icon name="chevronRight" /></button><p>Latihan tidak mencatat rekor peringkat.</p></div>
+              <div className="am-warmup-menu"><strong>Langsung coba, tanpa akun</strong>{ARCADE_PRACTICE_PACKS.map((sample) => <button key={sample.key} type="button" onClick={() => onPractice(sample.key)}><Icon name={sample.key === 'mixed' ? 'game' : 'grid'} /><span>{practicePackLabel(sample.pack)}<small>{sample.caption}</small></span><Icon name="chevronRight" /></button>)}<p>Latihan tidak mencatat rekor peringkat.</p></div>
             </details>
             <StudioLink className="am-studio-link" href="/?view=studio&game=arcade"><Icon name="studio" />Studio Arcade</StudioLink>
           </div>

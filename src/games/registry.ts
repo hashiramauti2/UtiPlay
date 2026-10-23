@@ -78,7 +78,7 @@ export const gameRegistry: readonly GameDefinition[] = [
   },
   {
     slug: 'arcade', version: '0.3.0', displayName: 'Arcade',
-    description: 'Cari Kata, Memory, Benar atau Salah, dan kuis lainnya. Campurkan sembilan jenis permainan dalam satu putaran.',
+    description: 'Cari Kata, Memory, Tebak Audio, dan kuis lainnya. Campurkan berbagai jenis permainan dalam satu putaran.',
     launchPath: '?game=arcade&view=play', capabilities: ['solo', 'audio', 'fullscreen'], protocolVersion: 'arcade.competitive.v1',
     presentation: { category: 'Tantangan berurutan', badge: 'Kejar Rekor', duration: '3–10 menit', players: '1 pemain', device: 'HP atau laptop', theme: 'arcade' },
     load: () => import('./arcade/game-definition'),

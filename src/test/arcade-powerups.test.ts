@@ -15,7 +15,7 @@ function findWord(run: ArcadeRun, index: number, at = now) {
 describe('Arcade streaks and earned help', () => {
   it('starts a new versioned run without streak, charges or used help', () => {
     expect(createArcadeRun(SAMPLE_MIXED_PACK, 42)).toMatchObject({ ruleset: ARCADE_RULESET, streak: 0, charges: 0, powerUpsUsed: 0, roundPowerUpsUsed: 0, wordHint: null, peekUntil: null, eliminatedChoices: [] })
-    expect(ARCADE_RULESET).toBe('arcade.practice.v4')
+    expect(ARCADE_RULESET).toBe('arcade.practice.v5')
   })
 
   it('counts complete questions rather than words or pairs', () => {

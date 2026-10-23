@@ -17,6 +17,7 @@ import './arcade-play.css'
 import './multiple-choice.css'
 import './image-quiz.css'
 import './true-false.css'
+import './audio-quiz.css'
 
 type Props = {
   run: ArcadeRun; now: number; remaining: number; score: number; index: number; count: number

@@ -2,12 +2,12 @@ import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import { AppHeader } from '../../ui/AppHeader'
 import { Icon } from '../../ui/Icon'
 import { useUi } from '../../ui/UiContext'
-import { StudioLink } from '../../auth/StudioLink'
 import { canAccessStudio } from '../../auth/studio-access'
 import { playApi, playLoginUrl } from '../../services/play-api'
 import { ArcadeAudioProvider } from './ArcadeAudio'
 import { useArcadeAudio } from './arcade-audio'
 import { ArcadeLobby } from './ArcadeLobby'
+import { ArcadePracticeIntro } from './ArcadePracticeIntro'
 import { AnswerReview, ArcadeReview } from './ArcadeReview'
 import { GameDialog } from '../shared/GameDialog'
 import { sharedArcadeTime, FLOW_LABELS } from './engine'
@@ -16,7 +16,7 @@ import { ArcadePlayLayout } from './ArcadePlayLayout'
 import { GameViewport } from '../shared/GameViewport'
 import { usePracticeNavigation } from './use-practice-navigation'
 import { loadArcadeDrafts } from './drafts'
-import { QUESTION_LABELS, SAMPLE_ARCADE_PACK, SAMPLE_MIXED_PACK, SAMPLE_TRUE_FALSE_PACK, applyChallenge, createArcadeRun, instructions, nextArcadeRound, pauseArcade, remainingTime, resumeArcade, startArcadeRound, tickArcade, totalUnits, unitLabel, type ArcadePack, type ArcadeRun, type ChallengeCommand } from './engine'
+import { ARCADE_PRACTICE_PACKS, QUESTION_LABELS, practicePack, applyChallenge, createArcadeRun, instructions, nextArcadeRound, pauseArcade, remainingTime, resumeArcade, startArcadeRound, tickArcade, totalUnits, unitLabel, type ArcadePack, type ArcadeRun, type ChallengeCommand } from './engine'
 import { fireArcadeConfetti } from './arcade-fx'
 import '../word-search/word-search.css'
 import '../../landing/landing.css'
@@ -54,7 +54,7 @@ function reducer(state: ViewState, action: Action): ViewState {
 }
 
 export function ArcadeGame(props: { previewPack?: ArcadePack; onExit?: () => void }) {
-  return <ArcadeAudioProvider>{props.previewPack ? <GameViewport className="game-preview" label="Preview Arcade"><ArcadePractice {...props} /></GameViewport> : <ArcadePage />}</ArcadeAudioProvider>
+  return <ArcadeAudioProvider>{props.previewPack ? <ArcadePractice {...props} /> : <ArcadePage />}</ArcadeAudioProvider>
 }
 
 function ArcadePage() {
@@ -80,9 +80,16 @@ function ArcadePage() {
 function ArcadePractice({ previewPack, onExit }: { previewPack?: ArcadePack; onExit?: () => void }) {
   const params = new URLSearchParams(window.location.search)
   const draftId = previewPack ? null : params.get('draft')
-  const [source, setSource] = useState<{ pack: ArcadePack | null; error: string | null; login: boolean }>(() => ({ pack: previewPack ?? (draftId === null ? params.get('demo') === 'words' ? SAMPLE_ARCADE_PACK : params.get('demo') === 'truth' ? SAMPLE_TRUE_FALSE_PACK : SAMPLE_MIXED_PACK : null), error: null, login: false }))
+  const demo = params.get('demo')
+  const [source, setSource] = useState<{ pack: ArcadePack | null; error: string | null; login: boolean }>(() => ({ pack: previewPack ?? (draftId === null ? practicePack(demo) : null), error: null, login: false }))
   const [attempt, setAttempt] = useState(0)
   const [replay, setReplay] = useState(0)
+  useEffect(() => {
+    if (previewPack || draftId !== null || demo === 'mixed' || demo === 'words') return
+    const url = new URL(window.location.href)
+    url.searchParams.set('demo', 'mixed')
+    window.history.replaceState(window.history.state, '', url.pathname + url.search)
+  }, [demo, draftId, previewPack])
   useEffect(() => {
     if (draftId === null) return
     let active = true
@@ -97,9 +104,7 @@ function ArcadePractice({ previewPack, onExit }: { previewPack?: ArcadePack; onE
   const chooseSample = (pack: ArcadePack) => {
     setSource({ pack, error: null, login: false })
     const url = new URL(window.location.href)
-    if (pack.id === SAMPLE_ARCADE_PACK.id) url.searchParams.set('demo', 'words')
-    else if (pack.id === SAMPLE_TRUE_FALSE_PACK.id) url.searchParams.set('demo', 'truth')
-    else url.searchParams.set('demo', 'mixed')
+    url.searchParams.set('demo', ARCADE_PRACTICE_PACKS.find((sample) => sample.pack.id === pack.id)?.key ?? 'mixed')
     window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}`)
   }
   return <div className={`ws-shell arcade-scrollbar arcade-mode${previewPack ? ' arcade-mode-embedded' : ''}`}>
@@ -180,18 +185,15 @@ function ArcadeSession({ pack, onExit, onReplay, onChooseSample }: { pack: Arcad
     return <ArcadePlayLayout run={run} now={now} remaining={remainingMs} score={totalScore} index={run.index} count={pack.questions.length} feedback={message} onAction={(command) => dispatch({ type: 'challenge', command, now: Date.now() })} onPause={pause} onResume={() => { audio.controls.start(); resume() }} onExit={() => { void exitPreview() }} exitLabel={onExit ? 'Kembali ke editor' : 'Koleksi game'} result={result}
       resultAction={result && run.autoAdvanceAt != null ? <span role="status">Lanjut otomatis…</span> : result ? <button type="button" className="ui-button ui-button-primary" onClick={() => dispatch({ type: 'next', now: Date.now() })}>{pack.flow?.mode === 'staged' && run.index + 1 < pack.questions.length ? 'Mulai babak berikutnya' : run.index + 1 < pack.questions.length ? 'Lanjut ke soal ' + (run.index + 2) : 'Lihat hasil putaran'}<Icon name="arrowRight" /></button> : undefined} />
   }
-  return <>
+  if (run.phase === 'ready') return <ArcadePracticeIntro pack={pack} onStart={start} onBack={() => { void exitPreview() }} backLabel={onExit ? 'Kembali ke editor' : 'Koleksi game'} onChooseSample={onChooseSample} />
+  const result = <>
     <div className="am-topline"><span className="am-practice"><Icon name="game" />Latihan Arcade</span><div className="am-actions"><button type="button" className="ui-button" disabled={audio.unavailable} aria-pressed={!audio.muted && !audio.unavailable} onClick={audio.toggle}><Icon name={audio.muted ? 'volumeOff' : 'volume'} />{audio.unavailable ? 'Suara tidak tersedia' : audio.muted ? 'Suara mati' : 'Suara aktif'}</button>{onExit ? <button type="button" className="ui-button" onClick={() => { void exitPreview() }}>Kembali ke editor</button> : <a className="ui-button" href="/#games"><Icon name="arrowLeft" />Koleksi game</a>}</div></div>
-    {run.phase === 'ready' ? <>
-      {onChooseSample && <nav className="am-sample-tabs" aria-label="Paket contoh Arcade"><button type="button" className="ui-button" aria-pressed={pack.id === SAMPLE_MIXED_PACK.id} onClick={() => onChooseSample(SAMPLE_MIXED_PACK)}>Arcade Campuran · 8 jenis</button><button type="button" className="ui-button" aria-pressed={pack.id === SAMPLE_ARCADE_PACK.id} onClick={() => onChooseSample(SAMPLE_ARCADE_PACK)}>Jelajah Kata · 3 papan</button><button type="button" className="ui-button" aria-pressed={pack.id === SAMPLE_TRUE_FALSE_PACK.id} onClick={() => onChooseSample(SAMPLE_TRUE_FALSE_PACK)}>Benar atau Salah · 3 soal</button></nav>}
-      <section className="am-card am-intro"><div><span className="ws-eyebrow">Satu putaran. Banyak tantangan.</span><h1>{pack.title}</h1><p>{pack.description}</p><div className="am-tags"><span><Icon name="layers" />{pack.questions.length} soal berurutan</span><span><Icon name="user" />Main mandiri</span><span><Icon name="clock" />Kejar waktu</span></div><div className="am-rules">{pack.flow && pack.flow.mode !== 'learn' ? <p>{FLOW_LABELS[pack.flow.mode]} · {pack.flow.seconds} detik{pack.flow.mode === 'staged' ? ' per babak' : ' total'}. Setiap 3 soal tuntas beruntun memberi +{pack.flow.bonusSeconds} detik, maksimal +{pack.flow.bonusCapSeconds} detik. Pembahasan dibuka di akhir.</p> : <><p><strong>Beragam permainan, satu putaran.</strong> Taklukkan soal, kumpulkan poin, lalu lanjut ke tantangan berikutnya.</p><p>Cari Kata memberi +10 detik per kata, Memory +5 detik per pasangan, dan Matching +3 detik. Progresnya tetap bernilai jika waktu habis.</p></>}</div><button type="button" className="ui-button ui-button-primary am-start" onClick={start}><Icon name="play" />Mulai putaran</button></div><div className="am-intro-art" aria-hidden="true"><Icon name="game" /><strong>{new Set(pack.questions.map((q) => q.type)).size}<span>JENIS GAME</span></strong><span>SATU PUTARAN, BANYAK KESERUAN</span></div></section>
-      <ol className="am-round-list" aria-label="Urutan soal">{pack.questions.map((item, index) => <li key={item.id}><span className="am-number">{index + 1}</span><div><strong>{item.title}</strong><p>{QUESTION_LABELS[item.type]} · {totalUnits(item)} {unitLabel(item)} · {item.seconds} detik</p></div></li>)}</ol>
-      {!onExit && <StudioLink className="ui-button" href="/?view=studio&game=arcade"><Icon name="studio" />Susun paket Arcade sendiri</StudioLink>}
-    </> : run.phase === 'finished' ? <section className="am-card am-summary">
+    {run.phase === 'finished' ? <section className="am-card am-summary">
       <span className="am-emblem"><Icon name="spark" /></span><span className="ws-eyebrow">Putaran tuntas</span><h1 ref={heading} tabIndex={-1}>Perjuanganmu bernilai!</h1><p>{pack.title} · {run.results.length} soal</p><strong className="am-final-score">{totalScore}<small>POIN LATIHAN</small></strong>
       <button type="button" className="ui-button" onClick={() => setReviewOpen(true)}>Lihat pembahasan</button>{reviewOpen && <GameDialog title="Pembahasan putaran" onClose={() => setReviewOpen(false)}><ArcadeReview questions={pack.questions} results={run.results} /></GameDialog>}<p className="am-result-power">{run.powerUpsUsed} power-up dipakai · {run.charges} charge tersisa</p><ol className="am-round-list" aria-label="Hasil setiap soal">{run.results.map((item, index) => <li key={item.questionId}><span className="am-number">{index + 1}</span><div><strong>{item.title}</strong><p>{QUESTION_LABELS[pack.questions[index].type]} · {item.status === 'complete' ? 'Tuntas' : item.status === 'incorrect' ? 'Belum tepat' : 'Waktu habis'} · {item.found}/{item.total} {unitLabel(pack.questions[index])}{item.powerUpsUsed ? ` · ${item.powerUpsUsed} bantuan` : ''}</p></div><strong>+{item.score}</strong></li>)}</ol>
       <div className="am-actions"><button type="button" className="ui-button ui-button-primary" onClick={onReplay}><Icon name="refresh" />Main lagi</button>{onExit && <button type="button" className="ui-button" onClick={onExit}>Kembali ke editor</button>}</div>
     </section> : null}
     <p className="am-mode-note">Skor latihan untuk putaran ini. Belum masuk leaderboard dan tidak disimpan ke akun.</p>
   </>
+  return onExit ? <GameViewport className="game-preview" label="Preview Arcade">{result}</GameViewport> : result
 }

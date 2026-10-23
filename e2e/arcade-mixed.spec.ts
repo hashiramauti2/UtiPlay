@@ -52,10 +52,12 @@ async function memory(page: Page) {
   await expect(page.getByRole('heading', { name: 'Tantangan ditaklukkan!' })).toBeVisible()
 }
 
-test('all eight game types play in a single public practice run', async ({ page }) => {
+test('all supported game types play in a single public practice run', async ({ page }) => {
   test.setTimeout(90_000)
   await mockUi(page, 'guest'); await page.goto(playUrl)
-  await expect(page.getByRole('list', { name: 'Urutan soal' }).locator('li')).toHaveCount(8)
+  await page.getByRole('button', { name: 'Isi latihan', exact: true }).click()
+  await expect(page.getByRole('list', { name: 'Urutan soal' }).locator('li')).toHaveCount(10)
+  await page.getByRole('button', { name: 'Tutup detail', exact: true }).click()
   await page.screenshot({ path: 'test-results/arcade-mixed-setup.png', fullPage: true })
   await freeze(page)
   await page.getByRole('button', { name: 'Mulai putaran' }).click()
@@ -81,9 +83,16 @@ test('all eight game types play in a single public practice run', async ({ page 
   await page.getByRole('button', { name: 'Lanjut ke soal 8' }).click()
   await page.screenshot({ path: 'test-results/arcade-sort-table-desktop.png', fullPage: true })
   for (const [item, category] of [['Kucing', 'Hewan'], ['Anjing', 'Hewan'], ['Apel', 'Buah'], ['Pisang', 'Buah']]) { await page.getByRole('group', { name: 'Bank item' }).getByRole('button', { name: item, exact: true }).click(); await page.getByRole('button', { name: `Taruh di ${category}`, exact: true }).click() }
+  await page.getByRole('button', { name: 'Lanjut ke soal 9' }).click()
+  await page.getByRole('button', { name: 'Benar (True)', exact: true }).click()
+  await page.getByRole('button', { name: 'Lanjut ke soal 10' }).click()
+  const clip = page.getByLabel('Audio soal', { exact: true })
+  await expect.poll(() => clip.evaluate((node: HTMLAudioElement) => node.readyState)).toBeGreaterThan(0)
+  await clip.evaluate(async (node: HTMLAudioElement) => { await node.play() })
+  await page.getByRole('group', { name: 'Pilihan jawaban' }).getByRole('button', { name: /Tiga/ }).click()
   await page.getByRole('button', { name: 'Lihat hasil putaran' }).click()
   const results = page.getByRole('list', { name: 'Hasil setiap soal' })
-  await expect(results.locator('li')).toHaveCount(8)
+  await expect(results.locator('li')).toHaveCount(10)
   for (const question of SAMPLE_MIXED_PACK.questions) await expect(results).toContainText(QUESTION_LABELS[question.type])
   await expect(page.locator('.am-final-score')).not.toHaveText('0POIN LATIHAN')
 })
@@ -131,11 +140,12 @@ test('a wrong multiple choice reveals its answer and the image clue survives pau
   await expect(page.locator('.am-final-score')).toContainText('+350')
 })
 
-test('teacher can choose, save and reload all eight kinds and upload an image', async ({ page }) => {
+test('teacher can choose, save and reload all supported kinds and upload an image', async ({ page }) => {
   await mockUi(page); await page.goto(studioUrl)
   await page.getByRole('button', { name: 'Mulai dari paket campuran', exact: true }).click()
+  await page.getByLabel('Mode permainan', { exact: true }).selectOption('learn')
   await page.getByLabel('Nama paket', { exact: true }).fill('Campuran Bu Guru')
-  await expect(page.locator('.am-editor-question')).toHaveCount(8)
+  await expect(page.getByRole('combobox', { name: /^Jenis permainan soal / })).toHaveCount(SAMPLE_MIXED_PACK.questions.length)
   for (const [index, q] of SAMPLE_MIXED_PACK.questions.entries()) await expect(page.getByLabel(`Jenis permainan soal ${index + 1}`, { exact: true })).toHaveValue(q.type)
   await page.getByLabel('Unggah gambar soal 4', { exact: true }).setInputFiles({ name: 'clue.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j2ioAAAAASUVORK5CYII=', 'base64') })
   await expect(page.locator('.am-upload-preview')).toHaveAttribute('src', /^data:image\/png/)

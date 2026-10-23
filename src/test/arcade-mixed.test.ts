@@ -1,18 +1,22 @@
 import { describe, expect, it } from 'vitest'
-import { SAMPLE_MIXED_PACK, applyChallenge, createArcadeRun, fillParts, groupItems, nextArcadeRound, pauseArcade, remainingTime, resumeArcade, startArcadeRound, tickArcade, validateArcadePack, validImageSource, type ArcadeQuestion, type ArcadeRun, type QuestionType } from '../games/arcade/engine'
+import { QUESTION_LABELS, SAMPLE_MIXED_PACK, practicePack, applyChallenge, createArcadeRun, fillParts, groupItems, nextArcadeRound, pauseArcade, remainingTime, resumeArcade, startArcadeRound, tickArcade, validateArcadePack, validImageSource, type ArcadeQuestion, type ArcadeRun, type QuestionType } from '../games/arcade/engine'
 import { draftOf, packOf } from '../studio/arcade-draft'
 
 function question(type: QuestionType): ArcadeQuestion { return SAMPLE_MIXED_PACK.questions.find((q) => q.type === type)! }
 function fresh(type: QuestionType): ArcadeRun { return startArcadeRound(createArcadeRun({ ...SAMPLE_MIXED_PACK, questions: [question(type)] }, 42), 1000) }
 
 describe('Arcade mixed rules', () => {
-  it('keeps all eight types and their editor content through a draft round trip', () => {
-    expect(new Set(SAMPLE_MIXED_PACK.questions.map((q) => q.type)).size).toBe(8)
+  it('includes every supported type and keeps its editor content through a draft round trip', () => {
+    expect(SAMPLE_MIXED_PACK.questions.map((q) => q.type).sort()).toEqual(Object.keys(QUESTION_LABELS).sort())
     expect(packOf(draftOf(SAMPLE_MIXED_PACK))).toEqual(validateArcadePack(SAMPLE_MIXED_PACK))
     const run = createArcadeRun(SAMPLE_MIXED_PACK, 42)
     expect(run.puzzles.filter(Boolean)).toHaveLength(1)
     expect(run.decks[1]).toHaveLength(6)
     expect(createArcadeRun(SAMPLE_MIXED_PACK, 42).orders).toEqual(run.orders)
+  })
+  it('opens old single-type practice URLs as the complete mixed package', () => {
+    for (const sample of ['truth', 'audio', 'mixed', null]) expect(practicePack(sample)).toBe(SAMPLE_MIXED_PACK)
+    expect(practicePack('words').id).toBe('jelajah-kata')
   })
   it('keeps two mismatched Memory cards visible briefly and prevents a third flip', () => {
     let run = fresh('memory')
@@ -88,7 +92,7 @@ describe('Arcade mixed rules', () => {
     expect(remainingTime(run, 1000)).toBe(40_000)
     expect(tickArcade(run, run.deadline!).results[0]).toMatchObject({ score: 50, found: 2, total: 4 })
   })
-  it('plays all eight types in one run, resets type state between rounds and produces one total', () => {
+  it('plays every type in one run, resets type state between rounds and produces one total', () => {
     let run = startArcadeRound(createArcadeRun(SAMPLE_MIXED_PACK, 42), 1000)
     for (const q of run.pack.questions) {
       expect(run.found).toEqual([])
@@ -97,7 +101,8 @@ describe('Arcade mixed rules', () => {
       switch (q.type) {
         case 'word-search': for (const placement of run.puzzles[run.index]!.placements) run = applyChallenge(run, { kind: 'word', start: placement.cells[0], end: placement.cells.at(-1)! }, 1000); break
         case 'memory': for (const pair of q.pairs) for (const index of run.decks[run.index].flatMap((card, index) => card.pairId === pair.id ? [index] : [])) run = applyChallenge(run, { kind: 'flip', index }, 1000); break
-        case 'multiple-choice': case 'image-quiz': run = applyChallenge(run, { kind: 'choice', index: q.answer }, 1000); break
+        case 'multiple-choice': case 'image-quiz': case 'audio-quiz': run = applyChallenge(run, { kind: 'choice', index: q.answer }, 1000); break
+        case 'true-false': run = applyChallenge(run, { kind: 'truth', value: q.answer }, 1000); break
         case 'matching': for (const pair of q.pairs) run = applyChallenge(run, { kind: 'match', left: pair.id, right: pair.id }, 1000); break
         case 'scramble': run = applyChallenge(run, { kind: 'arrange', order: q.tokens.map((_, index) => index) }, 1000); break
         case 'fill': run = applyChallenge(run, { kind: 'fill', values: fillParts(q.sentence).answers.map((_, index) => index) }, 1000); break
@@ -107,8 +112,8 @@ describe('Arcade mixed rules', () => {
       run = nextArcadeRound(run, 1000)
     }
     expect(run.phase).toBe('finished')
-    expect(run.results).toHaveLength(8)
-    expect(run.results.reduce((sum, result) => sum + result.score, 0)).toBe(4290)
+    expect(run.results).toHaveLength(Object.keys(QUESTION_LABELS).length)
+    expect(run.results.reduce((sum, result) => sum + result.score, 0)).toBe(5090)
     expect(run.events.filter((event) => event.type === 'finish')).toHaveLength(1)
   })
   it('rejects invalid keys, ambiguous pairs, malformed blanks, duplicate categories and unsafe images', () => {

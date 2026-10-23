@@ -23,7 +23,7 @@ export function ArcadePowerUps({ run, now, disabled = false, enabled = true, com
       unavailable = peeking || run.opened.length > 0 || run.revealUntil !== null && run.revealUntil > now
       detail = peeking ? 'Semua kartu terbuka sebentar. Amati letak pasangannya.' : run.opened.length > 0 ? 'Selesaikan pasangan kartu yang sedang terbuka dahulu.' : 'Buka semua kartu sebentar. Timer tetap berjalan.'
       break
-    case 'multiple-choice': case 'image-quiz':
+    case 'multiple-choice': case 'image-quiz': case 'audio-quiz':
       label = '50:50'
       unavailable = question.options.length <= 2 || run.eliminatedChoices.length > 0
       detail = run.eliminatedChoices.length > 0 ? '50:50 sudah dipakai pada soal ini.' : question.options.length <= 2 ? 'Soal ini sudah memiliki dua pilihan. Charge tetap tersimpan.' : 'Sisakan dua pilihan, termasuk jawaban benar. Sekali per soal.'
@@ -36,7 +36,7 @@ export function ArcadePowerUps({ run, now, disabled = false, enabled = true, com
   }
   if (!enabled) return <p className="am-power-legacy">Aturan versi ini belum memakai power-up.</p>
   const canUse = !disabled && run.phase === 'playing' && run.charges > 0 && !unavailable
-  const shortLabel = question.type === 'word-search' ? 'Petunjuk' : question.type === 'memory' ? 'Intip' : question.type === 'matching' ? 'Pasangkan' : question.type === 'multiple-choice' || question.type === 'image-quiz' ? '50:50' : 'Tersimpan'
+  const shortLabel = question.type === 'word-search' ? 'Petunjuk' : question.type === 'memory' ? 'Intip' : question.type === 'matching' ? 'Pasangkan' : question.type === 'multiple-choice' || question.type === 'image-quiz' || question.type === 'audio-quiz' ? '50:50' : 'Tersimpan'
   return <section className={`am-power-ups${compact ? ' am-power-compact' : ''}${peeking ? ' is-peeking' : ''}`} aria-label="Streak dan power-up">
     <div className="am-power-row"><div className="am-power-counts" aria-live="polite" aria-atomic="true"><span className="am-streak"><Icon name="spark" /><span>Streak <strong>{run.streak}/3</strong></span></span><span className="am-charge"><Icon name="bolt" /><span><strong>{run.charges}</strong> / 3 charge</span></span></div><button type="button" className="ui-button am-power-button" disabled={!canUse} onClick={onUse} aria-label={`${label} · 1 charge`} aria-describedby="arcade-power-detail"><Icon name="bolt" /><span className="am-power-label">{label}</span><span className="am-power-short" aria-hidden="true">{shortLabel}</span><small className="am-power-cost">1⚡</small></button></div>
     <p id="arcade-power-detail" className="am-power-detail">{detail}</p><p className="am-power-rule">3 soal tuntas berturut-turut = 1 charge. Maksimal 3.</p>

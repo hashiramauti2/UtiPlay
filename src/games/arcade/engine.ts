@@ -2,7 +2,7 @@ import { createPuzzle, matchSelection, shuffled, type Cell, type Puzzle } from '
 import { fillParts, groupItems, totalUnits, validateArcadePack, type ArcadePack, type ArcadeQuestion, type QuestionType } from './content'
 export * from './content'
 
-export const ARCADE_RULESET = 'arcade.practice.v4'
+export const ARCADE_RULESET = 'arcade.practice.v5'
 export const WORD_BONUS_MS = 10_000
 export type RoundResult = { questionId: string; questionType: QuestionType; title: string; status: 'complete' | 'timeout' | 'incorrect'; found: number; total: number; score: number; remainingMs: number; powerUpsUsed?: number; submitted?: string }
 export type ArcadeEvent = { sequence: number; at: number; round: number; type: 'start' | 'found' | 'pause' | 'resume' | 'complete' | 'timeout' | 'next' | 'finish' | 'flip' | 'miss' | 'answer' | 'arrange' | 'fill' | 'hint' | 'incorrect' | 'power-up'; word?: string; cells?: Cell[]; values?: number[]; item?: string }
@@ -43,7 +43,7 @@ export function createArcadeRun(input: ArcadePack, seed = crypto.getRandomValues
   const puzzles = pack.questions.map((q) => q.type === 'word-search' ? createPuzzle(q.words, q.difficulty, random) : null)
   const decks = pack.questions.map((q) => q.type === 'memory' ? shuffled(q.pairs.flatMap((pair) => [{ pairId: pair.id, text: pair.left }, { pairId: pair.id, text: pair.right }]), random) : [])
   const orders = pack.questions.map((q) => {
-    const count = q.type === 'multiple-choice' || q.type === 'image-quiz' ? q.options.length : q.type === 'scramble' ? q.tokens.length : q.type === 'fill' ? fillParts(q.sentence).answers.length + q.distractors.length : q.type === 'matching' ? q.pairs.length : q.type === 'grouping' ? groupItems(q).length : 0
+    const count = q.type === 'multiple-choice' || q.type === 'image-quiz' || q.type === 'audio-quiz' ? q.options.length : q.type === 'scramble' ? q.tokens.length : q.type === 'fill' ? fillParts(q.sentence).answers.length + q.distractors.length : q.type === 'matching' ? q.pairs.length : q.type === 'grouping' ? groupItems(q).length : 0
     const order = shuffled(Array.from({ length: count }, (_, i) => i), random)
     return q.type === 'scramble' && order.every((value, index) => value === index) ? [...order.slice(1), order[0]] : order
   })
@@ -115,7 +115,7 @@ function activatePowerUp(run: ArcadeRun, now: number): ArcadeRun {
     }
     case 'memory':
       return run.opened.length === 0 && run.revealUntil === null && run.peekUntil === null ? spent({ ...run, peekUntil: now + 1500 + 300 * q.pairs.length }) : run
-    case 'multiple-choice': case 'image-quiz': {
+    case 'multiple-choice': case 'image-quiz': case 'audio-quiz': {
       if (q.options.length <= 2 || run.eliminatedChoices.length > 0) return run
       const distractors = q.options.flatMap((_, index) => index !== q.answer ? [index] : [])
       const helpRandom = seededRandom(run.seed ^ run.index ^ 0x5050a11d)
@@ -146,7 +146,7 @@ export function applyChallenge(run: ArcadeRun, command: ChallengeCommand, now: n
       return deck[opened[0]].pairId === card.pairId ? award({ ...next, opened: [] }, card.pairId, now, 5000) : event({ ...next, revealUntil: now + 900 }, 'miss', now)
     }
     case 'choice': {
-      if ((q.type !== 'multiple-choice' && q.type !== 'image-quiz') || !Number.isInteger(command.index) || command.index < 0 || command.index >= q.options.length || current.eliminatedChoices.includes(command.index)) return current
+      if ((q.type !== 'multiple-choice' && q.type !== 'image-quiz' && q.type !== 'audio-quiz') || !Number.isInteger(command.index) || command.index < 0 || command.index >= q.options.length || current.eliminatedChoices.includes(command.index)) return current
       const next = event({ ...current, submitted: q.options[command.index] }, 'answer', now, { values: [command.index] })
       return command.index === q.answer ? award(next, 'answer', now) : finishRound(next, 'incorrect', now)
     }

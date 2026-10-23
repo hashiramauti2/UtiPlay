@@ -2,8 +2,8 @@ import type { ReactNode } from 'react'
 import { Icon } from '../../ui/Icon'
 import { ArcadeAudioContext, useAudioEngine, useArcadeAudio } from './arcade-audio'
 
-export function ArcadeAudioProvider({ children }: { children: ReactNode }) {
-  const value = useAudioEngine()
+export function ArcadeAudioProvider({ children, silent = false }: { children: ReactNode; silent?: boolean }) {
+  const value = useAudioEngine(silent ? 'silent' : 'lobby')
   return <ArcadeAudioContext.Provider value={value}>{children}</ArcadeAudioContext.Provider>
 }
 export function ArcadeSoundButton({ compact = false }: { compact?: boolean }) {

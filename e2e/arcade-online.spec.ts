@@ -45,7 +45,7 @@ test('legacy lobby music plays after a gesture, changes for play, mutes and stop
   await page.getByRole('button', { name: 'IPA', exact: true }).click()
   await expect.poll(() => page.evaluate(() => (window as unknown as { arcadeAudioProbe: HTMLAudioElement[] }).arcadeAudioProbe.some((track) => track.src.endsWith('bgm-lobby.mp3') && !track.paused && track.currentTime > 0))).toBe(true)
   await page.getByText('Coba dulu (Pemanasan)', { exact: true }).click()
-  await page.getByRole('button', { name: 'Arcade Campuran · 8 jenis' }).click()
+  await page.getByRole('button', { name: 'Arcade Campuran · 10 jenis' }).click()
   await page.getByRole('button', { name: 'Mulai putaran' }).click()
   await expect.poll(() => page.evaluate(() => (window as unknown as { arcadeAudioProbe: HTMLAudioElement[] }).arcadeAudioProbe.some((track) => track.src.endsWith('bgm-play.mp3') && !track.paused))).toBe(true)
   await expect.poll(() => page.evaluate(() => (window as unknown as { arcadeAudioProbe: HTMLAudioElement[] }).arcadeAudioProbe.filter((track) => track.loop && !track.paused).length)).toBe(1)
@@ -67,7 +67,9 @@ test('unavailable catalog leaves practice reachable and missing shared content i
   await expect(page.getByRole('button', { name: 'Mulai tantangan', exact: true })).toHaveCount(0)
   await page.getByText('Coba dulu (Pemanasan)', { exact: true }).click()
   await page.getByRole('button', { name: 'Jelajah Kata · 3 papan' }).click()
+  await page.getByRole('button', { name: 'Isi latihan', exact: true }).click()
   await expect(page.getByRole('list', { name: 'Urutan soal' }).locator('li')).toHaveCount(3)
+  await page.getByRole('button', { name: 'Tutup detail', exact: true }).click()
 })
 test('mobile lobby and full leaderboard names fit 320px', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 })

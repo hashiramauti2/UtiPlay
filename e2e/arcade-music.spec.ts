@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import type { ArcadeSnapshot } from '../src/services/arcade-api'
 import { mockUi } from './fixtures/studio'
+import { SAMPLE_TRUE_FALSE_PACK } from '../src/games/arcade/content'
 
 const API = process.env.E2E_PLAY_API_BASE_URL || 'http://127.0.0.1:8010'
 type Probe = { tracks: HTMLAudioElement[]; pauses: string[]; played: string[] }
@@ -38,7 +39,8 @@ for (const online of [false, true]) {
         await route.fulfill({ json: { data: snapshot } })
       })
     }
-    await page.goto('/?game=arcade&view=play&' + (online ? 'run=music' : 'demo=truth'))
+    if (!online) await page.addInitScript((pack) => localStorage.setItem('utiplay.arcade.drafts.v1.ui-teacher', JSON.stringify([pack])), SAMPLE_TRUE_FALSE_PACK)
+    await page.goto('/?game=arcade&view=play&' + (online ? 'run=music' : 'draft=' + SAMPLE_TRUE_FALSE_PACK.id))
     if (!online) await page.getByRole('button', { name: 'Mulai putaran', exact: true }).click()
     // A non-answer gesture unlocks browser audio before measuring continuity.
     await page.getByRole('button', { name: 'Benar (True)', exact: true }).focus()
