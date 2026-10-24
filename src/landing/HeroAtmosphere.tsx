@@ -25,7 +25,7 @@ export function HeroAtmosphere() {
 
   useEffect(() => {
     const scene = sceneRef.current
-    if (!scene) return
+    if (!scene || !window.IntersectionObserver) return
 
     let inView = false
     const updatePlayback = () => {

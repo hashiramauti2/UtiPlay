@@ -17,7 +17,8 @@ async function expectCardLayout(grid: Locator, columns: number, count: number) {
           return rect.left < box.left || rect.right > box.right + 1 || child.scrollWidth > child.clientWidth + 1
         }).map(child => child.textContent)
       }),
-      targets: cards.flatMap(card => (card.matches('button') ? [card] : Array.from(card.querySelectorAll('button,.arcade-card-action,.ca-play'))).map(button => button.getBoundingClientRect().height)),
+      // Moving cards can yield 43.999999px for a 44px target; normalize DOMRect rounding.
+      targets: cards.flatMap(card => (card.matches('button') ? [card] : Array.from(card.querySelectorAll('button,.arcade-card-action,.ca-play'))).map(button => Math.round(button.getBoundingClientRect().height * 100) / 100)),
     }
   })
   expect(layout.columns).toBe(columns)

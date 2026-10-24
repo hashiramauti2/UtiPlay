@@ -1,0 +1,7 @@
+/* Content is visible by default. Only the supported JS observer arms a reveal. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-page-reveal='pending'] {
+    opacity: 0;
+    translate: 0 22px;
+  }
+}
