@@ -126,24 +126,26 @@
 }
 @media (max-width: 600px) {
   #am-challenges-title { scroll-margin-top: 88px; }
-  .am-hub-hero { min-height: 0; align-items: flex-end; padding-top: 145px; }
-  .am-hub-hero-art { height: 270px; object-position: 77% top; }
+  .am-hub-hero { min-height: 0; align-items: flex-end; padding-top: 104px; }
+  .am-hub-hero-art { height: 210px; object-position: 77% top; }
   .am-hub-hero::after { background: linear-gradient(180deg, #020c2100, #030e2344 18%, #04132fe8 42%, #04132f 75%); }
-  .am-hero-inner { padding-block: 20px 28px; }
+  .am-hero-inner { padding-block: 14px 20px; }
   .am-hero-copy { width: 100%; max-width: none; }
-  .am-hub .am-hero-copy h1 { margin: 10px 0 12px; }
-  .am-hero-copy h1 > span svg { width: 30px; height: 30px; top: -22px; right: -18px; }
-  .am-hub .am-hero-copy > p { font-size: .9rem; max-width: 410px; }
-  .am-hero-actions { margin-top: 20px; }
-  .am-hero-actions { gap: 10px; }
-  .am-explore-button { width: 100%; }
-  .am-warmup-button { min-height: 44px; padding: 10px 16px; }
+  .am-hub .am-hero-copy h1 { margin: 8px 0 10px; line-height: 1.1; }
+  .am-hero-copy h1 > span svg { width: 24px; height: 24px; top: -16px; right: -18px; }
+  .am-hub .am-hero-copy > p { font-size: 13px; line-height: 1.55; max-width: 420px; }
+  .am-hero-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; gap: 10px; margin-top: 16px; }
+  .am-explore-button, .am-warmup-button { min-width: 0; min-height: 44px; padding: 9px 8px; gap: 6px; border-radius: 12px; font-size: 12px; }
+  .am-explore-button svg, .am-warmup-button svg { flex-shrink: 0; width: 16px; height: 16px; }
+  .am-hero-studio:empty { display: none; }
   .am-studio-link { min-height: 44px; margin-top: 5px; }
-  .am-hub-content { padding-top: 22px; }
-  .am-catalog-heading { flex-direction: column; gap: 14px; }
-  .am-hub .am-catalog-heading h2 { font-size: 1.55rem; }
-  .am-hub .am-catalog-heading p { font-size: .85rem; }
-  .am-catalog-tools { width: 100%; justify-content: flex-end; }
+  .am-hub-content { padding-top: 20px; }
+  .am-catalog-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 12px; }
+  .am-hub .am-catalog-heading h2 { gap: 9px; font-size: 22px; }
+  .am-heading-bolt { flex-basis: 28px; width: 28px; height: 28px; }
+  .am-heading-bolt svg { width: 20px; height: 20px; }
+  .am-hub .am-catalog-heading p { font-size: 13px; }
+  .am-catalog-tools { width: auto; justify-content: flex-end; }
   .am-lobby-filters { gap: 10px; }
   .am-catalog-search { width: 100%; }
   .am-catalog-search input { font-size: 16px; }

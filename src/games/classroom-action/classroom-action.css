@@ -54,15 +54,18 @@
   .ca-game-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 }
 @media (max-width: 600px) {
-  .ca-hero { min-height: 0; padding-top: 170px; }
-  .ca-hero-content { padding-block: 12px 32px; }
-  .ca-hero-art { inset: 0 0 auto; height: 300px; mask-image: none; }
+  .ca-hero { min-height: 0; padding-top: 104px; }
+  .ca-hero-content { padding-block: 14px 20px; }
+  .ca-hero-art { inset: 0 0 auto; height: 210px; background-size: 200% auto; mask-image: none; }
   .ca-hero::after { background: linear-gradient(180deg, #06163000, #06163022 16%, #061630ed 43%, #061630 68%); }
-  .ca-hero h1 { max-width: 400px; }
-  .ca-hero-description { max-width: 340px; font-size: 14px; }
-  .ca-hero-tags { gap: 10px 16px; margin-top: 18px; max-width: 230px; }
+  .ca-hero h1 { max-width: none; margin-top: 8px; line-height: 1.1; }
+  .ca-hero-description { max-width: 420px; margin-top: 10px !important; font-size: 13px; line-height: 1.55; }
+  .ca-hero-tags { gap: 8px 12px; margin-top: 14px; max-width: none; }
   .ca-hero-tags span { font-size: 11px; }
-  .ca-content { padding-top: 24px; }
+  .ca-hero-tags .ui-icon { width: 14px; height: 14px; }
+  .ca-content { padding-top: 20px; }
+  .ca-heading { margin-bottom: 18px; }
+  .ca-heading h2 { font-size: 22px; }
   .ca-heading p { font-size: 13px; }
   .ca-game-grid { gap: 12px; }
   .ca-game-card > .arcade-card-art { height: 130px; }
