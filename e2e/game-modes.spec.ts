@@ -30,7 +30,7 @@ for (const width of [320, 390, 768, 1440]) test(`mode discovery stays readable a
   if (width <= 600) expect(cardBounds[1].y).toBeGreaterThan(cardBounds[0].y)
   else expect(cardBounds[1].x).toBeGreaterThan(cardBounds[0].x)
   await page.screenshot({ path: `test-results/classroom-lobby-${width}.png` })
-  await page.getByRole('link', { name: 'Semua game', exact: true }).click()
+  await page.getByRole('link', { name: 'Jelajahi game lainnya', exact: true }).click()
   await expect(page).toHaveURL('/#games')
   await expect(page.getByRole('heading', { name: 'Pilih petualanganmu', exact: true })).toBeVisible()
 })

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import QRCode from 'qrcode'
 import { AppHeader } from '../../ui/AppHeader'
+import { LobbyNavigation } from '../../ui/LobbyNavigation'
 import { Brand } from '../../ui/Brand'
 import { Icon } from '../../ui/Icon'
 import { useUi } from '../../ui/UiContext'
@@ -43,12 +44,11 @@ export function LiveArenaPage() {
     setRoomId(snapshot.id)
   }
   if (session?.status === 'active' && roomId) return <LiveRoom key={roomId} id={roomId} onEnter={enter} />
-  return <div className="live-page arcade-scrollbar"><AppHeader current="games" /><main className="live-width">
+  return <div className="live-page arcade-scrollbar lobby-shell"><AppHeader current="games" /><LobbyNavigation /><main className="live-width">
     <LiveHero mode={battle ? 'battle' : 'live-arena'} label={battle ? 'Battle · 1 lawan 1' : 'Live Arena · Main bersama'} title={<>{battle ? 'Tantang teman.' : 'Belajar bersama.'}<br /><span className="live-hero-highlight">{battle ? 'Siap bersama.' : 'Jawab bersama.'}</span></>} description={battle ? 'Main 1v1 lewat PIN, terima tantangan publik, atau cari lawan otomatis. Kedua pemain menyatakan siap sebelum mulai.' : 'Pilih cara main kelasmu: kuis bersama, balapan Arcade, bertahan dengan nyawa, atau kerja sama menaklukkan boss.'} icon={battle ? 'bolt' : 'users'} />
     {session === undefined ? <section className="live-panel"><p role={accountError ? 'alert' : 'status'}>{accountError || 'Menyiapkan akun…'}</p>{accountError && <button className="ui-button" onClick={() => { playApi.refreshSession(); setAttempt(v => v + 1) }}>Coba hubungkan akun</button>}</section>
       : session === null ? <section className="live-panel"><h2>Masuk untuk bergabung</h2><p>Gunakan akun UtiPlay yang sudah kamu miliki. PIN room tetap tersedia setelah masuk.</p><a className="ui-button ui-button-primary" href={playLoginUrl()}>Masuk ke akun</a></section>
         : session.status !== 'active' ? <p role="alert">Akunmu belum aktif untuk bermain.</p> : <LiveSetup session={session} battle={battle} onEnter={enter} />}
-    <a className="live-home" href="/#games"><Icon name="arrowLeft" />Kembali ke pilihan game</a>
   </main></div>
 }
 

@@ -4,6 +4,7 @@ import { arcadeApi, type ArcadeCatalogPack } from '../../services/arcade-api'
 import { playApi, playLoginUrl, type PlaySession } from '../../services/play-api'
 import { StudioLink } from '../../auth/StudioLink'
 import { Icon } from '../../ui/Icon'
+import { LobbyNavigation } from '../../ui/LobbyNavigation'
 import { ArcadeLeaderboard, ArcadeRecordBadge } from './ArcadeLeaderboard'
 import { useArcadeRanking } from './use-arcade-ranking'
 import { ArcadeStage } from './ArcadeStage'
@@ -129,6 +130,7 @@ export function ArcadeLobby({ selectedId, onStart, onPractice }: { selectedId?: 
     {popup === 'info' && <GameDialog title="Info dan cara main" onClose={() => setPopup(null)}><h3>{selected.title}</h3><p>{selected.description}</p><div className="am-tags"><span>{selected.questions_count} soal{selected.flow ? ' · ' + FLOW_LABELS[selected.flow.mode] : ''}</span>{selected.types.map((type) => <span key={type}>{QUESTION_LABELS[type]}</span>)}</div><p>Tekan Mainkan untuk memulai. Waktu berjalan selama soal aktif, termasuk saat pindah tab atau koneksi terputus. Progres putaran tersimpan dan bisa dilanjutkan setelah memuat ulang.</p><p>{selected.flow && selected.flow.mode !== 'learn' ? `${FLOW_LABELS[selected.flow.mode]}: ${selected.flow.seconds} detik ${selected.flow.mode === 'sprint' ? 'total' : 'per babak'}. Setiap 3 soal tuntas memberi +${selected.flow.bonusSeconds} detik, maksimal +${selected.flow.bonusCapSeconds} detik. Pembahasan dibuka setelah selesai.` : 'Jawaban dan pembahasan tampil setiap selesai soal.'}</p><p>Kejar poin tertinggi dan rebut posisi di leaderboard versi {selected.version}.</p></GameDialog>}
   </ArcadeStage>
   return <div className="am-hub">
+    <LobbyNavigation />
     <section className="am-hub-hero" aria-labelledby="am-hero-title">
       <img className="am-hub-hero-art" src="/assets/arcade/lobby-hero.webp" alt="" width="2172" height="724" fetchPriority="high" />
       <HeroAtmosphere />
@@ -161,7 +163,6 @@ export function ArcadeLobby({ selectedId, onStart, onPractice }: { selectedId?: 
       </section>
       {detailError && <p className="am-card" role="alert">{detailError}</p>}
       <section className="am-benefits" aria-label="Keseruan Arcade"><div><Icon name="trophy" /><p><strong>Kumpulkan poin</strong><span>Selesaikan tantangan dan naik peringkat.</span></p></div><div><Icon name="bolt" /><p><strong>Latih kemampuan</strong><span>Beragam soal, satu putaran penuh kejutan.</span></p></div><div><Icon name="star" /><p><strong>Bersaing dengan teman</strong><span>Siapa yang bisa merebut rekor tertinggi?</span></p></div></section>
-      <a className="am-back-home" href="/#games"><Icon name="arrowLeft" />Jelajahi game lainnya</a>
     </div>
     {warmupOpen && <ArcadeWarmupDialog onClose={() => setWarmupOpen(false)} onPractice={(sample) => { setWarmupOpen(false); audio.controls.playClick(); onPractice(sample) }} />}
   </div>

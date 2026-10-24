@@ -1,18 +1,16 @@
-.ca-shell { background: radial-gradient(ellipse at 4% 60%, #2e15543d, transparent 45%), #020e20; }
-.ca-width { width: min(1280px, calc(100% - 64px)); margin-inline: auto; }
+.ca-shell { position: fixed; inset: 0; height: 100dvh; overflow-y: auto; overflow-x: clip; color: #f8faff; line-height: 1.5; background: radial-gradient(ellipse at 4% 60%, #2e15543d, transparent 45%), #020e20; }
+.ca-shell h1, .ca-shell h2, .ca-shell h3, .ca-shell p { margin: 0; }
+.ca-shell a { color: inherit; text-decoration: none; }
+.ca-width { width: var(--lobby-content-width); margin-inline: auto; }
 .ca-hero { position: relative; isolation: isolate; display: flex; align-items: center; min-height: 410px; border-bottom: 1px solid #24445d; overflow: hidden; background: #061630; }
 .ca-hero-art { position: absolute; z-index: -2; inset: 0 0 0 30%; aspect-ratio: auto; mask-image: linear-gradient(90deg, transparent, #000 18%); }
 .ca-hero::after { content: ''; position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, #061630 22%, #061630e6 39%, #06163030 72%), linear-gradient(0deg, #06163077, transparent 70%); }
 .ca-hero .arcade-atmosphere { inset: 0; }
-.ca-hero .arcade-motion-toggle { bottom: 16px; right: 24px; }
 .ca-hero-content { position: relative; z-index: 1; box-sizing: border-box; padding: 24px 20px 36px; pointer-events: none; }
 .ca-hero-content a { pointer-events: auto; }
-.ca-back { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: #b7cce8 !important; font-size: 14px; font-weight: 800; }
-.ca-back:hover { color: #38e5f7 !important; }
-.ca-back .ui-icon { width: 18px; height: 18px; }
-.ca-eyebrow { display: flex; align-items: center; gap: 9px; margin-top: 18px !important; color: #84f3df; font-size: .85rem; font-weight: 900; letter-spacing: .12em; text-transform: uppercase; }
+.ca-eyebrow { display: flex; align-items: center; gap: 9px; color: #84f3df; font-size: var(--lobby-eyebrow-size); font-weight: 900; letter-spacing: .12em; text-transform: uppercase; }
 .ca-eyebrow .ui-icon { width: 19px; height: 19px; }
-.ca-hero h1 { max-width: 610px; margin-top: 14px; font-size: clamp(2.6rem, 4.3vw, 3.5rem); font-weight: 900; letter-spacing: -.035em; line-height: 1.05; text-shadow: 0 4px 18px #0003; }
+.ca-hero h1 { max-width: 610px; margin-top: 14px; font-size: var(--lobby-title-size); font-weight: 900; letter-spacing: -.035em; line-height: 1.05; text-shadow: 0 4px 18px #0003; }
 .ca-hero h1 span { color: #5bf5db; background: linear-gradient(100deg, #81ffc7, #00d0ff 55%, #b788ff); background-clip: text; -webkit-text-fill-color: transparent; }
 .ca-hero-description { max-width: 510px; margin-top: 18px !important; color: #c2d5ef; font-size: 16px; line-height: 1.65; }
 .ca-hero-tags { display: flex; flex-wrap: wrap; gap: 12px 20px; margin-top: 22px; }
@@ -50,10 +48,8 @@
 .ca-studio .ui-icon { width: 18px; height: 18px; }
 .ca-guidance { display: flex; justify-content: center; align-items: center; gap: 9px; margin-top: 24px !important; color: #8faccd; font-size: 13px; }
 .ca-guidance .ui-icon { flex-shrink: 0; width: 18px; height: 18px; }
-.ca-footer-back { margin-top: 18px; }
 
 @media (max-width: 900px) {
-  .ca-width { width: calc(100% - 40px); }
   .ca-hero-art { left: 20%; }
   .ca-hero-content { padding-inline: 0; }
   .ca-hero::after { background: linear-gradient(90deg, #061630 12%, #061630e6 45%, #06163066); }
@@ -63,18 +59,14 @@
   .ca-game-card > .arcade-card-art { aspect-ratio: 1.85; }
 }
 @media (max-width: 600px) {
-  .ca-width { width: calc(100% - 32px); }
-.ca-hero { min-height: 0; padding-top: 170px; }
+  .ca-hero { min-height: 0; padding-top: 170px; }
   .ca-hero-content { padding-block: 12px 32px; }
   .ca-hero-art { inset: 0 0 auto; height: 300px; mask-image: none; }
   .ca-hero::after { background: linear-gradient(180deg, #06163000, #06163022 16%, #061630ed 43%, #061630 68%); }
-  .ca-back { font-size: 12px; }
-  .ca-hero h1 { max-width: 400px; font-size: clamp(1.95rem, 7.7vw, 2.8rem); }
-  .ca-eyebrow { margin-top: 12px !important; font-size: .7rem; }
+  .ca-hero h1 { max-width: 400px; }
   .ca-hero-description { max-width: 340px; font-size: 14px; }
   .ca-hero-tags { gap: 10px 16px; margin-top: 18px; max-width: 230px; }
   .ca-hero-tags span { font-size: 11px; }
-  .ca-hero .arcade-motion-toggle { top: 14px; right: 12px; bottom: auto; font-size: 9px; padding: 9px; }
   .ca-content { padding-top: 24px; }
   .ca-heading p { font-size: 13px; }
   .ca-game-grid { grid-template-columns: minmax(0, 1fr); gap: 20px; }

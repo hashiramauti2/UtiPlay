@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { gameRegistry, type GameDefinition } from '../registry'
 import { AppHeader } from '../../ui/AppHeader'
+import { LobbyNavigation } from '../../ui/LobbyNavigation'
 import { Icon } from '../../ui/Icon'
 import { StudioLink } from '../../auth/StudioLink'
 import { HeroAtmosphere } from '../../landing/HeroAtmosphere'
@@ -40,15 +41,15 @@ export function ClassroomActionLobby() {
     }
   }, [])
 
-  return <div className="arcade-shell arcade-scrollbar ca-shell arcade-is-scrolled">
+  return <div className="lobby-shell arcade-scrollbar ca-shell">
     <a className="arcade-skip-link" href="#classroom-games">Lewati ke pilihan permainan</a>
     <AppHeader current="games" />
     <main>
+      <LobbyNavigation />
       <section className="ca-hero" aria-labelledby="classroom-title">
         <div className="ca-hero-art arcade-card-art arcade-cover-pick-a-side" aria-hidden="true" />
         <HeroAtmosphere />
         <div className="ca-width ca-hero-content">
-          <a className="ca-back" href="/#games"><Icon name="arrowLeft" />Semua game</a>
           <p className="ca-eyebrow"><Icon name="users" />Classroom Action</p>
           <h1 id="classroom-title">Kompak Bergerak.<br /><span>Seru Sekelas.</span></h1>
           <p className="ca-hero-description">Kerja sama tim atau gerak bersama. Guru memandu, seluruh kelas ikut beraksi.</p>
@@ -61,7 +62,6 @@ export function ClassroomActionLobby() {
           <div className="ca-game-grid">{games.map(game => <ClassroomGameCard key={game.slug} game={game} />)}</div>
         </section>
         <p className="ca-guidance"><Icon name="help" /><span>Setelah memilih permainan, siapkan paket soal dan ikuti panduan sebelum mulai.</span></p>
-        <a className="ca-back ca-footer-back" href="/#games"><Icon name="arrowLeft" />Jelajahi game lainnya</a>
       </div>
     </main>
   </div>

@@ -70,7 +70,7 @@ export function LandingPage({ unknownGame }: { unknownGame: string | null }) {
         <div className="arcade-game-grid">
           {modes.map(mode => <ModeCard key={mode.id} mode={mode} />)}
         </div>
-        <p className="arcade-collection-note">Pilih Arcade, Classroom Action, atau Live Quiz di Live Arena. Battle sedang disiapkan.</p>
+        <p className="arcade-collection-note">Main mandiri di Arcade, gerakkan kelas lewat Classroom Action, tantang teman di Battle, atau ikuti sesi bersama di Live Arena.</p>
       </section>
 
       <section className="arcade-how" id="how-it-works" aria-labelledby="how-title">
