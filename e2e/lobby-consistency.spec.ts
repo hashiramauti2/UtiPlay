@@ -21,34 +21,33 @@ for (const role of ['guest', 'teacher'] as const) for (const width of [320, 390,
       await expect(page.getByRole('heading', { name: lobby.title, exact: true })).toBeVisible()
       await expect(page.locator('.app-header .account-loading')).toHaveCount(0)
       await page.evaluate(() => document.fonts.ready)
-      const back = page.getByRole('navigation', { name: 'Navigasi lobby', exact: true }).getByRole('link', { name: 'Jelajahi game lainnya', exact: true })
+      const back = page.getByRole('navigation', { name: 'Navigasi utama', exact: true }).getByRole('link', { name: 'Semua game', exact: true })
       await expect(back).toHaveAttribute('href', '/#games')
-      await expect(page.getByRole('link', { name: 'Jelajahi game lainnya', exact: true })).toHaveCount(1)
+      await expect(page.getByRole('link', { name: 'Semua game', exact: true })).toHaveCount(1)
       const result = await page.locator('.lobby-shell').evaluate(root => {
         const header = root.querySelector<HTMLElement>('.app-header-inner')!
-        const navigation = root.querySelector<HTMLElement>('.lobby-navigation')!
+        const navigation = header.querySelector<HTMLElement>('.app-navigation')!
         const back = navigation.querySelector('a')!
         const hero = root.querySelector<HTMLElement>('.am-hub-hero, .ca-hero, .live-hero')!
         const title = hero.querySelector('h1')!
         const brand = header.querySelector('.brand-image')!
-        const active = header.querySelector('.app-navigation [aria-current]')!
         const button = getComputedStyle(back)
         return {
           styles: {
             headerHeight: header.clientHeight, headerWidth: header.clientWidth,
             logoWidth: Math.round(brand.getBoundingClientRect().width),
-            activeBackground: getComputedStyle(active).backgroundImage,
+            backBackground: getComputedStyle(back).backgroundImage,
             titleSize: getComputedStyle(title).fontSize,
             backFont: button.fontFamily, backSize: button.fontSize, backColor: button.color,
             backBorder: button.border, backRadius: button.borderRadius,
             backDecoration: button.textDecorationLine,
           },
-          navigationAboveHero: navigation.getBoundingClientRect().bottom <= hero.getBoundingClientRect().top,
+          heroGap: Math.round(hero.getBoundingClientRect().top - root.querySelector('.app-header')!.getBoundingClientRect().bottom),
           headerFits: Array.from(header.children).every((child, index, children) => child.getBoundingClientRect().right <= (children[index + 1]?.getBoundingClientRect().left ?? header.getBoundingClientRect().right) + 1),
           overflow: [root, header, navigation, title].filter(node => node.scrollWidth > node.clientWidth + 1).map(node => node.className),
         }
       })
-      expect(result.navigationAboveHero).toBe(true)
+      expect(result.heroGap).toBe(0)
       expect(result.headerFits).toBe(true)
       expect(result.overflow).toEqual([])
       expect(result.styles.backDecoration).toBe('none')

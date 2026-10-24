@@ -1,7 +1,6 @@
 import { useEffect } from 'react'
 import { gameRegistry, type GameDefinition } from '../registry'
 import { AppHeader } from '../../ui/AppHeader'
-import { LobbyNavigation } from '../../ui/LobbyNavigation'
 import { Icon } from '../../ui/Icon'
 import { StudioLink } from '../../auth/StudioLink'
 import { HeroAtmosphere } from '../../landing/HeroAtmosphere'
@@ -43,9 +42,8 @@ export function ClassroomActionLobby() {
 
   return <div className="lobby-shell arcade-scrollbar ca-shell">
     <a className="arcade-skip-link" href="#classroom-games">Lewati ke pilihan permainan</a>
-    <AppHeader current="games" />
+    <AppHeader current="games" backToGames />
     <main>
-      <LobbyNavigation />
       <section className="ca-hero" aria-labelledby="classroom-title">
         <div className="ca-hero-art arcade-card-art arcade-cover-pick-a-side" aria-hidden="true" />
         <HeroAtmosphere />
