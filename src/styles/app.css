@@ -1129,6 +1129,10 @@ body {
   text-transform: uppercase;
 }
 
+.runtime-collection-back { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; margin-bottom: 0.35rem; color: #8de8f6; font-size: 0.85rem; font-weight: 700; text-decoration: none; }
+.runtime-collection-back:hover { color: #d7fbff; }
+.runtime-collection-back .ui-icon { width: 18px; height: 18px; }
+
 .arena-header h1 {
   margin: 0;
   font-size: clamp(2rem, 4vw, 3rem);

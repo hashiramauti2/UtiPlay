@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { gameRegistry, getGame, type GameDefinition, type GameMode } from '../games/registry'
+import { getGame, type GameMode } from '../games/registry'
 import { AppHeader } from '../ui/AppHeader'
 import { Brand } from '../ui/Brand'
 import { Icon, type IconName } from '../ui/Icon'
@@ -8,29 +8,9 @@ import { HeroAtmosphere } from './HeroAtmosphere'
 import './landing.css'
 
 type Cover = 'word-pull' | 'pick-a-side' | 'word-builder' | 'word-search' | 'arcade'
-type GamePreview = {
-  id: string
-  title: string
-  description: string
-  badge: string
-  badgeColor: 'blue' | 'green' | 'purple'
-  cover: Cover
-  game: GameDefinition
-}
-
-const classroomGames: GamePreview[] = gameRegistry.filter(game => game.mode === 'classroom-action').map((game): GamePreview => ({
-    id: game.slug,
-    title: game.displayName,
-    description: game.description,
-    badge: game.capabilities.includes('solo') ? 'Mandiri' : game.capabilities.includes('camera') ? 'Gerak' : 'Tim',
-    badgeColor: game.capabilities.includes('solo') ? 'purple' : game.capabilities.includes('camera') ? 'green' : 'blue',
-    cover: game.presentation.theme === 'arcade' ? 'arcade' : game.presentation.theme === 'word-search' ? 'word-search' : game.presentation.theme === 'duel-rasi' ? 'word-pull' : 'pick-a-side',
-    game,
-  }))
-
 const modes: { id: GameMode; title: string; description: string; detail: string; icon: IconName; cover: Cover; href?: string; action?: string }[] = [
   { id: 'arcade', title: 'Arcade', description: 'Main sendiri, campur jenis game, dan kejar rekor.', detail: 'Cari Kata · Susun Kata · Memory · Kuis', icon: 'game', cover: 'arcade', href: getGame('arcade')!.launchPath, action: 'Mainkan Arcade' },
-  { id: 'classroom-action', title: 'Classroom Action', description: 'Hidupkan kelas lewat kerja sama tim dan gerak.', detail: 'Duel Rasi · Pick A Side', icon: 'users', cover: 'pick-a-side', href: '#classroom-action', action: 'Jelajahi Classroom Action' },
+  { id: 'classroom-action', title: 'Classroom Action', description: 'Hidupkan kelas lewat kerja sama tim dan gerak.', detail: 'Duel Rasi · Pick A Side', icon: 'users', cover: 'pick-a-side', href: '?game=classroom-action', action: 'Jelajahi Classroom Action' },
   { id: 'battle', title: 'Battle', description: 'Tantang teman melalui PIN atau temukan lawan di Battle publik.', detail: 'Private · Publik · Cari lawan', icon: 'bolt', cover: 'word-pull', href: '?game=battle', action: 'Jelajahi Battle' },
   { id: 'live-arena', title: 'Live Arena', description: 'Guru memandu kuis, balapan, bertahan dengan nyawa, atau melawan boss bersama kelas.', detail: 'Quiz · Race · Royale · Boss Raid', icon: 'monitor', cover: 'word-search', href: getGame('live-arena')!.launchPath, action: 'Jelajahi Live Arena' },
 ]
@@ -47,24 +27,6 @@ function ModeCard({ mode }: { mode: typeof modes[number] }) {
   </>
   return <article className={`arcade-game-card arcade-mode-card${mode.href ? '' : ' arcade-game-planned'}`} data-mode={mode.id}>
     {mode.href ? <a href={mode.href} aria-label={mode.action}>{content}</a> : <div className="arcade-planned-content">{content}</div>}
-  </article>
-}
-
-function GameCard({ preview }: { preview: GamePreview }) {
-  const content = <>
-    <div className={`arcade-card-art arcade-cover-${preview.cover}`}>
-      <span className={`arcade-category arcade-category-${preview.badgeColor}`}>{preview.badge}</span>
-    </div>
-    <div className="arcade-card-body">
-      <div><h3>{preview.title}</h3><p>{preview.description}</p></div>
-      <span className="arcade-card-action" aria-hidden="true">
-        <Icon name="play" />
-      </span>
-    </div>
-  </>
-
-  return <article className="arcade-game-card">
-    <a href={preview.game.launchPath} aria-label={`Mainkan ${preview.title}`}>{content}</a>
   </article>
 }
 
@@ -109,11 +71,6 @@ export function LandingPage({ unknownGame }: { unknownGame: string | null }) {
           {modes.map(mode => <ModeCard key={mode.id} mode={mode} />)}
         </div>
         <p className="arcade-collection-note">Pilih Arcade, Classroom Action, atau Live Quiz di Live Arena. Battle sedang disiapkan.</p>
-      </section>
-
-      <section className="arcade-collection arcade-classroom" id="classroom-action" aria-labelledby="classroom-title">
-        <div className="arcade-collection-heading"><div><p className="arcade-eyebrow">Main bersama di kelas</p><h2 id="classroom-title">Classroom Action</h2></div><p className="arcade-mode-intro">Guru memandu di layar kelas. Siswa berkolaborasi atau menjawab dengan bergerak.</p></div>
-        <div className="arcade-game-grid arcade-classroom-grid">{classroomGames.map(preview => <GameCard key={preview.id} preview={preview} />)}</div>
       </section>
 
       <section className="arcade-how" id="how-it-works" aria-labelledby="how-title">

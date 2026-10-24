@@ -199,6 +199,7 @@ export function WordPullOnlineHost({ matchId }: { matchId?: string }) {
       {!showArena && (
         <section className="arena-header">
           <div>
+            {!requestedMatchId && <a className="runtime-collection-back" href="/?game=classroom-action"><Icon name="arrowLeft" />Classroom Action</a>}
             <p className="eyebrow">DUEL RASI · WORD PULL</p>
             <h1>{snapshot ? 'Lobby pertandingan' : loadingMatch ? 'Memuat sesi…' : failedMatch ? 'Sesi belum tersedia' : 'Siapkan duel kelas'}</h1>
             <p className="subcopy">{snapshot ? 'Tampilkan QR dan PIN, tunggu dua tim siap, lalu mulai pertandingan.' : loadingMatch ? 'Mengambil keadaan pertandingan terbaru dari UtiPlay.' : 'Pilih materi dan durasi. UtiPlay akan menyimpan jalannya pertandingan.'}</p>

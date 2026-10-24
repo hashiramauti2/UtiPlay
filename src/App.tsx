@@ -17,6 +17,7 @@ const PickASideHost = lazy(() => import('./games/pick-a-side/PickASideHost').the
 const WordSearchGame = lazy(() => import('./games/word-search/WordSearchGame').then((module) => ({ default: module.WordSearchGame })))
 const ArcadeGame = lazy(() => import('./games/arcade/ArcadeGame').then((module) => ({ default: module.ArcadeGame })))
 const LiveArenaPage = lazy(() => import('./games/live-arena/LiveArenaPage').then((module) => ({ default: module.LiveArenaPage })))
+const ClassroomActionLobby = lazy(() => import('./games/classroom-action/ClassroomActionLobby').then((module) => ({ default: module.ClassroomActionLobby })))
 
 function App() {
   const [location, setLocation] = useState(() => window.location.href)
@@ -46,6 +47,10 @@ function App() {
 
   if (view === 'login') {
     return <LoginPage />
+  }
+
+  if (gameSlug === 'classroom-action' || (!gameSlug && !view && url.hash === '#classroom-action')) {
+    return <Suspense fallback={<PageLoading />}><ClassroomActionLobby /></Suspense>
   }
 
   if (gameSlug === 'pick-a-side-camera-quiz' && view === 'host') {

@@ -1021,7 +1021,7 @@ export function PickASideHost() {
       <main className="pick-side-root pick-side-setup pick-side-setup-screen">
         <header className="pick-side-setup-header">
           <Brand className="pick-side-wordmark" />
-          <a className="pick-side-back" href="/"><Icon name="arrowLeft" />Koleksi game</a>
+          <a className="pick-side-back" href="/?game=classroom-action"><Icon name="arrowLeft" />Classroom Action</a>
         </header>
 
         <div className="pick-side-setup-shell">
@@ -1432,8 +1432,8 @@ export function PickASideHost() {
             >
               {isMutating ? 'Menyiapkan…' : onlineMatch ? 'Main Lagi (Rematch)' : 'Main Lagi'}
             </button>
-            <a className="pick-side-secondary" href="/">
-              Kembali ke UtiPlay
+            <a className="pick-side-secondary" href="/?game=classroom-action">
+              Kembali ke Classroom Action
             </a>
           </div>
         </section>

@@ -173,11 +173,8 @@
 .arcade-mode-card .arcade-category svg { width: 15px; height: 15px; }
 .arcade-mode-card .arcade-card-action { flex-shrink: 0; }
 .arcade-mode-card.arcade-game-planned .arcade-category { color: #d6dfee; background: #1d3152; }
-.arcade-classroom { padding-top: 18px; }
-.arcade-classroom-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (max-width: 600px) {
   .arcade-mode-card .arcade-card-body { min-height: 0; }
-  .arcade-classroom-grid { grid-template-columns: minmax(0, 1fr); }
 }
 .arcade-how { padding: 68px max(24px, calc((100% - 1250px) / 2)) 76px; border-block: 1px solid #142c45; scroll-margin-top: 72px; background: radial-gradient(ellipse at 50% 0, #0833533b, transparent 70%), #041023; }
 .arcade-section-heading { text-align: center; }

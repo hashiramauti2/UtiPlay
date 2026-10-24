@@ -1,0 +1,84 @@
+.ca-shell { background: radial-gradient(ellipse at 4% 60%, #2e15543d, transparent 45%), #020e20; }
+.ca-width { width: min(1200px, calc(100% - 64px)); margin-inline: auto; }
+.ca-hero { position: relative; isolation: isolate; border-bottom: 1px solid #24445d; overflow: hidden; background: #061630; }
+.ca-hero-art { position: absolute; z-index: -2; inset: 0 0 0 40%; aspect-ratio: auto; }
+.ca-hero::after { content: ''; position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, #061630 32%, #061630e6 46%, #06163030 78%), linear-gradient(0deg, #06163077, transparent 70%); }
+.ca-hero .arcade-atmosphere { inset: 0; }
+.ca-hero .arcade-motion-toggle { bottom: 16px; right: 24px; }
+.ca-hero-content { position: relative; z-index: 1; padding-block: 20px 32px; pointer-events: none; }
+.ca-hero-content a { pointer-events: auto; }
+.ca-back { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: #b7cce8 !important; font-size: 14px; font-weight: 800; }
+.ca-back:hover { color: #38e5f7 !important; }
+.ca-back .ui-icon { width: 18px; height: 18px; }
+.ca-eyebrow { display: flex; align-items: center; gap: 9px; margin-top: 12px !important; color: #84f3df; font-size: 12px; font-weight: 900; letter-spacing: .13em; text-transform: uppercase; }
+.ca-eyebrow .ui-icon { width: 19px; height: 19px; }
+.ca-hero h1 { max-width: 680px; margin-top: 8px; font-size: clamp(36px, 4.5vw, 64px); font-weight: 900; letter-spacing: -.045em; line-height: 1.1; }
+.ca-hero h1 span { color: #2de0f5; }
+.ca-hero-description { max-width: 470px; margin-top: 12px !important; color: #c2d5ef; font-size: 16px; }
+.ca-hero-tags { display: flex; flex-wrap: wrap; gap: 12px 20px; margin-top: 22px; }
+.ca-hero-tags span, .ca-game-meta span { display: inline-flex; align-items: center; gap: 7px; color: #b6cde8; font-size: 12px; font-weight: 800; }
+.ca-hero-tags .ui-icon { width: 18px; height: 18px; color: #35e3ee; }
+.ca-content { padding-block: 28px 24px; }
+#classroom-games { scroll-margin-top: 20px; }
+.ca-heading { margin-bottom: 22px; }
+.ca-heading h2 { font-size: clamp(25px, 2.4vw, 32px); font-weight: 900; letter-spacing: -.03em; line-height: 1.2; }
+.ca-heading p { margin-top: 7px; color: #a9c1df; font-size: 14px; }
+.ca-game-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.ca-game-card { --ca-accent: #29dcf5; min-width: 0; display: flex; flex-direction: column; overflow: hidden; border: 1px solid #205271; border-radius: 24px; background: linear-gradient(145deg, #0b213a, #06152a); box-shadow: 0 10px 32px #0002; }
+.ca-game-movement { --ca-accent: #94f5b5; border-color: #28595d; }
+.ca-game-card > .arcade-card-art { flex: 0 0 auto; aspect-ratio: 2.25; }
+.ca-game-card .arcade-category { gap: 7px; font-size: 11px; }
+.ca-game-card .arcade-category .ui-icon { width: 16px; height: 16px; }
+.ca-game-body { display: flex; flex-direction: column; flex: 1; padding: 22px 24px 24px; }
+.ca-game-meta { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.ca-game-meta span { color: #94b6d8; }
+.ca-game-meta .ui-icon { width: 16px; height: 16px; color: var(--ca-accent); }
+.ca-game-body h3 { margin-top: 10px; font-size: clamp(23px, 2.2vw, 29px); font-weight: 900; letter-spacing: -.03em; line-height: 1.2; }
+.ca-game-description { margin-top: 8px !important; color: #c6daf0; font-size: 15px; }
+.ca-game-how { margin-top: 10px !important; color: #9eb9d8; font-size: 13px; }
+.ca-game-device { display: flex; align-items: center; gap: 10px; margin-block: 18px !important; padding: 12px 14px; border: 1px solid #26405a; border-radius: 12px; background: #020d1d70; color: #b6cde8; font-size: 13px; }
+.ca-game-device > .ui-icon { flex-shrink: 0; width: 23px; height: 23px; color: var(--ca-accent); }
+.ca-game-device strong { display: block; margin-bottom: 2px; color: #e2ecfa; font-size: 11px; }
+.ca-game-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 18px; margin-top: auto; }
+.ca-shell .ca-play { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; flex: 1; border: 1px solid #c2ffff55; border-radius: 14px; padding: 12px 18px; color: #03182b; background: var(--ca-accent); font-size: 15px; font-weight: 900; transition: background .2s, box-shadow .2s; }
+.ca-play:hover { background: #c0fff2; box-shadow: 0 5px 24px #21d7f329; }
+.ca-play .ui-icon { width: 18px; height: 18px; }
+.ca-play .ui-icon:first-child { fill: currentColor; }
+.ca-play .ui-icon:last-child { margin-left: auto; }
+.ca-studio { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; color: #b9cfea !important; font-size: 13px; font-weight: 800; }
+.ca-studio:hover { color: #55eaff !important; }
+.ca-studio .ui-icon { width: 18px; height: 18px; }
+.ca-guidance { display: flex; justify-content: center; align-items: center; gap: 9px; margin-top: 24px !important; color: #8faccd; font-size: 13px; }
+.ca-guidance .ui-icon { flex-shrink: 0; width: 18px; height: 18px; }
+.ca-footer-back { margin-top: 18px; }
+
+@media (max-width: 900px) {
+  .ca-width { width: calc(100% - 40px); }
+  .ca-hero-art { left: 30%; }
+  .ca-hero::after { background: linear-gradient(90deg, #061630 12%, #061630e6 45%, #06163066); }
+  .ca-hero-description { max-width: 420px; }
+  .ca-game-grid { gap: 18px; }
+  .ca-game-body { padding: 18px; }
+  .ca-game-card > .arcade-card-art { aspect-ratio: 1.85; }
+}
+@media (max-width: 600px) {
+  .ca-width { width: calc(100% - 32px); }
+  .ca-hero-content { padding-block: 10px 30px; }
+  .ca-hero-art { inset: 0; opacity: .4; }
+  .ca-hero::after { background: linear-gradient(90deg, #061630f5, #06163099), linear-gradient(0deg, #061630, transparent 70%); }
+  .ca-hero h1 { max-width: 370px; font-size: clamp(36px, 9.3vw, 52px); }
+  .ca-eyebrow { margin-top: 16px !important; font-size: 10px; }
+  .ca-hero-description { max-width: 340px; font-size: 14px; }
+  .ca-hero-tags { gap: 10px 16px; margin-top: 18px; max-width: 230px; }
+  .ca-hero-tags span { font-size: 11px; }
+  .ca-hero .arcade-motion-toggle { right: 12px; bottom: 18px; font-size: 9px; padding: 9px; }
+  .ca-content { padding-top: 24px; }
+  .ca-heading p { font-size: 13px; }
+  .ca-game-grid { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .ca-game-card { border-radius: 20px; }
+  .ca-game-body { padding: 18px; }
+  .ca-game-description { font-size: 14px; }
+  .ca-game-actions { gap: 10px 14px; }
+  .ca-game-actions .ca-studio { font-size: 12px; }
+  .ca-guidance { align-items: flex-start; font-size: 12px; }
+}
