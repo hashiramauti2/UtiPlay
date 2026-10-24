@@ -146,8 +146,9 @@
   .am-catalog-tools { width: 100%; justify-content: flex-end; }
   .am-lobby-filters { gap: 10px; }
   .am-catalog-search { width: 100%; }
+  .am-catalog-search input { font-size: 16px; }
   .am-subjects { gap: 6px; }
-  .am-subjects button { padding-inline: 13px; }
+  .am-subjects button { min-height: 44px; padding-inline: 13px; }
   .am-catalog { gap: 12px; }
   .am-challenge-art { height: 130px; }
   .am-challenge-art .am-cover-sprite { width: 142px; height: 142px; top: 50%; }
@@ -160,7 +161,7 @@
   .am-play-button { font-size: .8rem; padding-inline: 6px; gap: 5px; border-radius: 12px; }
   .am-play-button svg { width: 17px; height: 17px; }
 }
-@media (max-width: 374px) {
+@media (max-width: 359px) {
   .am-catalog { grid-template-columns: minmax(0, 1fr); }
   .am-challenge-art { height: 160px; }
   .am-challenge-art .am-cover-sprite { width: 190px; height: 190px; }

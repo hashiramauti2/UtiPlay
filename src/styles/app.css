@@ -2535,6 +2535,16 @@ body {
   .runtime-auth-gate { grid-template-columns: auto minmax(0, 1fr); }
   .runtime-auth-gate .primary-button { grid-column: 1 / -1; width: 100%; }
 }
+@media (max-width: 600px) {
+  .runtime-setup-visual { display: grid; grid-template-columns: 112px minmax(0, 1fr); align-items: center; gap: 10px 16px; min-height: 0; padding: 20px; }
+  .runtime-visual-kicker { grid-column: 1 / -1; }
+  .runtime-mascot-duel { grid-row: 2 / 4; margin: 0; }
+  .runtime-mascot-duel img { max-height: 90px; }
+  .runtime-word-star { width: 2rem; height: 2rem; font-size: .45rem; }
+  .runtime-visual-track { display: none; }
+  .runtime-setup-visual > strong { font-size: 1.1rem; line-height: 1.25; }
+  .runtime-setup-visual > small { margin: 0; font-size: .7rem; }
+}
 /* Application typography and compact landing rhythm. */
 .platform-shell { --platform-bg: var(--app-bg); --platform-panel: var(--surface-card); --platform-panel-soft: var(--surface-raised); --platform-muted: var(--ink-muted); --platform-blue: var(--accent); }
 .platform-shell .platform-kicker, .platform-shell .section-kicker { font-size: var(--text-xs); font-weight: 600; letter-spacing: .09em; }

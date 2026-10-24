@@ -90,9 +90,9 @@ export function WordSearchGame() {
     main.current?.scrollIntoView({ block: 'start' })
   }, [roundNumber, round])
 
-  return <div className="ws-shell arcade-scrollbar">
+  return <div className="ws-shell arcade-scrollbar lobby-shell">
     <a className="skip-link" href="#word-search-content">Lewati ke permainan</a>
-    <AppHeader current="games" />
+    <AppHeader current="games" backToGames />
     <main id="word-search-content" className="ws-main" ref={main} tabIndex={-1}>
       {packLoading ? <p role="status">Memuat paket Cari Kata…</p> : packError ? <section className="ws-setup"><h1>Paket belum terbuka</h1><p role="alert">{packError.message}</p><div className="ws-round-actions">{packError.login ? <a className="ui-button ui-button-primary" href={playLoginUrl()}>Masuk untuk membuka paket</a> : <button type="button" className="ui-button" onClick={() => setPackAttempt((value) => value + 1)}>Coba lagi</button>}<a className="ui-button" href="/?game=cari-kata&view=play">Pilih tema siap main</a></div></section> : round ? <WordSearchRound key={roundNumber} round={round} audio={audio.controls} soundButton={<SoundButton muted={audio.muted} unavailable={audio.unavailable} onToggle={audio.toggle} />} onReplay={start} onSetup={() => { audio.controls.pause(); setRound(null); setRoundNumber((current) => current + 1) }} /> : <>
         <div className="ws-setup-toolbar"><a className="ws-back" href="/#games"><Icon name="arrowLeft" />Koleksi game</a><SoundButton muted={audio.muted} unavailable={audio.unavailable} onToggle={audio.toggle} /></div>

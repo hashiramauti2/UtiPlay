@@ -19,10 +19,9 @@ function ClassroomGameCard({ game }: { game: GameDefinition }) {
       <div className="ca-game-meta"><span><Icon name="users" />{game.presentation.players}</span><span><Icon name="clock" />{game.presentation.duration}</span></div>
       <h3 id={`ca-${game.slug}`}>{game.displayName}</h3>
       <p className="ca-game-description">{game.description}</p>
-      <p className="ca-game-how">{movement ? 'Guru menampilkan soal. Siswa bergerak ke sisi A atau B untuk memilih jawaban.' : 'Siapkan dua tim. Jawaban benar menarik bintang ke sisi timmu sampai duel dimenangkan.'}</p>
-      <p className="ca-game-device"><Icon name="monitor" /><span><strong>Perangkat</strong>{game.presentation.device}</span></p>
+      <p className="ca-game-device"><Icon name="monitor" /><span><span className="arcade-sr-only">Perangkat: </span>{game.presentation.device}</span></p>
       <div className="ca-game-actions">
-        <a className="ca-play" href={game.launchPath} aria-label={`Mainkan ${game.displayName}`}><Icon name="play" />Mainkan<Icon name="arrowRight" /></a>
+        <a className="ca-play" href={game.launchPath} aria-label={`Mainkan ${game.displayName}`}><Icon name="play" />Mainkan</a>
         <StudioLink className="ca-studio" href={`/?view=studio&game=${movement ? 'pick-a-side' : 'word-pull'}`}><Icon name="studio" />Buka Studio</StudioLink>
       </div>
     </div>

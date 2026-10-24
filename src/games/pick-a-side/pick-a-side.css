@@ -1580,9 +1580,12 @@
   .pick-side-setup-visual { padding: 1rem; }
   .pick-side-setup-visual h1 { font-size: clamp(2rem, 10vw, 3rem); }
   .pick-side-setup-panel { padding: 1rem; }
-  .pick-side-setup-panel .pick-side-config { grid-template-columns: 1fr; }
+  .pick-side-setup-panel .pick-side-config { gap: 10px; }
+  .pick-side-setup-panel .pick-side-config > * { min-width: 0; gap: 6px; }
+  .pick-side-setup-panel .pick-side-config select { width: 100%; min-width: 0; min-height: 44px; font-size: 16px; }
   .pick-side-setup-actions { align-items: stretch; flex-direction: column; }
   .pick-side-setup-actions > * { width: 100%; }
+  .pick-side-setup-actions .pick-side-primary, .pick-side-setup-actions .pick-side-secondary { min-height: 44px; }
   .pick-side-calibration-screen {
     grid-template-rows: auto minmax(19rem, 1fr) auto;
     height: auto;

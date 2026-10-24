@@ -22,7 +22,7 @@ function ModeCard({ mode }: { mode: typeof modes[number] }) {
       {!mode.href && <span className="arcade-coming-soon"><Icon name="clock" />Belum tersedia</span>}
     </div>
     <div className="arcade-card-body"><div><h3>{mode.title}</h3><p>{mode.description}</p><p className="arcade-mode-detail">{mode.detail}</p></div>
-      {mode.href && <span className="arcade-card-action" aria-hidden="true"><Icon name="chevronRight" /></span>}
+      {mode.href && <span className="arcade-card-action" aria-hidden="true"><span className="arcade-card-action-label">Jelajahi</span><Icon name="chevronRight" /></span>}
     </div>
   </>
   return <article className={`arcade-game-card arcade-mode-card${mode.href ? '' : ' arcade-game-planned'}`} data-mode={mode.id}>

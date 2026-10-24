@@ -145,6 +145,19 @@
 @media (max-width: 800px) { .live-results { grid-template-columns: minmax(0, 1fr); } .live-hero-copy { width: 68%; } }
 @media (max-width: 600px) { .live-width { width: calc(100% - 24px); margin-top: 12px; } .live-page .app-header-inner { width: calc(100% - 24px); } .live-hero { min-height: 265px; padding: 24px 20px 48px; border-radius: 20px; } .live-hero-art { object-position: 70% 50%; opacity: .62; } .live-hero::after { background: linear-gradient(90deg, #040d24ee, #040d24a8 70%, #040d2455); } .live-hero-copy, .live-hero-compact .live-hero-copy { width: 100%; } .live-hero h1 { max-width: 360px; font-size: 2.1rem; } .live-hero .live-intro { font-size: .85rem; } .live-hero-compact { min-height: 152px; padding-block: 20px; } .live-hero-compact h1 { font-size: 1.85rem; } .live-victory { gap: 16px; padding: 22px 8px; align-items: flex-start; } .live-victory-emblem { flex-basis: 64px; height: 64px; } .live-victory-emblem > svg:first-child { width: 34px; height: 34px; } .live-victory-emblem > .live-victory-spark { width: 22px; height: 22px; } .live-victory-copy h2 { font-size: 1.6rem; } .live-victory-copy > p { font-size: .85rem; } .live-victory .live-boss { margin-left: -80px; margin-top: 24px; } .live-victory .live-boss > span { font-size: .7rem; } }
 @media (max-width: 700px) { .live-setup-grid { grid-template-columns: minmax(0, 1fr); } .live-panel { padding: 18px; } }
+@media (max-width: 600px) {
+  .live-panel { border-radius: 18px; }
+  .live-panel h2 { font-size: 1.1rem; }
+  .live-panel p { font-size: .875rem; }
+  .battle-challenges { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .battle-challenges li { min-width: 0; margin: 0; padding: 12px 10px; flex-direction: column; align-items: stretch; gap: 12px; border-radius: 14px; }
+  .battle-challenges li > div { flex: 1; }
+  .battle-challenges h4 { font-size: .95rem; line-height: 1.35; }
+  .battle-challenges p { margin-block: 8px; font-size: .75rem; }
+  .battle-challenges .live-muted { font-size: .7rem; }
+  .battle-challenges .ui-button { width: 100%; min-height: 44px; padding: 8px 6px; font-size: .75rem; white-space: normal; }
+}
+@media (max-width: 359px) { .battle-challenges { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 600px) and (min-height: 450px) {
   .live-active { padding: 8px 12px; gap: 8px; }
   .live-active-header { gap: 8px; }

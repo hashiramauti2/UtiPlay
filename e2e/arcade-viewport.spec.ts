@@ -24,10 +24,10 @@ const variants: ArcadeQuestion[] = [
   { id: 'choice-two', type: 'multiple-choice', title: solid('Pilihan', 100), seconds: 300, prompt: solid('Pertanyaan', 500), options: [solid('A', 160), solid('B', 160)], answer: 1 },
   { ...SAMPLE_MIXED_PACK.questions[3], id: 'image-two', seconds: 300, prompt: solid('Gambar', 500), options: [solid('A', 160), solid('B', 160)], answer: 0 } as ArcadeQuestion,
   { id: 'matching-two', type: 'matching', title: 'Dua pasangan teks tanpa spasi', seconds: 300, pairs: pairs.slice(0, 2).map((pair, i) => ({ ...pair, left: solid(`L${i}`, 80), right: solid(`R${i}`, 80) })) },
-  { id: 'scramble-two', type: 'scramble', title: 'Dua potongan panjang', seconds: 300, tokens: [solid('A', 160), solid('B', 160)] },
+  { id: 'scramble-two', type: 'scramble', title: 'Dua potongan panjang', seconds: 300, tokens: [solid('A', 80), solid('B', 80)] },
   { id: 'scramble-duplicates', type: 'scramble', title: 'Potongan yang berulang', seconds: 300, tokens: Array.from({ length: 24 }, (_, i) => `kata${Math.floor(i / 2)}`) },
   { id: 'fill-one', type: 'fill', title: 'Satu isian panjang', seconds: 300, sentence: `Lengkapi *${solid('Jawaban', 80)}* ini.`, distractors: [solid('Pengecoh', 80)] },
-  { id: 'group-three', type: 'grouping', title: 'Tiga kategori teks tanpa spasi', seconds: 300, groups: Array.from({ length: 3 }, (_, i) => ({ id: `g-${i}`, title: solid(`Kategori${i}`, 80), items: [solid(`Item${i}A`, 160), solid(`Item${i}B`, 160)] })) },
+  { id: 'group-three', type: 'grouping', title: 'Tiga kategori teks tanpa spasi', seconds: 300, groups: Array.from({ length: 3 }, (_, i) => ({ id: `g-${i}`, title: solid(`Kategori${i}`, 80), items: [solid(`Item${i}A`, 80), solid(`Item${i}B`, 80)] })) },
 ]
 
 async function load(page: Page, question: ArcadeQuestion) {

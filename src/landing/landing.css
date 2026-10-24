@@ -164,6 +164,7 @@
 .arcade-card-body p { margin-top: 5px; color: #b8cbe5; font-size: 14px; line-height: 1.42; }
 .arcade-card-action { display: grid; flex: 0 0 auto; place-items: center; width: 48px; height: 48px; border: 2px solid #1ce3fa; border-radius: 50%; color: #25e7fa; background: #00203966; transition: background .2s; }
 .arcade-card-action .ui-icon { width: 23px; height: 23px; fill: currentColor; stroke-width: 1.4; margin-left: 3px; }
+.arcade-card-action-label { display: none; }
 .arcade-game-card a:hover .arcade-card-action { color: #001c2a; background: #23dbf5; }
 .arcade-card-action-soon { width: 38px; height: 38px; border-width: 1px; border-color: #44617b; color: #8da9c9; background: #10223a; }
 .arcade-card-action-soon .ui-icon { width: 19px; height: 19px; fill: none; margin-left: 0; }
@@ -308,7 +309,9 @@
   .arcade-status-dot { width: 8px; height: 8px; }
   .arcade-hero h1 { margin-top: 14px; font-size: clamp(39px, 10.6vw, 63px); line-height: .97; letter-spacing: -.045em; }
   .arcade-hero-subtitle { max-width: 330px; margin-top: 14px !important; font-size: 16px; line-height: 1.5; }
-  .arcade-hero-actions { gap: 10px; margin-top: 22px; flex-wrap: nowrap; }
+  .arcade-hero-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 22px; }
+  .arcade-hero-actions > .arcade-button-primary { grid-column: 1 / -1; }
+  .arcade-hero-actions > .arcade-button:last-child:nth-child(2) { grid-column: 1 / -1; }
   .arcade-button { min-height: 48px; border-radius: 19px; padding: 11px 16px; font-size: 14px; gap: 7px; }
   .arcade-button .ui-icon { width: 18px; height: 18px; }
   .arcade-shell .arcade-hero-actions .arcade-button-primary { min-width: 0; flex: 1.15; }
@@ -324,13 +327,24 @@
   .arcade-filters { width: 100%; gap: 7px; padding: 0; }
   .arcade-filters button { flex: 1; min-width: 0; min-height: 44px; padding: 8px 7px; border-radius: 15px; font-size: 12px; gap: 6px; }
   .arcade-filters button .ui-icon { width: 17px; height: 17px; }
-  .arcade-game-grid { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .arcade-game-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .arcade-game-card { border-radius: 19px; }
   .arcade-card-art { aspect-ratio: 1.85; }
   .arcade-card-body { min-height: 106px; }
   .arcade-card-body h3 { font-size: 23px; }
   .arcade-card-body p { font-size: 14px; }
   .arcade-card-action { width: 44px; height: 44px; }
+  .arcade-mode-card > a { display: flex; flex-direction: column; }
+  .arcade-mode-card .arcade-card-art { height: 120px; flex-shrink: 0; aspect-ratio: auto; }
+  .arcade-mode-card .arcade-category { top: 10px; left: 8px; min-width: 0; padding: 4px 7px; font-size: 9px; }
+  .arcade-mode-card .arcade-category svg { width: 12px; height: 12px; }
+  .arcade-mode-card .arcade-card-body { flex: 1; flex-direction: column; align-items: stretch; gap: 12px; padding: 12px; }
+  .arcade-mode-card .arcade-card-body h3 { font-size: 18px; line-height: 1.25; }
+  .arcade-mode-card .arcade-card-body p { font-size: 12px; line-height: 1.5; }
+  .arcade-mode-card .arcade-mode-detail { margin-top: 8px; font-size: 11px; }
+  .arcade-mode-card .arcade-card-action { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; height: 44px; margin-top: auto; padding-inline: 10px; border-width: 1px; border-radius: 11px; background: #0b2d43; }
+  .arcade-card-action-label { display: inline; font-size: 12px; font-weight: 900; }
+  .arcade-mode-card .arcade-card-action .ui-icon { width: 16px; height: 16px; margin: 0; }
   .arcade-collection-note { max-width: 280px; margin: 22px auto 0 !important; font-size: 12px; }
   .arcade-how { padding: 44px 24px; scroll-margin-top: 60px; }
   .arcade-section-heading h2 { font-size: 29px; }
@@ -368,6 +382,10 @@
   .arcade-shell .app-navigation a { width: 44px; padding-inline: 0; }
   .arcade-shell .app-navigation a .ui-icon { width: 20px; height: 20px; }
   .arcade-shell .app-navigation a span { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+@media (max-width: 359px) {
+  .arcade-game-grid { grid-template-columns: minmax(0, 1fr); }
+  .arcade-mode-card .arcade-card-art { height: 150px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .arcade-shell { scroll-behavior: auto; }
