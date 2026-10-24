@@ -17,7 +17,7 @@ for (const width of [320, 390, 768, 1440]) test(`mode discovery stays readable a
   await expect(modes.getByRole('link', { name: 'Jelajahi Classroom Action', exact: true })).toHaveAttribute('href', '?game=classroom-action')
   await page.getByRole('link', { name: 'Jelajahi Classroom Action', exact: true }).click()
   await expect(page).toHaveURL('/?game=classroom-action')
-  await expect(page.getByRole('heading', { name: 'Classroom Action', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Kompak Bergerak. Seru Sekelas.', exact: true })).toBeVisible()
   const classroom = page.getByRole('region', { name: 'Pilih permainan kelasmu', exact: true })
   await expect(classroom.getByRole('article')).toHaveCount(2)
   await expect(classroom.getByRole('link', { name: 'Mainkan Duel Rasi: Word Pull', exact: true })).toHaveAttribute('href', '?view=host&online=1')
@@ -38,7 +38,7 @@ for (const width of [320, 390, 768, 1440]) test(`mode discovery stays readable a
 test('Classroom lobby supports old bookmarks, direct links, and refresh', async ({ page }) => {
   await page.goto('/#classroom-action')
   await expect(page).toHaveURL('/?game=classroom-action')
-  await expect(page.getByRole('heading', { name: 'Classroom Action', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Kompak Bergerak. Seru Sekelas.', exact: true })).toBeVisible()
   await page.reload()
   await expect(page.getByRole('region', { name: 'Pilih permainan kelasmu', exact: true }).getByRole('article')).toHaveCount(2)
 })

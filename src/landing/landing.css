@@ -143,6 +143,9 @@
 .arcade-game-card > a:focus-visible { outline: none; }
 .arcade-card-art { position: relative; aspect-ratio: 1.86; background-image: url('/assets/landing/game-worlds.webp'); background-size: 200% 200%; background-repeat: no-repeat; background-color: #102f54; }
 .arcade-card-art::after { position: absolute; inset: 65% 0 0; content: ''; background: linear-gradient(transparent, #06142799); pointer-events: none; }
+.arcade-cover-battle, .arcade-cover-live-arena { background-size: cover; background-position: 80% center; }
+.arcade-cover-battle { background-image: url('/assets/live-arena/battle-hero-v1.webp'); }
+.arcade-cover-live-arena { background-image: url('/assets/live-arena/live-arena-hero-v1.webp'); }
 .arcade-cover-word-pull { background-position: left top; }
 .arcade-cover-pick-a-side { background-position: right top; }
 .arcade-cover-word-builder { background-position: left bottom; }

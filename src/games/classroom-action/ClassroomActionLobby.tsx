@@ -49,8 +49,8 @@ export function ClassroomActionLobby() {
         <HeroAtmosphere />
         <div className="ca-width ca-hero-content">
           <a className="ca-back" href="/#games"><Icon name="arrowLeft" />Semua game</a>
-          <p className="ca-eyebrow"><Icon name="users" />Main bersama di kelas</p>
-          <h1 id="classroom-title">Classroom <span>Action</span></h1>
+          <p className="ca-eyebrow"><Icon name="users" />Classroom Action</p>
+          <h1 id="classroom-title">Kompak Bergerak.<br /><span>Seru Sekelas.</span></h1>
           <p className="ca-hero-description">Kerja sama tim atau gerak bersama. Guru memandu, seluruh kelas ikut beraksi.</p>
           <div className="ca-hero-tags"><span><Icon name="monitor" />Layar kelas</span><span><Icon name="users" />Main bersama</span><span><Icon name="spark" />Belajar aktif</span></div>
         </div>

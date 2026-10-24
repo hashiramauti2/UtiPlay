@@ -70,15 +70,19 @@
 .live-page .app-header { background: #030d24ed; border-color: #233450; }
 .live-page .app-header-inner { width: min(1280px, calc(100% - 48px)); }
 .live-hero { position: relative; isolation: isolate; display: flex; align-items: center; min-height: 290px; padding: 30px 36px; margin-bottom: 28px; border: 1px solid #4778bb88; border-radius: 26px; background: #04132f; overflow: hidden; box-sizing: border-box; }
-.live-hero::after { position: absolute; inset: 0; z-index: -1; content: ''; background: linear-gradient(90deg, #040d24f2, #040d24c9 38%, #040d2422 76%); }
+.live-hero::after { position: absolute; inset: 0; z-index: -1; content: ''; background: linear-gradient(90deg, #040d24d9, #040d2480 35%, #040d2400 64%); }
 .live-hero-art { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: 65% 50%; }
-.live-hero-copy { position: relative; z-index: 1; width: 57%; }
+.live-hero-copy { position: relative; z-index: 1; width: 52%; }
 .live-hero h1 { margin: 12px 0; color: #e8f3ff; text-wrap: balance; text-shadow: 0 4px 24px #0007; }
+.live-hero-highlight { color: #5bf5db; background: linear-gradient(100deg, #81ffc7, #00d0ff 50%, #c898ff); background-clip: text; -webkit-text-fill-color: transparent; }
+.live-hero-battle .live-hero-highlight { background-image: linear-gradient(100deg, #ffe16b, #ffb48f 50%, #ef9cfa); }
 .live-hero .live-intro { color: #d0e2ff; margin: 0; font-size: .95rem; }
 .live-hero .arcade-motion-toggle { right: 14px; bottom: 12px; min-height: 32px; padding: 6px 10px; font-size: .7rem; }
 .live-hero-compact { min-height: 176px; padding-block: 22px; }
 .live-hero-compact .live-hero-copy { width: 68%; }
 .live-hero-compact h1 { font-size: clamp(1.7rem, 3vw, 2.3rem); }
+.live-hero:not(.live-hero-compact) { min-height: 330px; }
+.live-hero-compact::after { background: linear-gradient(90deg, #040d24f2, #040d24c9 38%, #040d2422 76%); }
 .live-page .ui-button, .live-active .ui-button { border: 1px solid #667dbc70; border-bottom: 3px solid #07122e; border-radius: 13px; color: #e3efff; background: #1c3158; font-weight: 800; text-decoration: none; box-shadow: inset 0 1px 0 #bfd9ff12; }
 .live-page .ui-button-primary, .live-active .ui-button-primary { color: #3a2800; background: linear-gradient(#ffe766, #ffc928); border-color: #fff59c; border-bottom: 4px solid #ad7900; box-shadow: 0 5px 22px #ffbe1321, inset 0 1px 0 #fff9bd; font-weight: 900; }
 .live-page .ui-button:hover:not(:disabled), .live-active .ui-button:hover:not(:disabled) { filter: brightness(1.13); }
@@ -154,3 +158,21 @@
   .live-choice-slot { --fit-max: 18; }
 }
 @media (max-height: 450px) { .live-active { padding: 6px 12px; gap: 4px; } .live-active-header { min-height: 30px; } .live-active-header .brand-image-landscape { width: 100px; } .live-hud .ui-button, .live-controls .ui-button { min-height: 30px; padding: 4px 8px; font-size: .7rem; } .live-question h1 { font-size: 1rem; } .live-options button { padding: 6px; font-size: .85rem; } .live-controls p { font-size: .7rem; } }
+
+@media (min-width: 601px) and (max-width: 900px) {
+  .live-hero:not(.live-hero-compact) { min-height: 0; padding: 214px 28px 28px; }
+  .live-hero:not(.live-hero-compact) .live-hero-art { height: 300px; object-position: 90% top; }
+  .live-hero:not(.live-hero-compact) .live-hero-copy { width: 100%; max-width: 600px; }
+  .live-hero:not(.live-hero-compact)::after { background: linear-gradient(180deg, #04132f00, #04132f22 18%, #04132fed 44%, #04132f 68%); }
+  .live-hero:not(.live-hero-compact) h1 { font-size: clamp(2rem, 4.8vw, 2.5rem); }
+  .live-hero:not(.live-hero-compact) .arcade-motion-toggle { top: 12px; bottom: auto; }
+}
+
+@media (max-width: 600px) {
+  .live-hero:not(.live-hero-compact) { min-height: 0; padding: 174px 20px 28px; }
+  .live-hero:not(.live-hero-compact) .live-hero-art { height: 210px; opacity: 1; object-position: 95% top; }
+  .live-hero-live-arena:not(.live-hero-compact) .live-hero-art { object-position: 90% top; }
+  .live-hero:not(.live-hero-compact)::after { background: linear-gradient(180deg, #04132f00, #04132f22 18%, #04132fed 44%, #04132f 68%); }
+  .live-hero:not(.live-hero-compact) .arcade-motion-toggle { top: 12px; bottom: auto; }
+  .live-hero:not(.live-hero-compact) h1 { font-size: clamp(1.8rem, 7.7vw, 2.5rem); }
+}
