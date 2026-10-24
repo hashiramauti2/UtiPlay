@@ -15,19 +15,18 @@ test('short-screen login scrolls to both providers, including an error state', a
 })
 
 for (const width of [320, 390, 1440]) {
-  test(`guest navigation keeps Studio and sign-in reachable at ${width}px`, async ({ page }) => {
+  test(`guest navigation hides Studio and keeps sign-in reachable at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: width === 1440 ? 900 : 740 })
     await mockUi(page, 'guest')
     await page.goto('/')
     const navigation = page.getByRole('navigation', { name: 'Navigasi utama' })
     await expect(navigation.getByRole('link', { name: 'Game', exact: true })).toBeInViewport()
-    await expect(navigation.getByRole('link', { name: 'Studio', exact: true })).toBeInViewport()
-    await expect(page.getByRole('link', { name: 'Masuk', exact: true })).toHaveCount(1)
+    await expect(page.getByRole('link', { name: 'Masuk', exact: true })).toBeVisible()
+    await expect(page.locator('a[href*="view=studio"]')).toHaveCount(0)
     await expect(page.locator('.app-header')).toHaveJSProperty('scrollWidth', await page.locator('.app-header').evaluate((el) => el.clientWidth))
     await page.screenshot({ path: `test-results/ui-home-${width}.png` })
-    await navigation.getByRole('link', { name: 'Studio', exact: true }).click()
-    await expect(page.getByRole('dialog', { name: 'Masuk dulu, yuk!' })).toBeVisible()
-    await expect(page).toHaveURL('http://127.0.0.1:5174/')
+    await page.getByRole('link', { name: 'Masuk', exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'Masuk atau daftar', exact: true })).toBeVisible()
     await expect(page.locator('.studio-layout')).toHaveCount(0)
   })
 }

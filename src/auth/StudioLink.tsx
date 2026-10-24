@@ -17,8 +17,8 @@ export function StudioLink({ href = '/?view=studio', children, ...props }: Compo
     if (!sessionChecksEnabled) return
     let active = true
     void playApi.session().then((session) => {
-      if (active) setVisible(!session || canAccessStudio(session))
-    }).catch(() => { if (active) setVisible(true) })
+      if (active) setVisible(canAccessStudio(session))
+    }).catch(() => { if (active) setVisible(false) })
     return () => { active = false }
   }, [sessionChecksEnabled])
 

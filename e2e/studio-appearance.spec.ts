@@ -24,24 +24,34 @@ async function expectReadableButton(button: Locator) {
 }
 
 for (const width of [390, 1440]) {
+  test(`direct Studio login stays readable at ${width}px, including hover`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 390 ? 740 : 900 })
+    await mockUi(page, 'guest')
+    await page.goto('/?view=studio')
+    const dialog = page.getByRole('dialog', { name: 'Masuk dulu, yuk!' })
+    await expect(dialog).toBeVisible()
+    const login = dialog.getByRole('link', { name: 'Masuk ke UtiPlay' })
+    await expectReadableButton(login)
+    await login.hover()
+    await expectReadableButton(login)
+    await page.screenshot({ path: `test-results/studio-login-direct-${width}.png` })
+    await page.keyboard.press('Escape')
+    await expect(page).toHaveURL('http://127.0.0.1:5174/')
+    await expect(page.locator('a[href*="view=studio"]')).toHaveCount(0)
+  })
+
   for (const entry of ['header', 'hero', 'studio', 'footer'] as const) {
-    test(`login button stays readable from ${entry} at ${width}px, including hover`, async ({ page }) => {
+    test(`authorized teacher opens Studio from ${entry} at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: width === 390 ? 740 : 900 })
-      await mockUi(page, 'guest')
+      await mockUi(page)
       await page.goto('/')
       const link = entry === 'header' ? page.getByRole('navigation', { name: 'Navigasi utama' }).getByRole('link', { name: 'Studio', exact: true })
         : entry === 'footer' ? page.getByRole('navigation', { name: 'Navigasi footer' }).getByRole('link', { name: 'UtiPlay Studio', exact: true })
           : page.locator(entry === 'hero' ? '.arcade-hero' : '.arcade-studio').getByRole('link', { name: 'Buka Studio', exact: false })
       await link.click()
-      const dialog = page.getByRole('dialog', { name: 'Masuk dulu, yuk!' })
-      await expect(dialog).toBeVisible()
-      const login = dialog.getByRole('link', { name: 'Masuk ke UtiPlay' })
-      await expectReadableButton(login)
-      await login.hover()
-      await expectReadableButton(login)
-      await page.screenshot({ path: `test-results/studio-login-${entry}-${width}.png` })
-      await page.keyboard.press('Escape')
-      await expect(link).toBeFocused()
+      await expect(page.locator('.studio-layout')).toBeVisible()
+      await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible()
+      await expect(page.getByRole('dialog', { name: 'Masuk dulu, yuk!' })).toHaveCount(0)
     })
   }
 }

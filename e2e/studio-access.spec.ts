@@ -8,6 +8,76 @@ const student = {
   memberships: [{ organization: { id: 'school', name: 'Sekolah Uji', slug: 'uticlass-school', type: 'school' }, role: 'student', status: 'active' }],
 }
 
+for (const width of [390, 1440]) test(`guest and Google member see the same Studio-free navigation at ${width}px`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 900 })
+  await mockUi(page, 'guest')
+  await page.goto('/')
+  await expect(page.getByRole('link', { name: 'Masuk', exact: true })).toBeVisible()
+  await expect(page.locator('a[href*="view=studio"]')).toHaveCount(0)
+  const member = {
+    ...student, id: 'google-member', name: 'Pemain Google', profile_provider: 'google',
+    identities: [{ provider: 'google', issuer: 'https://accounts.google.com', subject: 'google-member', email: 'player@example.test' }],
+    memberships: [{ ...student.memberships[0], role: 'member' }],
+  }
+  await page.route(`${API}/api/v1/auth/session`, route => route.fulfill({ json: { data: member } }))
+  await page.reload()
+  await page.getByRole('button', { name: 'Menu akun Pemain Google', exact: true }).click()
+  await expect(page.getByText('Akun UtiPlay · Member', { exact: true })).toBeVisible()
+  await expect(page.locator('a[href*="view=studio"]')).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await page.screenshot({ path: `test-results/studio-google-member-${width}.png` })
+  await page.goto('/?game=arcade&view=play')
+  await expect(page.getByRole('button', { name: 'Menu akun Pemain Google', exact: true })).toBeVisible()
+  await expect(page.locator('a[href*="view=studio"]')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Pemanasan', exact: true })).toBeVisible()
+})
+
+test('Studio entries appear only after a delayed teacher permission is confirmed', async ({ page }) => {
+  await mockUi(page)
+  let release: () => void = () => {}
+  const pending = new Promise<void>(resolve => { release = resolve })
+  await page.route(`${API}/api/v1/auth/session`, async route => { await pending; await route.fallback() })
+  try {
+    await page.goto('/')
+    await expect(page.getByRole('status', { name: 'Memeriksa akun', exact: true })).toBeVisible()
+    await expect(page.locator('a[href*="view=studio"]')).toHaveCount(0)
+  } finally { release() }
+  await expect(page.getByRole('button', { name: `Menu akun ${teacherName}`, exact: true })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Studio', exact: true })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Buka Studio', exact: false })).toHaveCount(2)
+  await expect(page.getByRole('link', { name: 'UtiPlay Studio', exact: true })).toBeVisible()
+  await page.goto('/?game=arcade&view=play')
+  await expect(page.getByRole('button', { name: `Menu akun ${teacherName}`, exact: true })).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'Navigasi utama' }).getByRole('link', { name: 'Studio', exact: true })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Buat paket di Studio Arcade', exact: true })).toBeVisible()
+})
+
+test('authorized admins see Studio and inactive accounts do not', async ({ page }) => {
+  await mockUi(page)
+  let status = 'active'
+  const admin = { ...student, name: 'Admin UtiClass', capabilities: { studio: true }, memberships: [{ ...student.memberships[0], role: 'admin' }] }
+  await page.route(`${API}/api/v1/auth/session`, route => route.fulfill({ json: { data: { ...admin, status } } }))
+  await page.goto('/')
+  await expect(page.getByRole('button', { name: 'Menu akun Admin UtiClass', exact: true })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Studio', exact: true })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Buka Studio', exact: false })).toHaveCount(2)
+  await expect(page.getByRole('link', { name: 'UtiPlay Studio', exact: true })).toBeVisible()
+  status = 'inactive'
+  await page.reload()
+  await page.getByRole('button', { name: 'Menu akun Admin UtiClass', exact: true }).click()
+  await expect(page.locator('a[href*="view=studio"]')).toHaveCount(0)
+})
+
+test('an unavailable account hides Studio while keeping direct sign-in available', async ({ page }) => {
+  await mockUi(page, 'offline')
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Layanan akun belum tersedia', exact: true }).click()
+  await expect(page.locator('a[href*="view=studio"]')).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Masuk ke UtiPlay', exact: true })).toBeVisible()
+  await page.getByRole('link', { name: 'Masuk ke UtiPlay', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Masuk atau daftar', exact: true })).toBeVisible()
+})
+
 for (const width of [320, 1440]) {
   test(`student sees games and no Studio entry in navigation or profile at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 })

@@ -93,23 +93,18 @@ for (const destination of ['/?view=studio', '/?view=studio&game=word-pull&pack=w
   })
 }
 
-test('all landing Studio entry points open a dismissible modal without leaving landing', async ({ page }) => {
+test('guests see no Studio entry points on landing or Arcade', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 740 })
   const requests = await mockUi(page, 'guest')
   await page.goto('/')
-  const entryPoints = [page.getByRole('navigation', { name: 'Navigasi utama' }).getByRole('link', { name: 'Studio', exact: true }), ...await page.getByRole('link', { name: 'Buka Studio', exact: false }).all(), page.getByRole('navigation', { name: 'Navigasi footer' }).getByRole('link', { name: 'UtiPlay Studio', exact: true })]
-  for (const entry of entryPoints) {
-    await entry.click()
-    const dialog = page.getByRole('dialog', { name: 'Masuk dulu, yuk!' })
-    await expect(dialog).toBeVisible()
-    await expect(page).toHaveURL('http://127.0.0.1:5174/')
-    await expect(dialog.getByRole('button', { name: 'Jelajahi game dulu' })).toBeFocused()
-    await page.screenshot({ path: 'test-results/studio-guest-modal-390.png' })
-    await page.keyboard.press('Escape')
-    await expect(dialog).not.toBeVisible()
-    await expect(entry).toBeFocused()
-  }
+  await expect(page.getByRole('link', { name: 'Masuk', exact: true })).toBeVisible()
+  await expect(page.locator('a[href*="view=studio"]')).toHaveCount(0)
+  await page.screenshot({ path: 'test-results/studio-guest-landing-390.png' })
   expect(requests.some((request) => request.includes('/utiplay/'))).toBe(false)
+  await page.goto('/?game=arcade&view=play')
+  await expect(page.getByRole('link', { name: 'Masuk', exact: true })).toBeVisible()
+  await expect(page.locator('a[href*="view=studio"]')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Pemanasan', exact: true })).toBeVisible()
 })
 
 test('session outage fails closed and retry can recover into authenticated Studio', async ({ page }) => {
@@ -131,13 +126,16 @@ test('slow session checks never reveal Studio or start loading its data', async 
     await pending
     await route.fulfill({ status: 401, json: {} })
   })
-  await page.goto('/')
-  await page.getByRole('navigation', { name: 'Navigasi utama' }).getByRole('link', { name: 'Studio', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'Belajar seru. Main bersama.' })).toBeVisible()
-  await expect(page.locator('.studio-layout')).toHaveCount(0)
-  expect(requests.some((request) => request.includes('/utiplay/'))).toBe(false)
-  release()
-  await expect(page.getByRole('dialog', { name: 'Masuk dulu, yuk!' })).toBeVisible()
+  try {
+    await page.goto('/')
+    await expect(page.getByRole('status', { name: 'Memeriksa akun', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Belajar seru. Main bersama.' })).toBeVisible()
+    await expect(page.locator('a[href*="view=studio"]')).toHaveCount(0)
+    await expect(page.locator('.studio-layout')).toHaveCount(0)
+    expect(requests.some((request) => request.includes('/utiplay/'))).toBe(false)
+  } finally { release() }
+  await expect(page.getByRole('link', { name: 'Masuk', exact: true })).toBeVisible()
+  await expect(page.locator('a[href*="view=studio"]')).toHaveCount(0)
 })
 
 test('browser Back protects unsaved editor changes and Forward restores the game route', async ({ page }) => {

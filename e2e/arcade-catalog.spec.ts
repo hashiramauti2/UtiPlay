@@ -42,6 +42,7 @@ for (const width of [1440, 768, 390, 320]) test(`published pack titles and count
 test('catalog filters and pack-specific rankings work together', async ({ page }) => {
   await catalog(page)
   await page.goto(lobby)
+  await page.evaluate(async () => { await document.fonts.ready })
   await page.getByRole('searchbox', { name: 'Cari tantangan' }).fill('English')
   await expect(page.locator('.am-catalog > li')).toHaveCount(1)
   await expect(page.locator('.am-catalog > li')).toHaveClass(/am-challenge-blue/)
