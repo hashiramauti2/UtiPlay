@@ -1,3 +1,4 @@
+import { deleteArcadeQuestion } from './fixtures/arcade-editor'
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { mockUi } from './fixtures/studio'
@@ -128,8 +129,8 @@ test('real API publishes an uploaded recording, serves it to the player and save
   await connect(page, 'teacher')
   await page.goto('/?view=studio&game=arcade&pack=new')
   await page.getByLabel('Mode permainan', { exact: true }).selectOption('learn')
-  await page.getByRole('button', { name: 'Hapus soal 3', exact: true }).click()
-  await page.getByRole('button', { name: 'Hapus soal 2', exact: true }).click()
+  await deleteArcadeQuestion(page, 3)
+  await deleteArcadeQuestion(page, 2)
   await page.getByLabel('Jenis permainan soal 1', { exact: true }).selectOption('audio-quiz')
   await page.getByLabel('Unggah audio soal 1', { exact: true }).setInputFiles(recording)
   await expect(page.getByRole('status').filter({ hasText: 'Memeriksa rekaman audio' })).toHaveCount(0)

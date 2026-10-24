@@ -6,7 +6,7 @@ import type { ArcadeSnapshot } from '../src/services/arcade-api'
 
 const statement: TrueFalseQuestion = { id: 'truth', type: 'true-false', title: 'Benar atau Salah', seconds: 120, prompt: 'Laba-laba memiliki enam kaki.', answer: false }
 const longPrompt = 'Bacalah pernyataan ini dengan teliti. '.repeat(14).slice(0, 500)
-async function freeze(page: Page) { const now = Date.now(); await page.clock.install({ time: now }); await page.clock.pauseAt(now + 100) }
+async function freeze(page: Page) { const now = Date.now(); await page.clock.install({ time: now }); await page.clock.pauseAt(now + 1000) }
 async function local(page: Page, prompt: string) {
   await mockUi(page)
   const pack = validateArcadePack({ id: 'truth-fixture', revision: 1, title: 'Latihan Benar atau Salah', description: '', questions: [{ ...statement, prompt }] })
@@ -49,7 +49,7 @@ test('Studio saves a false key, reloads it and previews it inside a mixed pack',
   await expect(page.getByLabel('Pilihan jawaban soal 1', { exact: true })).toHaveCount(0)
   await page.getByRole('button', { name: 'Simpan draf latihan', exact: true }).click()
   await page.reload()
-  await expect(page.getByLabel('Pernyataan soal 1', { exact: true })).toHaveValue(statement.prompt)
+  await expect(page.getByLabel('Pernyataan soal 1', { exact: true })).toHaveValue(statement.prompt, { timeout: 15_000 })
   await expect(page.getByLabel('Kunci Benar atau Salah soal 1', { exact: true })).toHaveValue('false')
   await page.getByRole('button', { name: 'Pratinjau putaran', exact: true }).click()
   await freeze(page)

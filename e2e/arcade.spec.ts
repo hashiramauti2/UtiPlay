@@ -1,3 +1,4 @@
+import { openArcadeQuestion, deleteArcadeQuestion } from './fixtures/arcade-editor'
 import { expect, test, type Page } from '@playwright/test'
 import { mockUi } from './fixtures/studio'
 
@@ -154,14 +155,16 @@ test('teacher edits, reorders, duplicates, saves and previews a local multi-boar
   await page.getByLabel('Daftar kata soal 1', { exact: true }).fill('APPLE, PEAR, GRAPE')
   await page.getByRole('button', { name: 'Turunkan soal 1', exact: true }).click()
   await expect(page.getByLabel('Daftar kata soal 2', { exact: true })).toHaveValue('APPLE, PEAR, GRAPE')
+  await openArcadeQuestion(page, 2)
   await page.getByRole('button', { name: 'Gandakan soal 2', exact: true }).click()
-  await page.getByRole('button', { name: 'Hapus soal 4', exact: true }).click()
+  await deleteArcadeQuestion(page, 4)
   await page.getByRole('button', { name: 'Tambah soal Cari Kata' }).click()
   await page.getByRole('button', { name: 'Simpan draf latihan' }).click()
   await expect(page).toHaveURL(/pack=[a-z0-9-]+/)
   await page.reload()
   await expect(page.getByLabel('Nama paket', { exact: true })).toHaveValue('Vocabulary Sprint')
-  await expect(page.getByRole('combobox', { name: /^Jenis permainan soal / })).toHaveCount(4)
+  await expect(page.getByRole('navigation', { name: 'Daftar soal Arcade' }).getByRole('button')).toHaveCount(4)
+  await openArcadeQuestion(page, 2)
   await expect(page.getByLabel('Daftar kata soal 2', { exact: true })).toHaveValue('APPLE\nPEAR\nGRAPE')
   await page.screenshot({ path: 'test-results/arcade-studio-desktop.png', fullPage: true })
   await page.getByRole('button', { name: 'Pratinjau putaran' }).click()

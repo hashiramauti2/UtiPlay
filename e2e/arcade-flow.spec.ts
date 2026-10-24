@@ -1,3 +1,4 @@
+import { openArcadeQuestion } from './fixtures/arcade-editor'
 import { expect, test, type Page } from '@playwright/test'
 import { mockUi } from './fixtures/studio'
 import type { ArcadeSnapshot } from '../src/services/arcade-api'
@@ -5,9 +6,10 @@ import type { ArcadeSnapshot } from '../src/services/arcade-api'
 async function editor(page: Page, mode: 'sprint' | 'staged' | 'learn') {
   await mockUi(page)
   await page.goto('/?view=studio&game=arcade&pack=new')
-  await expect(page.getByLabel('Mode permainan', { exact: true })).toHaveValue('sprint')
+  await expect(page.getByLabel('Mode permainan', { exact: true })).toHaveValue('sprint', { timeout: 15_000 })
   await page.getByLabel('Mode permainan', { exact: true }).selectOption(mode)
-  for (let i = 1; i <= 3; i++) await page.getByLabel(`Jenis permainan soal ${i}`, { exact: true }).selectOption('true-false')
+  for (let i = 1; i <= 3; i++) { await openArcadeQuestion(page, i); await page.getByLabel(`Jenis permainan soal ${i}`, { exact: true }).selectOption('true-false') }
+  await openArcadeQuestion(page, 1)
   await page.getByLabel('Pembahasan soal 1 (opsional)', { exact: true }).fill('Bumi berevolusi mengelilingi Matahari.')
 }
 async function preview(page: Page) {
@@ -39,6 +41,7 @@ test('Sprint skips per-question pauses and opens the wrong-answer discussion aft
 
 test('Per Babak advances within a stage and waits only at the Creator boundary', async ({ page }) => {
   await editor(page, 'staged')
+  await openArcadeQuestion(page, 3)
   await page.getByLabel('Mulai babak baru di soal 3', { exact: true }).check()
   await page.getByLabel('Waktu babak mulai soal 3 (detik)', { exact: true }).fill('90')
   await preview(page)

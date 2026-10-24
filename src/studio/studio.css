@@ -841,3 +841,43 @@
   .studio-settings-organizations li { flex-wrap: wrap; }
 }
 @media (prefers-reduced-motion: reduce) { .studio-shell .studio-body { scroll-behavior: auto; } }
+
+.studio-save-state { margin: 0; padding: 10px 14px; border: 1px solid #284a63; border-radius: 10px; background: #0a2035; color: #c5e9ff; font-size: 13px; }
+.studio-form input[type=radio], .studio-form input[type=checkbox] { flex: 0 0 20px; width: 20px; min-width: 20px; height: 20px; min-height: 20px; padding: 0; accent-color: #21d2ed; }
+.studio-form fieldset label, .studio-field label:has(> input[type=checkbox]) { min-height: 44px; }
+.studio-form .studio-answer-key { flex-direction: row; gap: 20px; }
+.studio-question-picker { margin-block: 20px; min-width: 0; }
+.studio-question-picker ol { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; list-style: none; padding: 4px; max-height: 260px; overflow-y: auto; }
+.studio-question-picker li { min-width: 0; }
+.studio-question-picker button { width: 100%; min-height: 56px; display: flex; align-items: center; text-align: left; gap: 10px; padding: 10px; border: 1px solid #284a63; border-radius: 10px; background: #091b2c; color: #cbe7ff; font: inherit; cursor: pointer; }
+.studio-question-picker button[aria-current] { border-color: #b2e96c; background: #1c352f; }
+.studio-question-picker strong { min-width: 28px; text-align: center; }
+.studio-question-picker span { overflow-wrap: anywhere; min-width: 0; font-size: 13px; }
+.studio-question-picker small { display: block; margin-top: 4px; color: #98b5cd; }
+.studio-row-builder { min-width: 0; border: 0; margin: 18px 0; padding: 0; display: grid; gap: 12px; }
+.studio-row-builder legend { color: #d3ebff; font-weight: 700; }
+.studio-builder-row { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; padding: 12px; background: #061526; border: 1px solid #24435a; border-radius: 12px; }
+.studio-builder-row > .studio-field { flex: 1 1 150px; margin: 0 !important; }
+.studio-builder-row > .studio-button { flex: 0 0 auto; }
+.studio-fill-tokens { display: flex; flex-wrap: wrap; gap: 8px; }
+.studio-fill-tokens .studio-button { margin: 0 !important; }
+.studio-fill-tokens button[aria-pressed=true] { border-color: #bbeb79; background: #214333; color: #d8ffae; }
+.studio-shell .studio-sticky-actions { position: sticky; bottom: -1px; z-index: 3; margin: 20px 0 0; padding: 14px; background: #07192bf5; border: 1px solid #31526b; border-radius: 14px; box-shadow: 0 -8px 24px #020e2055; }
+.studio-sticky-actions .studio-save-state { flex: 1 0 100%; background: transparent; border: 0; padding: 0; }
+.studio-board-preview { min-width: 0; margin-block: 16px; padding: 14px; border: 1px solid #284a63; border-radius: 12px; }
+.studio-board-preview summary { cursor: pointer; min-height: 30px; color: #c5e9ff; font-weight: 700; }
+.studio-preview-grid { display: grid; width: min(100%, 340px); gap: 3px; margin-block: 14px; }
+.studio-preview-grid span { aspect-ratio: 1; display: grid; place-items: center; background: #102b40; border-radius: 3px; color: #93a9bb; font-size: clamp(9px, 2.4vw, 16px); font-weight: 700; }
+.studio-preview-grid .is-word { background: #244731; color: #d6ffa8; }
+.studio-image-preview { margin: 16px 0; padding: 14px; background: #07192b; border: 1px solid #284a63; border-radius: 12px; }
+.studio-image-preview img { display: block; max-width: 100%; width: 280px; max-height: 240px; object-fit: contain; }
+.studio-image-preview figcaption { margin-top: 8px; color: #99b6cf; font-size: 12px; }
+@media (max-width: 480px) {
+  .studio-question-picker ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .studio-question-picker button { align-items: start; gap: 5px; padding: 8px; }
+  .studio-question-picker strong { min-width: 18px; }
+  .studio-shell .studio-sticky-actions { padding: 10px; gap: 6px; }
+  .studio-sticky-actions > .studio-button { flex: 1 1 88px; min-height: 44px; padding-inline: 8px; font-size: 11.5px; margin: 0 !important; white-space: normal; }
+  .studio-sticky-actions > .studio-button-primary { flex-basis: 100%; }
+  .studio-builder-row { padding: 9px; }
+}

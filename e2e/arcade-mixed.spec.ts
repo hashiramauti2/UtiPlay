@@ -1,3 +1,4 @@
+import { openArcadeQuestion } from './fixtures/arcade-editor'
 import { expect, test, type Page } from '@playwright/test'
 import { mockUi } from './fixtures/studio'
 import { SAMPLE_MIXED_PACK, QUESTION_LABELS, type ArcadePack, type QuestionType } from '../src/games/arcade/content'
@@ -141,22 +142,30 @@ test('a wrong multiple choice reveals its answer and the image clue survives pau
 })
 
 test('teacher can choose, save and reload all supported kinds and upload an image', async ({ page }) => {
+  test.setTimeout(60_000)
   await mockUi(page); await page.goto(studioUrl)
   await page.getByRole('button', { name: 'Mulai dari paket campuran', exact: true }).click()
   await page.getByLabel('Mode permainan', { exact: true }).selectOption('learn')
   await page.getByLabel('Nama paket', { exact: true }).fill('Campuran Bu Guru')
-  await expect(page.getByRole('combobox', { name: /^Jenis permainan soal / })).toHaveCount(SAMPLE_MIXED_PACK.questions.length)
-  for (const [index, q] of SAMPLE_MIXED_PACK.questions.entries()) await expect(page.getByLabel(`Jenis permainan soal ${index + 1}`, { exact: true })).toHaveValue(q.type)
+  await expect(page.getByRole('navigation', { name: 'Daftar soal Arcade' }).getByRole('button')).toHaveCount(SAMPLE_MIXED_PACK.questions.length)
+  for (const [index, q] of SAMPLE_MIXED_PACK.questions.entries()) { await openArcadeQuestion(page, index + 1); await expect(page.getByLabel(`Jenis permainan soal ${index + 1}`, { exact: true })).toHaveValue(q.type) }
+  await openArcadeQuestion(page, 4)
   await page.getByLabel('Unggah gambar soal 4', { exact: true }).setInputFiles({ name: 'clue.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j2ioAAAAASUVORK5CYII=', 'base64') })
+  await openArcadeQuestion(page, 4)
   await expect(page.locator('.am-upload-preview')).toHaveAttribute('src', /^data:image\/png/)
   await page.getByRole('button', { name: 'Simpan draf latihan' }).click()
   await page.reload()
   await expect(page.getByLabel('Nama paket', { exact: true })).toHaveValue('Campuran Bu Guru')
-  for (const [index, q] of SAMPLE_MIXED_PACK.questions.entries()) await expect(page.getByLabel(`Jenis permainan soal ${index + 1}`, { exact: true })).toHaveValue(q.type)
+  for (const [index, q] of SAMPLE_MIXED_PACK.questions.entries()) { await openArcadeQuestion(page, index + 1); await expect(page.getByLabel(`Jenis permainan soal ${index + 1}`, { exact: true })).toHaveValue(q.type) }
+  await openArcadeQuestion(page, 4)
   await expect(page.locator('.am-upload-preview')).toHaveAttribute('src', /^data:image\/png/)
+  await openArcadeQuestion(page, 1)
   await page.getByLabel('Jenis permainan soal 1', { exact: true }).selectOption('multiple-choice')
   await page.getByLabel('Pertanyaan soal 1', { exact: true }).fill('Berapa 2 + 2?')
-  await page.getByLabel('Pilihan jawaban soal 1', { exact: true }).fill('3\n4\n5')
+  await page.getByLabel('Pilihan A soal 1', { exact: true }).fill('3')
+  await page.getByLabel('Pilihan B soal 1', { exact: true }).fill('4')
+  await page.getByLabel('Pilihan C soal 1', { exact: true }).fill('5')
+  await page.getByRole('button', { name: 'Hapus pilihan D soal 1' }).click()
   await page.getByLabel('Kunci jawaban soal 1', { exact: true }).selectOption('1')
   await page.getByRole('button', { name: 'Pratinjau putaran' }).click()
   await page.getByRole('button', { name: 'Mulai putaran' }).click()
@@ -184,7 +193,8 @@ test.describe('mobile mixed games', () => {
   test('the mixed editor shows all type fields without horizontal overflow', async ({ page }) => {
     await mockUi(page); await page.goto(`${studioUrl}&pack=new-mixed`)
     await page.getByLabel('Mode permainan', { exact: true }).selectOption('learn')
-    await expect(page.getByLabel('Kategori dan item soal 8', { exact: true })).toBeVisible()
+    await openArcadeQuestion(page, 8)
+    await expect(page.getByLabel('Nama kategori 1', { exact: true })).toBeVisible()
     expect(await page.locator('.studio-body').evaluate((node) => node.scrollWidth <= node.clientWidth + 1)).toBe(true)
     await page.screenshot({ path: 'test-results/arcade-mixed-editor-mobile.png', fullPage: true })
   })

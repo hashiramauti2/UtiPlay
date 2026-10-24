@@ -1,3 +1,4 @@
+import { deleteArcadeQuestion } from './fixtures/arcade-editor'
 import { readFileSync } from 'node:fs'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import type { ArcadeSnapshot } from '../src/services/arcade-api'
@@ -97,8 +98,8 @@ test.describe('Arcade with real local API and isolated test accounts', () => {
     await page.goto('/?view=studio&game=arcade&pack=new')
     await page.getByLabel('Mode permainan', { exact: true }).selectOption('learn')
     await page.getByRole('textbox', { name: 'Nama paket', exact: true }).fill('Tantangan HTTP Nyata')
-    await page.getByRole('button', { name: 'Hapus soal 3', exact: true }).click()
-    await page.getByRole('button', { name: 'Hapus soal 2', exact: true }).click()
+    await deleteArcadeQuestion(page, 3)
+    await deleteArcadeQuestion(page, 2)
     await page.getByLabel('Jenis permainan soal 1', { exact: true }).selectOption('multiple-choice')
     await page.getByRole('button', { name: 'Simpan ke akun', exact: true }).click()
     await expect(page.getByLabel('Akses tantangan')).toBeVisible()
@@ -145,8 +146,8 @@ test.describe('Arcade with real local API and isolated test accounts', () => {
     await page.goto('/?view=studio&game=arcade&pack=new')
     await page.getByLabel('Mode permainan', { exact: true }).selectOption('learn')
     await page.getByRole('textbox', { name: 'Nama paket', exact: true }).fill('Batas Waktu Panel Detail')
-    await page.getByRole('button', { name: 'Hapus soal 3', exact: true }).click()
-    await page.getByRole('button', { name: 'Hapus soal 2', exact: true }).click()
+    await deleteArcadeQuestion(page, 3)
+    await deleteArcadeQuestion(page, 2)
     await page.getByLabel('Jenis permainan soal 1', { exact: true }).selectOption('multiple-choice')
     await page.getByLabel('Waktu awal soal 1 (detik)', { exact: true }).fill('10')
     await page.getByLabel('Pertanyaan soal 1', { exact: true }).fill('Baca pertanyaan ini sambil waktu server terus berjalan. '.repeat(5))

@@ -4,6 +4,7 @@ import { DIFFICULTIES, parseCustomWords, type Difficulty } from '../games/word-s
 import { Icon } from '../ui/Icon'
 import { useUi } from '../ui/UiContext'
 import { useUnsavedChanges } from '../ui/use-unsaved-changes'
+import { WordSearchPreview } from './WordSearchPreview'
 
 type Props = { packId: string | null; canAuthor: boolean; onOpen: (id: string) => void; onExit: () => void }
 type Draft = Omit<WordSearchPackInput, 'words'> & { words: string }
@@ -115,6 +116,7 @@ function WordSearchEditor({ packId, onOpen, onExit }: { packId: string; onOpen: 
         <div className="studio-field"><label htmlFor="search-pack-description">Deskripsi (opsional)</label><textarea id="search-pack-description" maxLength={500} rows={2} value={draft.description ?? ''} onChange={(event) => setDraft({ ...draft, description: event.target.value })} /></div>
         <div className="studio-field"><label htmlFor="search-pack-difficulty">Tingkat kesulitan</label><select id="search-pack-difficulty" value={draft.difficulty} onChange={(event) => setDraft({ ...draft, difficulty: event.target.value as Difficulty })}>{(Object.keys(DIFFICULTIES) as Difficulty[]).map((key) => <option key={key} value={key}>{DIFFICULTIES[key].label} · {DIFFICULTIES[key].size} × {DIFFICULTIES[key].size}</option>)}</select></div>
         <div className="studio-field"><label htmlFor="search-pack-words">Daftar kata</label><textarea id="search-pack-words" rows={8} maxLength={2000} required placeholder={'apple\nbanana\norange\ngrape'} aria-describedby="search-pack-words-help" value={draft.words} onChange={(event) => setDraft({ ...draft, words: event.target.value })} /><p id="search-pack-words-help" className="studio-pack-meta">Masukkan 3–{config.size} kata, masing-masing 2–{config.size} huruf. Satu kata per baris atau pisahkan dengan koma. Spasi dan tanda hubung tidak masuk papan. Pilih tingkat lebih tinggi jika kata lebih panjang.</p></div>
+        <WordSearchPreview words={draft.words} difficulty={draft.difficulty} />
       </fieldset>
       {error && <p className="studio-error" role="alert">{error}</p>}{notice && <p className="studio-notice" role="status">{notice}</p>}
       <div className="studio-editor-actions"><button type="submit" className="studio-button studio-button-primary" disabled={saving || (!!pack && !dirty)}>{saving ? 'Menyimpan…' : 'Simpan paket'}</button>{pack && !dirty && <a className="studio-button" href={playUrl(pack.id)}><Icon name="play" />Mainkan paket</a>}{pack && dirty && <p className="studio-pack-meta">Simpan perubahan sebelum memainkan paket.</p>}</div>

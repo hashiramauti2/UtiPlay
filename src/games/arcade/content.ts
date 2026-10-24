@@ -61,7 +61,7 @@ export function instructions(q: ArcadeQuestion, flow?: ArcadeFlow | null): strin
 
 function record(value: unknown): value is Record<string, unknown> { return typeof value === 'object' && value !== null && !Array.isArray(value) }
 function text(value: unknown, max = 160): value is string { return typeof value === 'string' && !!value.trim() && value.length <= max }
-function strings(value: unknown, min: number, max: number): value is string[] { return Array.isArray(value) && value.length >= min && value.length <= max && value.every((entry) => text(entry)) }
+function strings(value: unknown, min: number, max: number, length = 160): value is string[] { return Array.isArray(value) && value.length >= min && value.length <= max && value.every((entry) => text(entry, length)) }
 function unique(values: string[]): boolean { return new Set(values.map((v) => v.trim().toLocaleLowerCase())).size === values.length }
 export function validImageSource(value: unknown): value is string {
   if (typeof value !== 'string' || value.length > 1_400_000) return false
@@ -97,7 +97,7 @@ export function validateArcadePack(value: unknown): ArcadePack {
           return { ...base, type: q.type, pairs }
         }
         case 'multiple-choice': case 'image-quiz': case 'audio-quiz': {
-          if (!text(q.prompt, 500) || !strings(q.options, 2, 4) || !unique(q.options) || !Number.isInteger(q.answer) || (q.answer as number) < 0 || (q.answer as number) >= q.options.length) throw new Error('Isi pertanyaan, 2–4 pilihan yang berbeda, dan kunci jawaban yang tersedia.')
+          if (!text(q.prompt, 500) || !strings(q.options, 2, 4, 200) || !unique(q.options) || !Number.isInteger(q.answer) || (q.answer as number) < 0 || (q.answer as number) >= q.options.length) throw new Error('Isi pertanyaan, 2–4 pilihan berbeda (maksimal 200 karakter per pilihan), dan kunci jawaban yang tersedia.')
           if (q.type === 'image-quiz' && (!validImageSource(q.imageUrl) || !text(q.imageAlt, 160))) throw new Error('Tambahkan gambar HTTPS/unggahan PNG, JPG, atau WebP dan deskripsi gambarnya.')
           if (q.type === 'audio-quiz' && !validAudioSource(q.audioUrl)) throw new Error('Unggah audio MP3, WAV, OGG, atau M4A maksimal 750 KB.')
           return { ...base, type: q.type, prompt: q.prompt.trim(), options: q.options.map((option) => option.trim()), answer: q.answer as number, ...(q.type === 'image-quiz' ? { imageUrl: q.imageUrl as string, imageAlt: (q.imageAlt as string).trim() } : {}), ...(q.type === 'audio-quiz' ? { audioUrl: q.audioUrl as string } : {}) }
@@ -106,7 +106,7 @@ export function validateArcadePack(value: unknown): ArcadePack {
           if (!text(q.prompt, 500) || typeof q.answer !== 'boolean') throw new Error('Isi pernyataan dan pilih kunci Benar atau Salah.')
           return { ...base, type: q.type, prompt: q.prompt.trim(), answer: q.answer }
         case 'scramble':
-          if (!strings(q.tokens, 2, 24)) throw new Error('Kalimat harus memiliki 2–24 potongan kata.')
+          if (!strings(q.tokens, 2, 24, 80)) throw new Error('Kalimat harus memiliki 2–24 potongan kata, masing-masing maksimal 80 karakter.')
           return { ...base, type: q.type, tokens: q.tokens.map((token) => token.trim()) }
         case 'fill': {
           if (!text(q.sentence, 800) || !Array.isArray(q.distractors) || q.distractors.length > 12 || q.distractors.some((word) => !text(word, 80))) throw new Error('Periksa kalimat dan kata pengecoh.')
@@ -115,7 +115,7 @@ export function validateArcadePack(value: unknown): ArcadePack {
           return { ...base, type: q.type, sentence: q.sentence.trim(), distractors: (q.distractors as string[]).map((word) => word.trim()) }
         }
         case 'grouping': {
-          if (!Array.isArray(q.groups) || q.groups.length < 2 || q.groups.length > 4 || q.groups.some((group) => !record(group) || !text(group.id, 100) || !text(group.title, 80) || !strings(group.items, 1, 12))) throw new Error('Isi 2–4 kategori, masing-masing dengan judul dan item.')
+          if (!Array.isArray(q.groups) || q.groups.length < 2 || q.groups.length > 4 || q.groups.some((group) => !record(group) || !text(group.id, 100) || !text(group.title, 80) || !strings(group.items, 1, 12, 80))) throw new Error('Isi 2–4 kategori, masing-masing dengan judul dan item maksimal 80 karakter.')
           const groups = (q.groups as GroupQuestion['groups']).map((g) => ({ id: g.id, title: g.title.trim(), items: g.items.map((item) => item.trim()) }))
           if (!unique(groups.map((g) => g.id)) || !unique(groups.map((g) => g.title)) || !unique(groups.flatMap((g) => g.items)) || groups.flatMap((g) => g.items).length > 24) throw new Error('Gunakan judul/item yang berbeda, maksimal 24 item per soal.')
           return { ...base, type: q.type, groups }

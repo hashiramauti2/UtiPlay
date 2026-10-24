@@ -74,6 +74,13 @@ export function WordPullPackEditor({ packId, onChanged, onExit }: Props) {
   const [editingPromptId, setEditingPromptId] = useState<string | null>(null)
   const [draft, setDraft] = useState<PromptDraft>(EMPTY_PROMPT)
   const [upload, setUpload] = useState<File | null>(null)
+  const [uploadPreview, setUploadPreview] = useState('')
+  useEffect(() => {
+    if (!upload) { setUploadPreview(''); return }
+    const url = URL.createObjectURL(upload)
+    setUploadPreview(url)
+    return () => URL.revokeObjectURL(url)
+  }, [upload])
 
   const load = useCallback(async (preserveDraft = false) => {
     setLoading(true)
@@ -114,6 +121,8 @@ export function WordPullPackEditor({ packId, onChanged, onExit }: Props) {
 
   const saveMetadata = async (event: FormEvent) => {
     event.preventDefault()
+    if (saving) return
+    if (meta.name.trim().length < 3) { setError('Nama paket minimal 3 karakter.'); return }
     setSaving(true)
     setError(null)
     setNotice(null)
@@ -146,6 +155,7 @@ export function WordPullPackEditor({ packId, onChanged, onExit }: Props) {
 
   const submitPrompt = async (event: FormEvent) => {
     event.preventDefault()
+    if (saving) return
 
     const editing = pack?.prompts?.find((item) => item.public_id === editingPromptId) ?? null
 
@@ -192,7 +202,10 @@ export function WordPullPackEditor({ packId, onChanged, onExit }: Props) {
     }
   }
 
-  const startEdit = (prompt: WordPullPrompt) => {
+  const discardPrompt = async () => !promptDirty || await confirm({ title: 'Perubahan soal belum disimpan', message: 'Simpan soal terlebih dahulu atau buang perubahan untuk melanjutkan. Detail paket tetap dipertahankan.', confirmLabel: 'Buang perubahan soal', cancelLabel: 'Tetap mengedit', danger: true })
+
+  const startEdit = async (prompt: WordPullPrompt) => {
+    if (saving || !await discardPrompt()) return
     setEditingPromptId(prompt.public_id)
     setDraft({
       asset_source: prompt.asset_source,
@@ -208,29 +221,39 @@ export function WordPullPackEditor({ packId, onChanged, onExit }: Props) {
     setPromptDirty(false)
     setNotice(null)
     setError(null)
+    document.getElementById('wp-alt-text')?.focus()
   }
 
-  const cancelEdit = () => {
+  const resetPrompt = () => {
     setEditingPromptId(null)
     setDraft(EMPTY_PROMPT)
     setUpload(null)
     setPromptDirty(false)
   }
 
+  const cancelEdit = async () => {
+    if (!saving && await discardPrompt()) resetPrompt()
+  }
+
   const removePrompt = async (promptId: string) => {
+    if (saving || !await confirm({ title: 'Hapus soal?', message: 'Soal ini akan dihapus dari paket. Isian soal lain tetap dipertahankan.', confirmLabel: 'Hapus soal', danger: true })) return
+    setSaving(true)
     setError(null)
     setNotice(null)
     try {
       await playApi.deleteWordPullPrompt(packId, promptId)
-      if (editingPromptId === promptId) cancelEdit()
+      if (editingPromptId === promptId) resetPrompt()
       setNotice('Soal dihapus dari paket.')
       await load(true)
     } catch (deleteError: unknown) {
       setError(errorMessage(deleteError))
+    } finally {
+      setSaving(false)
     }
   }
 
   const movePrompt = async (index: number, direction: -1 | 1) => {
+    if (saving) return
     const prompts = [...(pack?.prompts ?? [])]
     const target = index + direction
     if (target < 0 || target >= prompts.length) return
@@ -242,6 +265,7 @@ export function WordPullPackEditor({ packId, onChanged, onExit }: Props) {
     swapped[index] = other
     swapped[target] = current
 
+    setSaving(true)
     setError(null)
     try {
       const ordered = await playApi.reorderWordPullPrompts(packId, swapped.map((item) => item.public_id))
@@ -249,10 +273,15 @@ export function WordPullPackEditor({ packId, onChanged, onExit }: Props) {
       setNotice('Urutan soal diperbarui.')
     } catch (reorderError: unknown) {
       setError(errorMessage(reorderError))
+    } finally {
+      setSaving(false)
     }
   }
 
   const togglePrompt = async (prompt: WordPullPrompt) => {
+    if (saving) return
+    if (editingPromptId === prompt.public_id && promptDirty) { setError('Simpan perubahan soal sebelum mengubah status aktifnya.'); return }
+    setSaving(true)
     setError(null)
     setNotice(null)
     try {
@@ -266,14 +295,20 @@ export function WordPullPackEditor({ packId, onChanged, onExit }: Props) {
         difficulty: prompt.difficulty,
         is_active: !prompt.is_active,
       })
+      if (editingPromptId === prompt.public_id) setDraft(current => ({ ...current, is_active: !prompt.is_active }))
       setNotice(prompt.is_active ? 'Soal dinonaktifkan.' : 'Soal diaktifkan kembali.')
       await load(true)
     } catch (toggleError: unknown) {
       setError(errorMessage(toggleError))
+    } finally {
+      setSaving(false)
     }
   }
 
   const runLifecycle = async (action: 'publish' | 'archive' | 'restore') => {
+    if (saving) return
+    if (hasUnsavedChanges) { setError('Simpan detail paket dan soal sebelum mengubah status paket.'); return }
+    setSaving(true)
     setError(null)
     setNotice(null)
     try {
@@ -283,22 +318,27 @@ export function WordPullPackEditor({ packId, onChanged, onExit }: Props) {
         ? 'Paket diterbitkan dan siap dipakai di UtiPlay.'
         : action === 'archive'
           ? 'Paket diarsipkan.'
-          : 'Paket dipulihkan sebagai draft.')
+          : 'Paket dipulihkan sebagai draf.')
     } catch (lifecycleError: unknown) {
       setError(errorMessage(lifecycleError))
+    } finally {
+      setSaving(false)
     }
   }
 
   const removePack = async () => {
-    if (!pack) return
+    if (!pack || saving) return
     if (!await confirm({ title: 'Hapus paket permanen?', message: `Paket “${pack.name}” beserta isinya akan dihapus. Tindakan ini tidak bisa dibatalkan.`, confirmLabel: 'Hapus permanen', danger: true })) return
 
+    setSaving(true)
     setError(null)
     try {
       await playApi.deleteWordPullPack(packId)
       onExit()
     } catch (deleteError: unknown) {
       setError(errorMessage(deleteError))
+    } finally {
+      setSaving(false)
     }
   }
 
@@ -308,6 +348,7 @@ export function WordPullPackEditor({ packId, onChanged, onExit }: Props) {
   const prompts = pack.prompts ?? []
   const archived = pack.status === 'archived'
   const ready = pack.readiness.ready
+  const imagePreview = draft.asset_source === 'builtin' ? presets.find((preset) => preset.key === draft.preset_key)?.url : uploadPreview || (pack.prompts?.find((prompt) => prompt.public_id === editingPromptId && prompt.asset_source === 'upload')?.image_url)
 
   if (!pack.can_edit) {
     return (
@@ -340,7 +381,7 @@ export function WordPullPackEditor({ packId, onChanged, onExit }: Props) {
   return (
     <section className="studio-editor" aria-label={`Editor paket ${pack.name}`}>
       <div className="studio-editor-head">
-        <button type="button" className="studio-button" onClick={exitEditor}><Icon name="arrowLeft" />Kembali</button>
+        <button type="button" className="studio-button" disabled={saving} onClick={exitEditor}><Icon name="arrowLeft" />Kembali</button>
         <div>
           <span className={`studio-status studio-status-${pack.status}`}>{STATUS_LABEL[pack.status] ?? pack.status}</span>
           <h2>{pack.name}</h2>
@@ -348,19 +389,19 @@ export function WordPullPackEditor({ packId, onChanged, onExit }: Props) {
         </div>
         <div className="studio-editor-actions">
           {pack.status === 'draft' && (
-            <button type="button" className="studio-button studio-button-primary" disabled={saving}
+            <button type="button" className="studio-button studio-button-primary" disabled={saving || hasUnsavedChanges || !ready}
               onClick={() => void runLifecycle('publish')}>
               Terbitkan
             </button>
           )}
           {pack.status === 'published' && (
-            <button type="button" className="studio-button" disabled={saving}
+            <button type="button" className="studio-button" disabled={saving || hasUnsavedChanges}
               onClick={() => void runLifecycle('archive')}>
               Arsipkan
             </button>
           )}
           {pack.status === 'archived' && (
-            <button type="button" className="studio-button" disabled={saving}
+            <button type="button" className="studio-button" disabled={saving || hasUnsavedChanges}
               onClick={() => void runLifecycle('restore')}>
               Pulihkan
             </button>
@@ -375,6 +416,7 @@ export function WordPullPackEditor({ packId, onChanged, onExit }: Props) {
       </div>
 
       {error && <p className="studio-error" role="alert">{error}</p>}
+      <p className="studio-save-state" role="status">{saving ? 'Menyimpan…' : hasUnsavedChanges ? `${metaDirty ? 'Detail paket belum disimpan. ' : ''}${promptDirty ? 'Soal belum disimpan. ' : ''}Simpan perubahan sebelum menerbitkan.` : 'Semua perubahan tersimpan.'}</p>
       {notice && <p className="studio-notice" role="status">{notice}</p>}
       {archived && <p className="studio-notice" role="status">Paket diarsipkan. Pulihkan dulu untuk mengedit isinya.</p>}
 
@@ -393,9 +435,10 @@ export function WordPullPackEditor({ packId, onChanged, onExit }: Props) {
 
       <form className="studio-form" onSubmit={saveMetadata}>
         <h3>Detail paket</h3>
+        <p className="studio-pack-meta">Kolom bertanda * wajib diisi. Simpan detail paket dan setiap soal secara terpisah.</p>
         <div className="studio-field">
-          <label htmlFor="wp-pack-name">Nama paket</label>
-          <input id="wp-pack-name" value={meta.name} maxLength={120} disabled={archived || saving}
+          <label htmlFor="wp-pack-name">Nama paket *</label>
+          <input id="wp-pack-name" required minLength={3} aria-label="Nama paket" value={meta.name} maxLength={120} disabled={archived || saving}
             onChange={(event) => { setMeta((current) => ({ ...current, name: event.target.value })); setMetaDirty(true) }} />
         </div>
         <div className="studio-field">
@@ -469,23 +512,29 @@ export function WordPullPackEditor({ packId, onChanged, onExit }: Props) {
               type="file"
               accept="image/jpeg,image/png,image/webp"
               disabled={archived || saving}
-              onChange={(event) => { setUpload(event.target.files?.[0] ?? null); setPromptDirty(true) }}
+              onChange={(event) => {
+                const file = event.target.files?.[0] ?? null
+                if (file && (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 3 * 1024 * 1024)) { setError('Pilih JPG, PNG, atau WebP maksimal 3 MB.'); event.target.value = ''; return }
+                setUpload(file); setPromptDirty(true); setError(null)
+              }}
             />
             {upload && <p className="studio-pack-meta">File dipilih: {upload.name}</p>}
           </div>
         )}
 
+        {imagePreview && <figure className="studio-image-preview"><img src={imagePreview} alt={draft.alt_text || 'Pratinjau gambar soal'} /><figcaption>Pratinjau gambar soal sebelum disimpan</figcaption></figure>}
+
         <div className="studio-field">
-          <label htmlFor="wp-alt-text">Teks alternatif (untuk aksesibilitas)</label>
-          <input id="wp-alt-text" value={draft.alt_text} maxLength={240} disabled={archived || saving}
+          <label htmlFor="wp-alt-text">Deskripsi gambar untuk aksesibilitas *</label>
+          <input id="wp-alt-text" required minLength={3} aria-label="Teks alternatif (untuk aksesibilitas)" value={draft.alt_text} maxLength={240} disabled={archived || saving}
             placeholder="Contoh: Apel merah di atas meja"
             onChange={(event) => { setDraft((current) => ({ ...current, alt_text: event.target.value })); setPromptDirty(true) }} />
         </div>
 
         <div className="studio-field-row">
           <div className="studio-field">
-            <label htmlFor="wp-canonical-answer">Jawaban utama</label>
-            <input id="wp-canonical-answer" value={draft.canonical_answer} maxLength={120} disabled={archived || saving}
+            <label htmlFor="wp-canonical-answer">Jawaban utama *</label>
+            <input id="wp-canonical-answer" required aria-label="Jawaban utama" value={draft.canonical_answer} maxLength={120} disabled={archived || saving}
               placeholder="Contoh: apel"
               onChange={(event) => { setDraft((current) => ({ ...current, canonical_answer: event.target.value })); setPromptDirty(true) }} />
           </div>
@@ -523,7 +572,7 @@ export function WordPullPackEditor({ packId, onChanged, onExit }: Props) {
               disabled={archived || saving}
               onChange={(event) => { setDraft((current) => ({ ...current, is_active: event.target.checked })); setPromptDirty(true) }}
             />{' '}
-            Prompt aktif (ikut dipakai saat match)
+            Soal aktif (ikut dipakai saat permainan)
           </label>
         </div>
 
@@ -531,8 +580,8 @@ export function WordPullPackEditor({ packId, onChanged, onExit }: Props) {
           <button className="studio-button studio-button-primary" type="submit" disabled={saving || archived}>
             {saving ? 'Menyimpan…' : editingPromptId ? 'Simpan soal' : 'Tambah soal'}
           </button>
-          {editingPromptId && (
-            <button className="studio-button" type="button" disabled={saving} onClick={cancelEdit}>Batal</button>
+          {(editingPromptId || promptDirty) && (
+            <button className="studio-button" type="button" disabled={saving} onClick={() => void cancelEdit()}>Batal</button>
           )}
         </div>
       </form>
@@ -560,7 +609,7 @@ export function WordPullPackEditor({ packId, onChanged, onExit }: Props) {
                 <button type="button" className="studio-button" disabled={archived || index === prompts.length - 1 || saving}
                   onClick={() => void movePrompt(index, 1)}>Turun</button>
                 <button type="button" className="studio-button" disabled={archived || saving}
-                  onClick={() => startEdit(item)}>Edit</button>
+                  onClick={() => void startEdit(item)}>Edit</button>
                 <button type="button" className="studio-button" disabled={archived || saving}
                   onClick={() => void togglePrompt(item)}>
                   {item.is_active ? 'Nonaktifkan' : 'Aktifkan'}

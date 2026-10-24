@@ -2,7 +2,7 @@ import { useUi } from '../ui/UiContext'
 import { useUnsavedChanges } from '../ui/use-unsaved-changes'
 import { Icon } from '../ui/Icon'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import { playApi, type PackVisibility, type StudioPack, type StudioQuestion } from '../services/play-api'
+import { playApi, PlayApiError, type PackVisibility, type StudioPack, type StudioQuestion } from '../services/play-api'
 
 type Props = {
   packId: string
@@ -37,11 +37,12 @@ const VISIBILITY_LABEL: Record<PackVisibility, string> = {
 }
 
 function errorMessage(error: unknown): string {
+  if (error instanceof PlayApiError && error.details) return Object.values(error.details).flat()[0] ?? error.message
   return error instanceof Error ? error.message : 'Terjadi kesalahan. Coba lagi.'
 }
 
 export function PackEditor({ packId, organizations, onChanged, onExit }: Props) {
-  const { requestNavigation } = useUi()
+  const { requestNavigation, confirm } = useUi()
   const notifyChange = useRef(onChanged)
   notifyChange.current = onChanged
 
@@ -99,6 +100,8 @@ export function PackEditor({ packId, organizations, onChanged, onExit }: Props) 
 
   const saveMetadata = async (event: FormEvent) => {
     event.preventDefault()
+    if (saving) return
+    if (meta.name.trim().length < 3) { setError('Nama paket minimal 3 karakter.'); return }
     setSaving(true)
     setError(null)
     setNotice(null)
@@ -123,6 +126,9 @@ export function PackEditor({ packId, organizations, onChanged, onExit }: Props) 
 
   const submitQuestion = async (event: FormEvent) => {
     event.preventDefault()
+    if (saving) return
+    if (question.question_text.trim().length < 3 || !question.option_a.trim() || !question.option_b.trim()) { setError('Isi pertanyaan minimal 3 karakter dan kedua pilihan jawaban.'); return }
+    if (question.option_a.trim().toLocaleLowerCase() === question.option_b.trim().toLocaleLowerCase()) { setError('Opsi A dan Opsi B harus berbeda.'); return }
     setSaving(true)
     setError(null)
     setNotice(null)
@@ -155,6 +161,8 @@ export function PackEditor({ packId, organizations, onChanged, onExit }: Props) 
   }
 
   const removeQuestion = async (questionId: string) => {
+    if (saving || !await confirm({ title: 'Hapus soal?', message: 'Soal ini akan dihapus dari paket. Isian soal lain tetap dipertahankan.', confirmLabel: 'Hapus soal', danger: true })) return
+    setSaving(true)
     setError(null)
     setNotice(null)
     try {
@@ -162,16 +170,19 @@ export function PackEditor({ packId, organizations, onChanged, onExit }: Props) 
       if (editingQuestionId === questionId) {
         setEditingQuestionId(null)
         setQuestion(EMPTY_QUESTION)
+        setQuestionDirty(false)
       }
       setNotice('Soal dihapus.')
-      setQuestionDirty(false)
       await load(true)
     } catch (saveError: unknown) {
       setError(errorMessage(saveError))
+    } finally {
+      setSaving(false)
     }
   }
 
   const moveQuestion = async (index: number, direction: -1 | 1) => {
+    if (saving) return
     const questions = [...(pack?.questions ?? [])]
     const target = index + direction
     if (target < 0 || target >= questions.length) return
@@ -183,6 +194,7 @@ export function PackEditor({ packId, organizations, onChanged, onExit }: Props) 
     swapped[index] = other
     swapped[target] = current
 
+    setSaving(true)
     setError(null)
     try {
       const ordered = await playApi.reorderQuestions(packId, swapped.map((item) => item.id))
@@ -190,10 +202,15 @@ export function PackEditor({ packId, organizations, onChanged, onExit }: Props) 
       setNotice('Urutan soal diperbarui.')
     } catch (saveError: unknown) {
       setError(errorMessage(saveError))
+    } finally {
+      setSaving(false)
     }
   }
 
-  const startEdit = (item: StudioQuestion) => {
+  const discardQuestion = async () => !questionDirty || await confirm({ title: 'Perubahan soal belum disimpan', message: 'Simpan soal terlebih dahulu atau buang perubahan untuk melanjutkan. Detail paket tetap dipertahankan.', confirmLabel: 'Buang perubahan soal', cancelLabel: 'Tetap mengedit', danger: true })
+
+  const startEdit = async (item: StudioQuestion) => {
+    if (saving || !await discardQuestion()) return
     setEditingQuestionId(item.id)
     setQuestion({
       question_text: item.question_text,
@@ -205,15 +222,20 @@ export function PackEditor({ packId, organizations, onChanged, onExit }: Props) 
     })
     setQuestionDirty(false)
     setNotice(null)
+    document.getElementById('question-text')?.focus()
   }
 
-  const cancelEdit = () => {
+  const cancelEdit = async () => {
+    if (saving || !await discardQuestion()) return
     setEditingQuestionId(null)
     setQuestion(EMPTY_QUESTION)
     setQuestionDirty(false)
   }
 
   const runLifecycle = async (action: 'publish' | 'archive' | 'restore') => {
+    if (saving) return
+    if (hasUnsavedChanges) { setError('Simpan detail paket dan soal sebelum mengubah status paket.'); return }
+    setSaving(true)
     setError(null)
     setNotice(null)
     try {
@@ -226,6 +248,8 @@ export function PackEditor({ packId, organizations, onChanged, onExit }: Props) 
       setNotice(action === 'publish' ? 'Paket diterbitkan.' : action === 'archive' ? 'Paket diarsipkan.' : 'Paket dipulihkan ke draf.')
     } catch (saveError: unknown) {
       setError(errorMessage(saveError))
+    } finally {
+      setSaving(false)
     }
   }
 
@@ -267,31 +291,32 @@ export function PackEditor({ packId, organizations, onChanged, onExit }: Props) 
   return (
     <section className="studio-editor" aria-label={`Editor paket ${pack.name}`}>
       <div className="studio-editor-head">
-        <button type="button" className="studio-button" onClick={exitEditor}><Icon name="arrowLeft" />Kembali</button>
+        <button type="button" className="studio-button" disabled={saving} onClick={exitEditor}><Icon name="arrowLeft" />Kembali</button>
         <div>
-          <span className={`studio-status studio-status-${pack.status}`}>{pack.status}</span>
+          <span className={`studio-status studio-status-${pack.status}`}>{{ draft: 'Draf', published: 'Terbit', archived: 'Diarsipkan' }[pack.status]}</span>
           <h2>{pack.name}</h2>
           <p className="studio-pack-slug">/{pack.slug} · {VISIBILITY_LABEL[pack.visibility]}</p>
         </div>
         <div className="studio-editor-actions">
-          <button type="button" className="studio-button" onClick={() => setPreviewing((value) => !value)}>
+          <button type="button" className="studio-button" disabled={saving} onClick={() => setPreviewing((value) => !value)}>
             {previewing ? 'Tutup pratinjau' : 'Pratinjau'}
           </button>
           {pack.can_publish && pack.status === 'draft' && (
-            <button type="button" className="studio-button studio-button-primary" onClick={() => void runLifecycle('publish')}>
+            <button type="button" className="studio-button studio-button-primary" disabled={saving || hasUnsavedChanges || activeCount < 5} onClick={() => void runLifecycle('publish')}>
               Terbitkan
             </button>
           )}
           {pack.can_publish && pack.status === 'published' && (
-            <button type="button" className="studio-button" onClick={() => void runLifecycle('archive')}>Arsipkan</button>
+            <button type="button" className="studio-button" disabled={saving || hasUnsavedChanges} onClick={() => void runLifecycle('archive')}>Arsipkan</button>
           )}
           {pack.can_publish && pack.status === 'archived' && (
-            <button type="button" className="studio-button" onClick={() => void runLifecycle('restore')}>Pulihkan</button>
+            <button type="button" className="studio-button" disabled={saving || hasUnsavedChanges} onClick={() => void runLifecycle('restore')}>Pulihkan</button>
           )}
         </div>
       </div>
 
       {error && <p className="studio-error" role="alert">{error}</p>}
+      <p className="studio-save-state" role="status">{saving ? 'Menyimpan…' : hasUnsavedChanges ? `${metaDirty ? 'Detail paket belum disimpan. ' : ''}${questionDirty ? 'Soal belum disimpan. ' : ''}Simpan perubahan sebelum menerbitkan.` : 'Semua perubahan tersimpan.'}</p>
       {notice && <p className="studio-notice" role="status">{notice}</p>}
       {archived && <p className="studio-notice" role="status">Paket diarsipkan. Pulihkan dulu untuk mengedit.</p>}
       {pack.status === 'draft' && activeCount < 5 && (
@@ -326,10 +351,11 @@ export function PackEditor({ packId, organizations, onChanged, onExit }: Props) 
       ) : (
         <>
           <form className="studio-form" onSubmit={saveMetadata}>
+            <p className="studio-pack-meta">Kolom bertanda * wajib diisi. Simpan detail paket dan setiap soal secara terpisah.</p>
             <h3>Detail paket</h3>
             <div className="studio-field">
-              <label htmlFor="pack-name">Nama paket</label>
-              <input id="pack-name" value={meta.name} maxLength={120} disabled={archived || saving}
+              <label htmlFor="pack-name">Nama paket *</label>
+              <input id="pack-name" required minLength={3} aria-label="Nama paket" value={meta.name} maxLength={120} disabled={archived || saving}
                 onChange={(event) => { setMeta((current) => ({ ...current, name: event.target.value })); setMetaDirty(true) }} />
             </div>
             <div className="studio-field">
@@ -388,23 +414,23 @@ export function PackEditor({ packId, organizations, onChanged, onExit }: Props) 
           <form className="studio-form" onSubmit={submitQuestion}>
             <h3>{editingQuestionId ? 'Edit soal' : 'Tambah soal'}</h3>
             <div className="studio-field">
-              <label htmlFor="question-text">Pertanyaan</label>
-              <textarea id="question-text" value={question.question_text} maxLength={1000} disabled={archived || saving}
+              <label htmlFor="question-text">Pertanyaan *</label>
+              <textarea id="question-text" required minLength={3} aria-label="Pertanyaan" value={question.question_text} maxLength={1000} disabled={archived || saving}
                 onChange={(event) => { setQuestion((current) => ({ ...current, question_text: event.target.value })); setQuestionDirty(true) }} />
             </div>
             <div className="studio-field-row">
               <div className="studio-field">
-                <label htmlFor="option-a">Opsi A</label>
-                <input id="option-a" value={question.option_a} maxLength={200} disabled={archived || saving}
+                <label htmlFor="option-a">Opsi A *</label>
+                <input id="option-a" required aria-label="Opsi A" value={question.option_a} maxLength={200} disabled={archived || saving}
                   onChange={(event) => { setQuestion((current) => ({ ...current, option_a: event.target.value })); setQuestionDirty(true) }} />
               </div>
               <div className="studio-field">
-                <label htmlFor="option-b">Opsi B</label>
-                <input id="option-b" value={question.option_b} maxLength={200} disabled={archived || saving}
+                <label htmlFor="option-b">Opsi B *</label>
+                <input id="option-b" required aria-label="Opsi B" value={question.option_b} maxLength={200} disabled={archived || saving}
                   onChange={(event) => { setQuestion((current) => ({ ...current, option_b: event.target.value })); setQuestionDirty(true) }} />
               </div>
             </div>
-            <fieldset className="studio-field">
+            <fieldset className="studio-field studio-answer-key">
               <legend>Jawaban benar</legend>
               <label><input type="radio" name="correct-option" value="A" checked={question.correct_option === 'A'}
                 disabled={archived || saving}
@@ -433,8 +459,8 @@ export function PackEditor({ packId, organizations, onChanged, onExit }: Props) 
               <button className="studio-button studio-button-primary" type="submit" disabled={saving || archived}>
                 {editingQuestionId ? 'Simpan soal' : 'Tambah soal'}
               </button>
-              {editingQuestionId && (
-                <button className="studio-button" type="button" disabled={saving} onClick={cancelEdit}>Batal</button>
+              {(editingQuestionId || questionDirty) && (
+                <button className="studio-button" type="button" disabled={saving} onClick={() => void cancelEdit()}>Batal</button>
               )}
             </div>
           </form>
@@ -451,13 +477,13 @@ export function PackEditor({ packId, organizations, onChanged, onExit }: Props) 
                   <span className={item.correct_option === 'B' ? 'is-correct' : ''}><b>B</b> {item.option_b}</span>
                 </div>
                 <div className="studio-question-actions">
-                  <button type="button" className="studio-button" disabled={archived || index === 0}
+                  <button type="button" className="studio-button" disabled={archived || saving || index === 0}
                     onClick={() => void moveQuestion(index, -1)}>Naik</button>
-                  <button type="button" className="studio-button" disabled={archived || index === questions.length - 1}
+                  <button type="button" className="studio-button" disabled={archived || saving || index === questions.length - 1}
                     onClick={() => void moveQuestion(index, 1)}>Turun</button>
-                  <button type="button" className="studio-button" disabled={archived}
-                    onClick={() => startEdit(item)}>Edit</button>
-                  <button type="button" className="studio-button studio-button-danger" disabled={archived}
+                  <button type="button" className="studio-button" disabled={archived || saving}
+                    onClick={() => void startEdit(item)}>Edit</button>
+                  <button type="button" className="studio-button studio-button-danger" disabled={archived || saving}
                     onClick={() => void removeQuestion(item.id)}>Hapus</button>
                 </div>
               </li>
