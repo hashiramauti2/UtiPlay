@@ -1,4 +1,4 @@
-import { ARCADE_PRACTICE_PACKS, FLOW_LABELS, practicePackLabel, type ArcadePracticeSample } from './content'
+import { ARCADE_PRACTICE_PACKS, ARCADE_TYPE_PRACTICES, FLOW_LABELS, practicePackLabel, type ArcadePracticeSample } from './content'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { arcadeApi, type ArcadeCatalogPack } from '../../services/arcade-api'
 import { playApi, playLoginUrl, type PlaySession } from '../../services/play-api'
@@ -146,6 +146,11 @@ export function ArcadeLobby({ selectedId, onStart, onPractice }: { selectedId?: 
       </div>
     </section>
     <div className="am-hub-width am-hub-content">
+      <section className="am-type-discovery" aria-labelledby="am-types-title">
+        <div className="am-catalog-heading"><div><h2 id="am-types-title">Pilih jenis permainan</h2><p>Coba satu jenis tanpa akun. Campurkan berbagai jenis dalam paketmu sendiri di Studio.</p></div><button type="button" className="ui-button" onClick={() => onPractice('mixed')}><Icon name="game" />Latihan campuran</button></div>
+        <div className="am-type-grid" role="group" aria-label="Latihan per jenis permainan">{ARCADE_TYPE_PRACTICES.map(sample => <button key={sample.key} type="button" onClick={() => onPractice(sample.key)} aria-label={`Latihan ${QUESTION_LABELS[sample.key]}`}><Icon name={sample.key === 'word-search' ? 'search' : sample.key === 'scramble' ? 'layers' : sample.key === 'audio-quiz' ? 'volume' : 'game'} /><span>{QUESTION_LABELS[sample.key]}</span><Icon name="chevronRight" /></button>)}</div>
+        <a className="am-standalone-link" href="/?game=cari-kata&view=play"><Icon name="arrowRight" />Buka Cari Kata mandiri</a>
+      </section>
       <section id="am-challenges" aria-labelledby="am-challenges-title">
         <div className="am-catalog-heading"><div><h2 id="am-challenges-title"><span className="am-heading-bolt"><Icon name="bolt" /></span>Pilih Tantanganmu</h2><p>Paket dari guru, beragam permainan. Tantangan mana yang kamu taklukkan hari ini?</p></div><div className="am-catalog-tools"><ArcadeSoundButton compact /></div></div>
         <ArcadeArenaPicker value={mode} onChange={value => { setMode(value); setPage(1); setLoading(true); audio.controls.playClick() }} />

@@ -160,13 +160,24 @@ export const ARCADE_PRACTICE_PACKS = [
   { key: 'mixed', pack: SAMPLE_MIXED_PACK, caption: 'Coba semua jenis permainan Arcade.' },
   { key: 'words', pack: SAMPLE_ARCADE_PACK, caption: 'Tiga papan khusus mencari kata.' },
 ] as const
-export type ArcadePracticeSample = typeof ARCADE_PRACTICE_PACKS[number]['key']
+export const ARCADE_TYPE_PRACTICES = (Object.keys(PRACTICE_QUESTIONS) as QuestionType[]).map(type => ({
+  key: type,
+  pack: {
+    id: `latihan-${type}`, revision: 1, title: QUESTION_LABELS[type],
+    description: 'Coba jenis permainan ini. Buat paket sendiri atau campurkan dengan jenis lain di Studio Arcade.',
+    cover: { preset: 'cards' } as const, questions: [PRACTICE_QUESTIONS[type]],
+  } satisfies ArcadePack,
+}))
+export type ArcadePracticeSample = typeof ARCADE_PRACTICE_PACKS[number]['key'] | QuestionType
+export function isArcadePracticeSample(sample: string | null): sample is ArcadePracticeSample {
+  return [...ARCADE_PRACTICE_PACKS, ...ARCADE_TYPE_PRACTICES].some(item => item.key === sample)
+}
 export function practicePack(sample: string | null): ArcadePack {
-  return ARCADE_PRACTICE_PACKS.find((item) => item.key === sample)?.pack ?? SAMPLE_MIXED_PACK
+  return [...ARCADE_PRACTICE_PACKS, ...ARCADE_TYPE_PRACTICES].find((item) => item.key === sample)?.pack ?? SAMPLE_MIXED_PACK
 }
 export function practicePackLabel(pack: ArcadePack): string {
   const kinds = new Set(pack.questions.map((question) => question.type)).size
-  return `${pack.title} · ${kinds > 1 ? kinds + ' jenis' : pack.questions.length + ' papan'}`
+  return `${pack.title} · ${kinds > 1 ? kinds + ' jenis' : pack.questions.length + (pack.questions.every(question => question.type === 'word-search') ? ' papan' : ' soal')}`
 }
 
 export const SAMPLE_AUDIO_PACK: ArcadePack = {

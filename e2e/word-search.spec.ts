@@ -72,15 +72,12 @@ test.beforeEach(async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Pilih petualanganmu' })).toBeVisible()
 })
 
-test('landing exposes one playable Cari Kata card under quiz and excludes it from team', async ({ page }) => {
+test('landing groups Cari Kata inside Arcade and preserves the standalone launch', async ({ page }) => {
   await page.goto('/')
-  const card = page.getByRole('link', { name: 'Mainkan Cari Kata', exact: true })
-  await expect(card).toHaveCount(1)
-  await expect(card).not.toContainText('Coming soon')
-  await page.getByRole('button', { name: 'Tim', exact: true }).click()
-  await expect(card).toHaveCount(0)
-  await page.getByRole('button', { name: 'Kuis', exact: true }).click()
-  await card.click()
+  await expect(page.getByRole('link', { name: 'Mainkan Cari Kata', exact: true })).toHaveCount(0)
+  await page.getByRole('link', { name: 'Mainkan Arcade', exact: true }).click()
+  await page.getByRole('link', { name: 'Buka Cari Kata mandiri', exact: true }).click()
+  await expect(page).toHaveURL(/game=cari-kata/)
   await expect(page.getByRole('heading', { name: 'Pilih petualanganmu' })).toBeVisible()
 })
 

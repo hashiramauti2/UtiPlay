@@ -21,7 +21,7 @@ export function ArcadeAudioPlayer({ source, label = 'Audio soal' }: { source: st
     const load = async () => {
       try {
         if (isRunAudioPath(source)) {
-          const response = await fetch(runAudioUrl(source), { credentials: 'include', cache: 'force-cache', signal: controller.signal, headers: { Accept: 'audio/*', 'X-Requested-With': 'XMLHttpRequest' } })
+          const response = await fetch(runAudioUrl(source), { credentials: 'include', cache: source.startsWith('/api/v1/utiplay/rooms/') ? 'no-store' : 'force-cache', signal: controller.signal, headers: { Accept: 'audio/*', 'X-Requested-With': 'XMLHttpRequest' } })
           if (!response.ok || !response.headers.get('Content-Type')?.startsWith('audio/')) throw new Error()
           const blob = await response.blob()
           if (blob.size === 0 || blob.size > MAX_AUDIO_BYTES) throw new Error()

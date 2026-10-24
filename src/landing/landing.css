@@ -165,6 +165,20 @@
 .arcade-card-action-soon { width: 38px; height: 38px; border-width: 1px; border-color: #44617b; color: #8da9c9; background: #10223a; }
 .arcade-card-action-soon .ui-icon { width: 19px; height: 19px; fill: none; margin-left: 0; }
 .arcade-collection-note { margin-top: 22px !important; min-height: 21px; color: #7f9cbc; font-size: 13px; text-align: center; }
+.arcade-mode-intro { max-width: 380px; color: #b8cbe5; font-size: 15px; }
+.arcade-mode-card .arcade-card-body { align-items: flex-start; min-height: 168px; }
+.arcade-mode-card .arcade-card-body h3 { overflow-wrap: anywhere; }
+.arcade-mode-card .arcade-mode-detail { margin-top: 12px; color: #80e8f3; font-size: 12px; }
+.arcade-mode-card .arcade-category { display: inline-flex; align-items: center; gap: 5px; }
+.arcade-mode-card .arcade-category svg { width: 15px; height: 15px; }
+.arcade-mode-card .arcade-card-action { flex-shrink: 0; }
+.arcade-mode-card.arcade-game-planned .arcade-category { color: #d6dfee; background: #1d3152; }
+.arcade-classroom { padding-top: 18px; }
+.arcade-classroom-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 600px) {
+  .arcade-mode-card .arcade-card-body { min-height: 0; }
+  .arcade-classroom-grid { grid-template-columns: minmax(0, 1fr); }
+}
 .arcade-how { padding: 68px max(24px, calc((100% - 1250px) / 2)) 76px; border-block: 1px solid #142c45; scroll-margin-top: 72px; background: radial-gradient(ellipse at 50% 0, #0833533b, transparent 70%), #041023; }
 .arcade-section-heading { text-align: center; }
 .arcade-section-heading .arcade-eyebrow { justify-content: center; }

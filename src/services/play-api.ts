@@ -486,6 +486,14 @@ export class PlayApiClient {
     return this.request<T>('/api/v1/utiplay/arcade' + path)
   }
 
+  async readLive<T>(path: string, allowNoContent = false): Promise<T> {
+    return this.request<T>('/api/v1/utiplay/rooms' + path, {}, allowNoContent)
+  }
+
+  async writeLive<T>(path: string, body: unknown): Promise<T> {
+    return this.mutate<T>('/api/v1/utiplay/rooms' + path, body, 'POST')
+  }
+
   async writeArcade<T>(path: string, body: unknown, method: 'POST' | 'PUT' = 'POST'): Promise<T> {
     return this.mutate<T>('/api/v1/utiplay/arcade' + path, body, method)
   }

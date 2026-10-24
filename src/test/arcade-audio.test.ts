@@ -1,9 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import { SAMPLE_AUDIO_PACK, applyChallenge, createArcadeRun, pauseArcade, startArcadeRound, validateArcadePack } from '../games/arcade/engine'
-import { MAX_AUDIO_BYTES, SAMPLE_AUDIO_URL, audioBlob, readAudioFile, validAudioSource } from '../games/arcade/audio-source'
+import { MAX_AUDIO_BYTES, SAMPLE_AUDIO_URL, audioBlob, isRunAudioPath, runAudioUrl, readAudioFile, validAudioSource } from '../games/arcade/audio-source'
 import { draftOf, newArcadeQuestion, packOf } from '../studio/arcade-draft'
 
 describe('Tebak Audio', () => {
+  it('loads room audio through the configured API without allowing arbitrary authenticated fetches', () => {
+    const path = '/api/v1/utiplay/rooms/01J00000000000000000000000/media/6'
+    expect(isRunAudioPath(path)).toBe(true)
+    expect(runAudioUrl(path)).toMatch(/\/api\/v1\/utiplay\/rooms\//)
+    for (const unsafe of ['https://example.test' + path, path + '?token=x', path + '/../../private', path.replace('/6', '/50')]) {
+      expect(isRunAudioPath(unsafe)).toBe(false)
+      expect(() => runAudioUrl(unsafe)).toThrow('tidak valid')
+    }
+    expect(validAudioSource(path)).toBe(false)
+  })
   it('preserves recording and key through validation and Studio drafts', () => {
     expect(packOf(draftOf(SAMPLE_AUDIO_PACK))).toEqual(validateArcadePack(SAMPLE_AUDIO_PACK))
     const draft = newArcadeQuestion('audio-quiz')

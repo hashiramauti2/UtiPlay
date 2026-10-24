@@ -16,7 +16,7 @@ import { ArcadePlayLayout } from './ArcadePlayLayout'
 import { GameViewport } from '../shared/GameViewport'
 import { usePracticeNavigation } from './use-practice-navigation'
 import { loadArcadeDrafts } from './drafts'
-import { ARCADE_PRACTICE_PACKS, QUESTION_LABELS, practicePack, applyChallenge, createArcadeRun, instructions, nextArcadeRound, pauseArcade, remainingTime, resumeArcade, startArcadeRound, tickArcade, totalUnits, unitLabel, type ArcadePack, type ArcadeRun, type ChallengeCommand } from './engine'
+import { ARCADE_PRACTICE_PACKS, ARCADE_TYPE_PRACTICES, isArcadePracticeSample, QUESTION_LABELS, practicePack, applyChallenge, createArcadeRun, instructions, nextArcadeRound, pauseArcade, remainingTime, resumeArcade, startArcadeRound, tickArcade, totalUnits, unitLabel, type ArcadePack, type ArcadeRun, type ChallengeCommand } from './engine'
 import { fireArcadeConfetti } from './arcade-fx'
 import '../word-search/word-search.css'
 import '../../landing/landing.css'
@@ -85,7 +85,7 @@ function ArcadePractice({ previewPack, onExit }: { previewPack?: ArcadePack; onE
   const [attempt, setAttempt] = useState(0)
   const [replay, setReplay] = useState(0)
   useEffect(() => {
-    if (previewPack || draftId !== null || demo === 'mixed' || demo === 'words') return
+    if (previewPack || draftId !== null || isArcadePracticeSample(demo)) return
     const url = new URL(window.location.href)
     url.searchParams.set('demo', 'mixed')
     window.history.replaceState(window.history.state, '', url.pathname + url.search)
@@ -104,7 +104,7 @@ function ArcadePractice({ previewPack, onExit }: { previewPack?: ArcadePack; onE
   const chooseSample = (pack: ArcadePack) => {
     setSource({ pack, error: null, login: false })
     const url = new URL(window.location.href)
-    url.searchParams.set('demo', ARCADE_PRACTICE_PACKS.find((sample) => sample.pack.id === pack.id)?.key ?? 'mixed')
+    url.searchParams.set('demo', [...ARCADE_PRACTICE_PACKS, ...ARCADE_TYPE_PRACTICES].find((sample) => sample.pack.id === pack.id)?.key ?? 'mixed')
     window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}`)
   }
   return <div className={`ws-shell arcade-scrollbar arcade-mode${previewPack ? ' arcade-mode-embedded' : ''}`}>

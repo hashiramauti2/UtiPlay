@@ -112,7 +112,7 @@
   .mc-long-answers .mc-options { gap: 8px; }
 }
 @media (max-height: 480px) and (min-width: 500px) {
-  .ap-type-multiple-choice { grid-template-columns: 140px minmax(0, 1fr); }
+  .ap-type-multiple-choice { grid-template-columns: 150px minmax(0, 1fr); }
   .ap-type-multiple-choice .ap-header { flex-wrap: wrap; gap: 4px; padding: 4px; }
   .ap-type-multiple-choice .ap-header > .ws-icon-button { width: 36px; min-width: 36px; }
   .ap-type-multiple-choice .ap-brand, .ap-type-multiple-choice .ap-heading > span { display: none; }

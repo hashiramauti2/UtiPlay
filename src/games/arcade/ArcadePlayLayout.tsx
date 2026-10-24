@@ -25,9 +25,11 @@ type Props = {
   presentation?: ArcadePresentation; onAction: (command: ChallengeCommand) => void
   onPause?: () => void; onResume?: () => void; onExit: () => void; exitLabel: string
   result?: ReactNode; resultAction?: ReactNode
+  modeLabel?: string
+  confirmExit?: boolean
 }
 
-export function ArcadePlayLayout({ run, now, remaining, score, index, count, competitive = false, powerEnabled = true, blocked = false, feedback, network, presentation, onAction, onPause, onResume, onExit, exitLabel, result, resultAction }: Props) {
+export function ArcadePlayLayout({ run, now, remaining, score, index, count, competitive = false, powerEnabled = true, blocked = false, feedback, network, presentation, onAction, onPause, onResume, onExit, exitLabel, result, resultAction, modeLabel, confirmExit = true }: Props) {
   const [menuAt, setMenuAt] = useState<{ question: string; result: boolean } | null>(null)
   const audio = useArcadeAudio()
   const fullscreen = useGameFullscreen()
@@ -43,14 +45,14 @@ export function ArcadePlayLayout({ run, now, remaining, score, index, count, com
     if (target) { target.tabIndex = -1; target.focus({ preventScroll: true }) }
   }, [q.id, run.phase, isResult])
   const exit = async () => {
-    if (competitive && !result && !await confirm({ title: 'Kembali ke lobby?', message: 'Progres tersimpan. Waktu soal tetap berjalan saat kamu meninggalkan putaran.', confirmLabel: 'Kembali ke lobby', cancelLabel: 'Lanjut bermain' })) return
+    if (confirmExit && competitive && !result && !await confirm({ title: 'Kembali ke lobby?', message: 'Progres tersimpan. Waktu soal tetap berjalan saat kamu meninggalkan putaran.', confirmLabel: 'Kembali ke lobby', cancelLabel: 'Lanjut bermain' })) return
     onExit()
   }
   return <GameViewport className={`arcade-play ap-type-${q.type}${q.type === 'true-false' ? ' ap-type-multiple-choice' : ''}${result ? ' ap-result-mode' : ''}`} label="Arena Arcade">
     <header className="ap-header">
       <button type="button" className="ws-icon-button" aria-label={exitLabel} onClick={() => { void exit() }}><Icon name="arrowLeft" /></button>
       <Brand variant={multipleChoice ? 'landscape' : 'mark'} className="ap-brand" linked={false} />
-      <div className="ap-heading"><span>{run.pack.flow ? FLOW_LABELS[run.pack.flow.mode] : competitive ? 'Kejar Rekor' : 'Latihan Arcade'}{!multipleChoice && ` · ${index + 1}/${count}`}</span><h1 ref={heading} tabIndex={-1} className={multipleChoice ? 'ws-sr-only' : undefined}>{q.title}</h1></div>
+      <div className="ap-heading"><span>{modeLabel ?? (run.pack.flow ? FLOW_LABELS[run.pack.flow.mode] : competitive ? 'Kejar Rekor' : 'Latihan Arcade')}{!multipleChoice && ` · ${index + 1}/${count}`}</span><h1 ref={heading} tabIndex={-1} className={multipleChoice ? 'ws-sr-only' : undefined}>{q.title}</h1></div>
       {multipleChoice && <><span className="mc-round">{index + 1} / {count}</span><strong className="ap-score mc-score"><Icon name="trophy" />{score.toLocaleString('id-ID')}<span> poin</span></strong></>}
       <button type="button" className="ws-icon-button ap-fullscreen" aria-label={fullscreen.active ? 'Keluar layar penuh' : 'Layar penuh'} aria-pressed={fullscreen.active} disabled={fullscreen.pending} onClick={() => { void fullscreen.toggle() }}><Icon name={fullscreen.active ? 'minimize' : 'fullscreen'} /></button>
       <button type="button" className="ws-icon-button" aria-label="Menu dan cara main" onClick={() => { if (!competitive && !paused && !result) onPause?.(); setMenuAt({ question: q.id, result: isResult }) }}><Icon name="help" /></button>
@@ -77,7 +79,7 @@ export function ArcadePlayLayout({ run, now, remaining, score, index, count, com
     {menuAt?.question === q.id && menuAt.result === isResult && <GameDialog title="Menu dan cara main" onClose={() => setMenuAt(null)}>
       <p><strong>{q.title}</strong> · {QUESTION_LABELS[q.type]}</p><p>{instructions(q, run.pack.flow)}</p>
       <p>{feedback}</p>
-      <p>{result && run.pack.flow && run.pack.flow.mode !== 'learn' ? run.deadline != null ? 'Timer tetap berjalan. Lanjut otomatis.' : 'Babak selesai. Mulai babak berikutnya saat siap.' : result ? 'Soal selesai. Waktu soal berikutnya dimulai setelah menekan lanjut.' : competitive ? `Waktu tetap berjalan · ${formatTime(Math.ceil(remaining / 1000) * 1000)} tersisa.` : 'Latihan dijeda saat membuka menu. Tutup menu, lalu lanjut bermain.'}</p>
+      <p>{result && run.autoAdvanceAt != null ? 'Soal berikutnya berjalan otomatis. Waktu tetap berjalan.' : result && run.pack.flow && run.pack.flow.mode !== 'learn' ? run.deadline != null ? 'Timer tetap berjalan. Lanjut otomatis.' : 'Babak selesai. Mulai babak berikutnya saat siap.' : result ? 'Soal selesai. Waktu soal berikutnya dimulai setelah menekan lanjut.' : competitive ? `Waktu tetap berjalan · ${formatTime(Math.ceil(remaining / 1000) * 1000)} tersisa.` : 'Latihan dijeda saat membuka menu. Tutup menu, lalu lanjut bermain.'}</p>
       {run.pack.flow && run.pack.flow.mode !== 'learn' && <p>Setiap 3 soal tuntas beruntun memberi +{run.pack.flow.bonusSeconds} detik, maksimal +{run.pack.flow.bonusCapSeconds} detik satu putaran. Pembahasan dibuka setelah putaran selesai.</p>}{powerEnabled ? <p>3 soal tuntas berturut-turut = 1 charge. Maksimal 3. Bantuan menghabiskan 1 charge. Petunjuk Cari Kata menandai huruf awal; intip Memory membuka kartu sebentar; Matching menghubungkan satu pasangan; 50:50 menyisakan dua pilihan.</p> : <p>Aturan versi ini belum memakai power-up.</p>}
       <div className="am-actions"><button type="button" className="ui-button" disabled={audio.unavailable} aria-pressed={!audio.muted} onClick={audio.toggle}><Icon name={audio.muted ? 'volumeOff' : 'volume'} />{audio.unavailable ? 'Suara tidak tersedia' : audio.muted ? 'Suara mati' : 'Suara aktif'}</button><button type="button" className="ui-button" disabled={fullscreen.pending} onClick={() => { void fullscreen.toggle() }}><Icon name="fullscreen" />{fullscreen.active ? 'Keluar layar penuh' : 'Layar penuh'}</button></div>
     </GameDialog>}

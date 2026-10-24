@@ -16,6 +16,7 @@ import './styles/runtime-viewport.css'
 const PickASideHost = lazy(() => import('./games/pick-a-side/PickASideHost').then((module) => ({ default: module.PickASideHost })))
 const WordSearchGame = lazy(() => import('./games/word-search/WordSearchGame').then((module) => ({ default: module.WordSearchGame })))
 const ArcadeGame = lazy(() => import('./games/arcade/ArcadeGame').then((module) => ({ default: module.ArcadeGame })))
+const LiveArenaPage = lazy(() => import('./games/live-arena/LiveArenaPage').then((module) => ({ default: module.LiveArenaPage })))
 
 function App() {
   const [location, setLocation] = useState(() => window.location.href)
@@ -53,6 +54,10 @@ function App() {
 
   if (gameSlug === 'cari-kata') {
     return <Suspense fallback={<PageLoading />}><WordSearchGame /></Suspense>
+  }
+
+  if (gameSlug === 'live-arena' || gameSlug === 'battle' || view === 'join') {
+    return <Suspense fallback={<PageLoading />}><LiveArenaPage /></Suspense>
   }
 
   if (gameSlug === 'arcade') {

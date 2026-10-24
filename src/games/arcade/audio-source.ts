@@ -2,7 +2,7 @@ export const SAMPLE_AUDIO_URL = '/assets/audio/arcade/three-notes.wav'
 export const MAX_AUDIO_BYTES = 750 * 1024
 const audioData = /^data:audio\/(mpeg|wav|ogg|mp4);base64,([A-Za-z0-9+/]+={0,2})$/
 export function isRunAudioPath(value: string): boolean {
-  return /^\/api\/v1\/utiplay\/arcade\/runs\/[0-9A-HJKMNP-TV-Z]{26}\/audio\/\d{1,2}$/.test(value)
+  return /^\/api\/v1\/utiplay\/(?:arcade\/runs\/[0-9A-HJKMNP-TV-Z]{26}\/audio\/\d{1,2}|rooms\/[0-9A-HJKMNP-TV-Z]{26}\/media\/(?:[0-9]|[1-4][0-9]))$/.test(value)
 }
 
 export function runAudioUrl(path: string): string {

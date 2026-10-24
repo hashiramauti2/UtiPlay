@@ -1,4 +1,5 @@
 export type GameCapability = 'host' | 'controller' | 'realtime' | 'audio' | 'camera' | 'fullscreen' | 'solo'
+export type GameMode = 'arcade' | 'classroom-action' | 'battle' | 'live-arena'
 
 export type GamePresentation = {
   category: string
@@ -6,10 +7,11 @@ export type GamePresentation = {
   duration: string
   players: string
   device: string
-  theme: 'duel-rasi' | 'pick-a-side' | 'word-search' | 'arcade'
+  theme: 'duel-rasi' | 'pick-a-side' | 'word-search' | 'arcade' | 'live-arena'
 }
 
 export type GameDefinition = {
+  mode: GameMode
   slug: string
   version: string
   displayName: string
@@ -24,6 +26,7 @@ export type GameDefinition = {
 export const gameRegistry: readonly GameDefinition[] = [
   {
     slug: 'duel-rasi-word-pull',
+    mode: 'classroom-action',
     version: '0.1.0',
     displayName: 'Duel Rasi: Word Pull',
     description: 'Tarik Word Star bersama tim dengan jawaban kosakata yang tepat.',
@@ -42,6 +45,7 @@ export const gameRegistry: readonly GameDefinition[] = [
   },
   {
     slug: 'pick-a-side-camera-quiz',
+    mode: 'classroom-action',
     version: '1.0.0',
     displayName: 'Pick A Side',
     description: 'Jawab dengan bergerak ke sisi A atau B di depan kamera kelas.',
@@ -60,6 +64,7 @@ export const gameRegistry: readonly GameDefinition[] = [
   },
   {
     slug: 'cari-kata',
+    mode: 'arcade',
     version: '1.0.0',
     displayName: 'Cari Kata',
     description: 'Jelajahi kotak huruf dan temukan kata-kata yang tersembunyi.',
@@ -78,10 +83,25 @@ export const gameRegistry: readonly GameDefinition[] = [
   },
   {
     slug: 'arcade', version: '0.3.0', displayName: 'Arcade',
+    mode: 'arcade',
     description: 'Cari Kata, Memory, Tebak Audio, dan kuis lainnya. Campurkan berbagai jenis permainan dalam satu putaran.',
     launchPath: '?game=arcade&view=play', capabilities: ['solo', 'audio', 'fullscreen'], protocolVersion: 'arcade.competitive.v1',
     presentation: { category: 'Tantangan berurutan', badge: 'Kejar Rekor', duration: '3–10 menit', players: '1 pemain', device: 'HP atau laptop', theme: 'arcade' },
     load: () => import('./arcade/game-definition'),
+  },
+  {
+    slug: 'live-arena', mode: 'live-arena', version: '0.1.0', displayName: 'Live Arena',
+    description: 'Live Quiz, Arcade Race, Battle Royale, dan Boss Raid untuk belajar bersama kelas.',
+    launchPath: '?game=live-arena&view=host', capabilities: ['host', 'realtime', 'fullscreen'], protocolVersion: 'live-quiz.v1',
+    presentation: { category: 'Kuis bersama guru', badge: 'Live Quiz', duration: 'Sesuai paket', players: 'Guru + peserta', device: 'Host + HP peserta', theme: 'live-arena' },
+    load: () => import('./live-arena/game-definition'),
+  },
+  {
+    slug: 'battle', mode: 'battle', version: '0.1.0', displayName: 'Battle',
+    description: 'Tantangan 1v1 melalui PIN, lobby publik, atau pencarian lawan otomatis. Casual tanpa rating.',
+    launchPath: '?game=battle', capabilities: ['realtime', 'fullscreen'], protocolVersion: 'battle-private.v1',
+    presentation: { category: 'Versus pemain lain', badge: 'Casual', duration: 'Sesuai paket', players: '2 pemain', device: 'HP atau laptop', theme: 'live-arena' },
+    load: () => import('./live-arena/game-definition'),
   },
 ]
 
