@@ -1,5 +1,6 @@
 .lobby-shell {
   --arcade-cyan: #23dbf5;
+  --mobile-signin-bg: #64dbff;
   --lobby-content-width: min(1280px, calc(100% - 64px));
   --lobby-title-size: clamp(2.6rem, 4.3vw, 3.5rem);
   --lobby-eyebrow-size: .85rem;

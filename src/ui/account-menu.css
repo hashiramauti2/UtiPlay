@@ -74,6 +74,10 @@
 .account-logout:disabled { opacity: .6; }
 
 @media (max-width: 760px) {
+  .app-header .account-signin.account-control { min-width: 60px; height: 44px; min-height: 44px; padding: 4px 0; border-radius: 10px; background: transparent; box-shadow: none; }
+  .app-header .account-signin.account-control:hover { background: transparent; }
+  .app-header .account-signin > span { display: inline-flex; align-items: center; justify-content: center; min-width: 56px; min-height: 36px; padding: 6px 10px; border-radius: 10px; background: var(--mobile-signin-bg, var(--accent)); line-height: 1; transition: background .15s; }
+  .app-header .account-signin:hover > span { background: #97e7ff; }
   .account-player-menu summary { padding: .3rem; border-radius: 50%; }
 }
 @media (prefers-reduced-motion: reduce) {

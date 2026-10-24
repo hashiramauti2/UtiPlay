@@ -8,6 +8,7 @@
 
 .arcade-shell {
   --arcade-cyan: #23dbf5;
+  --mobile-signin-bg: #23dbf5;
   --arcade-muted: #abc0e1;
   --arcade-header-height: 73px;
   --arcade-hero-min-height: 514px;
