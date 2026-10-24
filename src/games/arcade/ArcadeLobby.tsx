@@ -1,4 +1,4 @@
-import { ARCADE_PRACTICE_PACKS, ARCADE_TYPE_PRACTICES, FLOW_LABELS, practicePackLabel, type ArcadePracticeSample } from './content'
+import { FLOW_LABELS, type ArcadePracticeSample } from './content'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { arcadeApi, type ArcadeCatalogPack } from '../../services/arcade-api'
 import { playApi, playLoginUrl, type PlaySession } from '../../services/play-api'
@@ -15,6 +15,7 @@ import { HeroAtmosphere } from '../../landing/HeroAtmosphere'
 import { ArcadeCoverArt } from './ArcadeCoverArt'
 import { coverStyle, defaultArcadeCover } from './covers'
 import { ArcadeArenaPicker } from './ArcadeArenaPicker'
+import { ArcadeWarmupDialog } from './ArcadeWarmupDialog'
 import { ARCADE_ARENAS, arenaDuration, readArcadeCatalogFilters, type ArcadeArena } from './arena'
 
 export function ArcadeLobby({ selectedId, onStart, onPractice }: { selectedId?: string | null; onStart: (id: string) => void; onPractice: (sample: ArcadePracticeSample) => void }) {
@@ -37,7 +38,8 @@ export function ArcadeLobby({ selectedId, onStart, onPractice }: { selectedId?: 
   const detailHeading = useRef<HTMLHeadingElement>(null)
   const catalogOrigin = useRef({ top: 0, packId: '', ranking: false })
   const restoreCatalog = useRef(false)
-  const warmup = useRef<HTMLDetailsElement>(null)
+  const challengesHeading = useRef<HTMLHeadingElement>(null)
+  const [warmupOpen, setWarmupOpen] = useState(false)
   const [popup, setPopup] = useState<'ranking' | 'info' | null>(null)
   const ranking = useArcadeRanking(selected?.id, selected?.version)
   const requestId = useRef(crypto.randomUUID())
@@ -136,27 +138,20 @@ export function ArcadeLobby({ selectedId, onStart, onPractice }: { selectedId?: 
           <h1 id="am-hero-title">Main. Ulangi.<br /><span>Rebut Rekormu.<Icon name="crown" /></span></h1>
           <p>Satu paket, beragam permainan. Taklukkan timer dan temui namamu di papan peringkat.</p>
           <div className="am-hero-actions">
-            <details className="am-warmup" ref={warmup} onKeyDown={(event) => { if (event.key === 'Escape') { event.currentTarget.open = false; event.currentTarget.querySelector('summary')?.focus() } }}>
-              <summary><Icon name="rocket" /><span>Coba dulu (Pemanasan)</span><Icon name="chevronDown" /></summary>
-              <div className="am-warmup-menu"><strong>Langsung coba, tanpa akun</strong>{ARCADE_PRACTICE_PACKS.map((sample) => <button key={sample.key} type="button" onClick={() => onPractice(sample.key)}><Icon name={sample.key === 'mixed' ? 'game' : 'grid'} /><span>{practicePackLabel(sample.pack)}<small>{sample.caption}</small></span><Icon name="chevronRight" /></button>)}<p>Latihan tidak mencatat rekor peringkat.</p></div>
-            </details>
-            <StudioLink className="am-studio-link" href="/?view=studio&game=arcade"><Icon name="studio" />Studio Arcade</StudioLink>
+            <button type="button" className="am-explore-button" onClick={() => { audio.controls.playClick(); challengesHeading.current?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); challengesHeading.current?.focus({ preventScroll: true }) }}>Jelajahi Tantangan<Icon name="arrowRight" /></button>
+            <button type="button" className="am-warmup-button" aria-haspopup="dialog" onClick={() => { audio.controls.playClick(); setWarmupOpen(true) }}><Icon name="rocket" />Pemanasan</button>
           </div>
+          <div className="am-hero-studio"><StudioLink className="am-studio-link" href="/?view=studio&game=arcade"><Icon name="studio" />Buat paket di Studio Arcade<Icon name="arrowUpRight" /></StudioLink></div>
         </div>
       </div>
     </section>
     <div className="am-hub-width am-hub-content">
-      <section className="am-type-discovery" aria-labelledby="am-types-title">
-        <div className="am-catalog-heading"><div><h2 id="am-types-title">Pilih jenis permainan</h2><p>Coba satu jenis tanpa akun. Campurkan berbagai jenis dalam paketmu sendiri di Studio.</p></div><button type="button" className="ui-button" onClick={() => onPractice('mixed')}><Icon name="game" />Latihan campuran</button></div>
-        <div className="am-type-grid" role="group" aria-label="Latihan per jenis permainan">{ARCADE_TYPE_PRACTICES.map(sample => <button key={sample.key} type="button" onClick={() => onPractice(sample.key)} aria-label={`Latihan ${QUESTION_LABELS[sample.key]}`}><Icon name={sample.key === 'word-search' ? 'search' : sample.key === 'scramble' ? 'layers' : sample.key === 'audio-quiz' ? 'volume' : 'game'} /><span>{QUESTION_LABELS[sample.key]}</span><Icon name="chevronRight" /></button>)}</div>
-        <a className="am-standalone-link" href="/?game=cari-kata&view=play"><Icon name="arrowRight" />Buka Cari Kata mandiri</a>
-      </section>
       <section id="am-challenges" aria-labelledby="am-challenges-title">
-        <div className="am-catalog-heading"><div><h2 id="am-challenges-title"><span className="am-heading-bolt"><Icon name="bolt" /></span>Pilih Tantanganmu</h2><p>Paket dari guru, beragam permainan. Tantangan mana yang kamu taklukkan hari ini?</p></div><div className="am-catalog-tools"><ArcadeSoundButton compact /></div></div>
+        <div className="am-catalog-heading"><div><h2 id="am-challenges-title" ref={challengesHeading} tabIndex={-1}><span className="am-heading-bolt"><Icon name="bolt" /></span>Pilih Tantanganmu</h2><p>Paket dari guru, beragam permainan. Tantangan mana yang kamu taklukkan hari ini?</p></div><div className="am-catalog-tools"><ArcadeSoundButton compact /></div></div>
         <ArcadeArenaPicker value={mode} onChange={value => { setMode(value); setPage(1); setLoading(true); audio.controls.playClick() }} />
         <div className="am-lobby-filters"><div className="am-catalog-search"><Icon name="search" /><label className="arcade-sr-only" htmlFor="arcade-search">Cari tantangan</label><input id="arcade-search" type="search" placeholder="Cari tantangan…" maxLength={120} value={search} onChange={(event) => setSearch(event.target.value)} /></div><nav className="am-subjects" aria-label="Mata pelajaran">{['Semua', ...subjects.filter((value) => value !== 'Semua')].map((label) => <button key={label} type="button" aria-pressed={subject === label} onClick={() => { if (subject !== label) { setSubject(label); setPage(1); setLoading(true); audio.controls.playClick() } }}>{label}</button>)}</nav></div>
         {loading ? <div className="am-catalog-loading" role="status"><Icon name="spark" />Memuat tantangan…</div> : error ? <div className="am-card am-catalog-message"><Icon name="alert" /><p role="alert">{error}</p><button type="button" className="ui-button" onClick={() => { setLoading(true); setAttempt((v) => v + 1) }}>Coba lagi</button></div> : <>
-          {!packs.length && <div className="am-catalog-message am-empty-catalog"><div className="am-empty-art"><ArcadeCoverArt cover={{ preset: 'controller' }} /></div><h3>{filtered ? 'Tantangannya belum ketemu' : 'Tantangan berikutnya segera hadir!'}</h3><p>{filtered ? 'Coba arena, kata kunci, atau mata pelajaran lain.' : 'Belum ada paket yang diterbitkan. Sambil menunggu, yuk coba pemanasan!'}</p>{filtered ? <button type="button" className="ui-button am-filter-reset" onClick={() => { setMode('all'); setSubject('Semua'); setSearch(''); setQuery(''); setPage(1); setLoading(true) }}>Reset filter</button> : <button type="button" className="ui-button ui-button-primary" onClick={() => onPractice('mixed')}><Icon name="rocket" />Coba pemanasan</button>}</div>}
+          {!packs.length && <div className="am-catalog-message am-empty-catalog"><div className="am-empty-art"><ArcadeCoverArt cover={{ preset: 'controller' }} /></div><h3>{filtered ? 'Tantangannya belum ketemu' : 'Tantangan berikutnya segera hadir!'}</h3><p>{filtered ? 'Coba arena, kata kunci, atau mata pelajaran lain.' : 'Belum ada paket yang diterbitkan. Sambil menunggu, yuk coba pemanasan!'}</p>{filtered ? <button type="button" className="ui-button am-filter-reset" onClick={() => { setMode('all'); setSubject('Semua'); setSearch(''); setQuery(''); setPage(1); setLoading(true) }}>Reset filter</button> : <button type="button" className="ui-button ui-button-primary" aria-haspopup="dialog" onClick={() => setWarmupOpen(true)}><Icon name="rocket" />Coba pemanasan</button>}</div>}
           <ul key={[mode, subject, query, page].join(':')} className="am-catalog am-arena-catalog" aria-label="Paket tantangan Arcade">{packs.map((pack, index) => <li key={pack.id} data-arcade-pack={pack.id} className={`am-challenge-card am-challenge-${coverStyle(pack.cover ?? defaultArcadeCover(pack.id)).tone}`}>
             <div className="am-challenge-art"><ArcadeCoverArt cover={pack.cover ?? defaultArcadeCover(pack.id)} /><span className="am-card-letter" aria-hidden="true">{String.fromCharCode(65 + index)}</span><button type="button" className="am-card-ranking" aria-label={`Lihat leaderboard ${pack.title}`} title={`Papan peringkat ${pack.title}`} onClick={() => choose(pack, true)}><Icon name="trophy" /></button></div>
             <div className="am-challenge-body"><span className="am-card-subject">{pack.subject}</span><h3>{pack.title}</h3><span className={`am-mode-badge am-arena-${pack.flow?.mode ?? 'learn'}`}><Icon name={ARCADE_ARENAS.find(arena => arena.id === (pack.flow?.mode ?? 'learn'))!.icon} />{FLOW_LABELS[pack.flow?.mode ?? 'learn']}</span><span className="am-card-duration">{arenaDuration(pack.flow)}</span><p className="am-card-meta">{pack.questions_count} soal <span>·</span> {pack.types.length} jenis game</p>{pack.description && <p className="am-card-description">{pack.description}</p>}<button type="button" className="am-play-button" onClick={() => choose(pack)}><Icon name="play" />Main Sekarang</button></div>
@@ -168,5 +163,6 @@ export function ArcadeLobby({ selectedId, onStart, onPractice }: { selectedId?: 
       <section className="am-benefits" aria-label="Keseruan Arcade"><div><Icon name="trophy" /><p><strong>Kumpulkan poin</strong><span>Selesaikan tantangan dan naik peringkat.</span></p></div><div><Icon name="bolt" /><p><strong>Latih kemampuan</strong><span>Beragam soal, satu putaran penuh kejutan.</span></p></div><div><Icon name="star" /><p><strong>Bersaing dengan teman</strong><span>Siapa yang bisa merebut rekor tertinggi?</span></p></div></section>
       <a className="am-back-home" href="/#games"><Icon name="arrowLeft" />Jelajahi game lainnya</a>
     </div>
+    {warmupOpen && <ArcadeWarmupDialog onClose={() => setWarmupOpen(false)} onPractice={(sample) => { setWarmupOpen(false); audio.controls.playClick(); onPractice(sample) }} />}
   </div>
 }

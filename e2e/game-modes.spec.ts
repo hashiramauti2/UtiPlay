@@ -25,6 +25,8 @@ for (const width of [320, 390, 768, 1440]) test(`mode discovery stays readable a
 test('Susun Kata launches from Arcade, survives refresh, completes, and replays', async ({ page }) => {
   await page.goto('/#games')
   await page.getByRole('link', { name: 'Mainkan Arcade', exact: true }).click()
+  await page.getByRole('button', { name: 'Pemanasan', exact: true }).click()
+  await page.getByRole('button', { name: 'Pilih jenis soal', exact: true }).click()
   await page.getByRole('button', { name: 'Latihan Susun Kata / Kalimat', exact: true }).click()
   await expect(page).toHaveURL(/demo=scramble/)
   await page.reload()
@@ -44,7 +46,10 @@ test('Susun Kata launches from Arcade, survives refresh, completes, and replays'
 
 for (const [type, label] of Object.entries(QUESTION_LABELS)) test(`Arcade shortcut opens ${type} practice`, async ({ page }) => {
   await page.goto('/?game=arcade&view=play')
-  await expect(page.getByRole('group', { name: 'Latihan per jenis permainan', exact: true }).getByRole('button')).toHaveCount(Object.keys(QUESTION_LABELS).length)
+  await expect(page.getByRole('button', { name: `Latihan ${label}`, exact: true })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Pemanasan', exact: true }).click()
+  await page.getByRole('button', { name: 'Pilih jenis soal', exact: true }).click()
+  await expect(page.getByRole('group', { name: 'Latihan per jenis soal', exact: true }).getByRole('button')).toHaveCount(Object.keys(QUESTION_LABELS).length)
   await page.getByRole('button', { name: `Latihan ${label}`, exact: true }).click()
   await expect(page).toHaveURL(new RegExp(`demo=${type}`))
   await page.getByRole('button', { name: 'Isi latihan', exact: true }).click()

@@ -1,0 +1,62 @@
+.game-dialog:has(.am-warmup-panel) { width: min(680px, calc(100% - 32px)); max-height: calc(100dvh - 48px); padding: 24px; border: 1px solid #758ed566; border-radius: 28px; background: radial-gradient(ellipse at 0 0, #623bb72b, transparent 65%), radial-gradient(ellipse at 100% 100%, #0eafb316, transparent 60%), #0b1730; color: #eaf2ff; font-family: 'Nunito Sans', 'Segoe UI', sans-serif; box-shadow: inset 0 1px 0 #d9e5ff18, 0 32px 100px #0009; overflow: hidden; box-sizing: border-box; }
+.game-dialog[open]:has(.am-warmup-panel) { display: flex; flex-direction: column; animation: am-warmup-enter .22s ease-out; }
+.game-dialog:has(.am-warmup-panel)::backdrop { background: #020819b8; backdrop-filter: blur(10px); }
+.game-dialog:has(.am-warmup-panel) > header { position: relative; top: auto; flex-shrink: 0; padding: 0 0 8px; background: transparent; }
+.game-dialog:has(.am-warmup-panel) > header h2 { color: #f4f4ff; font-size: 1.65rem; font-weight: 900; letter-spacing: -.025em; }
+.game-dialog:has(.am-warmup-panel) > header .ws-icon-button { width: 40px; height: 40px; border-radius: 50%; background: #ffffff08; border-color: #93b8e033; }
+.game-dialog:has(.am-warmup-panel) > .game-dialog-body { min-height: 0; padding: 6px 6px 18px; overflow-y: auto; overscroll-behavior: contain; white-space: normal; }
+.game-dialog:has(.am-warmup-panel) > footer { position: relative; bottom: auto; flex-shrink: 0; padding: 16px 0 0; border-top: 1px solid #7086b82e; background: transparent; }
+.am-warmup-panel .am-warmup-intro { margin: 0 0 22px; color: #afc2df; font-size: .9rem; line-height: 1.6; }
+.am-warmup-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.am-warmup-choice { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-width: 0; padding: 22px; border: 1px solid #677eab55; border-radius: 22px; background: linear-gradient(145deg, #202d4c99, #0e1d34cc); color: #edf3ff; text-align: left; font: inherit; cursor: pointer; transition: border-color .18s, background .18s; }
+.am-warmup-choice:hover { border-color: #a8b7ff; background: linear-gradient(145deg, #353867aa, #172342); }
+.am-warmup-mixed { border-color: #4ed4db66; background: linear-gradient(145deg, #12475888, #10253d); }
+.am-warmup-mixed:hover { border-color: #7aeee3; background: linear-gradient(145deg, #1c5d6988, #15334b); }
+.am-warmup-choice-icon { display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: 8px; border: 1px solid #a69af755; border-radius: 16px; background: linear-gradient(145deg, #8563d555, #39396f44); color: #d2c2ff; box-shadow: inset 0 1px 0 #ffffff1a; }
+.am-warmup-choice-icon svg { width: 25px; height: 25px; }
+.am-warmup-mixed .am-warmup-choice-icon { color: #91f4e5; border-color: #75e4dc66; background: linear-gradient(145deg, #49cdc133, #17638944); }
+.am-warmup-choice strong { font-size: 1.12rem; font-weight: 900; }
+.am-warmup-choice > span:not([class]) { color: #b9cbe4; font-size: .85rem; line-height: 1.6; }
+.am-warmup-choice .am-warmup-choice-action { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; margin-top: auto; padding-top: 12px; color: #d7c9ff; font-size: .8rem; font-weight: 900; }
+.am-warmup-mixed .am-warmup-choice-action { color: #8cf1e7; }
+.am-warmup-choice-action svg { width: 17px; height: 17px; }
+.am-warmup-footer { display: grid; gap: 4px; }
+.am-warmup-footer p { display: flex; align-items: center; gap: 7px; margin: 0; color: #b3c5e0; font-size: .75rem; line-height: 1.6; }
+.am-warmup-footer p svg { width: 15px; height: 15px; color: #87b6c6; }
+.am-warmup-footer a { display: inline-flex; align-items: center; gap: 6px; width: fit-content; min-height: 36px; color: #9fbee5; font-size: .75rem; text-decoration: none; }
+.am-warmup-footer a:hover { color: #88f5ef; }
+.am-warmup-footer a svg { width: 13px; height: 13px; }
+.am-warmup-back { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; margin: 0 0 8px; padding: 0; border: 0; background: transparent; color: #b0c6e8; font: inherit; font-size: .8rem; cursor: pointer; }
+.am-warmup-back:hover { color: #9df1f1; }
+.am-warmup-back svg { width: 16px; height: 16px; }
+.am-warmup-panel h3 { margin: 0 0 6px; font-size: 1.12rem; font-weight: 900; color: #eaf3ff; }
+.am-warmup-panel h3:focus { outline: none; }
+.am-warmup-types { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.am-warmup-types button { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 58px; padding: 10px 12px; border: 1px solid #688eb23b; border-radius: 13px; color: #dfeaff; background: #172b466e; font: inherit; font-size: .8rem; text-align: left; cursor: pointer; transition: background .18s, border-color .18s; }
+.am-warmup-types button:hover { background: #1c3c57; border-color: #7adbe788; }
+.am-warmup-types button > span:nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.am-warmup-type-icon { display: grid; place-items: center; flex-shrink: 0; width: 30px; height: 30px; border-radius: 9px; background: #68a9e111; color: #8edce9; }
+.am-warmup-type-icon svg { width: 18px; height: 18px; }
+.am-warmup-types button > svg { flex-shrink: 0; width: 13px; height: 13px; color: #83a6c8; }
+.am-warmup-extra { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; margin-top: 16px; color: #a5b9d5; font-size: .75rem; }
+.am-warmup-extra button { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0; border: 0; color: #a8e4ee; background: transparent; font: inherit; font-weight: 800; cursor: pointer; }
+.am-warmup-extra svg { width: 15px; height: 15px; }
+@keyframes am-warmup-enter { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+@media (max-width: 600px) {
+  .game-dialog:has(.am-warmup-panel) { width: 100%; max-width: 100%; max-height: calc(100dvh - 24px); margin: auto 0 0; padding: 20px 16px max(12px, env(safe-area-inset-bottom)); border-radius: 26px 26px 0 0; border-bottom: 0; }
+  .game-dialog:has(.am-warmup-panel) > header h2 { font-size: 1.45rem; }
+  .am-warmup-choices { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .am-warmup-choice { display: grid; grid-template-columns: 42px minmax(0, 1fr); gap: 4px 14px; padding: 18px; border-radius: 18px; }
+  .am-warmup-choice-icon { grid-row: span 3; align-self: start; width: 42px; height: 42px; margin: 0; border-radius: 13px; }
+  .am-warmup-choice strong { font-size: 1rem; }
+  .am-warmup-choice .am-warmup-choice-action { grid-column: 2; padding-top: 7px; }
+  .am-warmup-panel .am-warmup-intro { margin-bottom: 16px; font-size: .85rem; }
+  .am-warmup-types button { gap: 7px; padding: 9px; font-size: .75rem; }
+  .am-warmup-type-icon { width: 26px; height: 28px; }
+  .am-warmup-types button > svg { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .game-dialog[open]:has(.am-warmup-panel) { animation: none; }
+  .am-warmup-choice, .am-warmup-types button, .am-explore-button, .am-warmup-button { transition: none; }
+}
+@media (max-width: 360px) { .am-warmup-types { grid-template-columns: minmax(0, 1fr); } }
