@@ -41,7 +41,10 @@ export function LandingPage({ unknownGame }: { unknownGame: string | null }) {
       {unknownGame && <div className="arcade-alert" role="alert">Game “{unknownGame}” belum tersedia. Pilih permainan dari koleksi UtiPlay.</div>}
 
       <section className="arcade-hero" aria-labelledby="app-title">
-        <img className="arcade-hero-art" src="/assets/landing/neon-arcade-hero.webp" alt="" width="2048" height="768" fetchPriority="high" />
+        <picture className="arcade-hero-picture">
+          <source media="(max-width: 600px)" srcSet="/assets/landing/neon-arcade-hero-mobile-v1.webp" width="900" height="1600" />
+          <img className="arcade-hero-art" src="/assets/landing/neon-arcade-hero.webp" alt="" width="2048" height="768" fetchPriority="high" />
+        </picture>
         <HeroAtmosphere />
         <div className="arcade-hero-inner">
           <div className="arcade-hero-copy">
@@ -51,7 +54,7 @@ export function LandingPage({ unknownGame }: { unknownGame: string | null }) {
             <div className="arcade-hero-actions">
               <a className="arcade-button arcade-button-primary" href="#games">Jelajahi game <Icon name="chevronRight" /></a>
               <StudioLink className="arcade-button arcade-button-secondary"><Icon name="studio" />Buka Studio</StudioLink>
-              <a className="arcade-button arcade-button-secondary" href="/?view=join"><Icon name="users" />Masuk dengan PIN</a>
+              <a className="arcade-button arcade-button-secondary" href="/?view=join"><Icon name="users" />Masukkan PIN</a>
             </div>
             <ul className="arcade-features" aria-label="Keunggulan UtiPlay">
               <li><Icon name="bolt" /><div><strong>Tanpa instalasi</strong><span>Langsung main di browser</span></div></li>
