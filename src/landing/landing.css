@@ -115,13 +115,15 @@
 .arcade-hero h1 { margin-top: 10px; font-size: clamp(64px, 6.3vw, 98px); font-weight: 900; line-height: .91; letter-spacing: -.045em; text-shadow: 0 4px 3px #0003; }
 .arcade-hero h1 span { color: #23ddf1; white-space: nowrap; }
 .arcade-hero-subtitle { margin-top: 14px !important; color: #b2c6e8; font-size: clamp(18px, 1.7vw, 26px); font-weight: 700; line-height: 1.5; }
-.arcade-hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; margin-top: 26px; }
+.arcade-hero-actions { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: stretch; gap: 12px; margin-top: 26px; }
 .arcade-button { display: inline-flex; align-items: center; justify-content: center; gap: 13px; min-height: 58px; padding: 13px 30px; border: 1px solid transparent; border-radius: 26px; font-size: 19px; font-weight: 900; transition: background .2s, box-shadow .2s, transform .2s; }
 .arcade-button .ui-icon { width: 23px; height: 23px; }
 .arcade-shell .arcade-button-primary { min-width: 240px; color: #001323; background: var(--arcade-cyan); box-shadow: 0 8px 25px #00bbff20; }
 .arcade-button-primary:hover { background: #71efff; box-shadow: 0 8px 32px #00bbff40; transform: translateY(-2px); }
 .arcade-shell .arcade-button-secondary { color: #c8d8f5; border-color: #17334e; background: #071427b8; }
 .arcade-button-secondary:hover { background: #102a46; border-color: #2a647b; transform: translateY(-2px); }
+.arcade-shell .arcade-hero-actions .arcade-button { min-width: 0; padding-inline: 12px; font-size: clamp(13px, 1.25vw, 16px); gap: 8px; white-space: nowrap; }
+.arcade-hero-actions .ui-icon { flex-shrink: 0; width: 20px; height: 20px; }
 .arcade-features { display: flex; gap: 26px; margin: 42px 0 0; padding: 0; list-style: none; }
 .arcade-features li { display: flex; align-items: center; gap: 13px; white-space: nowrap; }
 .arcade-features .ui-icon { flex-shrink: 0; width: 34px; height: 34px; color: #22e5f5; stroke-width: 1.7; }
@@ -255,6 +257,8 @@
   .arcade-hero-copy { max-width: 80%; }
   .arcade-hero h1 { font-size: 8vw; }
   .arcade-hero-subtitle { font-size: 19px; }
+  .arcade-hero-actions { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); max-width: 360px; }
+  .arcade-shell .arcade-hero-actions .arcade-button { font-size: 16px; }
   .arcade-button { min-height: 52px; font-size: 17px; padding-inline: 24px; }
   .arcade-shell .arcade-button-primary { min-width: 210px; }
   .arcade-features { margin-top: 38px; }
@@ -310,14 +314,10 @@
   .arcade-status-dot { width: 8px; height: 8px; }
   .arcade-hero h1 { margin-top: 14px; font-size: clamp(39px, 10.6vw, 63px); line-height: .97; letter-spacing: -.045em; }
   .arcade-hero-subtitle { max-width: 330px; margin-top: 14px !important; font-size: 16px; line-height: 1.5; }
-  .arcade-hero-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; gap: 10px; margin-top: 22px; }
-  .arcade-hero-actions > .arcade-button:last-child:nth-child(3) { grid-column: 1 / -1; }
+  .arcade-hero-actions { max-width: none; gap: 10px; margin-top: 22px; }
   .arcade-button { min-height: 48px; border-radius: 19px; padding: 11px 16px; font-size: 14px; gap: 7px; }
-  .arcade-hero-actions .arcade-button { min-width: 0; padding: 10px; font-size: 13px; gap: 6px; }
-  .arcade-hero-actions .ui-icon { flex-shrink: 0; }
+  .arcade-shell .arcade-hero-actions .arcade-button { padding: 10px; font-size: 14px; }
   .arcade-button .ui-icon { width: 18px; height: 18px; }
-  .arcade-shell .arcade-hero-actions .arcade-button-primary { min-width: 0; flex: 1.15; }
-  .arcade-hero-actions .arcade-button-secondary { flex: 1; }
   .arcade-features { position: absolute; right: 20px; left: 20px; bottom: 20px; gap: 10px; justify-content: space-between; margin: 0; padding: 13px 9px; border: 1px solid #1c4563; border-radius: 16px; background: #021126e8; backdrop-filter: blur(14px); }
   .arcade-features li { flex: 1; flex-direction: column; gap: 7px; text-align: center; white-space: normal; }
   .arcade-features .ui-icon { width: 25px; height: 25px; }
