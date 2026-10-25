@@ -140,11 +140,16 @@ test('practice pause hides the board, freezes time and cancelled exit retains pr
   await expect(page.locator('.ws-timer')).toHaveText('00:40')
   await page.getByRole('button', { name: 'Lanjut bermain', exact: true }).click()
   await expect(page.locator('.ws-word-list .is-found')).toHaveCount(1)
-  await page.getByRole('button', { name: 'Koleksi game', exact: true }).click()
+  await page.getByRole('button', { name: 'Kembali ke Arcade', exact: true }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog).toContainText('Keluar dari latihan?')
   await dialog.getByRole('button', { name: 'Lanjut bermain', exact: true }).click()
   await expect(page.locator('.ws-word-list .is-found')).toHaveCount(1)
+  await page.clock.resume()
+  await page.getByRole('button', { name: 'Kembali ke Arcade', exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Keluar latihan', exact: true }).click()
+  await expect(page).toHaveURL('http://127.0.0.1:5174/?game=arcade&view=play')
+  await expect(page.getByRole('button', { name: 'Pemanasan', exact: true })).toBeVisible()
 })
 
 test('teacher edits, reorders, duplicates, saves and previews a local multi-board pack', async ({ page }) => {

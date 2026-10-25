@@ -102,6 +102,16 @@ for (const width of [1440, 768, 390, 320]) test(`warmup stays in a separate acce
   await page.screenshot({ path: `test-results/arcade-warmup-${width}.png` })
   await dialog.getByRole('button', { name: 'Pilih jenis soal', exact: true }).click()
   await expect(dialog.getByRole('heading', { name: 'Pilih jenis soal', exact: true })).toBeFocused()
+  const scrollbar = await dialog.locator('.game-dialog-body').evaluate(body => ({
+    width: getComputedStyle(body, '::-webkit-scrollbar').width,
+    track: getComputedStyle(body, '::-webkit-scrollbar-track').backgroundColor,
+    thumb: getComputedStyle(body, '::-webkit-scrollbar-thumb').backgroundImage,
+    arrows: getComputedStyle(body, '::-webkit-scrollbar-button').display,
+  }))
+  expect(parseFloat(scrollbar.width)).toBeLessThanOrEqual(6)
+  expect(scrollbar.track).not.toBe('rgb(255, 255, 255)')
+  expect(scrollbar.thumb).toContain('linear-gradient')
+  expect(scrollbar.arrows).toBe('none')
   expect(await dialog.evaluate(root => [root, ...Array.from(root.querySelectorAll('button, h3, p'))].every(node => node.scrollWidth <= node.clientWidth + 1))).toBe(true)
   await dialog.getByRole('button', { name: 'Latihan Tebak Audio', exact: true }).scrollIntoViewIfNeeded()
   await expect(dialog.getByRole('button', { name: 'Latihan Tebak Audio', exact: true })).toBeInViewport()

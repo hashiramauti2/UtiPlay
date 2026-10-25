@@ -2,6 +2,16 @@ import { expect, test } from '@playwright/test'
 import { mockUi } from './fixtures/studio'
 import { QUESTION_LABELS } from '../src/games/arcade/content'
 
+for (const [width, sample] of [[390, 'mixed'], [1440, 'word-search']] as const) test(`practice back returns to Arcade at ${width}px`, async ({ page }) => {
+  await mockUi(page, 'guest')
+  await page.setViewportSize({ width, height: 844 })
+  await page.goto('/?game=arcade&view=play&demo=' + sample)
+  await page.getByRole('button', { name: 'Kembali ke Arcade', exact: true }).click()
+  await expect(page).toHaveURL('http://127.0.0.1:5174/?game=arcade&view=play')
+  await expect(page.getByRole('button', { name: 'Pemanasan', exact: true })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Latihan Arcade', exact: true })).toHaveCount(0)
+})
+
 for (const [width, height] of [[320, 568], [390, 844], [568, 320], [1440, 900]]) test(`practice launch fits ${width}x${height} and keeps all types in one package`, async ({ page }) => {
   await mockUi(page, 'guest')
   await page.setViewportSize({ width, height })

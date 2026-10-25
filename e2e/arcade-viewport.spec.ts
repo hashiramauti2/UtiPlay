@@ -251,7 +251,7 @@ test('native fullscreen keeps the same run and global exit confirmation visible'
   const before = await page.locator('.ws-board').innerText()
   await page.getByRole('button', { name: 'Layar penuh', exact: true }).click()
   await expect.poll(() => page.evaluate(() => Boolean(document.fullscreenElement))).toBe(true)
-  await page.getByRole('button', { name: 'Koleksi game', exact: true }).click()
+  await page.getByRole('button', { name: 'Kembali ke Arcade', exact: true }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog).toContainText('Keluar dari latihan?')
   await dialog.getByRole('button', { name: 'Lanjut bermain', exact: true }).click()

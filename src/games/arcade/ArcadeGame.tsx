@@ -130,6 +130,7 @@ function ArcadeSession({ pack, onExit, onReplay, onChooseSample }: { pack: Arcad
   const question = run.pack.questions[run.index]
   const remainingMs = remainingTime(run, now)
   const totalScore = run.results.reduce((total, result) => total + result.score, 0)
+  const exitLabel = onExit ? 'Kembali ke editor' : 'Kembali ke Arcade'
   const lastEvent = run.events.at(-1)
   const previousPower = useRef({ used: run.powerUpsUsed, charges: run.charges })
   useEffect(() => {
@@ -169,7 +170,7 @@ function ArcadeSession({ pack, onExit, onReplay, onChooseSample }: { pack: Arcad
     if (wasPlaying) pause()
     if (!active && run.phase !== 'round-result' || await confirm({ title: 'Keluar dari latihan?', message: 'Progres putaran ini akan hilang. Paketmu tetap tersedia.', confirmLabel: 'Keluar latihan', cancelLabel: 'Lanjut bermain' })) {
       if (onExit) onExit()
-      else { approveNavigation(); leavePage('/#games') }
+      else { approveNavigation(); leavePage('/?game=arcade&view=play') }
     }
     else if (wasPlaying) { audio.controls.start(); resume() }
   }
@@ -182,12 +183,12 @@ function ArcadeSession({ pack, onExit, onReplay, onChooseSample }: { pack: Arcad
       <dl className="am-result-stats"><div><dt>Bagian tuntas</dt><dd>{run.found.length}/{totalUnits(question)} {unitLabel(question)}</dd></div><div><dt>Sisa waktu</dt><dd>{Math.floor(last.remainingMs / 1000)} detik</dd></div><div><dt>Total sementara</dt><dd>{totalScore} poin</dd></div></dl>
       <p className="am-result-power">Streak {run.streak}/3 · {run.charges}/3 charge · {last.powerUpsUsed ?? 0} bantuan pada soal ini</p>{!sharedArcadeTime(run) && <AnswerReview question={question} />}
     </div> : undefined
-    return <ArcadePlayLayout run={run} now={now} remaining={remainingMs} score={totalScore} index={run.index} count={pack.questions.length} feedback={message} onAction={(command) => dispatch({ type: 'challenge', command, now: Date.now() })} onPause={pause} onResume={() => { audio.controls.start(); resume() }} onExit={() => { void exitPreview() }} exitLabel={onExit ? 'Kembali ke editor' : 'Koleksi game'} result={result}
+    return <ArcadePlayLayout run={run} now={now} remaining={remainingMs} score={totalScore} index={run.index} count={pack.questions.length} feedback={message} onAction={(command) => dispatch({ type: 'challenge', command, now: Date.now() })} onPause={pause} onResume={() => { audio.controls.start(); resume() }} onExit={() => { void exitPreview() }} exitLabel={exitLabel} result={result}
       resultAction={result && run.autoAdvanceAt != null ? <span role="status">Lanjut otomatis…</span> : result ? <button type="button" className="ui-button ui-button-primary" onClick={() => dispatch({ type: 'next', now: Date.now() })}>{pack.flow?.mode === 'staged' && run.index + 1 < pack.questions.length ? 'Mulai babak berikutnya' : run.index + 1 < pack.questions.length ? 'Lanjut ke soal ' + (run.index + 2) : 'Lihat hasil putaran'}<Icon name="arrowRight" /></button> : undefined} />
   }
-  if (run.phase === 'ready') return <ArcadePracticeIntro pack={pack} onStart={start} onBack={() => { void exitPreview() }} backLabel={onExit ? 'Kembali ke editor' : 'Koleksi game'} onChooseSample={onChooseSample} />
+  if (run.phase === 'ready') return <ArcadePracticeIntro pack={pack} onStart={start} onBack={() => { void exitPreview() }} backLabel={exitLabel} onChooseSample={onChooseSample} />
   const result = <>
-    <div className="am-topline"><span className="am-practice"><Icon name="game" />Latihan Arcade</span><div className="am-actions"><button type="button" className="ui-button" disabled={audio.unavailable} aria-pressed={!audio.muted && !audio.unavailable} onClick={audio.toggle}><Icon name={audio.muted ? 'volumeOff' : 'volume'} />{audio.unavailable ? 'Suara tidak tersedia' : audio.muted ? 'Suara mati' : 'Suara aktif'}</button>{onExit ? <button type="button" className="ui-button" onClick={() => { void exitPreview() }}>Kembali ke editor</button> : <a className="ui-button" href="/#games"><Icon name="arrowLeft" />Koleksi game</a>}</div></div>
+    <div className="am-topline"><span className="am-practice"><Icon name="game" />Latihan Arcade</span><div className="am-actions"><button type="button" className="ui-button" disabled={audio.unavailable} aria-pressed={!audio.muted && !audio.unavailable} onClick={audio.toggle}><Icon name={audio.muted ? 'volumeOff' : 'volume'} />{audio.unavailable ? 'Suara tidak tersedia' : audio.muted ? 'Suara mati' : 'Suara aktif'}</button>{onExit ? <button type="button" className="ui-button" onClick={() => { void exitPreview() }}>{exitLabel}</button> : <a className="ui-button" href="/?game=arcade&view=play"><Icon name="arrowLeft" />{exitLabel}</a>}</div></div>
     {run.phase === 'finished' ? <section className="am-card am-summary">
       <span className="am-emblem"><Icon name="spark" /></span><span className="ws-eyebrow">Putaran tuntas</span><h1 ref={heading} tabIndex={-1}>Perjuanganmu bernilai!</h1><p>{pack.title} · {run.results.length} soal</p><strong className="am-final-score">{totalScore}<small>POIN LATIHAN</small></strong>
       <button type="button" className="ui-button" onClick={() => setReviewOpen(true)}>Lihat pembahasan</button>{reviewOpen && <GameDialog title="Pembahasan putaran" onClose={() => setReviewOpen(false)}><ArcadeReview questions={pack.questions} results={run.results} /></GameDialog>}<p className="am-result-power">{run.powerUpsUsed} power-up dipakai · {run.charges} charge tersisa</p><ol className="am-round-list" aria-label="Hasil setiap soal">{run.results.map((item, index) => <li key={item.questionId}><span className="am-number">{index + 1}</span><div><strong>{item.title}</strong><p>{QUESTION_LABELS[pack.questions[index].type]} · {item.status === 'complete' ? 'Tuntas' : item.status === 'incorrect' ? 'Belum tepat' : 'Waktu habis'} · {item.found}/{item.total} {unitLabel(pack.questions[index])}{item.powerUpsUsed ? ` · ${item.powerUpsUsed} bantuan` : ''}</p></div><strong>+{item.score}</strong></li>)}</ol>

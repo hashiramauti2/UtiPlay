@@ -15,6 +15,6 @@ export function GameDialog({ title, children, onClose, footer }: { title: string
   }, [])
   return createPortal(<dialog ref={ref} className="game-dialog arcade-scrollbar" aria-labelledby={titleId} onCancel={(event) => { event.preventDefault(); onClose() }} onClick={(event) => { if (event.target === event.currentTarget) onClose() }}>
     <header><div><h2 id={titleId}>{title}</h2>{clock && <p className="game-dialog-clock">{clock}</p>}</div><button type="button" className="ws-icon-button" aria-label="Tutup detail" onClick={onClose} autoFocus><Icon name="close" /></button></header>
-    <div className="game-dialog-body">{children}</div>{footer && <footer>{footer}</footer>}
+    <div className="game-dialog-body arcade-scrollbar">{children}</div>{footer && <footer>{footer}</footer>}
   </dialog>, document.body)
 }
