@@ -9,6 +9,8 @@
 .ap-tile { display: flex; align-items: stretch; }
 .ap-tile > button:first-child { flex: 1; min-width: 0; width: 100%; }
 .ap-tile-text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
-.ap-inspect, .ap-read-button { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; gap: 6px; min-height: 44px; min-width: 44px; color: #b5e7fa; background: #193750; border: 1px solid #43677f; border-radius: 9px; font: inherit; cursor: pointer; }
+.ap-read-button { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; gap: 6px; min-height: 44px; min-width: 44px; color: #b5e7fa; background: #193750; border: 1px solid #43677f; border-radius: 9px; font: inherit; cursor: pointer; }
 .ap-read-button { font-size: 12px; padding: 6px 10px; }
-.ap-inspect { width: 44px; }
+.ap-token-tile { --fit-max: 18; }
+.arcade-play .ap-token-tile .ap-tile-text { display: flex; align-items: center; justify-content: center; flex: 1; min-width: 0; min-height: 0; height: 100%; overflow: visible; -webkit-line-clamp: unset; line-height: 1.3; }
+.ap-token-tile [data-fit-text] { display: block; width: 100%; white-space: normal; overflow-wrap: anywhere; }

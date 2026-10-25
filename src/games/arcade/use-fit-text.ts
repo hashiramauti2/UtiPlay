@@ -26,6 +26,7 @@ export function useFitText(content: string) {
     }
     const observer = new ResizeObserver(fit)
     observer.observe(area)
+    if (slot !== area) observer.observe(slot)
     fit()
     void document.fonts.ready.then(fit)
     return () => { active = false; observer.disconnect() }

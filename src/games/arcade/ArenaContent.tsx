@@ -4,21 +4,19 @@ import { Icon } from '../../ui/Icon'
 import { GameDialog } from '../shared/GameDialog'
 import { useElementSize } from '../shared/use-element-size'
 import { GameReadingContext } from '../shared/game-reading-context'
+import { useFitText } from './use-fit-text'
 
-export function ReadMore({ title, children, label = 'Baca lengkap' }: { title: string; children: ReactNode; label?: string }) {
+export function ReadMore({ title, children, label = 'Baca lengkap', trigger }: { title: string; children: ReactNode; label?: string; trigger?: ReactNode }) {
   const [open, setOpen] = useState(false)
   const { allowed } = useContext(GameReadingContext)
   useEffect(() => { if (!allowed) setOpen(false) }, [allowed])
-  return <><button type="button" className="ap-read-button" onClick={() => setOpen(true)} aria-label={label}><Icon name="search" /><span>{label}</span></button>{open && allowed && <GameDialog title={title} onClose={() => setOpen(false)}>{children}</GameDialog>}</>
+  return <><button type="button" className="ap-read-button" onClick={() => setOpen(true)} aria-label={label}>{trigger ?? <><Icon name="search" /><span>{label}</span></>}</button>{open && allowed && <GameDialog title={title} onClose={() => setOpen(false)}>{children}</GameDialog>}</>
 }
 
 export function TextButton({ text, children, fitText = false, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { text: string; fitText?: boolean }) {
-  const [open, setOpen] = useState(false)
-  const { allowed } = useContext(GameReadingContext)
-  useEffect(() => { if (!allowed) setOpen(false) }, [allowed])
-  return <div className="ap-tile"><button type="button" {...props}><span className="ap-tile-text">{fitText ? <span data-fit-text>{text}</span> : text}</span>{children}</button>{text.length > (fitText ? 100 : 24) && <button type="button" className="ap-inspect" aria-label={`Baca lengkap: ${text}`} onClick={() => setOpen(true)}><Icon name="search" /></button>}
-    {open && allowed && <GameDialog title="Baca pilihan" onClose={() => setOpen(false)} footer={!props.disabled && props.onClick ? <button type="button" className="ui-button ui-button-primary" onClick={(event) => { setOpen(false); props.onClick?.(event) }}>Pilih ini<Icon name="check" /></button> : undefined}>{text}</GameDialog>}
-  </div>
+  const ref = useFitText(text)
+  // Choice cards already own their fitted text area and typography.
+  return <div ref={fitText ? undefined : ref} className={`ap-tile${fitText ? '' : ' ap-token-tile'}`}><button type="button" {...props}><span className="ap-tile-text"><span data-fit-text>{text}</span></span>{children}</button></div>
 }
 
 /** Pagination changes presentation only. Keys and action indexes remain the original ones. */

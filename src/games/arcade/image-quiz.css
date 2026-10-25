@@ -46,8 +46,6 @@
   .iq-options .mc-answer-slot { --fit-max: 22; }
   .arcade-play .iq-options .am-choice { padding: 8px; gap: 8px; border-radius: 16px; }
   .arcade-play .iq-options .ap-choice-letter { flex-basis: 32px; height: 36px; font-size: 23px; border-radius: 9px; }
-  .iq-options .mc-answer-slot:has(.ap-inspect) .am-choice { padding-right: 38px; }
-  .iq-options .ap-inspect { width: 32px; }
   .arcade-play .iq-challenge.iq-long-answers { grid-template-rows: minmax(0, .9fr) minmax(0, .4fr) minmax(0, 1.7fr) auto; }
   .iq-long-answers .iq-options { grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(var(--mc-count), minmax(0, 1fr)); }
   .arcade-play .iq-challenge.iq-long-prompt { grid-template-rows: minmax(0, .6fr) minmax(0, 1fr) minmax(0, 1.5fr) auto; }

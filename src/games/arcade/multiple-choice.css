@@ -43,8 +43,6 @@
 .arcade-play .mc-answer-slot .ap-choice-letter { flex: 0 0 clamp(36px, 4.6vw, 58px); height: clamp(36px, 4.6vw, 58px); border-radius: 13px; font-size: clamp(24px, 3vw, 36px); font-weight: 900; background: #ffffff36; }
 .arcade-play .mc-answer-slot .ap-tile-text { display: flex; align-items: center; height: 100%; min-height: 0; min-width: 0; overflow: visible; -webkit-line-clamp: unset; line-height: 1.2; font-weight: 800; }
 .mc-answer-slot [data-fit-text] { display: block; width: 100%; overflow-wrap: anywhere; }
-.mc-answer-slot .ap-inspect { position: absolute; right: 0; top: 0; width: 44px; min-height: 44px; border: 0; background: #062448bb; border-radius: 0 18px 0 12px; }
-.mc-answer-slot:has(.ap-inspect) .am-choice { padding-right: 48px; }
 .ap-type-multiple-choice .ap-footer { padding-top: 4px; }
 .ap-type-multiple-choice .am-power-counts { padding: 10px 14px; border: 1px solid #1d4b73; border-radius: 14px; background: #03152be8; }
 .ap-type-multiple-choice .am-power-compact .am-power-button { min-height: 48px; padding: 10px 20px; border: 1px solid #22ffe1; border-radius: 18px; background: linear-gradient(135deg, #00d8ad, #009d82); }
@@ -73,7 +71,6 @@
   .mc-answer-slot { --fit-max: 25; }
   .arcade-play .mc-answer-slot .am-choice { padding: 8px 12px; gap: 12px; border-radius: 15px; box-shadow: 0 4px 0 var(--mc-shadow), 0 6px 10px var(--mc-glow), inset 0 1px 2px #ffffff66; }
   .arcade-play .mc-answer-slot .ap-choice-letter { flex-basis: 38px; height: 38px; border-radius: 10px; font-size: 26px; }
-  .mc-answer-slot:has(.ap-inspect) .am-choice { padding-right: 44px; }
   .ap-type-multiple-choice .am-power-counts { padding: 7px 8px; }
   .ap-type-multiple-choice .am-power-compact .am-power-button { min-height: 44px; padding: 8px 12px; }
 }
@@ -95,8 +92,6 @@
   .arcade-play .mc-answer-slot .am-choice { padding-block: 6px; }
   .arcade-play .mc-long-answers .am-choice { gap: 6px; padding: 5px 8px; }
   .arcade-play .mc-long-answers .ap-choice-letter { flex-basis: 27px; height: 32px; font-size: 20px; }
-  .mc-long-answers .mc-answer-slot:has(.ap-inspect) .am-choice { padding-right: 36px; }
-  .mc-long-answers .mc-answer-slot .ap-inspect { width: 32px; }
 }
 @media (max-height: 650px) and (max-width: 499px) {
   .ap-type-multiple-choice .ap-header { padding-block: 3px; }
@@ -133,7 +128,5 @@
   .mc-long-prompt .mc-mascot { display: none; }
   .arcade-play .mc-answer-slot .am-choice { gap: 6px; padding: 6px; }
   .arcade-play .mc-answer-slot .ap-choice-letter { flex-basis: 26px; height: 30px; font-size: 18px; border-radius: 7px; }
-  .mc-answer-slot:has(.ap-inspect) .am-choice { padding-right: 34px; }
-  .mc-answer-slot .ap-inspect { width: 32px; }
   .ap-type-multiple-choice .am-power-counts { padding: 4px; }
 }

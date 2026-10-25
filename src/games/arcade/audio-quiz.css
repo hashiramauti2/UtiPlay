@@ -22,8 +22,6 @@
 .aq-player.has-error .aq-enable { min-height: 28px; font-size: 11px; }
 .arcade-play .aq-long-answers .am-choice { padding: 4px 8px; gap: 6px; }
 .arcade-play .aq-long-answers .ap-choice-letter { flex-basis: 26px; height: 28px; font-size: 19px; border-radius: 8px; }
-.aq-long-answers .mc-answer-slot:has(.ap-inspect) .am-choice { padding-right: 36px; }
-.aq-long-answers .mc-answer-slot .ap-inspect { width: 32px; min-height: 32px; height: 32px; }
 .aq-challenge .aq-options { grid-column: 2; grid-row: 1/-1; min-height: 0; min-width: 0; }
 .am-answer-review > .aq-player { max-width: 420px; margin-top: 12px; }
 .aq-editor-preview { max-width: 480px; }

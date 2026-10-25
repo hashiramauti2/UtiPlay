@@ -151,7 +151,7 @@ test('help pauses practice, fullscreen fallback preserves the board, resize canc
   await expect(page.locator('.ws-board')).toHaveText(letters.replaceAll('\n', ''))
 })
 
-test('four long choices stay visible, can be inspected, and submit original index', async ({ page }) => {
+test('four long choices remain fully readable and submit the original answer index', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 }); await mockUi(page)
   await load(page, maximum[2])
   await page.getByRole('button', { name: 'Baca soal', exact: true }).click()
@@ -159,10 +159,11 @@ test('four long choices stay visible, can be inspected, and submit original inde
   await page.getByRole('button', { name: 'Tutup detail' }).click()
   await expect(page.locator('.am-choice')).toHaveCount(4)
   await expect(page.getByRole('button', { name: 'pilihan jawaban: halaman berikutnya', exact: true })).toHaveCount(0)
-  await page.getByRole('button', { name: 'Baca lengkap:', exact: false }).first().click()
-  const detail = page.getByRole('dialog')
-  await expect(detail).toContainText('Pilihan jawaban yang panjang')
-  await detail.getByRole('button', { name: 'Pilih ini' }).click()
+  await expect(page.locator('.ap-inspect')).toHaveCount(0)
+  await expect.poll(() => page.locator('.mc-answer-slot [data-fit-text]').evaluateAll(nodes => nodes.every(node => node.scrollHeight <= node.parentElement!.clientHeight + 1 && node.scrollWidth <= node.parentElement!.clientWidth + 1))).toBe(true)
+  const correct = maximum[2] as { options: string[] }
+  await page.locator('.am-choice').filter({ hasText: correct.options[0] }).click()
+  await expect(page.getByRole('heading', { name: 'Tantangan ditaklukkan!', exact: true })).toBeVisible()
   await expect(page.locator('.ap-result')).toContainText('Jawaban benar:')
   await expect(page.getByRole('button', { name: 'Lihat hasil putaran' })).toBeInViewport({ ratio: 1 })
 })
