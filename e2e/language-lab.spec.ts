@@ -1,0 +1,215 @@
+import { expect, test, type Page } from '@playwright/test'
+import { mockUi } from './fixtures/studio'
+import type { LabAttempt, LabCatalog, LabKind, LabPack, LabRun, LabSource } from '../src/services/language-lab-api'
+
+const API = process.env.E2E_PLAY_API_BASE_URL || 'http://127.0.0.1:8010'
+const base = API + '/api/v1/utiplay/language-lab'
+const catalog: LabCatalog = { id: 'commands-prohibitions', title: 'Commands & Prohibitions', description: '5 level, 30 latihan.', levels: Array.from({ length: 5 }, (_, i) => ({ number: i + 1, title: (i + 1) + ' · ' + ['Classroom words', 'Simple commands', 'Rules and prohibitions', 'Listen and repeat', 'Short conversations'][i], count: 6, unlocked: i === 0, mastered: false, best_score: null, resume: null })) }
+function sample(kind: LabKind = 'speak-read'): LabRun {
+  return { id: 'lab-run', pack_id: catalog.id, title: catalog.title, level: 1, level_title: '1 · Classroom words', phase: 'playing', count: 1, answered: 0, score: 0, mastered: false, skills: {}, created_at: '2026-10-27T00:00:00Z', finished_at: null, sequence: 0, index: 0, expires_at: '2026-11-03T00:00:00Z', task: { kind, prompt: kind === 'speak-response' ? 'Guru: “Please close the door.” Jawab dengan “All right, Miss” atau “Okay, Miss”.' : kind === 'listen-order' ? 'Dengarkan, lalu susun kata sesuai instruksi.' : 'Ucapkan kalimat ini dalam bahasa Inggris.', speech_text: 'Open your book', text: kind === 'speak-read' ? 'Open your book' : null, choices: ['Open', 'Close', 'Clean'], words: ['book', 'Open', 'your'] }, attempts: [], review: null }
+}
+async function speechMock(page: Page, mode: 'available' | 'unsupported' | 'denied' = 'available') {
+  await page.addInitScript(({ mode }) => {
+    let recognizer: { onresult: ((e: unknown) => void) | null; onerror: ((e: unknown) => void) | null; onend: (() => void) | null } | null = null
+    class FakeRecognition {
+      lang = ''; continuous = false; interimResults = true
+      onresult: ((e: unknown) => void) | null = null; onerror: ((e: unknown) => void) | null = null; onend: (() => void) | null = null
+      start() { recognizer = { onresult: event => this.onresult?.(event), onerror: event => this.onerror?.(event), onend: () => this.onend?.() }; if (mode === 'denied') setTimeout(() => { this.onerror?.({ error: 'not-allowed' }); this.onend?.() }, 10) }
+      stop() { this.onend?.() }
+      abort() { this.onend?.() }
+    }
+    Object.defineProperty(window, 'SpeechRecognition', { configurable: true, value: mode === 'unsupported' ? undefined : FakeRecognition })
+    Object.defineProperty(window, 'webkitSpeechRecognition', { configurable: true, value: undefined })
+    Object.defineProperty(window, '__labRecognize', { value: (text: string) => { recognizer?.onresult?.({ resultIndex: 0, results: [{ isFinal: true, 0: { transcript: text } }] }); recognizer?.onend?.() } })
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { cancel() {}, getVoices: () => [], speak(utterance: { onend?: () => void }) { setTimeout(() => utterance.onend?.(), 10) } } })
+  }, { mode })
+}
+async function fixture(page: Page, options: { kind?: LabKind; guest?: boolean; speech?: 'available' | 'unsupported' | 'denied'; failAnswer?: boolean; finished?: boolean; audioClip?: boolean } = {}) {
+  await mockUi(page, options.guest ? 'guest' : 'teacher')
+  await speechMock(page, options.speech)
+  let run = sample(options.kind)
+  if (options.audioClip) run.task!.audio_url = '/assets/language-lab/english-4.mp3'
+  const commands: { command_id: string; action: string; source: LabSource; answer: string; sequence: number }[] = []
+  let failed = false
+  const apply = (body: typeof commands[number]) => {
+    if (body.sequence < run.sequence) return
+    if (body.action === 'answer') {
+      const correct = body.answer === 'Open your book' || body.answer === 'Open' || body.answer === 'Okay Miss'
+      const speaking = run.task!.kind.startsWith('speak-')
+      const skill = speaking ? body.source === 'microphone' ? 'speaking' : 'typing' : body.source === 'reading' ? 'reading' : 'listening'
+      const attempt: LabAttempt = { index: 0, kind: run.task!.kind, source: body.source, skill, answer: body.answer, at: '2026-10-27T00:00:01Z', correct, score: correct ? 100 : 20, target: 'Open your book', explanation: 'Command dimulai dengan kata kerja dasar.' }
+      run = { ...run, sequence: run.sequence + 1, answered: 1, attempts: [...run.attempts, attempt], skills: { ...run.skills, [skill]: (run.skills[skill] ?? 0) + 1 } }
+    } else run = { ...run, phase: 'finished', sequence: run.sequence + 1, score: 100, mastered: true, finished_at: '2026-10-27T00:05:00Z', task: null, review: [{ kind: run.task!.kind, prompt: run.task!.prompt, target: 'Open your book', explanation: 'Command dimulai dengan kata kerja dasar.', attempts: run.attempts }] }
+  }
+  if (options.finished) {
+    apply({ command_id: 'setup', action: 'answer', source: 'microphone', answer: 'Open your book', sequence: 0 })
+    apply({ command_id: 'setup2', action: 'next', source: 'microphone', answer: '', sequence: 1 })
+  }
+  await page.route(base + '/**', async route => {
+    const path = new URL(route.request().url()).pathname
+    if (path.endsWith('/catalog')) return route.fulfill({ json: { data: [catalog], meta: { page: 1, last_page: 1 } } })
+    if (path.endsWith('/commands')) {
+      const body = route.request().postDataJSON(); commands.push(body); apply(body)
+      if (options.failAnswer && !failed && body.action === 'answer') { failed = true; return route.abort('failed') }
+      return route.fulfill({ json: { data: run } })
+    }
+    if (path.endsWith('/runs') && route.request().method() === 'POST') return route.fulfill({ json: { data: run } })
+    if (path.endsWith('/runs')) {
+      if (options.guest) return route.fulfill({ status: 401, json: { error: { message: 'Masuk terlebih dahulu.' } } })
+      return route.fulfill({ json: { data: [run], meta: { page: 1, last_page: 1 } } })
+    }
+    if (path.endsWith('/runs/lab-run')) return route.fulfill({ json: { data: run } })
+    return route.fallback()
+  })
+  return { commands }
+}
+
+for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }, { width: 320, height: 568 }]) {
+  test('speaking fits one viewport and saves a microphone transcript ' + viewport.width, async ({ page }) => {
+    await page.setViewportSize(viewport); const state = await fixture(page)
+    await page.goto('/?game=language-lab&run=lab-run')
+    await expect(page.getByRole('heading', { name: 'Ucapkan kalimat ini dalam bahasa Inggris.' })).toBeVisible()
+    await page.getByRole('button', { name: 'Mulai bicara' }).click()
+    await page.evaluate(() => (window as unknown as { __labRecognize: (text: string) => void }).__labRecognize('Open your book'))
+    await expect(page.locator('.ll-transcript')).toHaveText('Open your book')
+    await page.getByRole('button', { name: 'Kirim jawaban' }).click()
+    await expect(page.getByText('Tepat! · 100/100')).toBeVisible()
+    expect(state.commands[0].source).toBe('microphone')
+    const bounds = await page.locator('.ll-play-shell').evaluate(el => ({ scroll: el.scrollHeight, height: el.clientHeight, width: el.scrollWidth, clientWidth: el.clientWidth }))
+    expect(bounds.scroll).toBeLessThanOrEqual(bounds.height + 1); expect(bounds.width).toBeLessThanOrEqual(bounds.clientWidth + 1)
+    await page.screenshot({ path: 'test-results/language-lab/speaking-' + viewport.width + '.png' })
+    await page.getByRole('button', { name: 'Lihat pembahasan' }).click()
+    await expect(page.getByRole('dialog')).toContainText('Command dimulai')
+    await page.getByRole('button', { name: 'Tutup detail' }).click()
+    await page.getByRole('button', { name: 'Lihat hasil level' }).click()
+    await expect(page.getByRole('heading', { name: 'Pembahasan & percobaan' })).toBeVisible()
+    await page.reload()
+    await page.getByText('1. Baca & ucapkan').click()
+    await expect(page.locator('.ll-attempt')).toContainText('Speaking')
+    await expect(page.locator('.ll-attempt')).toContainText('Open your book')
+  })
+}
+
+test('catalog locks later levels and guest sees a sign-in action', async ({ page }) => {
+  await fixture(page, { guest: true }); await page.goto('/?game=language-lab')
+  await expect(page.getByRole('link', { name: 'Masuk untuk berlatih' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Terkunci' })).toHaveCount(4)
+  await expect(page.getByRole('button', { name: 'Mulai level' })).toBeDisabled()
+  await page.getByRole('button', { name: 'Riwayat latihan' }).click()
+  await expect(page.getByText('Masuk untuk melihat riwayat akunmu.')).toBeVisible()
+})
+
+test('unsupported speech falls back to typing with a distinct source', async ({ page }) => {
+  const state = await fixture(page, { speech: 'unsupported' }); await page.goto('/?game=language-lab&run=lab-run')
+  await expect(page.getByRole('button', { name: 'Mulai bicara' })).toBeDisabled()
+  await page.getByRole('button', { name: 'Gunakan latihan ketik' }).click()
+  await page.getByRole('textbox').fill('Open your book')
+  await page.getByRole('button', { name: 'Kirim jawaban' }).click()
+  await expect(page.getByText('Tepat! · 100/100')).toBeVisible()
+  expect(state.commands[0].source).toBe('typing')
+  await page.getByRole('button', { name: 'Lihat hasil level' }).click()
+  await page.getByText('1. Baca & ucapkan').click()
+  await expect(page.locator('.ll-attempt')).toContainText('Latihan ketik')
+})
+
+test('permission denial does not spend an attempt', async ({ page }) => {
+  const state = await fixture(page, { speech: 'denied' }); await page.goto('/?game=language-lab&run=lab-run')
+  await page.getByRole('button', { name: 'Mulai bicara' }).click()
+  await expect(page.getByRole('alert')).toContainText('Izin mikrofon belum diberikan')
+  await expect(page.getByRole('button', { name: 'Kirim jawaban' })).toBeDisabled()
+  expect(state.commands).toHaveLength(0)
+})
+
+test('lost response retries the same command without a duplicate attempt', async ({ page }) => {
+  const state = await fixture(page, { failAnswer: true, speech: 'unsupported' })
+  await page.goto('/?game=language-lab&run=lab-run')
+  await page.getByRole('button', { name: 'Gunakan latihan ketik' }).click()
+  await page.getByRole('textbox').fill('Open your book')
+  await page.getByRole('button', { name: 'Kirim jawaban' }).click()
+  await page.getByRole('button', { name: 'Kirim ulang jawaban' }).click()
+  await expect(page.getByText('Percobaan 1/3')).toBeVisible()
+  expect(state.commands[0].command_id).toBe(state.commands[1].command_id)
+})
+
+test('listening word order uses a rearrangeable bank and records text assistance', async ({ page }) => {
+  const state = await fixture(page, { kind: 'listen-order' }); await page.goto('/?game=language-lab&run=lab-run')
+  await page.getByRole('button', { name: 'Teks bantuan' }).click()
+  for (const word of ['Open', 'your', 'book']) await page.locator('.ll-word-bank').getByRole('button', { name: word, exact: true }).click()
+  await page.getByRole('button', { name: 'Kirim jawaban' }).click()
+  await expect(page.getByText('Tepat! · 100/100')).toBeVisible()
+  expect(state.commands[0].answer).toBe('Open your book'); expect(state.commands[0].source).toBe('reading')
+})
+
+test('saved results are reachable from history and remain available after refresh', async ({ page }) => {
+  await fixture(page, { finished: true }); await page.goto('/?game=language-lab&history=1')
+  await page.getByRole('button', { name: 'Lihat pembahasan' }).click()
+  await expect(page).toHaveURL(/run=lab-run/)
+  await page.reload(); await page.getByText('1. Baca & ucapkan').click()
+  await expect(page.locator('.ll-attempt')).toContainText('Open your book')
+})
+
+test('teacher edits and publishes a copied lesson in Studio', async ({ page }) => {
+  await fixture(page)
+  const pack: LabPack = { id: 'commands-prohibitions', title: 'Commands & Prohibitions', description: '', visibility: 'public', revision: 1, levels: [{ title: 'Level 1', tasks: [{ kind: 'speak-read', prompt: 'Ucapkan kalimat ini.', target: 'Open your book', explanation: 'Buka bukumu.', choices: [], alternatives: [] }] }] }
+  const saved: unknown[] = []
+  await page.route(base + '/packs', async route => {
+    if (route.request().method() === 'POST') {
+      const body = route.request().postDataJSON(); saved.push(body)
+      return route.fulfill({ status: 201, json: { data: { ...body, id: 'teacher-pack', revision: 1 } } })
+    }
+    return route.fulfill({ json: { data: [], meta: { page: 1, last_page: 1 } } })
+  })
+  await page.route(base + '/packs/commands-prohibitions', route => route.fulfill({ json: { data: pack } }))
+  await page.goto('/?view=studio&game=language-lab')
+  await page.getByRole('button', { name: 'Salin paket contoh' }).click()
+  await page.getByRole('textbox', { name: 'Judul paket' }).fill('Commands kelas 8')
+  await page.getByRole('button', { name: 'Simpan & terbitkan' }).click()
+  await expect(page.getByRole('status')).toContainText('Materi terbit')
+  expect(saved).toHaveLength(1)
+  await expect(page.getByRole('link', { name: 'Tautan latihan siswa' })).toHaveAttribute('href', '/?game=language-lab&pack=teacher-pack')
+  await page.screenshot({ path: 'test-results/language-lab/studio.png' })
+})
+
+
+for (const kind of ['listen-choice', 'listen-type', 'speak-shadow', 'speak-response'] as const) {
+  test('supports ' + kind + ' on a small phone', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 })
+    const state = await fixture(page, { kind })
+    await page.goto('/?game=language-lab&run=lab-run')
+    if (kind === 'listen-choice') await page.getByRole('button', { name: 'Open', exact: true }).click()
+    else if (kind === 'listen-type') await page.getByRole('textbox').fill('Open your book')
+    else {
+      if (kind === 'speak-shadow') await expect(page.getByText('Open your book', { exact: true })).toHaveCount(0)
+      await page.getByRole('button', { name: 'Mulai bicara' }).click()
+      await page.evaluate(text => (window as unknown as { __labRecognize: (text: string) => void }).__labRecognize(text), kind === 'speak-response' ? 'Okay Miss' : 'Open your book')
+    }
+    await page.getByRole('button', { name: 'Kirim jawaban' }).click()
+    await expect(page.getByText('Tepat! · 100/100')).toBeVisible()
+    expect(state.commands[0].source).toBe(kind === 'listen-choice' ? 'choice' : kind === 'listen-type' ? 'typing' : 'microphone')
+    await expect(page.getByRole('button', { name: 'Lihat hasil level' })).toBeInViewport()
+    await page.getByRole('button', { name: 'Lihat hasil level' }).click()
+    await expect(page.getByRole('heading', { name: 'Pembahasan & percobaan' })).toBeVisible()
+  })
+}
+for (const width of [320, 390, 768, 1440]) {
+  test('catalog remains readable at ' + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await fixture(page); await page.goto('/?game=language-lab')
+    await expect(page.getByRole('heading', { name: 'Language Lab' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Terkunci' })).toHaveCount(4)
+    const overflow = await page.locator('.ll-shell').evaluate(el => el.scrollWidth - el.clientWidth)
+    expect(overflow).toBeLessThanOrEqual(1)
+    await page.screenshot({ path: 'test-results/language-lab/catalog-' + width + '.png', fullPage: true })
+  })
+}
+
+
+test('prepared audio plays in the browser and returns to its idle state', async ({ page }) => {
+  await fixture(page, { audioClip: true })
+  await page.goto('/?game=language-lab&run=lab-run')
+  const audio = page.waitForResponse(response => response.url().endsWith('/assets/language-lab/english-4.mp3'))
+  await page.getByRole('button', { name: 'Dengarkan contoh' }).click()
+  expect((await audio).ok()).toBeTruthy()
+  await expect(page.getByRole('button', { name: 'Hentikan contoh' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Dengarkan contoh' })).toBeVisible({ timeout: 10_000 })
+})

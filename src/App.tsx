@@ -16,6 +16,7 @@ import './styles/runtime-viewport.css'
 const PickASideHost = lazy(() => import('./games/pick-a-side/PickASideHost').then((module) => ({ default: module.PickASideHost })))
 const WordSearchGame = lazy(() => import('./games/word-search/WordSearchGame').then((module) => ({ default: module.WordSearchGame })))
 const ArcadeGame = lazy(() => import('./games/arcade/ArcadeGame').then((module) => ({ default: module.ArcadeGame })))
+const LanguageLabPage = lazy(() => import('./games/language-lab/LanguageLabPage').then((module) => ({ default: module.LanguageLabPage })))
 const LiveArenaPage = lazy(() => import('./games/live-arena/LiveArenaPage').then((module) => ({ default: module.LiveArenaPage })))
 const ClassroomActionLobby = lazy(() => import('./games/classroom-action/ClassroomActionLobby').then((module) => ({ default: module.ClassroomActionLobby })))
 
@@ -71,6 +72,10 @@ function App() {
 
   if (gameSlug === 'arcade') {
     return <Suspense fallback={<PageLoading />}><ArcadeGame /></Suspense>
+  }
+
+  if (gameSlug === 'language-lab') {
+    return <Suspense fallback={<PageLoading />}><LanguageLabPage /></Suspense>
   }
 
   if (isWordPull && online && view === 'host') return <WordPullOnlineHost matchId={matchId} />

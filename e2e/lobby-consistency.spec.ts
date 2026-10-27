@@ -6,6 +6,7 @@ const lobbies = [
   { mode: 'classroom-action', query: '', title: 'Kompak Bergerak. Seru Sekelas.' },
   { mode: 'battle', query: '', title: 'Tantang teman. Siap bersama.' },
   { mode: 'live-arena', query: '&view=host', title: 'Belajar bersama. Jawab bersama.' },
+  { mode: 'language-lab', query: '', title: 'Language Lab' },
 ]
 
 for (const role of ['guest', 'teacher'] as const) for (const width of [320, 390, 768, 1440]) {
@@ -14,6 +15,7 @@ for (const role of ['guest', 'teacher'] as const) for (const width of [320, 390,
     await page.route('**/api/v1/utiplay/arcade/catalog?**', route => route.fulfill({ json: { data: [], meta: { page: 1, last_page: 1, total: 0, subjects: [] } } }))
     await page.route('**/api/v1/utiplay/rooms/packs?**', route => route.fulfill({ json: { data: [] } }))
     await page.route('**/api/v1/utiplay/rooms/battle?**', route => route.fulfill({ json: { data: { challenges: [], active: null } } }))
+    await page.route('**/api/v1/utiplay/language-lab/catalog?**', route => route.fulfill({ json: { data: [], meta: { page: 1, last_page: 1 } } }))
     await page.setViewportSize({ width, height: 900 })
     let reference: Record<string, string | number> | undefined
     for (const lobby of lobbies) {
@@ -28,7 +30,7 @@ for (const role of ['guest', 'teacher'] as const) for (const width of [320, 390,
         const header = root.querySelector<HTMLElement>('.app-header-inner')!
         const navigation = header.querySelector<HTMLElement>('.app-navigation')!
         const back = navigation.querySelector('a')!
-        const hero = root.querySelector<HTMLElement>('.am-hub-hero, .ca-hero, .live-hero')!
+        const hero = root.querySelector<HTMLElement>('.am-hub-hero, .ca-hero, .live-hero, .ll-hero')!
         const title = hero.querySelector('h1')!
         const brand = header.querySelector('.brand-image')!
         const button = getComputedStyle(back)

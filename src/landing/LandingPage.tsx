@@ -8,8 +8,9 @@ import { HeroAtmosphere } from './HeroAtmosphere'
 import { JoinRoomDialog } from './JoinRoomDialog'
 import './landing.css'
 
-type Cover = 'word-pull' | 'pick-a-side' | 'word-builder' | 'word-search' | 'arcade' | 'battle' | 'live-arena'
+type Cover = 'word-pull' | 'pick-a-side' | 'word-builder' | 'word-search' | 'arcade' | 'battle' | 'live-arena' | 'language-lab'
 const modes: { id: GameMode; title: string; description: string; detail: string; icon: IconName; cover: Cover; href?: string; action?: string }[] = [
+  { id: 'language-lab', title: 'Language Lab', description: 'Dengar, ucapkan, lalu bangun percaya diri berbahasa Inggris.', detail: 'Speaking · Listening · Level bertahap', icon: 'mic', cover: 'language-lab', href: getGame('language-lab')!.launchPath, action: 'Jelajahi Language Lab' },
   { id: 'arcade', title: 'Arcade', description: 'Main sendiri, campur jenis game, dan kejar rekor.', detail: 'Cari Kata · Susun Kata · Memory · Kuis', icon: 'game', cover: 'arcade', href: getGame('arcade')!.launchPath, action: 'Mainkan Arcade' },
   { id: 'classroom-action', title: 'Classroom Action', description: 'Hidupkan kelas lewat kerja sama tim dan gerak.', detail: 'Duel Rasi · Pick A Side', icon: 'users', cover: 'pick-a-side', href: '?game=classroom-action', action: 'Jelajahi Classroom Action' },
   { id: 'battle', title: 'Battle', description: 'Tantang teman melalui PIN atau temukan lawan di Battle publik.', detail: 'Private · Publik · Cari lawan', icon: 'bolt', cover: 'battle', href: '?game=battle', action: 'Jelajahi Battle' },

@@ -1,5 +1,5 @@
 export type GameCapability = 'host' | 'controller' | 'realtime' | 'audio' | 'camera' | 'fullscreen' | 'solo'
-export type GameMode = 'arcade' | 'classroom-action' | 'battle' | 'live-arena'
+export type GameMode = 'arcade' | 'classroom-action' | 'battle' | 'live-arena' | 'language-lab'
 
 export type GamePresentation = {
   category: string
@@ -95,6 +95,13 @@ export const gameRegistry: readonly GameDefinition[] = [
     launchPath: '?game=live-arena&view=host', capabilities: ['host', 'realtime', 'fullscreen'], protocolVersion: 'live-quiz.v1',
     presentation: { category: 'Kuis bersama guru', badge: 'Live Quiz', duration: 'Sesuai paket', players: 'Guru + peserta', device: 'Host + HP peserta', theme: 'live-arena' },
     load: () => import('./live-arena/game-definition'),
+  },
+  {
+    slug: 'language-lab', mode: 'language-lab', version: '1.0.0', displayName: 'Language Lab',
+    description: 'Latihan speaking dan listening bertahap dengan riwayat serta pembahasan setiap percobaan.',
+    launchPath: '?game=language-lab', capabilities: ['solo', 'audio', 'fullscreen'], protocolVersion: 'language-lab.v1',
+    presentation: { category: 'Bahasa Inggris', badge: 'Speaking & Listening', duration: 'Sesuai kecepatanmu', players: '1 pemain', device: 'HP atau laptop', theme: 'arcade' },
+    load: () => import('./language-lab/LanguageLabPage'),
   },
   {
     slug: 'battle', mode: 'battle', version: '0.1.0', displayName: 'Battle',
