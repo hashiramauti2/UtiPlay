@@ -132,10 +132,14 @@ test('history recovers from API failure and asks guests to use their playing acc
   await expect(page.getByRole('link', { name: 'Masuk ke UtiPlay', exact: true })).toHaveAttribute('href', /return_to=.*history/)
 })
 
-test('the Arcade catalog provides an entry to learning history', async ({ page }) => {
-  await mockHistory(page)
-  await page.goto('/?game=arcade&view=play')
-  await page.getByRole('button', { name: 'Riwayat belajar', exact: true }).click()
-  await expect(page).toHaveURL(/history=1/)
-  await expect(page.getByRole('list', { name: 'Riwayat putaran Arcade' }).getByRole('listitem')).toHaveCount(4)
-})
+for (const width of [320, 1280]) {
+  test(`the Arcade catalog provides a history entry without squeezing its heading at ${width}px`, async ({ page }) => {
+    await mockHistory(page)
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto('/?game=arcade&view=play')
+    expect(await page.getByRole('heading', { name: 'Pilih Tantanganmu', exact: true }).evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true)
+    await page.getByRole('button', { name: 'Riwayat belajar', exact: true }).click()
+    await expect(page).toHaveURL(/history=1/)
+    await expect(page.getByRole('list', { name: 'Riwayat putaran Arcade' }).getByRole('listitem')).toHaveCount(4)
+  })
+}

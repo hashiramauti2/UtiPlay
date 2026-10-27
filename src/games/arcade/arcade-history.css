@@ -46,6 +46,7 @@
   .am-history-filters > :first-child { grid-column: 1 / -1; }
   .am-history-list { grid-template-columns: minmax(0, 1fr); }
   .am-history-card { padding: 18px; }
-  .am-catalog-tools { flex-wrap: wrap; justify-content: flex-end; }
+  .am-hub .am-catalog-heading { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .am-hub .am-catalog-tools { flex-wrap: wrap; justify-content: flex-start; }
 }
 @media (max-width: 390px) { .am-history-totals > div { padding: 14px; } .am-history-button { padding: 9px; font-size: .72rem; } }
