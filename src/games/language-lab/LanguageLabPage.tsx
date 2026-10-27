@@ -3,7 +3,7 @@ import { AppHeader } from '../../ui/AppHeader'
 import { Icon } from '../../ui/Icon'
 import { canAccessStudio } from '../../auth/studio-access'
 import { playApi, playLoginUrl, PlayApiError, type PlaySession } from '../../services/play-api'
-import { labApi, labError, LAB_LABELS, type LabAttempt, type LabCatalog, type LabPage, type LabRun, type LabSource, type LabSummary } from '../../services/language-lab-api'
+import { labApi, labError, LAB_LABELS, LAB_DIFFICULTIES, type LabAttempt, type LabCatalog, type LabCatalogPage, type LabPage, type LabRun, type LabSource, type LabSummary } from '../../services/language-lab-api'
 import { GameViewport } from '../shared/GameViewport'
 import { GameDialog } from '../shared/GameDialog'
 import { HeroAtmosphere } from '../../landing/HeroAtmosphere'
@@ -12,78 +12,110 @@ import '../../landing/landing.css'
 import './language-lab.css'
 
 const skillLabels = { speaking: 'Speaking', listening: 'Listening', typing: 'Latihan ketik', reading: 'Dengan teks bantuan' }
-const readRoute = () => { const p = new URLSearchParams(window.location.search); return { run: p.get('run'), history: p.get('history') === '1' } }
+const readRoute = () => { const p = new URLSearchParams(window.location.search); const page = Number(p.get('page')); return { run: p.get('run'), history: p.get('history') === '1', pack: p.get('pack'), page: Number.isInteger(page) && page > 0 && page <= 10000 ? page : 1 } }
 export function LanguageLabPage() {
   const [route, setRoute] = useState(readRoute)
   useEffect(() => { const pop = () => setRoute(readRoute()); window.addEventListener('popstate', pop); return () => window.removeEventListener('popstate', pop) }, [])
-  const navigate = (run: string | null = null, history = false) => {
+  useEffect(() => { document.querySelector('.ll-shell')?.scrollTo(0, 0) }, [route.pack, route.run, route.history, route.page])
+  const navigate = (run: string | null = null, history = false, pack = route.pack, page = route.page) => {
     const url = new URL(window.location.href)
-    url.searchParams.delete('run'); url.searchParams.delete('history')
+    url.searchParams.delete('run'); url.searchParams.delete('history'); url.searchParams.delete('pack'); url.searchParams.delete('page'); url.hash = ''
     if (run) url.searchParams.set('run', run)
     if (history) url.searchParams.set('history', '1')
-    window.history.pushState({}, '', url.pathname + url.search); setRoute({ run, history })
+    if (pack) url.searchParams.set('pack', pack)
+    if (page > 1) url.searchParams.set('page', String(page))
+    window.history.pushState({}, '', url.pathname + url.search); setRoute({ run, history, pack, page })
   }
   return <div className="ll-shell lobby-shell arcade-scrollbar"><AppHeader current="games" backToGames /><main className={'ll-main' + (route.run || route.history ? ' ll-width ll-inner-page' : '')}>
-    {route.run ? <LabSession key={route.run} id={route.run} onExit={() => navigate(null, true)} onCatalog={() => navigate()} /> :
+    {route.run ? <LabSession key={route.run} id={route.run} onExit={() => navigate(null, true)} onCatalog={pack => navigate(null, false, pack)} /> :
       route.history ? <LabHistory onOpen={id => navigate(id)} onBack={() => navigate()} /> :
-        <LabCatalogView onStart={id => navigate(id)} onHistory={() => navigate(null, true)} />}
+        <LabCatalogView key={(route.pack ?? 'lobby') + ':' + route.page} packId={route.pack} page={route.page} onPack={id => navigate(null, false, id)} onPage={page => navigate(null, false, null, page)} onBack={() => navigate(null, false, null)} onStart={(id, pack) => navigate(id, false, pack)} onHistory={() => navigate(null, true)} />}
   </main></div>
 }
 
-function LabCatalogView({ onStart, onHistory }: { onStart: (id: string) => void; onHistory: () => void }) {
-  const [data, setData] = useState<LabPage<LabCatalog> | null>(null)
+function LabCatalogView({ packId, page, onPack, onPage, onBack, onStart, onHistory }: { packId: string | null; page: number; onPack: (id: string) => void; onPage: (page: number) => void; onBack: () => void; onStart: (id: string, pack: string) => void; onHistory: () => void }) {
+  const [data, setData] = useState<LabCatalogPage | null>(null)
   const [session, setSession] = useState<PlaySession | null>(null)
   const [error, setError] = useState('')
-  const [page, setPage] = useState(1)
   const [reload, setReload] = useState(0)
   const [busy, setBusy] = useState('')
   const request = useRef<{ key: string; id: string } | null>(null)
   useEffect(() => {
     let active = true
-    void Promise.all([labApi.catalog(page), playApi.session()]).then(([result, account]) => {
+    void Promise.all([labApi.catalog(page, packId ?? ''), playApi.session()]).then(([result, account]) => {
       if (active) { setData(result); setSession(account); setError('') }
     }).catch(e => { if (active) setError(labError(e)) })
     return () => { active = false }
-  }, [page, reload])
+  }, [page, packId, reload])
   const start = async (pack: string, level: number) => {
     const key = pack + ':' + level
     if (request.current?.key !== key) request.current = { key, id: crypto.randomUUID() }
     setBusy(key); setError('')
-    try { const run = await labApi.start(pack, level, request.current.id); onStart(run.id) }
+    try { const run = await labApi.start(pack, level, request.current.id); onStart(run.id, pack) }
     catch (e) { setError(labError(e)) } finally { setBusy('') }
   }
+  const continuing = session ? data?.continue : null
+  const recommended = data?.data.find(pack => pack.levels.some(level => level.mastered || level.resume || level.best_score !== null) && !pack.levels.every(level => level.mastered)) ?? data?.data.find(pack => pack.id === 'greetings-introductions' && !pack.levels.every(level => level.mastered)) ?? data?.data.find(pack => !pack.levels.every(level => level.mastered))
+  const selected = data?.data.find(pack => pack.id === packId)
   return <>
-    <section className="ll-hero" aria-labelledby="ll-title">
+    {!packId && <section className="ll-hero" aria-labelledby="ll-title">
       <img className="ll-hero-art" src="/assets/language-lab/lobby-hero-v1.webp" alt="" fetchPriority="high" />
       <HeroAtmosphere />
       <div className="ll-width ll-hero-inner"><div className="ll-hero-copy">
         <p className="ll-eyebrow"><span>EN</span> Dengar. Ucapkan. Coba lagi.</p>
         <h1 id="ll-title">Speak<span>Quest</span></h1>
-        <p className="ll-hero-description">Dari kata pertama sampai percakapan pendek. Latih bahasa Inggrismu dan buka level berikutnya, sesuai ritmemu.</p>
+        <p className="ll-hero-description">Pilih misi bahasamu. Dari sapaan pertama sampai percakapan sehari-hari, taklukkan setiap level sesuai ritmemu.</p>
         <div className="ll-hero-tags"><span><Icon name="volume" />Listening</span><span><Icon name="mic" />Speaking</span><span><Icon name="bolt" />Naik level</span></div>
-        <div className="ll-actions ll-hero-actions"><a className="ll-button ll-primary" href="#ll-packs"><Icon name="play" />Pilih latihan<Icon name="arrowRight" /></a><button className="ll-button" onClick={onHistory}><Icon name="clock" />Riwayat latihan</button></div>
+        <div className="ll-actions ll-hero-actions"><a className="ll-button ll-primary" href="#ll-packs"><Icon name="play" />Jelajahi materi<Icon name="arrowRight" /></a><button className="ll-button" onClick={onHistory}><Icon name="clock" />Riwayat latihan</button></div>
         {session && canAccessStudio(session) && <a className="ll-studio-link" href="/?view=studio&game=language-lab"><Icon name="studio" />Kelola materi di Studio<Icon name="arrowUpRight" /></a>}
       </div></div>
-    </section>
+    </section>}
     <div className="ll-width ll-content">
+    {packId && <div className="ll-heading"><button className="ll-button" onClick={onBack}><Icon name="arrowLeft" />Semua materi</button><button className="ll-button" onClick={onHistory}><Icon name="clock" />Riwayat latihan</button></div>}
     {error && <div className="ll-error" role="alert">{error}<button className="ll-button" onClick={() => setReload(v => v + 1)}>Muat ulang</button></div>}
     {!data && !error && <p role="status">Menyiapkan latihan…</p>}
     {data && !session && <div className="ll-note"><p>Masuk untuk menyimpan hasil, melanjutkan latihan, dan membuka level berikutnya.</p><a className="ll-button ll-primary" href={playLoginUrl()}>Masuk untuk berlatih</a></div>}
-    <section id="ll-packs" aria-label="Pilihan latihan SpeakQuest" tabIndex={-1}>
-    {data?.data.map(pack => <section className="ll-pack" key={pack.id}><header className="ll-pack-heading"><div className="ll-pack-icon"><Icon name="layers" /></div><div><p className="ll-kicker">Paket latihan</p><h2>{pack.title}</h2><p>{pack.description}</p></div><span className="ll-pack-count">{pack.levels.length} level</span></header>
+    {!packId && data && <>
+      {(continuing || recommended) && <section className="ll-continue" aria-label="Rekomendasi latihan"><div className="ll-continue-mark"><Icon name={continuing ? 'play' : 'rocket'} /></div><div className="ll-continue-copy"><p className="ll-kicker">{continuing || recommended?.levels.some(level => level.mastered || level.resume) ? 'Lanjutkan petualanganmu' : 'Petualangan pertamamu'}</p><h2>{continuing?.title ?? recommended?.title}</h2><p>{continuing ? continuing.level_title.replace(/^\d+ · /, '') + ' · ' + continuing.answered + '/' + continuing.count + ' latihan terjawab' : recommended?.levels.some(level => level.mastered) ? 'Level berikutnya menunggumu. Teruskan langkahmu.' : 'Mulai dari level pertama. Dengar contohnya, lalu coba ucapkan.'}</p></div><button className="ll-button ll-primary" onClick={() => continuing ? onStart(continuing.id, continuing.pack_id) : recommended && onPack(recommended.id)}>{continuing ? 'Lanjutkan latihan' : 'Lihat perjalanan'}<Icon name="arrowRight" /></button></section>}
+      <section id="ll-packs" aria-label="Pilihan materi SpeakQuest" tabIndex={-1}><div className="ll-heading"><div><p className="ll-kicker">Pilih petualanganmu</p><h2>Mau bisa apa hari ini?</h2><p className="ll-muted">Pilih materi yang kamu butuhkan. Setiap materi punya perjalanan dan progres sendiri.</p></div></div><div className="ll-catalog-grid">{data.data.map(pack => <LabMaterialCard key={pack.id} pack={pack} onOpen={() => onPack(pack.id)} />)}</div>
+      {data.data.length === 0 && <div className="ll-empty"><h3>Materi sedang disiapkan.</h3><p>Coba kembali sebentar lagi untuk memulai petualanganmu.</p></div>}
+      </section><LabPagination {...data.meta} onPage={onPage} />
+    </>}
+    {packId && selected && <section className="ll-pack ll-journey" aria-label={'Perjalanan ' + selected.title}><header className="ll-pack-heading"><div className="ll-pack-icon"><Icon name={materialIcon(selected.id)} /></div><div><p className="ll-kicker">Perjalanan belajarmu · {LAB_DIFFICULTIES[selected.difficulty ?? 'dasar']}</p><h1>{selected.title}</h1><p>{selected.description}</p></div><span className="ll-pack-count">{selected.levels.filter(level => level.mastered).length}/{selected.levels.length} level tuntas</span></header>
+      <LabProgress pack={selected} />
       <p className="ll-muted">Semua latihan perlu dijawab tepat untuk membuka level berikutnya. Kamu boleh mencoba ulang. Latihan ketik dan teks bantuan dicatat tersendiri.</p>
-      <div className="ll-levels">{pack.levels.map(level => <article className={'ll-level' + (level.mastered ? ' ll-mastered' : level.unlocked ? ' ll-level-ready' : ' ll-level-locked')} key={level.number}>
+      {selected.levels.every(level => level.mastered) && <div className="ll-note"><Icon name="trophy" /><p>Semua level tuntas! Kamu bisa melatihnya lagi atau menjelajahi materi berikutnya.</p><button className="ll-button" onClick={onBack}>Jelajahi materi lain</button></div>}
+      <ol className="ll-levels ll-journey-levels">{selected.levels.map(level => <li className={'ll-level' + (level.mastered ? ' ll-mastered' : level.unlocked ? ' ll-level-ready' : ' ll-level-locked')} key={level.number} aria-current={level.unlocked && !level.mastered ? 'step' : undefined}>
         <div className="ll-level-top"><div className="ll-level-number">{level.mastered ? <Icon name="check" /> : String(level.number).padStart(2, '0')}</div><span className="ll-level-status"><Icon name={level.mastered ? 'check' : level.unlocked ? 'bolt' : 'shield'} />{level.mastered ? 'Tuntas' : level.unlocked ? 'Siap dicoba' : 'Terkunci'}</span></div>
         <div className="ll-level-copy"><p className="ll-kicker">Level {level.number}</p><h3>{level.title.replace(/^\d+ · /, '')}</h3><p>{level.count} latihan · {level.mastered ? 'Tuntas' : level.best_score !== null ? 'Skor terbaik ' + level.best_score : level.unlocked ? 'Dengar, ucapkan, taklukkan!' : 'Selesaikan level sebelumnya'}</p></div>
-        <button className={'ll-button' + (level.unlocked ? ' ll-primary' : '')} disabled={!session || !level.unlocked || !!busy} onClick={() => { if (level.resume) onStart(level.resume); else void start(pack.id, level.number) }}>
-          {busy === pack.id + ':' + level.number ? 'Menyiapkan…' : !level.unlocked ? 'Terkunci' : level.resume ? 'Lanjutkan' : level.mastered ? 'Ulangi level' : 'Mulai level'}<Icon name={level.unlocked ? 'arrowRight' : 'shield'} />
+        <button className={'ll-button' + (level.unlocked ? ' ll-primary' : '')} disabled={!session || !level.unlocked || !!busy} onClick={() => { if (level.resume) onStart(level.resume, selected.id); else void start(selected.id, level.number) }}>
+          {busy === selected.id + ':' + level.number ? 'Menyiapkan…' : !level.unlocked ? 'Terkunci' : level.resume ? 'Lanjutkan' : level.mastered ? 'Ulangi level' : 'Mulai level'}<Icon name={level.unlocked ? 'arrowRight' : 'shield'} />
         </button>
-      </article>)}</div></section>)}
-    </section>
-    {data && <LabPagination {...data.meta} onPage={next => { setData(null); setPage(next) }} />}
+      </li>)}</ol></section>}
+    {packId && data && !selected && <div className="ll-empty"><h2>Materi tidak tersedia.</h2><button className="ll-button" onClick={onBack}>Semua materi</button></div>}
     <details className="ll-guide"><summary><Icon name="help" /><span>Tentang latihan & penilaian</span><Icon name="chevronDown" /></summary><p>Latihan bebas jeda, tanpa nyawa atau pengurangan skor saat memutar contoh. Skor speaking mengukur kecocokan kata yang terdeteksi, belum menilai pelafalan. Paket bawaan memakai audio contoh yang sudah disiapkan; teks baru memakai suara bahasa Inggris dari perangkat.</p></details>
     </div>
   </>
+}
+
+function materialIcon(id: string) {
+  return id === 'greetings-introductions' ? 'users' : id === 'daily-activities' ? 'clock' : id === 'asking-directions' ? 'arrowUpRight' : 'layers'
+}
+function LabProgress({ pack }: { pack: LabCatalog }) {
+  const done = pack.levels.filter(level => level.mastered).length
+  return <div className="ll-material-progress" role="progressbar" aria-label={'Progres ' + pack.title} aria-valuenow={done} aria-valuemin={0} aria-valuemax={pack.levels.length}><span style={{ width: done / pack.levels.length * 100 + '%' }} /></div>
+}
+function LabMaterialCard({ pack, onOpen }: { pack: LabCatalog; onOpen: () => void }) {
+  const done = pack.levels.filter(level => level.mastered).length
+  const started = done > 0 || pack.levels.some(level => level.resume || level.best_score !== null)
+  const complete = done === pack.levels.length
+  return <article className={'ll-material' + (complete ? ' ll-material-complete' : '')} data-topic={pack.id}>
+    <div className="ll-material-cover"><span className="ll-cover-language" aria-hidden="true">EN</span><span className="ll-pack-count">{LAB_DIFFICULTIES[pack.difficulty ?? 'dasar']}</span><div className="ll-cover-art" aria-hidden="true"><span className="ll-cover-orbit" /><span className="ll-cover-mic"><Icon name="mic" /></span><span className="ll-cover-topic"><Icon name={materialIcon(pack.id)} /></span><span className="ll-cover-wave"><i /><i /><i /><i /><i /></span></div></div>
+    <div className="ll-material-copy"><p className="ll-kicker">{pack.starter ? 'Misi awal SpeakQuest' : 'Paket latihan'}</p><h3>{pack.title}</h3><p>{pack.description}</p></div>
+    <p className="ll-material-meta">{pack.levels.length} level · {pack.levels.reduce((sum, level) => sum + level.count, 0)} latihan · Listening & speaking</p>
+    <LabProgress pack={pack} /><p className="ll-muted">{complete ? 'Semua level tuntas!' : done + ' dari ' + pack.levels.length + ' level tuntas'}</p>
+    <button className="ll-button" onClick={onOpen} aria-label={(complete ? 'Latih lagi ' : started ? 'Lanjutkan ' : 'Mulai ') + pack.title}>{complete ? 'Latih lagi' : started ? 'Lanjutkan' : 'Mulai petualangan'}<Icon name={complete ? 'check' : 'arrowRight'} /></button>
+  </article>
 }
 
 function LabPagination({ page, last_page, onPage }: { page: number; last_page: number; onPage: (page: number) => void }) {
@@ -118,7 +150,7 @@ function SkillTags({ skills }: { skills: LabSummary['skills'] }) {
   return <div className="ll-tags">{Object.entries(skills).map(([skill, count]) => <span key={skill}>{skillLabels[skill as keyof typeof skillLabels]} · {count} percobaan</span>)}</div>
 }
 
-function LabSession({ id, onExit, onCatalog }: { id: string; onExit: () => void; onCatalog: () => void }) {
+function LabSession({ id, onExit, onCatalog }: { id: string; onExit: () => void; onCatalog: (pack: string) => void }) {
   const [run, setRun] = useState<LabRun | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -141,7 +173,7 @@ function LabSession({ id, onExit, onCatalog }: { id: string; onExit: () => void;
     } finally { setBusy(false) }
   }
   if (!run) return <div className="ll-empty">{error ? <><p role="alert">{error}</p><div className="ll-actions"><button className="ll-button" onClick={() => setReload(v => v + 1)}>Coba lagi</button><a className="ll-button" href={playLoginUrl()}>Masuk</a><button className="ll-button" onClick={onExit}>Riwayat</button></div></> : <p role="status">Membuka latihan…</p>}</div>
-  if (run.phase !== 'playing') return <LabReview run={run} onExit={onExit} onCatalog={onCatalog} />
+  if (run.phase !== 'playing') return <LabReview run={run} onExit={onExit} onCatalog={() => onCatalog(run.pack_id)} />
   return <GameViewport className="ll-active" label="Latihan SpeakQuest"><div className="ll-play-shell">
     <header className="ll-play-header"><button className="ll-button" onClick={onExit} disabled={busy}><Icon name="arrowLeft" />Keluar latihan</button><div><strong>SpeakQuest</strong><p>{run.level_title}</p></div><span className="ll-counter">{run.index + 1}/{run.count}</span></header>
     <div className="ll-progress" role="progressbar" aria-label="Progres level" aria-valuemin={0} aria-valuemax={run.count} aria-valuenow={run.index}><i style={{ width: (run.index / run.count * 100) + '%' }} /></div>
