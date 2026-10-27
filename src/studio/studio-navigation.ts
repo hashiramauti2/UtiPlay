@@ -2,7 +2,7 @@ export type StudioGame = 'pick-a-side' | 'word-pull' | 'word-search' | 'arcade' 
 export type StudioSection = 'dashboard' | 'games' | 'settings'
 
 export const STUDIO_GAMES = [
-  { id: 'language-lab', name: 'Language Lab', tag: 'Speaking · Listening', description: 'Buat latihan dengar dan bicara dengan level bertahap, respons percakapan, serta pembahasan.', icon: 'mic', launch: '/?game=language-lab' },
+  { id: 'language-lab', name: 'SpeakQuest', tag: 'Speaking · Listening', description: 'Buat latihan dengar dan bicara dengan level bertahap, respons percakapan, serta pembahasan.', icon: 'mic', launch: '/?game=language-lab' },
   { id: 'arcade', name: 'Arcade', tag: '10 jenis · Campuran', description: 'Campurkan Tebak Audio, Memory, kuis, Cari Kata, susun kalimat, dan sort tabel dalam satu putaran.', icon: 'game', launch: '/?game=arcade&view=play' },
   { id: 'word-pull', name: 'Word Pull', tag: 'Kosakata · Tim', description: 'Tebak gambar, adu cepat mengetik, dan tarik kemenangan bersama tim.', icon: 'users', launch: '/?view=host&online=1' },
   { id: 'pick-a-side', name: 'Pick A Side', tag: 'Kuis · Gerak', description: 'Dua pilihan, satu jawaban. Ubah kuis kelas menjadi petualangan penuh gerak.', icon: 'run', launch: '/?view=host&game=pick-a-side-camera-quiz' },

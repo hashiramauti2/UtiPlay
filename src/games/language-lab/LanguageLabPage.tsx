@@ -58,7 +58,7 @@ function LabCatalogView({ onStart, onHistory }: { onStart: (id: string) => void;
       <HeroAtmosphere />
       <div className="ll-width ll-hero-inner"><div className="ll-hero-copy">
         <p className="ll-eyebrow"><span>EN</span> Dengar. Ucapkan. Coba lagi.</p>
-        <h1 id="ll-title">Language <span>Lab</span></h1>
+        <h1 id="ll-title">Speak<span>Quest</span></h1>
         <p className="ll-hero-description">Dari kata pertama sampai percakapan pendek. Latih bahasa Inggrismu dan buka level berikutnya, sesuai ritmemu.</p>
         <div className="ll-hero-tags"><span><Icon name="volume" />Listening</span><span><Icon name="mic" />Speaking</span><span><Icon name="bolt" />Naik level</span></div>
         <div className="ll-actions ll-hero-actions"><a className="ll-button ll-primary" href="#ll-packs"><Icon name="play" />Pilih latihan<Icon name="arrowRight" /></a><button className="ll-button" onClick={onHistory}><Icon name="clock" />Riwayat latihan</button></div>
@@ -69,7 +69,7 @@ function LabCatalogView({ onStart, onHistory }: { onStart: (id: string) => void;
     {error && <div className="ll-error" role="alert">{error}<button className="ll-button" onClick={() => setReload(v => v + 1)}>Muat ulang</button></div>}
     {!data && !error && <p role="status">Menyiapkan latihan…</p>}
     {data && !session && <div className="ll-note"><p>Masuk untuk menyimpan hasil, melanjutkan latihan, dan membuka level berikutnya.</p><a className="ll-button ll-primary" href={playLoginUrl()}>Masuk untuk berlatih</a></div>}
-    <section id="ll-packs" aria-label="Pilihan latihan Language Lab" tabIndex={-1}>
+    <section id="ll-packs" aria-label="Pilihan latihan SpeakQuest" tabIndex={-1}>
     {data?.data.map(pack => <section className="ll-pack" key={pack.id}><header className="ll-pack-heading"><div className="ll-pack-icon"><Icon name="layers" /></div><div><p className="ll-kicker">Paket latihan</p><h2>{pack.title}</h2><p>{pack.description}</p></div><span className="ll-pack-count">{pack.levels.length} level</span></header>
       <p className="ll-muted">Semua latihan perlu dijawab tepat untuk membuka level berikutnya. Kamu boleh mencoba ulang. Latihan ketik dan teks bantuan dicatat tersendiri.</p>
       <div className="ll-levels">{pack.levels.map(level => <article className={'ll-level' + (level.mastered ? ' ll-mastered' : level.unlocked ? ' ll-level-ready' : ' ll-level-locked')} key={level.number}>
@@ -104,7 +104,7 @@ function LabHistory({ onOpen, onBack }: { onOpen: (id: string) => void; onBack: 
     })
     return () => { active = false }
   }, [page, reload])
-  return <><div className="ll-heading"><div><p className="ll-kicker">Jejak belajarmu</p><h1>Riwayat Language Lab</h1></div><button className="ll-button" onClick={onBack}>Pilih latihan</button></div>
+  return <><div className="ll-heading"><div><p className="ll-kicker">Jejak belajarmu</p><h1>Riwayat SpeakQuest</h1></div><button className="ll-button" onClick={onBack}>Pilih latihan</button></div>
     <p className="ll-muted">Buka kembali jawaban, percobaan, dan pembahasan. Hasil mencatat speaking, listening, serta bantuan yang dipakai.</p>
     {error && <div className="ll-error" role="alert">{login ? 'Masuk untuk melihat riwayat akunmu.' : error}{login ? <a className="ll-button" href={playLoginUrl()}>Masuk</a> : <button className="ll-button" onClick={() => setReload(v => v + 1)}>Coba lagi</button>}</div>}
     {!data && !error && <p role="status">Memuat riwayat…</p>}
@@ -142,8 +142,8 @@ function LabSession({ id, onExit, onCatalog }: { id: string; onExit: () => void;
   }
   if (!run) return <div className="ll-empty">{error ? <><p role="alert">{error}</p><div className="ll-actions"><button className="ll-button" onClick={() => setReload(v => v + 1)}>Coba lagi</button><a className="ll-button" href={playLoginUrl()}>Masuk</a><button className="ll-button" onClick={onExit}>Riwayat</button></div></> : <p role="status">Membuka latihan…</p>}</div>
   if (run.phase !== 'playing') return <LabReview run={run} onExit={onExit} onCatalog={onCatalog} />
-  return <GameViewport className="ll-active" label="Latihan Language Lab"><div className="ll-play-shell">
-    <header className="ll-play-header"><button className="ll-button" onClick={onExit} disabled={busy}><Icon name="arrowLeft" />Keluar latihan</button><div><strong>Language Lab</strong><p>{run.level_title}</p></div><span className="ll-counter">{run.index + 1}/{run.count}</span></header>
+  return <GameViewport className="ll-active" label="Latihan SpeakQuest"><div className="ll-play-shell">
+    <header className="ll-play-header"><button className="ll-button" onClick={onExit} disabled={busy}><Icon name="arrowLeft" />Keluar latihan</button><div><strong>SpeakQuest</strong><p>{run.level_title}</p></div><span className="ll-counter">{run.index + 1}/{run.count}</span></header>
     <div className="ll-progress" role="progressbar" aria-label="Progres level" aria-valuemin={0} aria-valuemax={run.count} aria-valuenow={run.index}><i style={{ width: (run.index / run.count * 100) + '%' }} /></div>
     <LabExercise key={run.id + ':' + run.index} run={run} busy={busy || !!failed} onAnswer={(answer, source) => { void send({ action: 'answer', answer, source }) }} onNext={() => { void send({ action: 'next' }) }} />
     {error && <div className="ll-error ll-request-error" role="alert"><p>{error}</p>{failed && <button className="ll-button" disabled={busy} onClick={() => { void send(failed.input) }}>Kirim ulang jawaban</button>}<button className="ll-button" disabled={busy} onClick={() => { setError(''); setReload(v => v + 1) }}>Muat sesi tersimpan</button></div>}

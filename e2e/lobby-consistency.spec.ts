@@ -6,7 +6,7 @@ const lobbies = [
   { mode: 'classroom-action', query: '', title: 'Kompak Bergerak. Seru Sekelas.' },
   { mode: 'battle', query: '', title: 'Tantang teman. Siap bersama.' },
   { mode: 'live-arena', query: '&view=host', title: 'Belajar bersama. Jawab bersama.' },
-  { mode: 'language-lab', query: '', title: 'Language Lab' },
+  { mode: 'language-lab', query: '', title: 'SpeakQuest' },
 ]
 
 for (const role of ['guest', 'teacher'] as const) for (const width of [320, 390, 768, 1440]) {

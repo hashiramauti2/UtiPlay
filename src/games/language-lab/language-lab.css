@@ -218,8 +218,6 @@
  .ll-choices .ll-button { min-height:44px; font-size:14px; } .ll-choices { grid-template-columns:1fr; gap:6px; }
  .ll-word-bank,.ll-arrangement { padding:6px; gap:5px; } .ll-order .ll-button { min-height:32px; padding:6px 10px; font-size:13px; }
 }
-.arcade-cover-language-lab { background-image:radial-gradient(ellipse at 60% 50%,#1b8c96aa,transparent 65%),linear-gradient(140deg,#172a54,#163d3f); background-size:cover; display:grid; place-items:center; }
-.arcade-cover-language-lab::after { content:'EN · Listen & Speak'; font-size:clamp(24px,3vw,36px); font-weight:900; letter-spacing:-.03em; color:#b9ffe4; text-shadow:0 4px 20px #0006; }
 @media(max-height:650px) and (max-width:650px) {
  .ll-play-shell { padding:8px 12px; gap:6px; }
  .ll-play-header .ll-button { min-height:34px; padding:7px 9px; font-size:11px; }

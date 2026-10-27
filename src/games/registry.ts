@@ -97,7 +97,7 @@ export const gameRegistry: readonly GameDefinition[] = [
     load: () => import('./live-arena/game-definition'),
   },
   {
-    slug: 'language-lab', mode: 'language-lab', version: '1.0.0', displayName: 'Language Lab',
+    slug: 'language-lab', mode: 'language-lab', version: '1.0.0', displayName: 'SpeakQuest',
     description: 'Latihan speaking dan listening bertahap dengan riwayat serta pembahasan setiap percobaan.',
     launchPath: '?game=language-lab', capabilities: ['solo', 'audio', 'fullscreen'], protocolVersion: 'language-lab.v1',
     presentation: { category: 'Bahasa Inggris', badge: 'Speaking & Listening', duration: 'Sesuai kecepatanmu', players: '1 pemain', device: 'HP atau laptop', theme: 'arcade' },

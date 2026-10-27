@@ -193,9 +193,19 @@ for (const kind of ['listen-choice', 'listen-type', 'speak-shadow', 'speak-respo
 }
 for (const width of [320, 390, 768, 1440]) {
   test('catalog remains readable at ' + width, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.setViewportSize({ width, height: 900 })
-    await fixture(page); await page.goto('/?game=language-lab')
-    await expect(page.getByRole('heading', { name: 'Language Lab' })).toBeVisible()
+    await fixture(page)
+    const cover = page.waitForResponse(response => response.url().endsWith('/assets/language-lab/lobby-hero-v1.webp'))
+    await page.goto('/#games')
+    expect((await cover).ok()).toBeTruthy()
+    await expect(page.getByRole('heading', { name: 'SpeakQuest', exact: true })).toBeVisible()
+    await page.evaluate(() => document.fonts.ready)
+    await page.locator('[data-mode="language-lab"]').scrollIntoViewIfNeeded()
+    await expect(page.getByRole('link', { name: 'Jelajahi SpeakQuest', exact: true })).toBeInViewport()
+    await page.screenshot({ path: 'test-results/language-lab/landing-' + width + '.png' })
+    await page.getByRole('link', { name: 'Jelajahi SpeakQuest', exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'SpeakQuest' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Terkunci' })).toHaveCount(4)
     const overflow = await page.locator('.ll-shell').evaluate(el => el.scrollWidth - el.clientWidth)
     expect(overflow).toBeLessThanOrEqual(1)

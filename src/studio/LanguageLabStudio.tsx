@@ -19,7 +19,7 @@ function LabPackList({ onOpen }: Pick<Props, 'onOpen'>) {
     void labApi.packs(page).then(v => { if (active) { setData(v); setError('') } }).catch(e => { if (active) setError(labError(e)) })
     return () => { active = false }
   }, [page, reload])
-  return <section className="ll-editor"><div className="ll-heading"><div><h2>Materi Language Lab</h2><p className="ll-muted">Buat 1–5 level, masing-masing 1–12 latihan. Paket contoh berisi 30 latihan.</p></div><button className="ll-button ll-primary" onClick={() => onOpen('new')}>Salin paket contoh</button></div>
+  return <section className="ll-editor"><div className="ll-heading"><div><h2>Materi SpeakQuest</h2><p className="ll-muted">Buat 1–5 level, masing-masing 1–12 latihan. Paket contoh berisi 30 latihan.</p></div><button className="ll-button ll-primary" onClick={() => onOpen('new')}>Salin paket contoh</button></div>
     {error && <div className="ll-error" role="alert">{error}<button className="ll-button" onClick={() => setReload(v => v + 1)}>Coba lagi</button></div>}
     {!data && !error && <p role="status">Memuat materi…</p>}
     {data?.data.length === 0 && <div className="ll-empty"><h3>Siapkan latihan pertamamu.</h3><p>Mulai dari contoh Commands & Prohibitions, lalu sesuaikan dengan kelasmu.</p></div>}
