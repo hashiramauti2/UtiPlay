@@ -1,0 +1,109 @@
+.arcade-editor { min-width: 0; }
+.arcade-editor-eyebrow { display: block; margin-bottom: 8px; color: #53d9ed; font-size: 11px; font-weight: 800; letter-spacing: .14em; }
+.arcade-editor .studio-panel-heading h2 { margin: 0; }
+.arcade-editor .studio-panel-heading p { margin: 8px 0 0; }
+.arcade-editor-tabs { position: sticky; top: -1px; z-index: 4; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 8px; margin-bottom: 24px; border: 1px solid #28465d; border-radius: 16px; background: #07192b; scroll-margin-top: 0; }
+.arcade-editor-tabs button { display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 70px; padding: 12px 16px; color: #b1c5d9; background: transparent; border: 1px solid transparent; border-radius: 11px; font: inherit; font-size: 14px; font-weight: 750; text-align: left; cursor: pointer; }
+.arcade-editor-tabs button[aria-selected=true] { border-color: #24758a; background: #0c3444; color: #6deaff; }
+.arcade-step-number { display: grid; place-items: center; flex: 0 0 30px; height: 30px; border: 1px solid #33536b; border-radius: 9px; font-size: 13px; }
+[aria-selected=true] > .arcade-step-number { color: #05202e; background: #29d4ed; border-color: #29d4ed; }
+.arcade-editor-tabs small { display: block; margin-top: 4px; color: #94acc2; font-size: 11px; font-weight: 400; }
+.arcade-step-count { margin-left: auto; padding: 3px 7px; background: #18374d; border-radius: 6px; font-size: 12px; }
+.arcade-editor-panel { min-width: 0; }
+.arcade-info-layout { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(300px, 1fr); gap: 22px; align-items: start; }
+.arcade-info-main, .arcade-review-main { display: grid; gap: 22px; min-width: 0; }
+.arcade-editor-card { min-width: 0; padding: 22px; border: 1px solid #28465d; border-radius: 16px; background: #0a1c2c; }
+.arcade-editor-card h3, .arcade-question-list-heading h3 { margin: 0; font-size: 16px; }
+.arcade-editor-card > .studio-help { margin: 8px 0 20px; }
+.arcade-editor .studio-help { font-size: 12px; line-height: 1.65; color: #9ab0c5; }
+.arcade-editor-card > .studio-field + .studio-field, .arcade-editor-card > .studio-field-row { margin-top: 18px; }
+.arcade-editor .studio-field { min-width: 0; }
+.arcade-editor .studio-field input, .arcade-editor .studio-field select, .arcade-editor .studio-field textarea { width: 100%; min-width: 0; box-sizing: border-box; }
+.arcade-editor textarea { resize: vertical; line-height: 1.55; }
+.arcade-editor input:focus-visible, .arcade-editor select:focus-visible, .arcade-editor textarea:focus-visible, .arcade-editor button:focus-visible { outline: 2px solid #44dcef; outline-offset: 3px; }
+.arcade-info-layout .am-editor-question, .arcade-info-layout .am-cover-editor { margin: 0; }
+.arcade-info-layout .am-cover-editor-layout { grid-template-columns: 1fr; gap: 18px; }
+.arcade-info-layout .am-cover-preview { width: 190px; margin-inline: auto; }
+.arcade-info-layout .am-cover-preview-art { height: 100px; }
+.arcade-info-layout .am-cover-option-art, .arcade-info-layout .am-cover-option-art .am-cover-sprite { height: 60px; width: 100%; }
+.arcade-question-workspace { display: grid; grid-template-columns: 248px minmax(0, 1fr); gap: 24px; align-items: start; }
+.arcade-question-sidebar { position: sticky; top: 106px; min-width: 0; padding: 16px; border: 1px solid #28465d; border-radius: 14px; background: #07192b; }
+.arcade-question-sidebar .studio-question-picker { margin: 0; }
+.arcade-question-list-heading { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.arcade-question-list-heading > span { color: #9ab0c5; font-size: 12px; white-space: nowrap; }
+.arcade-question-sidebar .studio-question-picker ol { grid-template-columns: minmax(0, 1fr); max-height: min(44vh, 440px); margin: 12px -4px; padding: 4px; }
+.arcade-question-sidebar .studio-question-picker button { min-height: 60px; }
+.arcade-question-sidebar .studio-question-picker button[aria-current] { border-color: #32d6ec; background: #103544; }
+.arcade-question-sidebar .studio-question-picker button > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.arcade-question-sidebar .studio-question-picker strong { display: grid; place-items: center; height: 28px; border-radius: 7px; background: #163347; font-size: 12px; }
+.arcade-add-question { display: grid; gap: 10px; padding-top: 14px; border-top: 1px solid #28465d; }
+.arcade-add-question .studio-button { justify-content: center; width: 100%; margin: 0; }
+.arcade-question-main { min-width: 0; }
+.arcade-question-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.arcade-question-toolbar > span { color: #8faec4; font-size: 11px; font-weight: 800; letter-spacing: .1em; }
+.arcade-question-toolbar > div { display: flex; gap: 8px; }
+.arcade-question-toolbar .studio-button { min-height: 36px; padding: 8px 12px; }
+.arcade-question-main > .am-editor-question { min-width: 0; margin: 0; scroll-margin-top: 116px; }
+.arcade-question-metadata { display: grid; grid-template-columns: minmax(0, 1fr) minmax(130px, .65fr); gap: 16px; margin-bottom: 22px; padding-bottom: 20px; border-bottom: 1px solid #28465d; }
+.arcade-question-metadata > .studio-field:nth-child(2) { grid-column: 1 / -1; grid-row: 1; }
+.arcade-editor .arcade-question-metadata > .studio-field { margin: 0; }
+.arcade-question-explanation { margin-top: 24px; padding-top: 20px; border-top: 1px solid #28465d; }
+.arcade-editor .arcade-choice-builder { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.arcade-choice-builder > .studio-help, .arcade-choice-builder > .studio-field, .arcade-choice-builder > .studio-error { grid-column: 1 / -1; }
+.arcade-editor .arcade-choice-builder > .studio-help { margin: 8px 0 2px; }
+.arcade-choice-builder .studio-builder-row { align-items: center; gap: 8px; }
+.arcade-choice-builder .studio-builder-row > .studio-field { flex-basis: 100%; }
+.arcade-choice-builder .studio-builder-row > .studio-button { min-height: 30px; padding: 5px 9px; font-size: 11px; }
+.arcade-choice-builder > .studio-button { justify-self: start; }
+.arcade-question-tools { padding-top: 8px; }
+.arcade-question-tools .studio-button { font-size: 12px; min-height: 38px; padding: 8px 12px; }
+.arcade-review-layout { display: grid; grid-template-columns: minmax(240px, .75fr) minmax(0, 1.5fr); gap: 22px; align-items: start; }
+.arcade-review-cover { height: 160px; margin: -10px 0 18px; overflow: hidden; border-radius: 12px; background: radial-gradient(ellipse at center, #184861, #0a1c2c); }
+.arcade-review-summary > p { color: #9ab0c5; font-size: 13px; line-height: 1.7; overflow-wrap: anywhere; }
+.arcade-review-summary h3 { overflow-wrap: anywhere; }
+.arcade-review-summary dl { display: grid; gap: 16px; margin-block: 24px; }
+.arcade-review-summary dt { color: #8fa8bd; font-size: 11px; }
+.arcade-review-summary dd { margin: 4px 0 0; font-size: 13px; overflow-wrap: anywhere; }
+.arcade-review-questions { max-height: 330px; overflow-y: auto; list-style: none; padding: 0; margin: 18px 0 0; }
+.arcade-review-questions button { display: flex; justify-content: space-between; align-items: center; gap: 14px; width: 100%; padding: 13px 0; color: #d8e9f8; background: transparent; border: 0; border-bottom: 1px solid #244055; text-align: left; cursor: pointer; font: inherit; font-size: 13px; }
+.arcade-review-questions button > span { overflow-wrap: anywhere; }
+.arcade-review-questions small { display: flex; align-items: center; gap: 8px; flex-shrink: 0; color: #92b0c7; font-size: 11px; }
+.arcade-review-main .studio-field { margin-top: 20px; }
+.arcade-step-navigation { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 24px; }
+.arcade-step-navigation > span { color: #8fa8bd; font-size: 12px; }
+.arcade-step-navigation > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.arcade-editor .arcade-editor-actions { display: flex; align-items: center; margin: 20px 0 0; padding-top: 20px; border-top: 1px solid #28465d; gap: 10px; }
+.arcade-editor-actions .studio-save-state { flex: 1 1 200px; padding: 0; border: 0; background: transparent; }
+@media (max-width: 1150px) {
+  .arcade-info-layout { grid-template-columns: minmax(0, 1fr); }
+  .arcade-info-layout .am-cover-editor-layout { grid-template-columns: 190px minmax(0, 1fr); }
+  .arcade-question-workspace { grid-template-columns: 210px minmax(0, 1fr); gap: 18px; }
+  .arcade-editor-tabs button { padding-inline: 10px; gap: 9px; font-size: 12px; }
+  .arcade-editor-tabs small { font-size: 10px; }
+}
+@media (max-width: 760px) {
+  .arcade-editor-tabs { padding: 5px; gap: 3px; margin-bottom: 18px; }
+  .arcade-editor-tabs button { flex-direction: column; justify-content: center; gap: 6px; padding: 10px 4px; min-height: 80px; font-size: 11px; text-align: center; line-height: 1.4; }
+  .arcade-editor-tabs small, .arcade-step-count { display: none; }
+  .arcade-step-number { flex-basis: auto; width: 26px; height: 26px; }
+  .arcade-question-workspace, .arcade-review-layout { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .arcade-question-sidebar { position: static; padding: 12px; }
+  .arcade-question-sidebar .studio-question-picker ol { grid-template-columns: repeat(2, minmax(0, 1fr)); max-height: 148px; }
+  .arcade-question-sidebar .studio-question-picker button { min-height: 58px; gap: 6px; padding: 8px; }
+  .arcade-add-question { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+  .arcade-add-question .studio-button { min-height: 42px; padding-inline: 10px; }
+  .arcade-question-metadata { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .arcade-editor .arcade-choice-builder { grid-template-columns: minmax(0, 1fr); }
+  .arcade-question-metadata > .studio-field:nth-child(2) { grid-column: auto; }
+  .arcade-editor-card { padding: 16px; }
+  .arcade-step-navigation { align-items: stretch; flex-direction: column; }
+  .arcade-step-navigation > div { justify-content: flex-end; }
+  .arcade-editor-actions .studio-save-state { flex-basis: 100%; font-size: 12px; }
+  .arcade-editor-actions > .studio-button { flex: 1 1 120px; justify-content: center; white-space: normal; font-size: 12px; padding: 10px; }
+  .arcade-review-questions button { align-items: start; }
+  .arcade-review-questions small { max-width: 35%; flex-wrap: wrap; }
+}
+@media (max-width: 520px) {
+  .arcade-info-layout .am-cover-editor-layout { grid-template-columns: minmax(0, 1fr); }
+  .arcade-editor .studio-field-row { grid-template-columns: minmax(0, 1fr); }
+}

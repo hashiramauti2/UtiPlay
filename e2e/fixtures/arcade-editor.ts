@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test'
 
 export async function openArcadeQuestion(page: Page, number: number) {
+  await page.getByRole('tab', { name: /^2 Soal/ }).click()
   await page.getByRole('navigation', { name: 'Daftar soal Arcade' }).getByRole('button', { name: new RegExp(`^Buka soal ${number} ·`) }).click()
 }
 

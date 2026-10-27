@@ -34,12 +34,14 @@ export function ArcadeQuestionFields({ q, index, update, timed = true, onAudioBu
     reader.readAsDataURL(file)
   }
   return <>
+    <div className="arcade-question-metadata">
     {field('type', `Jenis permainan soal ${n}`, <select id={`arcade-type-${q.id}`} value={q.type} onChange={(event) => {
       const type = event.target.value as QuestionType
       update({ type, ...(type === 'audio-quiz' && ['Manakah bahasa Inggris dari buku?', 'Logo aplikasi apakah ini?', 'Bumi mengelilingi Matahari.'].includes(q.prompt) ? { prompt: 'Berapa bunyi yang kamu dengar?', options: 'Dua\nTiga\nEmpat\nLima', answer: 1 } : {}), ...(type === 'true-false' && ['Manakah bahasa Inggris dari buku?', 'Logo aplikasi apakah ini?'].includes(q.prompt) ? { prompt: 'Bumi mengelilingi Matahari.' } : {}), ...(type === 'fill' && !q.sentence.includes('*') ? { sentence: 'I *go* to *school* every day.' } : {}), ...(type === 'scramble' ? { sentence: q.sentence.replace(/\*/g, '') } : {}), ...(type === 'image-quiz' && q.prompt === 'Manakah bahasa Inggris dari buku?' ? { prompt: 'Logo aplikasi apakah ini?', options: 'UtiPlay\nUtiClass\nKalkulator\nKamera', answer: 0 } : {}) })
     }}>{(Object.entries(QUESTION_LABELS) as [QuestionType, string][]).map(([type, label]) => <option key={type} value={type}>{label}</option>)}</select>)}
     {input('title', `Judul soal ${n}`, 100)}
     {timed && field('time', `Waktu awal soal ${n} (detik)`, <input id={`arcade-time-${q.id}`} type="number" min={10} max={300} step={1} required value={Number.isNaN(q.seconds) ? '' : q.seconds} onChange={(event) => update({ seconds: event.target.valueAsNumber })} />)}
+    </div>
     {q.type === 'word-search' && <>
       {field('difficulty', `Tingkat soal ${n}`, <select id={`arcade-difficulty-${q.id}`} value={q.difficulty} onChange={(event) => update({ difficulty: event.target.value as Difficulty })}>{(Object.keys(DIFFICULTIES) as Difficulty[]).map((level) => <option key={level} value={level}>{DIFFICULTIES[level].label} · {DIFFICULTIES[level].size} × {DIFFICULTIES[level].size}</option>)}</select>)}
       {area('words', `Daftar kata soal ${n}`, `3–${DIFFICULTIES[q.difficulty].size} kata, masing-masing 2–${DIFFICULTIES[q.difficulty].size} huruf A–Z. Pisahkan dengan baris baru atau koma. ${timed ? 'Setiap kata memberi +10 detik.' : 'Bonus waktu mengikuti pengaturan alur permainan.'}`)}

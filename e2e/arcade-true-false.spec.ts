@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { openArcadeQuestion } from './fixtures/arcade-editor'
 import { mockUi } from './fixtures/studio'
 import { expectArcadeViewport } from './fixtures/viewport'
 import { SAMPLE_TRUE_FALSE_PACK, validateArcadePack, type ArcadePack, type TrueFalseQuestion } from '../src/games/arcade/content'
@@ -43,12 +44,14 @@ test('Studio saves a false key, reloads it and previews it inside a mixed pack',
   await mockUi(page)
   await page.goto('/?view=studio&game=arcade&pack=new-mixed')
   await page.getByLabel('Mode permainan', { exact: true }).selectOption('learn')
+  await openArcadeQuestion(page, 1)
   await page.getByLabel('Jenis permainan soal 1', { exact: true }).selectOption('true-false')
   await page.getByLabel('Pernyataan soal 1', { exact: true }).fill(statement.prompt)
   await page.getByLabel('Kunci Benar atau Salah soal 1', { exact: true }).selectOption('false')
   await expect(page.getByLabel('Pilihan jawaban soal 1', { exact: true })).toHaveCount(0)
   await page.getByRole('button', { name: 'Simpan draf latihan', exact: true }).click()
   await page.reload()
+  await openArcadeQuestion(page, 1)
   await expect(page.getByLabel('Pernyataan soal 1', { exact: true })).toHaveValue(statement.prompt, { timeout: 15_000 })
   await expect(page.getByLabel('Kunci Benar atau Salah soal 1', { exact: true })).toHaveValue('false')
   await page.getByRole('button', { name: 'Pratinjau putaran', exact: true }).click()

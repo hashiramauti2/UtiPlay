@@ -147,6 +147,7 @@ test('teacher can choose, save and reload all supported kinds and upload an imag
   await page.getByRole('button', { name: 'Mulai dari paket campuran', exact: true }).click()
   await page.getByLabel('Mode permainan', { exact: true }).selectOption('learn')
   await page.getByLabel('Nama paket', { exact: true }).fill('Campuran Bu Guru')
+  await openArcadeQuestion(page, 1)
   await expect(page.getByRole('navigation', { name: 'Daftar soal Arcade' }).getByRole('button')).toHaveCount(SAMPLE_MIXED_PACK.questions.length)
   for (const [index, q] of SAMPLE_MIXED_PACK.questions.entries()) { await openArcadeQuestion(page, index + 1); await expect(page.getByLabel(`Jenis permainan soal ${index + 1}`, { exact: true })).toHaveValue(q.type) }
   await openArcadeQuestion(page, 4)

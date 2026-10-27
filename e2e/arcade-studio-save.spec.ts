@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { SAMPLE_ARCADE_PACK } from '../src/games/arcade/engine'
 import { mockUi } from './fixtures/studio'
+import { openArcadeQuestion } from './fixtures/arcade-editor'
 
 const API = process.env.E2E_PLAY_API_BASE_URL || 'http://127.0.0.1:8010'
 const pack = { ...SAMPLE_ARCADE_PACK, id: 'save-pack', subject: 'IPA', visibility: 'unlisted', status: 'draft', published_version: null, questions_count: 3 }
@@ -20,11 +21,11 @@ for (const fails of [false, true]) test(`Arcade locks the full editor during a d
   await page.goto('/?view=studio&game=arcade&pack=cloud:save-pack')
   await page.getByLabel('Nama paket', { exact: true }).fill('Materi yang tetap aman')
   await page.getByLabel('Mata pelajaran', { exact: true }).fill('Biologi')
+  await openArcadeQuestion(page, 1)
   await page.getByLabel('Judul soal 1', { exact: true }).fill('Pertanyaan diperbarui')
   await page.getByRole('button', { name: 'Simpan perubahan ke akun', exact: true }).click()
-  await expect(page.getByLabel('Nama paket', { exact: true })).toBeDisabled()
-  await expect(page.getByLabel('Mata pelajaran', { exact: true })).toBeDisabled()
-  await expect(page.getByLabel('Akses tantangan', { exact: true })).toBeDisabled()
+  await expect(page.getByRole('tab', { name: /^1 Informasi game/ })).toBeDisabled()
+  await expect(page.getByRole('tab', { name: /^3 Tinjau/ })).toBeDisabled()
   await expect(page.getByLabel('Judul soal 1', { exact: true })).toBeDisabled()
   await expect(page.getByRole('button', { name: 'Gandakan soal 1', exact: true })).toBeDisabled()
   await expect(page.getByLabel('Jenis soal baru', { exact: true })).toBeDisabled()
@@ -34,9 +35,11 @@ for (const fails of [false, true]) test(`Arcade locks the full editor during a d
   release()
   if (fails) await expect(page.getByRole('alert')).toContainText('Simpan sedang terganggu.')
   else await expect(page.getByRole('status').filter({ hasText: 'Paket tersimpan di akun.' })).toBeVisible()
+  await expect(page.getByLabel('Judul soal 1', { exact: true })).toHaveValue('Pertanyaan diperbarui')
+  await page.getByRole('tab', { name: /^1 Informasi game/ }).click()
   await expect(page.getByLabel('Nama paket', { exact: true })).toBeEnabled()
   await expect(page.getByLabel('Nama paket', { exact: true })).toHaveValue('Materi yang tetap aman')
-  await expect(page.getByLabel('Judul soal 1', { exact: true })).toHaveValue('Pertanyaan diperbarui')
+  await expect(page.getByLabel('Mata pelajaran', { exact: true })).toHaveValue('Biologi')
   await expect(page.getByRole('button', { name: 'Simpan perubahan ke akun', exact: true }))[fails ? 'toBeEnabled' : 'toBeDisabled']()
 })
 

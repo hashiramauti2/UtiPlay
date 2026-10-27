@@ -1,4 +1,4 @@
-import { deleteArcadeQuestion } from './fixtures/arcade-editor'
+import { openArcadeQuestion, deleteArcadeQuestion } from './fixtures/arcade-editor'
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { mockUi } from './fixtures/studio'
@@ -45,6 +45,7 @@ test('Studio rejects an invalid recording, saves an upload across reload and pre
   await mockUi(page)
   await page.goto('/?view=studio&game=arcade&pack=new')
   await page.getByLabel('Mode permainan', { exact: true }).selectOption('learn')
+  await openArcadeQuestion(page, 1)
   await page.getByLabel('Jenis permainan soal 1', { exact: true }).selectOption('audio-quiz')
   const upload = page.getByLabel('Unggah audio soal 1', { exact: true })
   await upload.setInputFiles({ name: 'bad.txt', mimeType: 'text/plain', buffer: Buffer.from('not audio') })
@@ -54,6 +55,7 @@ test('Studio rejects an invalid recording, saves an upload across reload and pre
   await expect(page.getByLabel('Pratinjau audio soal 1', { exact: true })).toHaveAttribute('src', /^blob:/)
   await page.getByRole('button', { name: 'Simpan draf latihan', exact: true }).click()
   await page.reload()
+  await openArcadeQuestion(page, 1)
   await expect(page.getByLabel('Jenis permainan soal 1', { exact: true })).toHaveValue('audio-quiz')
   await expect(page.getByLabel('Kunci jawaban soal 1', { exact: true })).toHaveValue('1')
   await expect(page.getByLabel('Pratinjau audio soal 1', { exact: true })).toHaveAttribute('src', /^blob:/)
@@ -136,6 +138,7 @@ test('real API publishes an uploaded recording, serves it to the player and save
   await expect(page.getByRole('status').filter({ hasText: 'Memeriksa rekaman audio' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Simpan ke akun', exact: true }).click()
   await expect(page.getByLabel('Akses tantangan')).toBeVisible({ timeout: 15_000 })
+  await page.getByRole('tab', { name: /^3 Tinjau/ }).click()
   await page.getByRole('button', { name: 'Terbitkan tantangan', exact: true }).click()
   await expect(page.getByLabel('Tautan tantangan')).toBeVisible({ timeout: 15_000 })
   const url = await page.getByLabel('Tautan tantangan').inputValue()

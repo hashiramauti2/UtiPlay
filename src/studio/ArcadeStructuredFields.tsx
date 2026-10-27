@@ -5,7 +5,7 @@ type Props = { q: ArcadeQuestionDraft; index: number; update: (value: Partial<Ar
 export function ArcadeChoiceFields({ q, index, update }: Props) {
   const options = arcadeChoiceRows(q.options)
   const n = index + 1
-  return <fieldset className="studio-row-builder"><legend>Pilihan jawaban soal {n}</legend>
+  return <fieldset className="studio-row-builder arcade-choice-builder"><legend>Pilihan jawaban soal {n}</legend>
     <p className="studio-help">Isi 2–4 pilihan berbeda, lalu pilih kunci jawaban. Urutan pilihan diacak saat bermain.</p>
     {options.map((option, i) => <div className="studio-builder-row" key={i}>
       <div className="studio-field"><label htmlFor={`choice-${q.id}-${i}`}>Pilihan {String.fromCharCode(65 + i)} soal {n}</label><input id={`choice-${q.id}-${i}`} required maxLength={200} value={option} onChange={event => update({ options: options.map((value, j) => j === i ? event.target.value : value).join('\n') })} /></div>
