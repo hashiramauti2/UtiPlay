@@ -49,6 +49,10 @@ function App() {
     return <LoginPage />
   }
 
+  if (view === 'join' && !params.get('room')) {
+    return <LandingPage unknownGame={null} joinInitiallyOpen />
+  }
+
   if (gameSlug === 'classroom-action' || (!gameSlug && !view && url.hash === '#classroom-action')) {
     return <Suspense fallback={<PageLoading />}><ClassroomActionLobby /></Suspense>
   }

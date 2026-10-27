@@ -26,9 +26,10 @@ async function create(request: APIRequestContext) {
 test('guest PIN link keeps its destination and never pretends to join', async ({ page }) => {
   await mockUi(page, 'guest')
   await page.goto('/?game=live-arena&view=join&pin=L123456')
-  await expect(page.getByRole('heading', { name: 'Masuk untuk bergabung', exact: true })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Masuk ke akun', exact: true })).toHaveAttribute('href', /L123456/)
+  await expect(page.getByRole('dialog', { name: 'Gabung dengan PIN', exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Gabung Live Arena', exact: true })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Masuk & gabung Live Arena', exact: true }).click()
+  await expect(page).toHaveURL(/return_to=.*L123456/)
 })
 
 test.describe('Live Quiz through the isolated real API', () => {

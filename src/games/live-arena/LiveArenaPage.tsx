@@ -15,6 +15,7 @@ import { useLiveRoom } from './use-live-room'
 import { RacePlayer } from './RacePlayer'
 import { BattlePublicLobby } from './BattlePublicLobby'
 import { BattleGuide } from './BattleGuide'
+import { RoomPinForm } from './RoomPinForm'
 import { ClassroomRules, ClassroomStatus, ClassroomOutcome } from './ClassroomStatus'
 import { LiveHero, LiveResultBanner, LiveRulebook } from './LiveVisuals'
 import './live-arena.css'
@@ -56,9 +57,6 @@ export function LiveArenaPage() {
 
 function LiveSetup({ session, battle, joinOnly, onEnter }: { session: PlaySession; battle: boolean; joinOnly: boolean; onEnter: (room: LiveSnapshot) => void }) {
   const known = new URLSearchParams(window.location.search).get('pack') ?? ''
-  const [pin, setPin] = useState((new URLSearchParams(window.location.search).get('pin') ?? '').toUpperCase())
-  const normalizedPin = pin.replace(/\s+/g, '').toUpperCase()
-  const pinMode = normalizedPin.startsWith('B') ? 'Battle' : normalizedPin.startsWith('L') ? 'Live Arena' : null
   const [packs, setPacks] = useState<LivePack[]>([])
   const [selected, setSelected] = useState('')
   const [capacity, setCapacity] = useState(30)
@@ -80,11 +78,11 @@ function LiveSetup({ session, battle, joinOnly, onEnter }: { session: PlaySessio
     return () => { alive = false }
   }, [session, known, attempt, battle, mode, joinOnly])
   const pack = packs.find(item => item.id === selected)
-  const submit = async (kind: 'join' | 'create') => {
+  const submit = async (kind: 'join' | 'create', joinedPin = '') => {
     if (busy) return
     setBusy(true); setError('')
     try {
-      if (kind === 'join') onEnter(await liveApi.join(normalizedPin, crypto.randomUUID()))
+      if (kind === 'join') onEnter(await liveApi.join(joinedPin, crypto.randomUUID()))
       else if (pack) {
         const signature = JSON.stringify([pack.id, pack.version, battle ? 2 : capacity, battle, mode, raceSeconds])
         if (createAttempt.current?.signature !== signature) createAttempt.current = { signature, id: crypto.randomUUID() }
@@ -96,12 +94,10 @@ function LiveSetup({ session, battle, joinOnly, onEnter }: { session: PlaySessio
   return <>
     {battle && !joinOnly && <BattlePublicLobby onEnter={onEnter} />}
     <div className={`live-setup-grid${joinOnly ? ' live-join-only' : ''}`}>
-      <section className="live-panel live-join-panel"><h2><Icon name="game" />Masuk dengan PIN</h2><p id="live-pin-help">Masukkan PIN lengkap: <strong>B123456</strong> untuk Battle private atau <strong>L123456</strong> untuk Live Arena. Jenis room dikenali otomatis.</p><form onSubmit={event => { event.preventDefault(); void submit('join') }}>
-        <label htmlFor="live-pin">PIN room</label><input id="live-pin" name="pin" autoComplete="off" autoCapitalize="characters" spellCheck={false} aria-describedby="live-pin-help live-pin-kind" maxLength={20} value={pin} disabled={busy} onChange={event => setPin(event.target.value.toUpperCase())} placeholder={joinOnly ? 'B123456 atau L123456' : battle ? 'B123456' : 'L123456'} required />
-        <p id="live-pin-kind" className="live-muted" role="status">{pinMode === 'Battle' ? 'Terdeteksi: Battle private. Gunakan PIN dari teman yang membuat room private.' : pinMode === 'Live Arena' ? 'Terdeteksi: Live Arena. Gunakan PIN dari guru atau pembuat room.' : 'Sertakan huruf B atau L di depan enam angka PIN.'}</p>
-        <button className="ui-button ui-button-primary" disabled={busy || !/^[LB]\d{6}$/.test(normalizedPin)} type="submit">{busy ? 'Menghubungkan…' : 'Gabung ' + (pinMode ?? (joinOnly ? 'room' : battle ? 'Battle' : 'Live Arena'))}</button>
-        {(joinOnly || pinMode === 'Battle') && <p className="live-muted">Cari lawan otomatis dipasangkan oleh sistem melalui halaman Battle, tanpa PIN.</p>}
-      </form><p className="live-muted">Duel Rasi tetap memakai QR atau tautan controller yang ditampilkan host.</p></section>
+      <section className="live-panel live-join-panel"><h2><Icon name="game" />Masuk dengan PIN</h2>
+        <RoomPinForm initialPin={new URLSearchParams(window.location.search).get('pin') ?? ''} busy={busy} defaultMode={joinOnly ? 'room' : battle ? 'Battle' : 'Live Arena'} onJoin={pin => { void submit('join', pin) }} />
+        <p className="live-muted">Cari lawan otomatis dipasangkan oleh sistem melalui halaman Battle, tanpa PIN. Duel Rasi memakai QR atau tautan controller dari host.</p>
+      </section>
       {!joinOnly && (battle || canAccessStudio(session)) && <section className="live-panel live-host-panel"><h2><Icon name={battle ? 'bolt' : 'monitor'} />{battle ? 'Buat tantangan' : 'Host Live Arena'}</h2><p>Pilih paket terbit milikmu atau paket publik. Paket private tetap private.</p>
         {!battle && <><label htmlFor="live-mode">Mode sesi</label><select id="live-mode" value={mode} disabled={busy} onChange={event => { setLoading(true); setMode(event.target.value as typeof mode) }}><option value="live-quiz">Live Quiz · Guru memandu tiap soal</option><option value="arcade-race">Arcade Race · Siswa maju sendiri</option><option value="battle-royale">Battle Royale · Tiga nyawa</option><option value="boss-raid">Boss Raid · Kerja sama kelas</option></select></>}
         {loading ? <p role="status">Memuat paket…</p> : <form onSubmit={event => { event.preventDefault(); void submit('create') }}>

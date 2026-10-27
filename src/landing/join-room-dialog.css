@@ -1,0 +1,14 @@
+.game-dialog:has(.room-pin-dialog) { width: min(500px, calc(100% - 24px)); border-color: #4b789f; }
+.game-dialog:has(.room-pin-dialog) > header .ws-icon-button { display: grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; border: 1px solid #55779e66; border-radius: 12px; color: #d3e5f7; background: #193148; cursor: pointer; }
+.room-pin-dialog { display: grid; gap: 16px; white-space: normal; }
+.room-pin-dialog .room-pin-intro { margin: 0; color: #d3e5f7; }
+.room-pin-form { display: grid; gap: 12px; }
+.room-pin-form > p { margin: 0; font-size: .9rem; line-height: 1.6; }
+.room-pin-form label { font-size: .85rem; font-weight: 800; }
+.room-pin-form input { box-sizing: border-box; width: 100%; min-width: 0; min-height: 56px; padding: 12px; border: 1px solid #55779e; border-radius: 12px; color: #8cefff; background: #07152e; font: inherit; font-size: 1.25rem; font-weight: 900; letter-spacing: .08em; }
+.room-pin-form input::placeholder { font-size: .9rem; letter-spacing: normal; font-weight: 600; color: #9eafc9; }
+.room-pin-form button { min-height: 48px; }
+.room-pin-hint, .room-pin-note { color: #b9cde7; font-size: .85rem; line-height: 1.6; }
+.room-pin-dialog .room-pin-note { margin: 0; padding-top: 14px; border-top: 1px solid #52739966; font-size: .8rem; }
+.room-pin-error { margin: 0; padding: 12px; border: 1px solid #886531; border-radius: 10px; background: #402b18; color: #ffe1a7; }
+.room-pin-dialog :focus-visible { outline: 3px solid #7eeaff; outline-offset: 3px; }
