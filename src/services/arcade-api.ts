@@ -25,9 +25,22 @@ export type ArcadeSnapshot = {
   flow?: ArcadeFlow | null; autoAdvanceAt?: number | null; bonus_ms?: number; timer_seconds?: number | null; solution?: ArcadeQuestion | null; review?: ArcadeQuestion[]
 }
 export type ArcadeLeaderboard = { version: number; ruleset: string; entries: { rank: number; name: string; score: number; is_me: boolean }[]; me: { rank: number; score: number; gap: number | null } | null }
+
+export type ArcadeHistoryStatus = 'finished' | 'ongoing' | 'expired'
+export type ArcadeHistoryEntry = {
+  id: string; pack_id: string; title: string; subject: string; mode: ArcadeFlow['mode']; version: number; status: ArcadeHistoryStatus
+  score: number; questions_count: number; settled_questions: number; completed_questions: number; incorrect_questions: number; timed_out_questions: number
+  created_at: string; finished_at: string | null
+}
+export type ArcadeHistoryResponse = {
+  data: ArcadeHistoryEntry[]
+  summary: { total: number; finished: number; ongoing: number; expired: number }
+  meta: { page: number; last_page: number; total: number; per_page: number }
+}
 type Data<T> = { data: T }
 const pathId = (value: string) => encodeURIComponent(value)
 export const arcadeApi = {
+  history: (page = 1, mode = '', status = '', search = '') => playApi.readArcade<ArcadeHistoryResponse>('/runs?' + new URLSearchParams({ page: String(page), mode, status, search })),
   catalog: (page = 1, subject = '', search = '', mode = '') => playApi.readArcade<Data<ArcadeCatalogPack[]> & { meta: { page: number; last_page: number; total: number; subjects: string[] } }>('/catalog?' + new URLSearchParams({ page: String(page), subject, search, mode })),
   catalogPack: (id: string) => playApi.readArcade<Data<ArcadeCatalogPack>>('/catalog/' + pathId(id)).then((v) => v.data),
   leaderboard: (id: string, version?: number) => playApi.readArcade<Data<ArcadeLeaderboard>>('/catalog/' + pathId(id) + '/leaderboard' + (version ? '?version=' + version : '')).then((v) => v.data),
