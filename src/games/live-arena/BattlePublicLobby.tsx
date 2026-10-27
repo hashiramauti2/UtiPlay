@@ -52,7 +52,7 @@ export function BattlePublicLobby({ onEnter }: { onEnter: (room: LiveSnapshot) =
     <h2>Battle publik</h2><p>Temukan pemain lain atau pasang tantangan terbuka. Semua pertandingan casual, tanpa rating dan power-up.</p>
     <div className="live-setup-grid">
       <div><label htmlFor="public-pack">Paket Battle publik</label><select id="public-pack" value={packId} disabled={busy} onChange={event => setPackId(event.target.value)}><option value="">Pilih paket publik</option>{packs.map(pack => <option key={pack.id} value={pack.id}>{pack.title} · {pack.count} soal · v{pack.version}</option>)}</select>
-        <p className="live-muted">Pencarian otomatis memasangkan paket, versi, dan tingkat tantangan yang sama. Tingkat dipilih pemain untuk menyepakati suasana bermain.</p>
+        <p className="live-muted">Untuk pencarian otomatis, kedua pemain memilih paket dan tingkat yang sama, lalu sama-sama menekan Cari lawan otomatis. Sistem memasangkan versi paket yang sama tanpa PIN.</p>
       </div><div><label htmlFor="match-level">Tingkat tantangan</label><select id="match-level" value={level} disabled={busy} onChange={event => setLevel(event.target.value as MatchLevel)}>{Object.entries(matchLevels).map(([value, text]) => <option key={value} value={value}>{text}</option>)}</select>
         <div className="live-actions"><button className="ui-button" disabled={busy || !packId || !!lobby?.active} onClick={() => { void perform('open') }}>Pasang tantangan</button><button className="ui-button ui-button-primary" disabled={busy || !packId || !!lobby?.active} onClick={() => { void perform('queue') }}>Cari lawan otomatis</button></div>
       </div>

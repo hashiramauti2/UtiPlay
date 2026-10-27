@@ -23,6 +23,59 @@ test('guest Battle link preserves the PIN for login', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Masuk ke akun', exact: true })).toHaveAttribute('href', /B123456/)
 })
 
+for (const width of [320, 1280]) test(`Battle guide explains room choices and supports keyboard at ${width}px`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 720 })
+  await mockUi(page, 'guest')
+  await page.goto('/?game=battle')
+  const guide = page.getByRole('button', { name: 'Panduan Battle', exact: true })
+  await guide.click()
+  const dialog = page.getByRole('dialog', { name: 'Panduan Battle', exact: true })
+  await expect(dialog.getByRole('heading', { name: '1. Room private · main dengan teman', exact: true })).toBeVisible()
+  await expect(dialog.getByRole('heading', { name: '2. Cari lawan otomatis', exact: true })).toBeVisible()
+  await expect(dialog).toContainText('Room pencarian otomatis tidak menerima pemain lewat PIN.')
+  await expect(dialog).toContainText('Pembahasan langsung terbuka saat keduanya sudah menjawab')
+  expect(await dialog.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true)
+  await page.screenshot({ path: `test-results/battle-guide-${width}.png` })
+  await page.keyboard.press('Escape')
+  await expect(dialog).not.toBeVisible()
+  await expect(guide).toBeFocused()
+})
+
+for (const kind of ['private', 'queue'] as const) test(`Battle ${kind} lobby shows the appropriate invitation`, async ({ page }) => {
+  const room: LiveSnapshot = {
+    id: 'battle-room', pin: 'B123456', mode: kind === 'queue' ? 'battle-public' : 'battle-private', ruleset: 'battle-private.v1',
+    title: 'Paket Battle', role: 'participant', creator: true, lobby_kind: kind, match_level: 'standard',
+    status: 'lobby', round_phase: 'waiting', round: 0, count: 3, sequence: 1, server_now: Date.now(), deadline: null, remaining_ms: null,
+    capacity: 2, question: null, answered_count: 0, me: { id: 'player1', answered: false, choice: null, result: null },
+    participants: [{ id: 'player1', name: 'Siswa Pertama', score: 0, answered: false, is_me: true, ready: false }],
+  }
+  await mockUi(page)
+  await page.route(API + '/api/v1/utiplay/rooms**', route => {
+    const path = new URL(route.request().url()).pathname
+    const data = path.endsWith('/packs') ? [{ id: 'pack', title: 'Paket Battle', version: 1, visibility: 'public', count: 3, compatible: true, unsupported: [] }]
+      : path.endsWith('/battle') ? { challenges: [], active: null } : room
+    return route.fulfill({ json: { data } })
+  })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/?game=battle')
+  await page.getByRole('button', { name: kind === 'queue' ? 'Cari lawan otomatis' : 'Buat Battle private', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Lobby Battle', exact: true })).toBeVisible()
+  if (kind === 'queue') {
+    await expect(page.getByRole('heading', { name: 'Pencarian lawan', exact: true })).toBeVisible()
+    await expect(page.getByText('Room ini dipasangkan oleh sistem tanpa PIN.', { exact: false })).toBeVisible()
+    await expect(page.locator('.live-pin-display')).toHaveCount(0)
+    await expect(page.getByLabel('Tautan peserta', { exact: true })).toHaveCount(0)
+    await expect(page.getByRole('img', { name: 'QR untuk bergabung Battle', exact: true })).toHaveCount(0)
+  } else {
+    await expect(page.locator('.live-pin-display')).toHaveText(room.pin)
+    await expect(page.getByLabel('Tautan peserta', { exact: true })).toHaveValue(/pin=B123456/)
+    await expect(page.getByRole('img', { name: 'QR untuk bergabung Battle', exact: true })).toBeVisible()
+  }
+  await expect(page.getByRole('button', { name: 'Panduan Battle', exact: true })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true)
+  await page.screenshot({ path: `test-results/battle-lobby-${kind}.png`, fullPage: true })
+})
+
 test.describe('Battle with the isolated API', () => {
   test.skip(!fixture, 'Requires LIVE_API_FIXTURE and isolated API.')
   test('simultaneous join requests consume exactly one rival slot', async ({ request }) => {
@@ -58,12 +111,12 @@ test.describe('Battle with the isolated API', () => {
         await expect(rival.getByRole('button', { name: answers[1], exact: true })).toBeEnabled()
         if (index === 0) await page.screenshot({ path: 'test-results/battle-active.png' })
         await page.getByRole('button', { name: answers[0], exact: true }).click()
-        await rival.getByRole('button', { name: answers[1], exact: true }).click()
-        await expect(page.getByText('Jawaban diterima. Menunggu pembahasan otomatis.', { exact: true })).toBeVisible()
+        await expect(page.getByText('Jawaban diterima. Menunggu lawan menjawab atau waktu habis.', { exact: true })).toBeVisible()
         if (index === 0) {
           await page.reload()
-          await expect(page.getByText('Jawaban diterima. Menunggu pembahasan otomatis.', { exact: true })).toBeVisible()
+          await expect(page.getByText('Jawaban diterima. Menunggu lawan menjawab atau waktu habis.', { exact: true })).toBeVisible({ timeout: 12000 })
         }
+        await rival.getByRole('button', { name: answers[1], exact: true }).click()
         if (index === 2) await expect.poll(() => page.locator('.live-question img').evaluate((node: HTMLImageElement) => node.naturalWidth)).toBeGreaterThan(0)
         await expect(page.getByRole('button', { name: /Jawaban benar/ })).toHaveCount(1, { timeout: 10000 })
       }

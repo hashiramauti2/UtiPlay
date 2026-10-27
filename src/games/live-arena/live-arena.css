@@ -104,6 +104,16 @@
 .live-rulebook > p { font-size: .85rem; line-height: 1.6; padding-bottom: 10px; }
 .live-results > .live-rulebook { grid-column: 1 / -1; }
 .battle-public > h2 { color: #8eeaff; }
+.battle-help { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 20px; margin: 0 0 22px; padding: 16px 18px; border: 1px solid #6378ab66; border-radius: 16px; background: #112345; }
+.battle-help p { flex: 1 1 230px; min-width: 0; margin: 0; color: #d0e2ff; font-size: .85rem; line-height: 1.6; }
+.battle-help .ui-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; }
+.battle-help svg { width: 18px; height: 18px; }
+.battle-guide { display: grid; gap: 18px; line-height: 1.7; overflow-wrap: anywhere; white-space: normal; }
+.battle-guide section { min-width: 0; }
+.battle-guide h3 { margin: 0 0 8px; font-size: 1rem; color: #ffe698; }
+.battle-guide p, .battle-guide ol { margin: 0; }
+.battle-guide ol { padding-left: 22px; }
+.battle-guide li + li { margin-top: 8px; }
 .battle-public > h3 { font-size: 1rem; color: #ffe698; margin-top: 26px; }
 .battle-challenges li { padding: 18px 12px; margin-top: 10px; border: 1px solid #4c679c66; border-radius: 16px; background: #09163070; }
 .live-victory { position: relative; isolation: isolate; display: flex; align-items: center; gap: 36px; padding: 32px 40px; margin-bottom: 24px; border-block: 1px solid #8d71dd55; background: radial-gradient(ellipse at 12% 50%, #6d45cc38, transparent 55%); }
