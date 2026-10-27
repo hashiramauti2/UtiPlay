@@ -8,7 +8,7 @@ export const LAB_LABELS: Record<LabKind, string> = {
 export type LabTask = { kind: LabKind; prompt: string; target: string; explanation: string; choices: string[]; alternatives: string[] }
 export const LAB_DIFFICULTIES = { dasar: 'Dasar', menengah: 'Menengah' }
 export type LabDifficulty = keyof typeof LAB_DIFFICULTIES
-export type LabPack = { id: string; title: string; description: string; visibility: 'private' | 'public'; revision: number; difficulty?: LabDifficulty; starter?: boolean; levels: { title: string; tasks: LabTask[] }[] }
+export type LabPack = { id: string; title: string; description: string; visibility: 'private' | 'public'; revision: number; difficulty?: LabDifficulty; starter?: boolean; can_edit?: boolean; edit_id?: string | null; levels: { title: string; tasks: LabTask[] }[] }
 export type LabCatalog = { id: string; title: string; description: string; difficulty?: LabDifficulty; starter?: boolean; levels: { number: number; title: string; count: number; unlocked: boolean; mastered: boolean; best_score: number | null; resume: string | null }[] }
 export type LabSource = 'microphone' | 'typing' | 'choice' | 'order' | 'reading'
 export type LabAttempt = { index: number; kind: LabKind; answer: string; source: LabSource; skill: 'speaking' | 'listening' | 'typing' | 'reading'; at: string; correct: boolean; score: number; target: string; explanation: string }
@@ -26,7 +26,7 @@ export const labApi = {
     playApi.writeLanguageLab<Data<LabRun>>('/runs/' + encodeURIComponent(run.id) + '/commands', { ...input, sequence: run.sequence, command_id }).then(v => v.data),
   packs: (page = 1) => playApi.readLanguageLab<LabPage<Pick<LabPack, 'id' | 'title' | 'visibility' | 'revision'>>>('/packs?page=' + page),
   edit: (id: string) => playApi.readLanguageLab<Data<LabPack>>('/packs/' + encodeURIComponent(id)).then(v => v.data),
-  save: (pack: LabPack, visibility: LabPack['visibility']) => playApi.writeLanguageLab<Data<LabPack>>('/packs' + (pack.id ? '/' + encodeURIComponent(pack.id) : ''), { ...pack, visibility }, pack.id ? 'PUT' : 'POST').then(v => v.data),
+  save: (pack: LabPack, visibility: LabPack['visibility']) => playApi.writeLanguageLab<Data<LabPack>>('/packs' + (pack.id ? '/' + encodeURIComponent(pack.edit_id ?? pack.id) : ''), { ...pack, visibility }, pack.id ? 'PUT' : 'POST').then(v => v.data),
 }
 export function labError(error: unknown): string {
   return error instanceof Error ? error.message : 'Latihan belum dapat dimuat. Coba lagi.'

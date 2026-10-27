@@ -164,7 +164,7 @@ test('teacher edits and publishes a copied lesson in Studio', async ({ page }) =
   await fixture(page)
   const pack: LabPack = { id: 'commands-prohibitions', title: 'Commands & Prohibitions', description: '', visibility: 'public', revision: 1, levels: [{ title: 'Level 1', tasks: [{ kind: 'speak-read', prompt: 'Ucapkan kalimat ini.', target: 'Open your book', explanation: 'Buka bukumu.', choices: [], alternatives: [] }] }] }
   const saved: unknown[] = []
-  await page.route(base + '/packs', async route => {
+  await page.route(url => url.href === base + '/packs' || url.href.startsWith(base + '/packs?'), async route => {
     if (route.request().method() === 'POST') {
       const body = route.request().postDataJSON(); saved.push(body)
       return route.fulfill({ status: 201, json: { data: { ...body, id: 'teacher-pack', revision: 1 } } })
@@ -285,10 +285,10 @@ test('completed topic can be practiced again and the next topic is recommended',
 
 test('teacher copies another starter and saves its difficulty in Studio', async ({ page }) => {
   await fixture(page, { packs: starterCatalog })
-  const template: LabPack = { id: 'daily-activities', title: 'Daily Activities', description: 'Rutinitas harian.', difficulty: 'dasar', starter: true, visibility: 'public', revision: 1, levels: [{ title: 'Daily routines', tasks: [{ kind: 'speak-read', prompt: 'Ucapkan kalimat ini.', target: 'I wake up at five', explanation: 'Saya bangun pukul lima.', choices: [], alternatives: [] }] }] }
+  const template: LabPack = { id: 'daily-activities', title: 'Daily Activities', description: 'Rutinitas harian.', difficulty: 'dasar', starter: true, can_edit: false, edit_id: null, visibility: 'public', revision: 1, levels: [{ title: 'Daily routines', tasks: [{ kind: 'speak-read', prompt: 'Ucapkan kalimat ini.', target: 'I wake up at five', explanation: 'Saya bangun pukul lima.', choices: [], alternatives: [] }] }] }
   let saved: LabPack | null = null
   await page.route(base + '/packs/daily-activities', route => route.fulfill({ json: { data: template } }))
-  await page.route(base + '/packs', route => {
+  await page.route(url => url.href === base + '/packs' || url.href.startsWith(base + '/packs?'), route => {
     if (route.request().method() === 'POST') {
       saved = route.request().postDataJSON()
       return route.fulfill({ status: 201, json: { data: { ...saved, id: 'my-daily-activities', starter: false, revision: 1 } } })
@@ -315,4 +315,53 @@ test('new starter audio decodes and plays from a prepared clip', async ({ page }
   expect((await audio).ok()).toBeTruthy()
   await expect(page.getByRole('button', { name: 'Hentikan contoh' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Dengarkan contoh' })).toBeVisible({ timeout: 10_000 })
+})
+
+test('owner opens and saves the existing starter directly from My Materials', async ({ page }) => {
+  await fixture(page, { packs: starterCatalog })
+  const pack: LabPack = { id: 'greetings-introductions', edit_id: 'owned-starter-id', starter: true, can_edit: true, title: 'Greetings & Introductions', description: 'Perkenalan awal.', difficulty: 'dasar', visibility: 'public', revision: 1, levels: [{ title: 'Hello and goodbye', tasks: [{ kind: 'speak-read', prompt: 'Ucapkan kata ini.', target: 'Hello', explanation: 'Hello berarti halo.', choices: [], alternatives: [] }] }] }
+  const writes: { method: string; path: string; body: LabPack }[] = []
+  await page.route(url => url.href === base + '/packs' || url.href.startsWith(base + '/packs?'), async route => {
+    if (route.request().method() !== 'GET') writes.push({ method: route.request().method(), path: '/packs', body: route.request().postDataJSON() })
+    return route.fulfill({ json: { data: [pack], meta: { page: 1, last_page: 1 } } })
+  })
+  await page.route(base + '/packs/greetings-introductions', route => route.fulfill({ json: { data: pack } }))
+  await page.route(base + '/packs/owned-starter-id', async route => {
+    const body: LabPack = route.request().postDataJSON()
+    writes.push({ method: route.request().method(), path: '/packs/owned-starter-id', body })
+    return route.fulfill({ json: { data: { ...body, revision: body.revision + 1 } } })
+  })
+  await page.goto('/?view=studio&game=language-lab')
+  await page.getByRole('button', { name: 'Edit Greetings & Introductions', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Edit materi', exact: true })).toBeVisible()
+  await expect(page.getByRole('textbox', { name: 'Judul paket' })).toHaveValue('Greetings & Introductions')
+  await page.getByRole('textbox', { name: 'Judul paket' }).fill('Perkenalan kelas VIII')
+  await page.getByRole('button', { name: 'Simpan & terbitkan' }).click()
+  await expect(page.getByRole('status')).toContainText('Materi terbit')
+  await page.getByRole('textbox', { name: 'Judul paket' }).fill('Perkenalan kelas IX')
+  await page.getByRole('button', { name: 'Simpan & terbitkan' }).click()
+  await expect(page.getByRole('status')).toContainText('Materi terbit')
+  expect(writes.map(write => [write.method, write.path])).toEqual([['PUT', '/packs/owned-starter-id'], ['PUT', '/packs/owned-starter-id']])
+  expect(writes[1].body).toMatchObject({ id: 'greetings-introductions', edit_id: 'owned-starter-id', revision: 2, title: 'Perkenalan kelas IX' })
+  await expect(page.getByRole('link', { name: 'Tautan latihan siswa' })).toHaveAttribute('href', '/?game=language-lab&pack=greetings-introductions')
+})
+
+test('explicitly copying an owned starter creates a new pack instead of overwriting it', async ({ page }) => {
+  await fixture(page, { packs: starterCatalog })
+  const template: LabPack = { id: 'daily-activities', edit_id: 'existing-owned-id', can_edit: true, starter: true, title: 'Daily Activities', description: 'Rutinitas harian.', visibility: 'public', revision: 1, levels: [{ title: 'Daily routines', tasks: [{ kind: 'speak-read', prompt: 'Ucapkan kalimat ini.', target: 'I wake up at five', explanation: 'Saya bangun pukul lima.', choices: [], alternatives: [] }] }] }
+  let created: LabPack | null = null
+  await page.route(base + '/packs/daily-activities', route => route.fulfill({ json: { data: template } }))
+  await page.route(url => url.href === base + '/packs' || url.href.startsWith(base + '/packs?'), route => {
+    if (route.request().method() === 'POST') {
+      created = route.request().postDataJSON()
+      return route.fulfill({ status: 201, json: { data: { ...created, id: 'new-copy', edit_id: 'new-copy', starter: false, revision: 1 } } })
+    }
+    return route.fulfill({ json: { data: [], meta: { page: 1, last_page: 1 } } })
+  })
+  await page.goto('/?view=studio&game=language-lab')
+  await page.getByRole('button', { name: 'Salin Daily Activities', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Materi baru', exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Simpan & terbitkan' }).click()
+  await expect(page.getByRole('status')).toContainText('Materi terbit')
+  expect(created).toMatchObject({ id: '', edit_id: null, starter: false, title: 'Daily Activities · kelas saya' })
 })
