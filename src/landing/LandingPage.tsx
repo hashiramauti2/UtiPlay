@@ -54,7 +54,7 @@ export function LandingPage({ unknownGame }: { unknownGame: string | null }) {
             <div className="arcade-hero-actions">
               <a className="arcade-button arcade-button-primary" href="#games">Jelajahi game <Icon name="chevronRight" /></a>
               <StudioLink className="arcade-button arcade-button-secondary"><Icon name="studio" />Buka Studio</StudioLink>
-              <a className="arcade-button arcade-button-secondary" href="/?view=join"><Icon name="users" />Masukkan PIN</a>
+              <a className="arcade-button arcade-button-secondary" href="/?view=join"><Icon name="users" />Gabung dengan PIN</a>
             </div>
             <ul className="arcade-features" aria-label="Keunggulan UtiPlay">
               <li><Icon name="bolt" /><div><strong>Tanpa instalasi</strong><span>Langsung main di browser</span></div></li>
