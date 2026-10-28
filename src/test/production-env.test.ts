@@ -18,7 +18,7 @@ describe('production API base URL configuration', () => {
     expect(value).toBe(`VITE_PLAY_API_BASE_URL=${PRODUCTION_API_URL}`)
   })
 
-  it('allows the production API origin in aligned Vercel and Apache security policies', () => {
+  it('allows the production API and private realtime project in aligned security policies', () => {
     const config = JSON.parse(readFileSync(resolve(process.cwd(), 'vercel.json'), 'utf8')) as {
       headers: Array<{ source: string; headers: Array<{ key: string; value: string }> }>
     }
@@ -33,5 +33,9 @@ describe('production API base URL configuration', () => {
       expect(policy).toContain(PRODUCTION_API_URL)
       expect(policy).not.toContain('127.0.0.1')
     }
+    const connections = csp.split(';').find((value) => value.trim().startsWith('connect-src '))!.trim().split(/\s+/).slice(1)
+    expect(connections).toContain('https://jwrbqohvydzsolqtrxnw.supabase.co')
+    expect(connections).toContain('wss://jwrbqohvydzsolqtrxnw.supabase.co')
+    expect(connections.some((source) => source.includes('*') || source === 'https:' || source === 'wss:')).toBe(false)
   })
 })
