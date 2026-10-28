@@ -2,7 +2,7 @@
 
 Terakhir diperbarui: 28 Oktober 2026 (WITA).
 
-Versi PRD saat ini: **1.4**. **Pengguna memakai Kahoot untuk lomba besok, 29 Oktober 2026. UtiPlay dilanjutkan bertahap tanpa mengejar acara tersebut.** Editor visual dasar desktop/HP sudah dipush. Baseline akun Tournament + PIN/lobby tersedia lokal dan teruji; reveal serta hasil visual belum dibuat. [Runbook source awal](TOURNAMENT-URGENT-RUNBOOK.md).
+Versi PRD saat ini: **1.4**. **Pengguna memakai Kahoot untuk lomba besok, 29 Oktober 2026. UtiPlay dilanjutkan bertahap tanpa mengejar acara tersebut.** Editor visual dasar desktop/HP sudah dipush. Baseline akun Tournament + PIN/lobby dan perbaikan akses riwayat Arcade sudah dipush; migrasi dan acceptance hosting tetap terbuka. Reveal serta hasil visual Tournament belum dibuat. [Runbook source awal](TOURNAMENT-URGENT-RUNBOOK.md).
 
 PRD utama: [PRD-UTIPLAY-TOURNAMENT-MISSIONS-ACCESS](../../PRD-UTIPLAY-TOURNAMENT-MISSIONS-ACCESS.md).
 
@@ -127,6 +127,17 @@ Bagian berikut adalah bukti milestone awal v1.3; status aktif serta kontrak v1.4
 - Status implementasi saat pengujian: source lokal, dua migrasi pada fixture testing; flag default mati. Setelah pengguna mengizinkan push, source dikirim seperti catatan rilis di bawah. Migrasi produksi, aktivasi, dan gladi tetap belum dilakukan. Lanjutkan dari [runbook](TOURNAMENT-URGENT-RUNBOOK.md), lalu F4/F5 tetap terbuka.
 
 ## Rilis source — 28 Oktober 2026
+
+### Push akun Tournament dan riwayat Arcade
+
+- Otorisasi pengguna: **“push semua repo kak”**. Seluruh perubahan sesi ini dikirim ke `origin/main` pada tiga repository.
+- UtiClass: `f3ff9bb3ad6f1bc991ca36831b1e7a7f1cf5fe44`, klaim nama/kelas siswa untuk login UtiPlay.
+- API: `28069908711f22395846dadc4788aabaee6c2ff7`, peserta akun + PIN, takeover dan roster proyektor; termasuk migrasi `2026_10_28_045408_add_account_identity_to_tournament_participants.php`.
+- Frontend: Tournament `ad4b964`, dilanjutkan riwayat Arcade `f2344bde9aeda4b2dac698ad83be3fc309c2f4b8`. Catatan rilis ini dikirim sebagai commit dokumentasi berikutnya.
+- SHA implementasi lokal/remote ketiga repo cocok dan worktree bersih setelah push implementasi. CI/deploy terbaru belum diperiksa. Tidak ada perintah migrasi/seed atau perubahan environment produksi pada langkah push ini.
+- Produksi perlu migrasi API melalui cPanel dan provider UtiClass terbaru; periksa `account_join=true`, login ulang dan smoke sesuai runbook. F2 acceptance nyata, F3 reveal/hasil, F4/F5 dan gate F6 tetap terbuka. Catatan “lokal” di milestone sebelumnya merekam status sebelum push ini.
+
+### Rilis baseline awal
 
 - Otorisasi: pengguna menjawab **“push kak”** atas usulan mengirim frontend/API dengan Tournament tetap nonaktif.
 - API: `191ab89ae0ab48483422013f11475400b61e3c0f`, `feat(tournament): add private question banks and hosted competition runtime`; push `origin/main` dan kesamaan SHA lokal/remote terverifikasi, worktree API bersih.

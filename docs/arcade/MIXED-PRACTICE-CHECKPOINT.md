@@ -132,3 +132,5 @@ Backend paket/versi, publikasi dan akses siswa, run dengan waktu serta skor serv
 - Tes pemulihan posisi katalog kini mengukur posisi saat aktivasi klik: browser dapat menggulir/fokus sebelum klik. Assertion posisi/fokus tetap dipertahankan; runtime pemulihan gulir tidak diubah.
 - Tes lama beranda `Arcade leads the landing grid...` gagal pada selector kartu pertama/tautan `Mainkan Arcade`; dikecualikan dari pengulangan terarah dan tidak dianggap lulus. Perubahan beranda di luar cakupan ini.
 - Typecheck aplikasi/E2E, lint dan build lulus. Peringatan chunk Phaser besar tetap ada. Source perubahan ini lokal, belum commit/push/deploy; perubahan Tournament F2 yang sedang lokal tetap terpisah dan belum dirilis.
+
+Pembaruan rilis 28 Oktober 2026: pengguna mengizinkan **“push semua repo kak”**. Perbaikan riwayat dipush ke frontend `origin/main` pada `f2344bde9aeda4b2dac698ad83be3fc309c2f4b8`; SHA lokal/remote cocok. Tournament frontend `ad4b964`, API `2806990` dan UtiClass `f3ff9bb` ikut dipush. Deployment/CI terbaru belum diverifikasi dan migrasi produksi belum dijalankan pada langkah ini.
