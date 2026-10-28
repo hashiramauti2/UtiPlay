@@ -131,3 +131,8 @@
 }
 @media (max-width: 359px) { .qb-answer-grid { grid-template-columns: 1fr; }.qb-stage-buttons { gap: 4px; }.qb-question-jump { width: 72px !important; }.qb-stage-toolbar h2 { font-size: 14px; }.qb-stage-toolbar .qb-eyebrow { display: none; }.qb-commandbar { gap: 7px; padding-inline: 9px; } }
 @media (prefers-reduced-motion: reduce) { .qb-mini-question { transition: none; }.studio-bank-editor .studio-body { scroll-behavior: auto; } }
+.qb-history { margin-top: 24px; }
+.qb-history > p { color: #aac3db; font-size: 13px; line-height: 1.6; }
+.qb-history ul { list-style: none; padding: 0; display: grid; gap: 12px; }
+.qb-history li { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; padding: 16px; border: 1px solid #29465f; border-radius: 12px; }
+.qb-history li > div { min-width: 0; }.qb-history li strong { overflow-wrap: anywhere; }.qb-history li p { font-size: 12px; color: #acc5dd; margin: 8px 0; }.qb-history li small { font-size: 11px; color: #8ad6d9; }

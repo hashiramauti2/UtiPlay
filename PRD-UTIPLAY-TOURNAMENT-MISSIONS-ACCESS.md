@@ -1,14 +1,14 @@
 # PRD UtiPlay — Bank Soal, Live Tournament, Misi, dan Akses Terkunci
 
-Tanggal: 28 Oktober 2026 (WITA). Versi: 1.4.
+Tanggal: 28 Oktober 2026 (WITA). Versi: 1.5.
 
-Status: roadmap penuh dengan implementasi awal Bank Soal, impor Excel, akses roster/guest, dan Tournament. **Pengguna memilih Kahoot untuk lomba besok, 29 Oktober 2026; UtiPlay dilanjutkan bertahap tanpa tenggat acara tersebut.** Versi 1.4 menetapkan pengalaman yang diminta pengguna: login Google/UtiClass + satu PIN, lobby proyektor, pembahasan per soal yang dikendalikan guru, hasil visual, dan editor tiga area. Editor visual dasar tersedia lokal; kontrak baru belum seluruhnya terimplementasi. Bukti dan keterbatasan aktual berada di checkpoint.
+Status: roadmap penuh dengan implementasi awal Bank Soal, impor Excel, akses roster/guest, dan Tournament. **Pengguna memilih Kahoot untuk lomba besok, 29 Oktober 2026; UtiPlay dilanjutkan bertahap tanpa tenggat acara tersebut.** Versi 1.5 mengikuti koreksi pengguna: masuk tanpa akun sebagai bawaan, wajib login per versi bank bila diaktifkan guru, panggung host satu halaman, mode LCD/tanpa LCD, reveal otomatis setelah semua menjawab atau waktu habis, dan Next oleh guru. Waktu soal baru bawaan 20 detik, dapat diatur 10–300 detik per soal; 20 bukan batas maksimal. Musik/animasi juara ditunda. Source panggung dan laporan dasar tersedia lokal; acceptance hosting/perangkat dan roadmap penuh belum selesai. Bukti dan keterbatasan aktual berada di checkpoint.
 
 Frontend: `C:\laragon\www\UtiPlay`. Backend: `C:\laragon\www\UtiPlay-API`.
 
 Pelacak pekerjaan dan handoff: [TOURNAMENT-MISSIONS-CHECKPOINT](docs/game-modes/TOURNAMENT-MISSIONS-CHECKPOINT.md).
 
-Alur implementasi awal tersimpan pada [runbook](docs/game-modes/TOURNAMENT-URGENT-RUNBOOK.md); bagian yang masih memakai kode peserta adalah perilaku source lama, bukan alur utama v1.4. Siswa memakai internet masing-masing; mulai manual oleh panitia diprioritaskan. Jadwal otomatis tetap fase F4.
+Alur implementasi awal tersimpan pada [runbook](docs/game-modes/TOURNAMENT-URGENT-RUNBOOK.md); bagian yang masih memakai kode peserta adalah perilaku source lama, bukan alur wajib v1.5. Siswa memakai internet masing-masing; mulai manual oleh panitia diprioritaskan. Jadwal otomatis tetap fase F4.
 
 ## 1. Kebutuhan pengguna dan cakupan penuh
 
@@ -34,7 +34,7 @@ Empat ide harus tetap tercatat sampai pengembangannya selesai atau pemilik produ
 | Kapasitas uji | 54 peserta individual + 1 host; uji tambahan 60 peserta + 1 host untuk ruang cadangan. |
 | Tanggal/jam dan tempat | Pengguna menyebut acara besok pada 28 Oktober: 29 Oktober 2026, memakai Kahoot. Jam/tempat belum ditetapkan dalam PRD; tidak menjadi tenggat rilis UtiPlay. |
 | Jumlah babak/soal dimainkan | Belum diputuskan guru. Bank 150 soal tidak mewajibkan seluruh soal dimainkan. |
-| Akses utama | Login Google/UtiClass, satu PIN room bersama, masuk lobby, guru memulai. Pembagian kode pribadi/CSV tidak diwajibkan. |
+| Akses utama | PIN → nama dan kelas → lobby tanpa akun. Jika bank mewajibkan login, gunakan Google/UtiClass. Guru memulai dari panggung yang sama. |
 | Pilihan untuk acara besok | Pengguna memakai Kahoot pada 29 Oktober 2026. Skenario 54 siswa tetap menjadi fixture dan sasaran pengalaman UtiPlay, tanpa janji kesiapan untuk acara itu. |
 
 Semua angka tersebut adalah kebutuhan produk. Kapasitas hosting, kesiapan jaringan lokasi, dan kemampuan 54 perangkat belum dibuktikan hanya dengan konfigurasi atau dokumentasi ini.
@@ -44,10 +44,10 @@ Semua angka tersebut adalah kebutuhan produk. Kapasitas hosting, kesiapan jaring
 Satu sesi penerimaan harus memperagakan perjalanan utuh berikut, bukan hanya endpoint yang berhasil:
 
 1. Guru mengedit bank secara visual: daftar soal di kiri, soal aktif dan pilihan berwarna di tengah, properti di kanan; impor Excel tetap tersedia.
-2. Guru membuat Tournament dari versi bank, membagikan satu PIN/QR/tautan, lalu membuka layar proyektor dari akun host yang sama.
-3. Siswa UtiClass masuk dengan nama/kelas sekolah otomatis. Siswa Google mengisi nama peserta dan kelas; NISN tidak menjadi syarat jalur Google.
-4. Nama serta kelas seluruh peserta yang masuk terlihat di lobby host/proyektor, disertai jumlah bergabung dan siap, termasuk skenario 54 siswa.
-5. Guru mulai; soal yang sama tampil serentak pada masing-masing HP. Setelah jawaban ditutup, tampil bar pemilih A-D serta kunci dan pembahasan; **guru** menekan soal berikutnya.
+2. Guru memilih bank, kapasitas dan mode LCD/tanpa LCD, membuka lobby, lalu membagikan PIN/QR. Host langsung masuk panggung yang layak diproyeksikan dengan tombol Mulai/Next pada halaman yang sama. Tayangan baca saja di tab kedua tetap opsional.
+3. Bawaan siswa masuk tanpa akun dengan PIN, nama dan kelas. Bank wajib login memakai UtiClass (nama/kelas sekolah otomatis) atau Google (nama/kelas manual), tanpa syarat NISN.
+4. PIN ringkas ada di atas. Avatar, nama dan kelas peserta muncul di lobby; pada laptop 1366×768, 24 kartu dan tombol Lainnya untuk seluruh daftar. Layar besar dapat memuat lebih banyak. Kapasitas diperiksa atomik server; peserta baru ke-55 ditolak jika batas 54 sudah penuh. Batas kapasitas tidak membuktikan identitas wakil sekolah.
+5. Guru mulai. Pada mode LCD, soal/pilihan tampil di panggung dan HP hanya tombol A–D; mode tanpa LCD menampilkan soal/pilihan lengkap di HP. Semua sudah menjawab atau tenggat waktu memicu penutupan dan reveal otomatis. Bar A–D, kunci dan pembahasan ditampilkan; **guru** menekan Next tanpa kembali ke editor.
 6. Pada akhir acara, tampil podium/peringkat, bar persentase benar/salah/kosong, dan rincian jawaban. Peserta dapat melihat hasil pribadinya kembali sesuai retensi; guru dapat melihat semua peserta.
 
 Nuansa visual harus mengikuti UtiPlay: latar navy, aksen cyan/ungu, kartu pilihan berwarna, maskot yang sudah ada, teks besar, dan animasi singkat yang tidak mengganggu pembacaan. Referensi editor/game show dari pengguna menjadi acuan tata letak dan kemudahan penggunaan; identitas visual tetap UtiPlay. Tampilan proyektor adalah deliverable utama, bukan tabel admin yang diperbesar.
@@ -139,10 +139,10 @@ Target 500 diterapkan pada resource Bank Soal baru. Pemisahan ini menghindari pe
 ### 5.1 Jalur masuk
 
 - Kelas santai: PIN/QR/tautan → nama tampilan → lobby → host mulai.
-- Jalur utama Tournament: login Google/UtiClass → masukkan satu PIN room bersama (atau buka QR/tautan) → konfirmasi identitas → lobby → host mulai. Jika PIN dimasukkan sebelum login, simpan tujuan dan kembalikan ke acara yang sama sesudah login.
+- Jalur bawaan Tournament: satu PIN room → nama/kelas → lobby tanpa akun → host mulai. Jika versi bank mewajibkan akun: login Google/UtiClass → satu PIN room (atau QR/tautan) → konfirmasi identitas → lobby → host mulai. Jika PIN dimasukkan sebelum login, simpan tujuan dan kembalikan ke acara yang sama sesudah login.
 - **UtiClass:** nama siswa serta kelas aktif diisi dari data sekolah yang tepercaya. Integrasi harus mengirim referensi siswa, kelas dan tahun pelajaran; data tersebut belum ada seluruhnya pada payload login saat audit. Jika data kelas belum tersedia, tampilkan alasan dan jalur perbaikan; jangan membuat kelas atau menganggap sinkronisasi berhasil.
 - **Google:** siswa mengisi nama peserta dan kelas untuk acara tersebut. Jalur ini memang diperlukan karena sebagian NISN kelas VII belum benar. Tidak mewajibkan NISN, kode pribadi, atau penautan ke akun UtiClass. Guru memeriksa identitas tampilan di lobby; login Google membuktikan akun Google, bukan otomatis membuktikan identitas sekolah.
-- Host dapat memilih `guest`, `account`, atau `roster-code`; `account` menjadi default rancangan baru. Kode roster tetap opsi khusus/kompatibilitas, bukan syarat semua lomba. UI menyebutnya sebagai kode peserta terpisah dari PIN room.
+- Host dapat memilih `guest`, `account`, atau `roster-code`; `guest` menjadi bawaan baru. Pengaturan Wajib login di editor disimpan dalam versi bank terbit dan ditegakkan server saat membuat acara; bank wajib login menolak konfigurasi guest/roster. Kode roster tetap opsi khusus/kompatibilitas, bukan syarat semua lomba. UI menyebutnya sebagai kode peserta terpisah dari PIN room.
 - Panitia memeriksa nama, kelas dan keterwakilan di lobby, dapat menolak/mencabut akses sebelum mulai, dan melihat kelas yang belum lengkap. Batas tiga siswa per kelas dapat diterapkan pada acara 18×3; siswa yang masuk lebih awal tidak otomatis dianggap wakil resmi tanpa pemeriksaan panitia. Pemilihan daftar siswa langsung dari UtiClass boleh menyusul tanpa mengembalikan kewajiban distribusi CSV.
 - Identitas akun ditautkan ke peserta acara melalui ID akun/referensi sekolah yang stabil; nama tampilan dan kelas adalah snapshot metadata. Satu akun hanya mendapat satu slot dalam satu acara, termasuk join serentak, refresh dan dua tab. Akun Google dan UtiClass tidak digabung hanya karena email/nama sama; duplikasi orang dengan dua akun dapat ditindak panitia, bukan diklaim terdeteksi sempurna.
 - NISN, email, subject login, dan credential tidak ditampilkan pada proyektor atau leaderboard. NISN adalah data identitas, bukan credential login Tournament tersendiri.
@@ -160,7 +160,7 @@ Target 500 diterapkan pada resource Bank Soal baru. Pemisahan ini menghindari pe
 
 ### 6.1 Isi dan versi
 
-- Setiap pertanyaan memiliki ID stabil, tipe, teks, pilihan/kunci, waktu, pembahasan opsional, topik, dan tingkat `easy/medium/hard` yang ditentukan guru.
+- Setiap pertanyaan memiliki ID stabil, tipe, teks, pilihan/kunci, waktu, pembahasan opsional, topik, dan tingkat `easy/medium/hard` yang ditentukan guru. Soal manual baru memakai waktu 20 detik; guru dapat mengatur 10–300 detik termasuk 1–5 menit. Runtime mengikuti waktu versi bank, tanpa pemotongan ke 20 detik.
 - Tingkat kesulitan umum bank berbeda dari `difficulty` ukuran papan Cari Kata. Sistem tidak menyimpulkan kesulitan otomatis dari panjang soal atau urutannya.
 - Tournament v1 mendukung pilihan ganda satu jawaban, benar/salah, dan gambar dengan pilihan ganda. Tipe yang belum didukung ditandai; tidak dibuang diam-diam dari hasil undian.
 - Versi bank diterbitkan sebagai snapshot immutable. Draf dapat diubah, tetapi acara/misi tetap mengacu versi yang dibekukan; penerbitan baru tidak mengubah soal acara berjalan.
@@ -275,7 +275,7 @@ Pengujian F1 wajib mencakup `.xlsx`/CSV 150 dan 500 soal, penolakan 501, mapping
 
 ### 7.1 Konfigurasi acara
 
-Host memilih judul, versi bank, roster/kebijakan identitas, kapasitas, akses, jumlah soal per babak, jumlah babak atau gunakan sampai habis, strategi undian, jumlah cadangan, skor, dan kebijakan pembahasan. Semua aturan ditampilkan dalam ringkasan sebelum acara dikunci.
+Layar dasar host berisi bank terbit, nama permainan, batas pemain dan pilihan Pakai LCD/Tanpa LCD. Cara masuk, kuota kelas, pembagian babak, batas babak dan cadangan berada di Pengaturan lanjutan. Bawaan kuota kelas 60 agar kelas biasa tidak tertolak oleh aturan lomba 3 wakil; panitia dapat mengaturnya menjadi 3. Transisi antar-babak sesi panggung baru mengikuti satu tombol Next tanpa langkah undi tambahan.
 
 Default rancangan: individual, 20 soal/babak, urutan seragam, semua peserta tetap bermain sampai akhir, skor akumulasi, tanpa eliminasi, tanpa power-up, join baru tutup saat mulai, dan pembahasan per soal sesudah jawaban dikunci. Guru mengendalikan perpindahan soal. Jumlah babak mengikuti pilihan host; tidak dipaksakan memainkan 150 soal. Acara lama yang menahan kunci sampai akhir mempertahankan kebijakan versi acaranya; migrasi perilaku tidak mengubah acara aktif secara diam-diam.
 
@@ -305,8 +305,8 @@ Cadangan tidak masuk babak utama. Soal pemecah seri hanya diambil dari cadangan 
 - Acara: `draft → scheduled/lobby → active ↔ paused → finished`; jalur terminal tambahan `cancelled/expired`. Detail transisi dan masa berlaku dibekukan F0.
 - Babak: `prepared → active → completed`; babak yang sudah dialokasikan dapat `cancelled` dengan ledger tetap ada.
 - Pertanyaan default baru: `waiting/countdown → answering → locked → revealed → next`. `locked` menolak seluruh jawaban berikutnya; `revealed` menampilkan statistik dan pembahasan soal yang sudah ditutup. Cabang `withheld` mempertahankan kebijakan acara lama/khusus yang ditetapkan sebelum mulai.
-- Saat menjawab, tampil pertanyaan, pilihan dan jumlah yang telah menjawab; jangan mengirim kunci, distribusi A-D, atau pilihan siswa lain. Habis waktu mengunci soal, bukan memajukan soal secara otomatis.
-- Setelah dikunci, guru membuka hasil/pembahasan: bar jumlah dan persentase pemilih A-D, jumlah belum menjawab, penanda jawaban benar, serta pembahasan. Pada HP, siswa melihat pilihan sendiri dan benar/salah/kosong; identitas pemilih lain tidak disiarkan di bar agregat. Pengiriman kunci/statistik dibatasi fase di server.
+- Saat menjawab, panggung memuat pertanyaan/pilihan/jumlah menjawab; HP mode LCD menerima tombol A–D, mode tanpa LCD menerima isi lengkap. Kunci, distribusi A–D dan pilihan siswa lain tidak dikirim saat answering. Tenggat server atau seluruh peserta sah pada soal tersebut sudah menjawab menutup jawaban dan otomatis masuk revealed; tidak memajukan soal.
+- Setelah jawaban ditutup, hasil/pembahasan terbuka otomatis: bar jumlah dan persentase pemilih A-D, jumlah belum menjawab, penanda jawaban benar, serta pembahasan. Pada HP, siswa melihat pilihan sendiri dan benar/salah/kosong; identitas pemilih lain tidak disiarkan di bar agregat. Pengiriman kunci/statistik dibatasi fase di server.
 - Tombol soal berikutnya tersedia bagi host setelah fase pembahasan yang sesuai. Peserta dan layar proyektor tidak dapat memajukan soal. Dua klik/retry/dua tab host hanya menghasilkan satu transisi. Daftar soal masa depan dan cadangan tetap rahasia.
 - Host mengendalikan mulai, jeda bersama, kunci, lanjut, akhir babak, dan akhir acara. Dua klik/dua tab host tidak memajukan dua soal atau dua babak.
 - Batas waktu menggunakan waktu server. Jawaban dinilai berdasarkan penerimaan server; waktu dari browser tidak dipercaya. Pause menyimpan sisa waktu dan menghentikan penerimaan jawaban sampai resume.
@@ -333,7 +333,7 @@ Cadangan tidak masuk babak utama. Soal pemecah seri hanya diambil dari cadangan 
 - Penyebut persentase adalah jumlah soal utama yang telah dibuka dan sah untuk penilaian. Soal batal/void, soal belum dimainkan, dan pemecah seri tidak dicampur ke penyebut; tie-break ditampilkan terpisah. Jika penyebut nol, tampilkan belum ada soal sah, bukan persentase palsu atau pembagian nol.
 - Angka laporan API, bar, skor, peringkat dan CSV harus sesuai, termasuk setelah koreksi/amandemen. Pembulatan hanya untuk label; ukuran bar memakai rasio asli dan total kategori menjelaskan keseluruhan soal sah.
 - Guru dapat membuka rincian jawaban benar/salah/kosong untuk setiap siswa. Siswa hanya memperoleh rincian pribadinya, termasuk pilihan terkirim, kunci yang sudah boleh dibuka, pembahasan dan status soal dibatalkan. Ringkasan peringkat yang dibagikan tidak memberi akses ke jawaban rinci siswa lain.
-- Hasil tersimpan dapat dibuka kembali sesuai retensi/akses yang ditetapkan. Reconnect atau berakhirnya timer tidak menghapus progres; laporan lama mengikuti revisinya. Animasi bar, transisi podium dan confetti singkat menghormati reduced motion serta tidak menghalangi angka/tombol.
+- Riwayat & laporan tersedia pada setiap kartu bank soal, berhalaman dan hanya bagi pemilik bank. Setiap sesi mencatat versi bank, waktu pembuatan, jumlah peserta serta status hasil; hasil tersimpan dapat dibuka kembali sesuai retensi/akses yang ditetapkan. Reconnect atau berakhirnya timer tidak menghapus progres; laporan lama mengikuti revisinya. Animasi bar, transisi podium dan confetti singkat menghormati reduced motion serta tidak menghalangi angka/tombol.
 
 ### 7.5 Tata tertib, kesiapan peserta, dan gladi
 
@@ -367,7 +367,7 @@ Tambahan penilaian produk 28 Oktober 2026: kemampuan mengundi soal perlu diserta
 #### 7.6.1 Layar panitia dan proyektor
 
 - Layar panitia menunjukkan jumlah menjawab, indikasi koneksi, waktu, gangguan, dan kesiapan babak berikutnya. Isi pilihan/jawaban siswa tidak disiarkan kepada peserta lain sebelum jawaban dikunci.
-- Layar proyektor merupakan panggung baca saja dari akun host yang sama, terpisah dari tombol kontrol panitia. Lobby menampilkan PIN/QR, grid nama/kelas seluruh peserta masuk, jumlah bergabung/siap dan penanda koneksi. Skenario 54 siswa harus diperiksa secara visual; tabel admin panjang bukan satu-satunya tampilan.
+- Panggung host merupakan satu halaman yang layak diproyeksikan, dengan PIN kecil di atas, kartu avatar/nama/kelas, serta Mulai/Next di bilah bawah yang selalu terjangkau. Administrasi peserta/koreksi berada di panel terpisah yang dibuka secara eksplisit. Tayangan baca saja dari akun host tetap opsional, bukan syarat untuk menggunakan satu laptop. Lobby laptop 1366×768 memuat 24 kartu, sisanya melalui Lainnya; seluruh 54 peserta tetap dapat diperiksa.
 - Saat permainan, proyektor menampilkan judul/babak, soal yang sudah dibuka, timer serta jumlah menjawab. Saat revealed menampilkan bar A-D, kunci dan pembahasan yang sudah boleh dibuka. Saat penutupan menampilkan podium, seluruh peringkat dan ringkasan benar/salah/kosong yang dipilih host.
 - Jangan menampilkan NISN, email, ID akun internal, kode peserta, credential, kunci tertahan, pilihan individu siswa lain, kontrol koreksi, atau soal cadangan pada panggung. Panggung memiliki tipografi besar, kontras jelas dan fullscreen dengan nuansa UtiPlay; animasi tidak menunda kontrol.
 - Data proyektor diserialisasi khusus untuk tampilan tersebut di server; menyembunyikan tombol/kunci dengan CSS saja tidak cukup. V1 tidak memerlukan room penonton publik terbuka atau co-host.
@@ -635,3 +635,5 @@ Backlog tambahan, tidak menghilangkan kebutuhan inti: bracket/eliminasi, ranking
 | 28-10-2026 | Pengguna memilih Kahoot untuk lomba besok | Tenggat acara 29 Oktober dilepas dari implementasi UtiPlay. Kerjakan bertahap mengikuti PRD yang telah diselaraskan dan bukti UX/fungsional, termasuk Misi serta jadwal yang belum selesai. |
 
 Sumber kebutuhan: percakapan pemilik produk pada tanggal dokumen. Sumber perilaku saat ini: file source pada bagian 3. Dokumen tidak mengandalkan ingatan chat sebagai satu-satunya acuan pengerjaan.
+
+Keputusan susulan 28 Oktober 2026 (v1.5): pengguna meminta panggung host satu halaman, kartu avatar/nama/kelas dengan Lainnya, guest sebagai bawaan dan wajib akun per bank, HP tombol saja saat memakai LCD, serta reveal otomatis sebelum Next. Koreksi terakhir: 20 detik hanya waktu bawaan; durasi soal sulit dapat diatur sampai 5 menit. Musik/animasi juara ditunda.
