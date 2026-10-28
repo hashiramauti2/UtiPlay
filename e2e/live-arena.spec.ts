@@ -139,6 +139,7 @@ test.describe('Live Quiz through the isolated real API', () => {
     const ready = await call(request, 'teacher', '/' + room.id + '/snapshot')
     await call(request, 'teacher', '/' + room.id + '/commands', { command_id: randomUUID(), sequence: ready.sequence, action: 'start' })
     await connect(page, 'student1')
+    await page.route(API + '/api/v1/utiplay/rooms/' + room.id + '/realtime', route => route.fulfill({ json: { data: { enabled: false } } }))
     let offline = false
     await page.route(API + '/api/v1/utiplay/rooms/' + room.id + '/snapshot*', async route => {
       if (offline) await route.abort('connectionrefused')

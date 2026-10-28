@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { liveApi, type LiveSnapshot } from '../../services/live-api'
 import { PlayApiError } from '../../services/play-api'
+import { connectLiveRealtime, liveRefreshInterval } from '../../services/live-realtime'
 
 export function useLiveRoom(id: string) {
   const [snapshot, setSnapshot] = useState<LiveSnapshot | null>(null)
@@ -15,10 +16,12 @@ export function useLiveRoom(id: string) {
     setSnapshot(value); setConnected(true); setError('')
   }, [id])
   useEffect(() => {
-    let alive = true, running = false, failures = 0
+    let alive = true, running = false, queued = false, failures = 0, realtime = false
     let timer: ReturnType<typeof setTimeout> | undefined
+    let pushTimer: ReturnType<typeof setTimeout> | undefined
     const refresh = async () => {
-      if (!alive || running) return
+      if (!alive) return
+      if (running) { queued = true; return }
       running = true
       clearTimeout(timer)
       let retry = true
@@ -37,20 +40,33 @@ export function useLiveRoom(id: string) {
         running = false
         const status = current.current?.status
         if (alive && retry && !['finished', 'expired', 'cancelled'].includes(status ?? '')) {
-          const interval = failures ? Math.min(10000, 1000 * 2 ** (failures - 1)) : document.hidden ? 5000 : status === 'lobby' ? 2000 : 1000
+          const controller = current.current?.role === 'host'
+          const interval = queued && !failures ? 100 : liveRefreshInterval(realtime, !realtime || controller, document.hidden, status === 'lobby', failures)
+          queued = false
           timer = setTimeout(() => { void refresh() }, interval)
         }
       }
     }
+    const stopRealtime = connectLiveRealtime(() => liveApi.realtime(id), sequence => {
+      if (sequence <= (current.current?.sequence ?? -1)) return
+      clearTimeout(pushTimer)
+      pushTimer = setTimeout(() => { void refresh() }, 150 + Math.random() * 200)
+    }, active => { if (realtime === active) return; realtime = active; void refresh() })
     refreshRef.current = refresh
     const visible = () => { if (!document.hidden) void refresh() }
     const online = () => { void refresh() }
     const offline = () => { setConnected(false); setError('Koneksi terputus. Progres terakhir tetap tersimpan di server.') }
     void refresh()
     window.addEventListener('online', online); window.addEventListener('offline', offline); document.addEventListener('visibilitychange', visible)
-    return () => { alive = false; clearTimeout(timer); window.removeEventListener('online', online); window.removeEventListener('offline', offline); document.removeEventListener('visibilitychange', visible) }
+    return () => { alive = false; clearTimeout(timer); clearTimeout(pushTimer); stopRealtime(); window.removeEventListener('online', online); window.removeEventListener('offline', offline); document.removeEventListener('visibilitychange', visible) }
   }, [id, accept])
   const refresh = useCallback(() => refreshRef.current(), [])
+  useEffect(() => {
+    if (snapshot?.deadline == null) return
+    const delay = Math.max(50, snapshot.deadline - (Date.now() - offset.current) + 75 + Math.random() * 250)
+    const timer = setTimeout(() => { void refresh() }, delay)
+    return () => clearTimeout(timer)
+  }, [snapshot?.deadline, snapshot?.status, snapshot?.round_phase, refresh])
   const serverNow = useCallback((clientNow = Date.now()) => clientNow - offset.current, [])
   return { snapshot, error, connected, accept, refresh, serverNow }
 }

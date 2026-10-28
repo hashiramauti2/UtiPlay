@@ -84,6 +84,8 @@ Kontrak endpoint lama dicatat di `docs/PHASE-3-API-CONTRACT.md`. Kontrak target 
 
 ## Arsitektur awal
 
+Transport Supabase Realtime privat tersedia sebagai opsi untuk Tournament, Live Quiz dan Battle. Laravel tetap memeriksa akses, jawaban, timer dan skor; WebSocket hanya membawa sequence perubahan. Ketika koneksi realtime sehat, peserta melakukan heartbeat snapshot 15 detik dan guru 3 detik, ditambah refresh saat perubahan/tenggat; jika tidak tersedia, interval polling sebelumnya dipakai. Konfigurasi server dan status rilis dicatat pada [checkpoint](docs/game-modes/TOURNAMENT-MISSIONS-CHECKPOINT.md#milestone-awal-migrasi-supabase-realtime). Tidak ada secret Supabase di frontend.
+
 `src/games/registry.ts` adalah registry game. Setiap game mendaftarkan metadata, capability, versi protokol, dan loader dinamis. Engine game tidak dimuat oleh shell sebelum game terkait dibuka. Dependensi 3D sengaja belum dipasang pada MVP.
 
 Phaser hanya dimuat ketika Host Arena Word Pull dibuka, termasuk arena online. Fase 4 memakai conditional snapshot polling satu detik (`204` saat tidak berubah) sebagai transport pilot MVP dan telah diverifikasi pada tiga browser context terautentikasi. Broadcast/WebSocket tetap menjadi opsi setelah kebutuhan skala pilot diukur.

@@ -471,6 +471,9 @@ Bagian ini mengarahkan implementasi; nama tabel/endpoint bukan API yang sudah te
 
 ### 10.2 Performa dan transport
 
+- Keputusan 28 Oktober 2026: migrasi transport bertahap ke **Supabase Realtime privat pada organisasi Free**, mempertahankan akun/bank/penilaian di Laravel. Milestone pertama mencakup Tournament, Live Quiz dan Battle; Arcade Race, Royale, Raid, Word Pull dan Pick a Side belum berpindah. Setiap perluasan mode tetap mengikuti kontraknya.
+- Laravel menerbitkan token hanya setelah memeriksa akses room/sesi. Client hanya membaca channel room; broadcast server berisi sequence, tanpa soal, kunci, nama atau jawaban pribadi. Snapshot dan seluruh tindakan tetap diotorisasi API.
+- Saat realtime sehat: heartbeat peserta 15 detik, host/proyektor 3 detik, refresh berbasis perubahan dan tenggat server. Saat realtime gagal/nonaktif: gunakan polling yang ada. Progres jawaban kelas menuju channel guru agar tidak memicu satu kelas melakukan GET untuk setiap jawaban; perubahan fase menuju semua peserta. Kuota pesan tetap perlu diukur.
 - Baseline memakai HTTP dengan conditional polling yang telah ada bila hasil pengukuran mencukupi; tidak mewajibkan WebSocket/Redis/daemon baru tanpa bukti kebutuhan.
 - Snapshot ringkas hanya soal aktif dan data peran yang dibutuhkan; roster/ranking besar dipisah atau diperbarui berdasarkan sequence. Jangan memuat/decode seluruh media bank pada setiap poll.
 - 54 peserta polling 1 detik menghasilkan kira-kira 54 request baca/detik + host sebelum jawaban/retry; 60 peserta sekitar 60 baca/detik. Ini estimasi pola request, bukan hasil benchmark.

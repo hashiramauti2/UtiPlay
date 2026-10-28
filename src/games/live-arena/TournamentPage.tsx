@@ -4,6 +4,7 @@ import { AppHeader } from '../../ui/AppHeader'
 import { useUi } from '../../ui/UiContext'
 import { playApi, playLoginUrl, PlayApiError, type PlaySession } from '../../services/play-api'
 import { canAccessStudio } from '../../auth/studio-access'
+import { connectLiveRealtime, liveRefreshInterval } from '../../services/live-realtime'
 import { competitionApi, competitionCsvUrl, competitionMedia, competitionError, type QuestionBankSummary, type TournamentCommand, type TournamentInfo, type TournamentResults, type TournamentRoster, type TournamentSnapshot } from '../../services/tournament-api'
 import { useGameFullscreen } from '../shared/use-game-fullscreen'
 import { Brand } from '../../ui/Brand'
@@ -111,9 +112,11 @@ function useTournamentRoom(id: string, projection: boolean) {
   const current = useRef<TournamentSnapshot | null>(null), offset = useRef(0), refresh = useRef<() => Promise<void>>(async () => {})
   const accept = useCallback((value: TournamentSnapshot) => { if (current.current && value.sequence < current.current.sequence) return; current.current = value; offset.current = Date.now() - value.server_now; setSnapshot(value); setConnected(true); setError('') }, [])
   useEffect(() => {
-    let alive = true, running = false, failures = 0; let timer: ReturnType<typeof setTimeout> | undefined
+    let alive = true, running = false, queued = false, failures = 0, realtime = false; let timer: ReturnType<typeof setTimeout> | undefined
+    let pushTimer: ReturnType<typeof setTimeout> | undefined
     const poll = async () => {
-      if (!alive || running) return
+      if (!alive) return
+      if (running) { queued = true; return }
       running = true; clearTimeout(timer); let retry = true
       try { const value = await competitionApi.snapshot(id, projection); if (alive) accept(value); failures = 0 }
       catch (problem) { if (alive) { setConnected(false); setError(competitionError(problem)) }; failures++; if (problem instanceof PlayApiError && [401,403,404].includes(problem.status)) retry = false }
@@ -121,22 +124,26 @@ function useTournamentRoom(id: string, projection: boolean) {
         running = false
         if (alive && retry) {
           const isController = projection || current.current?.role === 'host'
-          const interval = failures
-            ? Math.min(10000, 1000 * 2 ** (failures - 1))
-            : document.hidden || current.current?.status === 'finished'
-              ? 5000
-              : current.current?.status === 'lobby'
-                ? 2000
-                : isController
-                  ? 1000
-                  : 2000
+          const interval = queued && !failures ? 100 : liveRefreshInterval(realtime, isController, document.hidden || current.current?.status === 'finished', current.current?.status === 'lobby', failures)
+          queued = false
           timer = setTimeout(() => { void poll() }, interval)
         }
       }
     }
+    const stopRealtime = connectLiveRealtime(() => competitionApi.realtime(id, projection), sequence => {
+      if (sequence <= (current.current?.sequence ?? -1)) return
+      clearTimeout(pushTimer)
+      pushTimer = setTimeout(() => { void poll() }, 150 + Math.random() * 200)
+    }, active => { if (realtime === active) return; realtime = active; void poll() })
     refresh.current = poll; const resume = () => { if (!document.hidden) void poll() }; const offline = () => { setConnected(false); setError('Koneksi internet terputus. Sambungkan kembali sebelum menjawab.') }; void poll(); window.addEventListener('online', resume); window.addEventListener('offline', offline); document.addEventListener('visibilitychange', resume)
-    return () => { alive = false; clearTimeout(timer); window.removeEventListener('online', resume); window.removeEventListener('offline', offline); document.removeEventListener('visibilitychange', resume) }
+    return () => { alive = false; clearTimeout(timer); clearTimeout(pushTimer); stopRealtime(); window.removeEventListener('online', resume); window.removeEventListener('offline', offline); document.removeEventListener('visibilitychange', resume) }
   }, [id, projection, accept])
+  useEffect(() => {
+    if (snapshot?.deadline == null) return
+    const delay = Math.max(50, snapshot.deadline - (Date.now() - offset.current) + 75 + Math.random() * 250)
+    const timer = setTimeout(() => { void refresh.current() }, delay)
+    return () => clearTimeout(timer)
+  }, [snapshot?.deadline, snapshot?.status, snapshot?.phase])
   return { snapshot, accept, error, connected, offset, refresh: () => refresh.current() }
 }
 

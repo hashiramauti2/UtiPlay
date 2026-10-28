@@ -1,4 +1,5 @@
 import { playApi, PLAY_API_BASE_URL, PlayApiError } from './play-api'
+import type { LiveRealtimeCredentials } from './live-realtime'
 
 export function competitionError(error: unknown): string {
   return error instanceof PlayApiError && error.details ? Object.values(error.details).flat().slice(0, 5).join(' ') : error instanceof Error ? error.message : 'Permintaan belum dapat diproses.'
@@ -27,6 +28,7 @@ export type TournamentHistoryEvent = { id: string; title: string; pin: string; s
 type Data<T> = { data: T }
 const segment = encodeURIComponent
 export const competitionApi = {
+  realtime: (id: string, projection = false) => playApi.readCompetition<Data<LiveRealtimeCredentials>>('/tournaments/' + segment(id) + '/realtime' + (projection ? '?projection=1' : '')).then(v => v.data),
   capabilities: () => playApi.readCompetition<Data<{ enabled: boolean; capacity: number; bank_limit: number; account_join?: boolean; presentation?: boolean }>>('/tournaments/capabilities').then(v => v.data),
   banks: () => playApi.readCompetition<Data<QuestionBankSummary[]>>('/question-banks').then(v => v.data),
   history: (id: string, before?: number) => playApi.readCompetition<Data<{ events: TournamentHistoryEvent[]; next_before: number | null }>>('/question-banks/' + segment(id) + '/history' + (before ? '?before=' + before : '')).then(v => v.data),

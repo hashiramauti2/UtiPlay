@@ -1,6 +1,7 @@
 import { playApi, PLAY_API_BASE_URL } from './play-api'
 import type { ArcadeSnapshot } from './arcade-api'
 import type { ChallengeCommand } from '../games/arcade/engine'
+import type { LiveRealtimeCredentials } from './live-realtime'
 
 export type LiveAction = 'start' | 'pause' | 'resume' | 'lock' | 'reveal' | 'next' | 'end' | 'cancel' | 'ready' | 'unready' | 'surrender' | 'leave'
 export type LiveChoice = number | boolean
@@ -25,6 +26,7 @@ export type LiveMutation = { command_id: string; sequence: number; action: LiveA
 export type RaceMutation = { command_id: string; sequence: number; round: number; action: 'challenge'; command: ChallengeCommand }
 type Data<T> = { data: T }
 export const liveApi = {
+  realtime: (id: string) => playApi.readLive<Data<LiveRealtimeCredentials>>('/' + encodeURIComponent(id) + '/realtime').then(v => v.data),
   packs: (known = '', mode: LiveSnapshot['mode'] = 'live-quiz') => playApi.readLive<Data<LivePack[]>>('/packs?mode=' + mode + (known ? '&pack=' + encodeURIComponent(known) : '')).then(v => v.data),
   create: (body: { pack_id: string; version: number; capacity: number; command_id: string; mode?: LiveSnapshot['mode']; race_seconds?: number; lobby_kind?: 'open' | 'queue'; match_level?: MatchLevel }) => playApi.writeLive<Data<LiveSnapshot>>('', { mode: 'live-quiz', ...body }).then(v => v.data),
   join: (pin: string, commandId: string) => playApi.writeLive<Data<LiveSnapshot>>('/join', { pin, command_id: commandId }).then(v => v.data),
