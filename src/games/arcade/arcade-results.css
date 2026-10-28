@@ -22,3 +22,13 @@
 .am-review-list > li { padding: 1rem; border: 1px solid #2f5268; border-radius: 16px; background: #0a1c30; overflow-wrap: anywhere; }
 .am-review-list h3 { margin: .5rem 0; }
 .am-review-list p { line-height: 1.6; }
+.am-time-badge { display: inline-flex; align-items: center; justify-content: center; gap: 5px; max-width: 100%; padding: 6px 8px; border: 1px solid #6bdfff55; border-radius: 10px; background: #42c9f414; color: #a0edff; font-size: 11px; line-height: 1.3; font-weight: 700; font-variant-numeric: tabular-nums; }
+.am-time-badge svg { width: 13px; height: 13px; flex-shrink: 0; }
+.am-time-badge small { display: block; color: #a6c3d9; font-size: 8px; font-weight: 500; }
+.am-time-value { white-space: nowrap; }
+.am-time-fraction { font-size: .8em; color: #96bdd0; font-weight: 500; }
+.am-time-unit { font-size: .85em; font-weight: 500; }
+.am-ranking .am-time-badge { display: flex; width: fit-content; margin-top: 5px; justify-content: start; font-size: 10px; padding: 4px 6px; }
+.am-personal-record .am-time-badge { justify-self: start; }
+@media (max-width: 600px) { .am-podium .am-time-badge, .am-ranking .am-time-badge { font-size: 9px; padding: 4px 5px; gap: 3px; border-radius: 7px; }.am-podium .am-time-badge svg, .am-ranking .am-time-badge svg { width: 10px; height: 10px; }.am-podium .am-time-badge small, .am-ranking .am-time-badge small { font-size: 7px; }.am-podium .am-time-fraction, .am-ranking .am-time-fraction { font-size: 7px; } }
+@media (max-width: 380px) { .am-podium .am-time-badge { font-size: 8px; padding: 3px 4px; gap: 2px; }.am-podium .am-time-badge svg { display: none; }.am-podium .am-time-fraction { font-size: 6px; } }

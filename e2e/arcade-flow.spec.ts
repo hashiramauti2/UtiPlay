@@ -12,9 +12,14 @@ async function editor(page: Page, mode: 'sprint' | 'staged' | 'learn') {
   await openArcadeQuestion(page, 1)
   await page.getByLabel('Pembahasan soal 1 (opsional)', { exact: true }).fill('Bumi berevolusi mengelilingi Matahari.')
 }
-async function preview(page: Page) {
+async function preview(page: Page, sprint = false) {
   await page.getByRole('button', { name: 'Pratinjau putaran', exact: true }).click()
   await page.getByRole('button', { name: 'Mulai putaran', exact: true }).click()
+  if (sprint) {
+    await expect(page.getByRole('heading', { name: 'Are you ready?' })).toBeVisible()
+    await page.getByRole('button', { name: 'Yes, aku siap!' }).click()
+    await expect(page.locator('.arcade-play')).toBeVisible()
+  }
 }
 
 test('Sprint skips per-question pauses and opens the wrong-answer discussion after finishing', async ({ page }) => {
@@ -23,7 +28,7 @@ test('Sprint skips per-question pauses and opens the wrong-answer discussion aft
   await expect(page.getByLabel('Waktu awal soal 1 (detik)', { exact: true })).toHaveCount(0)
   await page.getByRole('tab', { name: /^1 Informasi game/ }).click()
   await page.getByLabel('Waktu total (detik)', { exact: true }).fill('180')
-  await preview(page)
+  await preview(page, true)
   await page.getByRole('button', { name: 'Salah (False)', exact: true }).click()
   await expect(page.locator('.am-answer-review')).toHaveCount(0)
   await expect(page.getByRole('button', { name: /Lanjut ke soal/ })).toHaveCount(0)

@@ -16,6 +16,7 @@ import { ArcadeCoverArt } from './ArcadeCoverArt'
 import { coverStyle, defaultArcadeCover } from './covers'
 import { ArcadeArenaPicker } from './ArcadeArenaPicker'
 import { ArcadeWarmupDialog } from './ArcadeWarmupDialog'
+import { ACCURACY_RULESET } from './ranking-time'
 import { ArcadeHistoryButton } from './ArcadeHistoryButton'
 import { ARCADE_ARENAS, arenaDuration, readArcadeCatalogFilters, type ArcadeArena } from './arena'
 
@@ -101,7 +102,7 @@ export function ArcadeLobby({ selectedId, onStart, onPractice, onHistory }: { se
     try {
       const run = await arcadeApi.createRun(selected.id, requestId.current, selected.version)
       // A failed start can be resumed safely from the saved ready run.
-      if (run.phase === 'ready') {
+      if (run.phase === 'ready' && run.flow?.mode !== 'sprint') {
         try { await arcadeApi.command(run, 'start', startId.current) }
         catch { onStart(run.id); return }
       }
@@ -118,6 +119,7 @@ export function ArcadeLobby({ selectedId, onStart, onPractice, onHistory }: { se
         <span className="am-stage-eyebrow">{selected.subject} <span>·</span> {selected.questions_count} soal{selected.flow ? ' · ' + FLOW_LABELS[selected.flow.mode] : ''}</span>
         <h1 ref={detailHeading} tabIndex={-1}>{selected.title}</h1>
         <ArcadeRecordBadge state={ranking} onClick={() => setPopup('ranking')} />
+        {selected.ruleset === ACCURACY_RULESET && <p className="am-stage-caption">Ketepatan menentukan poin. Jika skor sama, waktu aktif tercepat hingga milidetik menentukan peringkat.</p>}
         <div className="am-launch-actions">
           {session?.status === 'active' ? <button type="button" className="am-launch-play" disabled={busy} onClick={() => { void start() }}><Icon name="play" />{busy ? 'Menyiapkan…' : 'Mainkan'}</button> : session === null ? <a className="am-launch-play" href={playLoginUrl()}><Icon name="play" />Masuk & mainkan</a> : <div className="am-account-state"><p role="status">{session ? 'Akunmu belum dapat bermain.' : 'Menyiapkan akun…'}</p><button type="button" className="ui-button" onClick={() => { playApi.refreshSession(); setAttempt((v) => v + 1) }}>Cek akun lagi</button></div>}
           <button type="button" className="am-stage-secondary" onClick={() => setPopup('ranking')} aria-haspopup="dialog"><Icon name="trophy" />Leaderboard</button>
@@ -128,7 +130,7 @@ export function ArcadeLobby({ selectedId, onStart, onPractice, onHistory }: { se
       </div>
     </section>
     {popup === 'ranking' && <GameDialog title="Leaderboard" onClose={() => setPopup(null)}><ArcadeLeaderboard state={ranking} title={selected.title} /></GameDialog>}
-    {popup === 'info' && <GameDialog title="Info dan cara main" onClose={() => setPopup(null)}><h3>{selected.title}</h3><p>{selected.description}</p><div className="am-tags"><span>{selected.questions_count} soal{selected.flow ? ' · ' + FLOW_LABELS[selected.flow.mode] : ''}</span>{selected.types.map((type) => <span key={type}>{QUESTION_LABELS[type]}</span>)}</div><p>Tekan Mainkan untuk memulai. Waktu berjalan selama soal aktif, termasuk saat pindah tab atau koneksi terputus. Progres putaran tersimpan dan bisa dilanjutkan setelah memuat ulang.</p><p>{selected.flow && selected.flow.mode !== 'learn' ? `${FLOW_LABELS[selected.flow.mode]}: ${selected.flow.seconds} detik ${selected.flow.mode === 'sprint' ? 'total' : 'per babak'}. Setiap 3 soal tuntas memberi +${selected.flow.bonusSeconds} detik, maksimal +${selected.flow.bonusCapSeconds} detik. Pembahasan dibuka setelah selesai.` : 'Jawaban dan pembahasan tampil setiap selesai soal.'}</p><p>Kejar poin tertinggi dan rebut posisi di leaderboard versi {selected.version}.</p></GameDialog>}
+    {popup === 'info' && <GameDialog title="Info dan cara main" onClose={() => setPopup(null)}><h3>{selected.title}</h3><p>{selected.description}</p><div className="am-tags"><span>{selected.questions_count} soal{selected.flow ? ' · ' + FLOW_LABELS[selected.flow.mode] : ''}</span>{selected.types.map((type) => <span key={type}>{QUESTION_LABELS[type]}</span>)}</div><p>{selected.flow?.mode === 'sprint' ? 'Tekan Mainkan, konfirmasi kesiapan, lalu ikuti hitung mundur 3–2–1.' : 'Tekan Mainkan untuk memulai.'} Waktu berjalan selama soal aktif, termasuk saat pindah tab atau koneksi terputus. Progres putaran tersimpan dan bisa dilanjutkan setelah memuat ulang.</p><p>{selected.flow && selected.flow.mode !== 'learn' ? `${FLOW_LABELS[selected.flow.mode]}: ${selected.flow.seconds} detik ${selected.flow.mode === 'sprint' ? 'total' : 'per babak'}. Setiap 3 soal tuntas memberi +${selected.flow.bonusSeconds} detik, maksimal +${selected.flow.bonusCapSeconds} detik. Pembahasan dibuka setelah selesai.` : 'Jawaban dan pembahasan tampil setiap selesai soal.'}</p>{selected.ruleset === ACCURACY_RULESET && <p>Ketepatan didahulukan: soal tuntas bernilai 100 poin; progres parsial pada tipe yang mendukung tetap dinilai. Skor sama diurutkan berdasarkan total waktu soal aktif hingga milidetik. Waktu persiapan dan pembahasan tidak dihitung. Jika skor dan waktu identik, rekor yang tercatat lebih dulu unggul.</p>}<p>Kejar poin tertinggi dan rebut posisi di leaderboard versi {selected.version}.</p></GameDialog>}
   </ArcadeStage>
   return <div className="am-hub">
     <section className="am-hub-hero" aria-labelledby="am-hero-title">

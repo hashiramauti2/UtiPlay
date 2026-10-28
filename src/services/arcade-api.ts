@@ -16,7 +16,7 @@ export type ArcadePresentation = {
 export type ArcadeSnapshot = {
   id: string; pack_id: string; title: string; version: number; ruleset: string; sequence: number
   index: number; count: number; phase: 'ready' | 'playing' | 'round-result' | 'finished' | 'expired'
-  server_now: number; deadline: number | null; remaining_ms: number; score: number; results: RoundResult[]; feedback: string
+  server_now: number; deadline: number | null; remaining_ms: number; score: number; active_ms?: number | null; results: RoundResult[]; feedback: string
   question: ArcadeQuestion; units: number; puzzle: Puzzle | null; deck: ArcadeRun['decks'][number]; order: number[]
   presentation: ArcadePresentation; found: string[]; opened: number[]; revealUntil: number | null; arrangement: number[]; fill: (number | null)[]; hintUsed: boolean
   streak?: number; charges?: number; powerUpsUsed?: number; roundPowerUpsUsed?: number
@@ -24,7 +24,7 @@ export type ArcadeSnapshot = {
   wordHint?: ArcadeRun['wordHint']; peekUntil?: number | null; eliminatedChoices?: number[]
   flow?: ArcadeFlow | null; autoAdvanceAt?: number | null; bonus_ms?: number; timer_seconds?: number | null; solution?: ArcadeQuestion | null; review?: ArcadeQuestion[]
 }
-export type ArcadeLeaderboard = { version: number; ruleset: string; entries: { rank: number; name: string; score: number; is_me: boolean }[]; me: { rank: number; score: number; gap: number | null } | null }
+export type ArcadeLeaderboard = { version: number; ruleset: string; entries: { rank: number; name: string; score: number; active_ms?: number | null; is_me: boolean }[]; me: { rank: number; score: number; active_ms?: number | null; gap: number | null } | null }
 
 export type ArcadeHistoryStatus = 'finished' | 'ongoing' | 'expired'
 export type ArcadeHistoryEntry = {

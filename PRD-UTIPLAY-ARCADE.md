@@ -1,5 +1,7 @@
 # Rencana Produk — UtiPlay Arcade
 
+**Perubahan aturan, 29 Oktober 2026:** publikasi baru memakai ketepatan lalu waktu aktif hingga milidetik; jika identik, rekor yang tercatat lebih dulu unggul. Sprint menampilkan robot, konfirmasi siap, dan hitung mundur sebelum timer dimulai. Versi/rekor lama tetap memakai kontraknya. Detail implementasi, migrasi, verifikasi lokal, dan syarat rilis: [checkpoint ketepatan/waktu/Sprint](docs/arcade/ACCURACY-TIME-SPRINT-CHECKPOINT.md). Aturan legacy di bawah tetap menjadi acuan versi lama.
+
 **Status, diperbarui 19 Oktober 2026:** delapan tipe sudah tersedia dalam latihan dan putaran dengan skor server. Lobby, musik/efek asli legacy, draf akun, publikasi versi tetap, akses melalui tautan/publik/pribadi, pemulihan putaran, rekor terbaik, dan leaderboard sudah diimplementasikan serta diperiksa lokal. Streak/charge dan bantuan Cari Kata, Memory, Matching, serta 50:50 sudah diimplementasikan pada aturan baru. Rilis produksi, pilot siswa, impor konten lama, akses organisasi, bonus tanpa bantuan, dan AI Lab tetap terbuka. Checkpoint terbaru: `docs/arcade/MIXED-PRACTICE-CHECKPOINT.md`.
 
 **Tanggal:** 18 Oktober 2026 (WITA).

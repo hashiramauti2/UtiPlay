@@ -17,6 +17,7 @@ export type ArcadeRun = ArcadeAssistState & {
   found: string[]; remainingMs: number; deadline: number | null; results: RoundResult[]; events: ArcadeEvent[]
   opened: number[]; revealUntil: number | null; arrangement: number[]; fill: (number | null)[]; hintUsed: boolean
   autoAdvanceAt?: number | null; bonusMs?: number; budgetSeconds?: number; carryBonusMs?: number; submitted?: string
+  accuracyScoring?: boolean
 }
 export type ChallengeCommand =
   | { kind: 'word'; start: Cell; end: Cell }

@@ -17,12 +17,12 @@ export function ArcadeImageQuiz({ question, run, onAction }: { question: ChoiceQ
         <img src={question.imageUrl} alt={question.imageAlt} style={{ filter: blur }} onError={() => setImageError(true)} />
         <div className="ap-image-inspect"><ReadMore title="Amati gambar" label="Lihat gambar"><img src={question.imageUrl} alt={question.imageAlt} style={{ filter: blur }} /></ReadMore></div>
       </>}</div>
-      <button type="button" className="ui-button am-image-clue" disabled={run.hintUsed || imageError} onClick={() => onAction({ kind: 'hint' })}><Icon name="bolt" />{run.hintUsed ? 'Petunjuk dipakai · −50 poin' : 'Buka petunjuk · −50 poin'}</button>
+      <button type="button" className="ui-button am-image-clue" disabled={run.hintUsed || imageError} onClick={() => onAction({ kind: 'hint' })}><Icon name="bolt" />{run.accuracyScoring ? run.hintUsed ? 'Petunjuk dipakai' : 'Buka petunjuk' : run.hintUsed ? 'Petunjuk dipakai · −50 poin' : 'Buka petunjuk · −50 poin'}</button>
     </div>
     <div className="iq-question"><div ref={prompt} className="ap-prompt iq-prompt"><p className="am-question-prompt" data-fit-text>{question.prompt}</p></div>{question.prompt.length > 64 && <ReadMore title="Pertanyaan" label="Baca soal">{question.prompt}</ReadMore>}</div>
     <div role="group" aria-label="Pilihan jawaban" className="ap-choice-options mc-options iq-options">
       {order.map((index, position) => <ArcadeChoiceCard key={index} text={question.options[index]} letter={String.fromCharCode(65 + position)} position={position} eliminated={run.eliminatedChoices.includes(index)} onChoose={() => onAction({ kind: 'choice', index })} />)}
     </div>
-    <aside className="iq-help"><Icon name="help" /><div><p>Kenali gambar yang diburamkan, lalu pilih jawaban yang benar.</p><small>Petunjuk mengurangi 50 poin dari hasil soal.</small></div></aside>
+    <aside className="iq-help"><Icon name="help" /><div><p>Kenali gambar yang diburamkan, lalu pilih jawaban yang benar.</p><small>{run.accuracyScoring ? 'Petunjuk tersedia. Waktu tetap berjalan.' : 'Petunjuk mengurangi 50 poin dari hasil soal.'}</small></div></aside>
   </div>
 }

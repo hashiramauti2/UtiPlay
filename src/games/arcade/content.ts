@@ -39,7 +39,7 @@ export function totalUnits(q: ArcadeQuestion): number {
 export function unitLabel(q: ArcadeQuestion): string {
   return q.type === 'word-search' ? 'kata' : q.type === 'memory' || q.type === 'matching' ? 'pasangan' : q.type === 'grouping' ? 'item' : 'tantangan'
 }
-export function instructions(q: ArcadeQuestion, flow?: ArcadeFlow | null): string {
+export function instructions(q: ArcadeQuestion, flow?: ArcadeFlow | null, accuracyScoring = false): string {
   if (flow && flow.mode !== 'learn') {
     if (q.type === 'word-search') return 'Temukan kata dalam satu garis.'
     if (q.type === 'memory') return 'Balik dua kartu dan ingat letaknya.'
@@ -49,9 +49,9 @@ export function instructions(q: ArcadeQuestion, flow?: ArcadeFlow | null): strin
     case 'word-search': return 'Temukan kata dalam satu garis. Kata baru memberi +10 detik.'
     case 'memory': return 'Balik dua kartu dan ingat letaknya. Pasangan benar memberi +5 detik.'
     case 'matching': return 'Pilih sisi kiri, lalu pasangannya di kanan. Benar memberi +3 detik.'
-    case 'multiple-choice': return 'Pilih satu jawaban. Jawaban benar lebih cepat memberi lebih banyak poin.'
+    case 'multiple-choice': return accuracyScoring ? 'Pilih satu jawaban. Ketepatan menentukan poin; waktu aktif membedakan skor yang sama.' : 'Pilih satu jawaban. Jawaban benar lebih cepat memberi lebih banyak poin.'
     case 'true-false': return 'Baca pernyataan, lalu pilih Benar atau Salah.'
-    case 'image-quiz': return 'Kenali gambar yang diburamkan, lalu pilih jawabannya. Clue mengurangi 50 poin hasil soal, minimal 0.'
+    case 'image-quiz': return accuracyScoring ? 'Kenali gambar yang diburamkan, lalu pilih jawabannya. Petunjuk tersedia; waktu tetap berjalan.' : 'Kenali gambar yang diburamkan, lalu pilih jawabannya. Clue mengurangi 50 poin hasil soal, minimal 0.'
     case 'audio-quiz': return 'Putar audio, dengarkan baik-baik, lalu pilih jawaban. Audio boleh diulang; timer tetap berjalan.'
     case 'scramble': return 'Susun potongan menjadi kalimat yang benar. Ketuk atau seret untuk memindahkannya.'
     case 'fill': return 'Isi bagian kosong dari bank kata. Ketuk bagian kosong, lalu pilih kata.'

@@ -72,12 +72,12 @@ export function ArcadePlayLayout({ run, now, remaining, score, index, count, com
     </section>}
     <footer className={`ap-footer${network ? ' has-network' : ''}`}>
       {network && <div className="ap-network">{network}</div>}
-      <p className={`ws-feedback${q.type === 'image-quiz' && !paused && !fullscreen.error && feedback === instructions(q, run.pack.flow) ? ' iq-default-feedback' : ''}`} role="status">{fullscreen.error || (paused ? 'Permainan dijeda.' : feedback)}</p>
+      <p className={`ws-feedback${q.type === 'image-quiz' && !paused && !fullscreen.error && feedback === instructions(q, run.pack.flow, run.accuracyScoring) ? ' iq-default-feedback' : ''}`} role="status">{fullscreen.error || (paused ? 'Permainan dijeda.' : feedback)}</p>
       {resultAction ?? <div className="ap-controls"><ArcadePowerUps compact run={run} now={now} enabled={powerEnabled} disabled={blocked || remaining <= 0} onUse={() => onAction({ kind: 'power-up' })} />{onPause && <button type="button" className="ws-icon-button" aria-label={paused ? 'Lanjutkan permainan' : 'Jeda permainan'} onClick={paused ? onResume : onPause}><Icon name={paused ? 'play' : 'pause'} /></button>}</div>}
     </footer>
-    <p className="ws-sr-only" id="arcade-board-help">{q.type === 'word-search' ? 'Seret huruf awal ke akhir, atau ketuk keduanya. Keyboard: panah dan Enter. Esc membatalkan pilihan.' : instructions(q, run.pack.flow)}</p>
+    <p className="ws-sr-only" id="arcade-board-help">{q.type === 'word-search' ? 'Seret huruf awal ke akhir, atau ketuk keduanya. Keyboard: panah dan Enter. Esc membatalkan pilihan.' : instructions(q, run.pack.flow, run.accuracyScoring)}</p>
     {menuAt?.question === q.id && menuAt.result === isResult && <GameDialog title="Menu dan cara main" onClose={() => setMenuAt(null)}>
-      <p><strong>{q.title}</strong> · {QUESTION_LABELS[q.type]}</p><p>{instructions(q, run.pack.flow)}</p>
+      <p><strong>{q.title}</strong> · {QUESTION_LABELS[q.type]}</p><p>{instructions(q, run.pack.flow, run.accuracyScoring)}</p>
       <p>{feedback}</p>
       <p>{result && run.autoAdvanceAt != null ? 'Soal berikutnya berjalan otomatis. Waktu tetap berjalan.' : result && run.pack.flow && run.pack.flow.mode !== 'learn' ? run.deadline != null ? 'Timer tetap berjalan. Lanjut otomatis.' : 'Babak selesai. Mulai babak berikutnya saat siap.' : result ? 'Soal selesai. Waktu soal berikutnya dimulai setelah menekan lanjut.' : competitive ? `Waktu tetap berjalan · ${formatTime(Math.ceil(remaining / 1000) * 1000)} tersisa.` : 'Latihan dijeda saat membuka menu. Tutup menu, lalu lanjut bermain.'}</p>
       {run.pack.flow && run.pack.flow.mode !== 'learn' && <p>Setiap 3 soal tuntas beruntun memberi +{run.pack.flow.bonusSeconds} detik, maksimal +{run.pack.flow.bonusCapSeconds} detik satu putaran. Pembahasan dibuka setelah putaran selesai.</p>}{powerEnabled ? <p>3 soal tuntas berturut-turut = 1 charge. Maksimal 3. Bantuan menghabiskan 1 charge. Petunjuk Cari Kata menandai huruf awal; intip Memory membuka kartu sebentar; Matching menghubungkan satu pasangan; 50:50 menyisakan dua pilihan.</p> : <p>Aturan versi ini belum memakai power-up.</p>}

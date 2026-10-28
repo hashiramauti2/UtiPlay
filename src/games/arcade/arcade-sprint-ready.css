@@ -1,0 +1,21 @@
+.game-dialog:has(.am-sprint-ready) { width: min(490px, calc(100% - 24px)); border-radius: 28px; border-color: #6687dc88; background: radial-gradient(ellipse at 50% 30%, #293f7d 0, #131e40 48%, #10182f 85%); }
+.game-dialog:has(.am-sprint-ready) > header { background: transparent; padding-bottom: 0; }
+.game-dialog:has(.am-sprint-ready) > header h2 { font-size: 14px; color: #bdd3ff; }
+.am-sprint-ready { display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; padding: 4px 8px 20px; color: #edf6ff; }
+.am-sprint-chip { display: inline-flex; align-items: center; gap: 7px; padding: 7px 13px; border: 1px solid #65e3ff55; border-radius: 999px; background: #36c9ff13; color: #8deaff; font-size: 11px; font-weight: 800; letter-spacing: .1em; }
+.am-sprint-chip svg { width: 15px; height: 15px; }
+.am-sprint-mascot { position: relative; width: min(210px, 50vw); aspect-ratio: 1; }
+.am-sprint-mascot img { position: relative; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 12px 22px #41baf133); animation: am-sprint-float 3s ease-in-out infinite; }
+.am-sprint-orbit { position: absolute; inset: 20% 0 0; border-radius: 50%; background: radial-gradient(ellipse, #55ceff33, transparent 70%); }
+.am-sprint-message { min-height: 135px; display: grid; align-content: center; gap: 8px; }
+.am-sprint-eyebrow { font-size: 10px; font-weight: 800; letter-spacing: .13em; color: #9cb8e7; }
+.am-sprint-message h3 { margin: 0; font-size: clamp(29px, 7vw, 40px); line-height: 1.15; color: #ffe28a; }
+.am-sprint-message p { margin: 0; font-size: 13px; line-height: 1.65; color: #c2d2ec; }
+.am-sprint-rule { margin: 0; color: #a9c3df; font-size: 11px; line-height: 1.6; max-width: 32ch; }
+.am-sprint-count { display: block; font-size: 82px; line-height: 1; color: #8ef0ff; text-shadow: 0 0 30px #4dceff66; animation: am-sprint-pop .25s ease-out; font-variant-numeric: tabular-nums; }
+.am-sprint-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
+.am-sprint-actions > button { min-height: 48px; justify-content: center; padding: 10px 12px; font-size: 13px; }
+@keyframes am-sprint-float { 50% { transform: translateY(-7px) rotate(2deg); } }
+@keyframes am-sprint-pop { from { transform: scale(.8); opacity: .4; } to { transform: scale(1); opacity: 1; } }
+@media (max-height: 650px) { .am-sprint-ready { gap: 8px; padding-bottom: 8px; }.am-sprint-mascot { width: min(125px, 30vh); }.am-sprint-message { min-height: 115px; }.am-sprint-count { font-size: 64px; } }
+@media (prefers-reduced-motion: reduce) { .am-sprint-mascot img, .am-sprint-count { animation: none; } }

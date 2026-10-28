@@ -1,5 +1,7 @@
 # Checkpoint — Arcade: streak, charge, dan bantuan
 
+Pembaruan ketepatan/waktu aktif, podium hingga milidetik, dan persiapan Sprint pada 29 Oktober 2026 dicatat di [checkpoint terbaru](ACCURACY-TIME-SPRINT-CHECKPOINT.md). Kontrak lama di dokumen ini tetap menjadi acuan versi sebelumnya.
+
 Tanggal pembaruan: 22 Oktober 2026 (WITA).
 
 Status: implementasi lokal tersedia pada UtiPlay dan UtiPlay-API. Delapan tipe dapat dimainkan dalam satu putaran yang waktu dan skornya diperiksa server. Streak/charge serta bantuan Cari Kata, Memory, Matching, dan 50:50 tersedia dalam latihan dan putaran berskor server. Ini belum merupakan rilis produksi atau acceptance siswa.
