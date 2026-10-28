@@ -2,13 +2,13 @@
 
 Terakhir diperbarui: 28 Oktober 2026 (WITA).
 
-Versi PRD saat ini: **1.4**. **Pengguna memakai Kahoot untuk lomba besok, 29 Oktober 2026. UtiPlay dilanjutkan bertahap tanpa mengejar acara tersebut.** Editor visual dasar desktop/HP tersedia lokal dan teruji; login akun Tournament, reveal dan hasil visual belum dibuat. [Runbook source awal](TOURNAMENT-URGENT-RUNBOOK.md).
+Versi PRD saat ini: **1.4**. **Pengguna memakai Kahoot untuk lomba besok, 29 Oktober 2026. UtiPlay dilanjutkan bertahap tanpa mengejar acara tersebut.** Editor visual dasar desktop/HP sudah dipush. Baseline akun Tournament + PIN/lobby tersedia lokal dan teruji; reveal serta hasil visual belum dibuat. [Runbook source awal](TOURNAMENT-URGENT-RUNBOOK.md).
 
 PRD utama: [PRD-UTIPLAY-TOURNAMENT-MISSIONS-ACCESS](../../PRD-UTIPLAY-TOURNAMENT-MISSIONS-ACCESS.md).
 
 ## Posisi pekerjaan sekarang
 
-- Prioritas terbaru: **F1 editor visual dasar selesai lokal → F2 akun Google/UtiClass + PIN/lobby → F3 reveal/hasil/proyektor → F6 pembuktian hosting/perangkat**. F1 penuh belum ditutup: pratinjau proyektor, pemulihan draf/benchmark dan penerimaan HP nyata masih terbuka. Tidak ada instruksi mempercepat aktivasi untuk lomba besok.
+- Prioritas terbaru: **F1 editor visual dasar dipush → F2 akun Google/UtiClass + PIN/lobby baseline lokal → F3 reveal/hasil/proyektor → F6 pembuktian hosting/perangkat**. F1 penuh belum ditutup: pratinjau proyektor, pemulihan draf/benchmark dan penerimaan HP nyata masih terbuka. Tidak ada instruksi mempercepat aktivasi untuk lomba besok.
 - **Source awal tersedia dan teruji:** Bank Soal, impor Excel/gambar, guest/roster, timer/undian/skor dan laporan. Saat audit sebelum perubahan editor, controller hanya menerima `guest/roster`; peserta belum ditautkan ke akun; kelas/NISN belum dikirim dalam login UtiClass; kunci ditahan sampai akhir. Penambahan editor tidak menyelesaikan bagian runtime tersebut.
 - Audit endpoint produksi 28 Oktober 2026: health HTTP 200, provider `google=true/uticlass=true`, capabilities `enabled=true`, kapasitas konfigurasi 60, bank limit 500. Ini memperbarui catatan flag mati pada rilis awal di bawah; tidak membuktikan seluruh migrasi/backup, alur akun, UX, atau kapasitas 54 HP sudah diterima. Tidak ada migrasi/aktivasi dilakukan oleh audit ini.
 - Tes Tournament saat audit susulan: **12 lulus / 128 assertions**. Seed kisi-kisi Arcade 150 soal dalam enam paket dipush di API `9ec11f2ccaa8c117f941ca0531b85d3526c11a08`; suite API saat push **485 lulus / 9336 assertions**. Paket Arcade bukan implementasi account join/reveal Tournament. Pengguna menyatakan seed sudah dijalankan di cPanel; penerimaan isi produksi tidak diuji ulang dalam audit.
@@ -39,10 +39,10 @@ PRD utama: [PRD-UTIPLAY-TOURNAMENT-MISSIONS-ACCESS](../../PRD-UTIPLAY-TOURNAMENT
 | Babak | Pool acak disimpan, ledger unik, undian dan kontrol server | 150 → 7×20+10 tanpa pengulangan lulus tes API. Cadangan seri terpisah dan mengurangi pool utama. |
 | Peserta live | Jalur Tournament target konfigurasi 60; produksi `enabled=true` saat audit susulan | Uji lama 54/60 sesi HTTP tanpa kehilangan jawaban; gate latency lokal belum lolos dan 54 HP belum dibuktikan. Batas room lama tetap default 30. |
 | Guest | Join tanpa akun, roster-code, sesi+nonce, kesiapan, rejoin/recovery | Browser kode peserta dan sesi biasa lulus. Pemulihan lintas perangkat khusus roster; peringkat/rekap mempertahankan siswa yang menunggu pemulihan. |
-| Akun siswa | Belum terhubung ke peserta Tournament | Tambah login Google/UtiClass + PIN, metadata sekolah, satu slot/akun, rejoin dan pengendalian sesi aktif. Google nama/kelas manual tidak memerlukan NISN/linking. |
+| Akun siswa | Baseline F2 lokal: akun + PIN, metadata sekolah, satu slot/akun dan konfirmasi pindah perangkat | Google nama/kelas manual tanpa NISN/linking. UtiClass otomatis dari profil login terakhir. Migrasi/API/frontend dan provider UtiClass belum dirilis bersama; acceptance login nyata tetap terbuka. |
 | Editor visual | Tiga area desktop dan rel soal bawah HP tersedia lokal | Pilihan berwarna/kunci langsung, preview siswa, gandakan/urut/hapus, jump/pencarian, status Simpan; impor 150/gambar/publish lulus API nyata testing. Benchmark 500, preview proyektor dan keyboard HP fisik masih terbuka. |
 | Hasil | Skor +100/0, seri terpisah, koreksi global, final/amend, CSV | Jawaban asli dan log tindakan tersimpan. Arsip otomatis per revisi/UI audit lengkap belum dibuat. |
-| Reveal/proyektor/hasil visual | Kontrol next dan proyektor dasar tersedia; kunci saat ini ditahan sampai akhir | Tambah fase reveal, bar A-D, lobby nama/kelas pada proyektor, podium/bar hasil dan tinjauan pribadi. Jangan menandai selesai hanya karena endpoint rekap ada. |
+| Reveal/proyektor/hasil visual | Kontrol next dan proyektor dasar tersedia; kunci saat ini ditahan sampai akhir | Lobby nama/kelas dasar tersedia lokal. Tambah fase reveal, bar A-D, podium/bar hasil dan tinjauan pribadi. Jangan menandai selesai hanya karena endpoint rekap ada. |
 | Misi dan jadwal | Belum dibuat | F4, F5A, F5B tetap wajib pada roadmap penuh. |
 
 Angka konfigurasi bukan hasil acceptance hosting. Flag produksi aktif saat audit susulan; kontrak v1.4 belum terimplementasi dan bank belum terhubung ke seluruh mode Arcade lama.
@@ -54,7 +54,7 @@ Angka konfigurasi bukan hasil acceptance hosting. Flag produksi aktif saat audit
 | Dokumentasi awal | PRD dan checkpoint disusun | Dokumen utama, indeks README/PRD terkait, penunjuk AGENTS kedua repo. |
 | F0 kontrak | Baseline teknis dibuat; operasional/retensi belum lengkap | Schema/constraint, serialization, version/idempotency, sesi, kuota, timer server dan fixture tersedia. Tata tertib, retensi/pembersihan, hosting dan konten asli perlu finalisasi. |
 | F1 Bank Soal 500/editor | Editor visual dasar v1.4 teruji lokal; F1 penuh tetap terbuka | Tiga area desktop, editor HP/rel bawah dan pratinjau siswa tersedia; bukti di milestone berikut. Terbuka: preview proyektor, benchmark 500, keyboard HP fisik, pemulihan draf lokal, integrasi bank. |
-| F2 akun/guest/roster/akses manual | Guest/roster tersedia; jalur utama akun belum dibuat | Integrasi data nama/kelas UtiClass; Google metadata manual; satu PIN, satu slot/akun, rejoin dan lobby 54 peserta. Pemilihan wakil oleh guru tidak memerlukan CSV kode. |
+| F2 akun/guest/roster/akses manual | Baseline akun + PIN dan lobby proyektor tersedia lokal | UtiClass otomatis, Google manual; satu slot/akun, refresh, takeover berkonfirmasi dan penolakan sesi lama. Terbuka: deploy/migrasi, login nyata kedua provider, HP dan pemeriksaan kelas aktual. |
 | F3 Live Tournament | Dasar tersedia; UX/reveal/hasil v1.4 belum dibuat | Tambah reveal setelah lock, next hanya guru, bar A-D, proyektor UtiPlay, podium/rekap bar dan rincian pribadi. Latihan, arsip revisi, UI audit dan incident flow tetap terbuka. |
 | F4 akses terjadwal | Belum dimulai | UTC/WITA, syarat gabungan, konten terkunci, batas masuk/selesai. Tetap wajib setelah milestone Tournament. |
 | F5A Misi kuis | Belum dimulai | Threshold, progres akun/versi, attempts/retry, rekap; 16/20 membuka tahap 80%. |
@@ -82,11 +82,24 @@ Angka konfigurasi bukan hasil acceptance hosting. Flag produksi aktif saat audit
 
 - Jam/tempat dan durasi lomba belum pasti. Internet masing-masing siswa sudah dikonfirmasi; mulai manual diprioritaskan.
 - PDF aktual 150 PG sudah tersedia. Jumlah babak, waktu/soal, jumlah cadangan dan juara UtiPlay tetap pengaturan acara; konversi mengikuti template dan ditinjau guru.
-- Jalur utama telah diputuskan: akun + PIN; kode roster opsional. Finalkan kebijakan pengambilalihan sesi akun dan perbaikan data kelas UtiClass yang tidak lengkap, tanpa menghambat Google dengan syarat NISN.
+- Jalur utama akun + PIN; kode roster opsional. Baseline takeover memerlukan konfirmasi, merotasi nonce dan mempertahankan skor. Data sekolah tidak lengkap menolak join akun sekolah serta memberi petunjuk perbarui/login ulang atau Google; validasi alur login nyata tetap terbuka.
 - Verifikasi environment/hosting yang akan dipakai. Default 30 bukan bukti jumlah maksimal atau kapasitas terukur.
 - Tata tertib final, pemakaian proyektor, jendela sanggah, serta pembagian cadangan untuk gangguan/seri. Rekomendasi nilai belum merupakan persetujuan panitia.
 
 ## Bukti milestone implementasi — 28 Oktober 2026
+
+### F2 baseline akun + PIN dan lobby — lokal
+
+- Permintaan: push perubahan editor terlebih dahulu, kemudian lanjut fase berikutnya. Push editor selesai pada `4e05585`; pekerjaan F2 sesudah commit tersebut masih lokal di frontend, API dan UtiClass.
+- Acara baru memakai `account` secara default setelah capability `account_join` tersedia. Google mengisi nama/kelas tanpa NISN; identitas siswa UtiClass memakai nama/kelas yang disahkan provider, mengabaikan metadata manual. Guest/roster lama dipertahankan.
+- UtiClass menambahkan klaim minimal `student` untuk siswa aktif dari `synced_students.class_id` terkini; tidak mengirim NISN. API memvalidasi dan menyimpan klaim di identitas, kemudian mengirimkannya pada sesi pribadi. Data mengikuti login terakhir: perubahan kelas memerlukan login ulang. Akun sekolah lama yang belum menerima klaim ditolak join sampai login ulang/data dilengkapi; Google tetap tersedia.
+- Migrasi API baru `2026_10_28_045408_add_account_identity_to_tournament_participants.php`: FK nullable dan unique event/user. Jangan menyamakan nama/kelas dengan identitas akun; dua akun dengan nama sama tetap terpisah. Kuota kelas, kapasitas dan penutupan pendaftaran tetap berlaku.
+- Refresh browser mempertahankan satu slot. Perangkat kedua harus mengonfirmasi takeover, merotasi nonce dan mencatat rejoin; skor/jawaban dipertahankan dan browser lama kehilangan akses. Akun dicabut tidak bisa masuk kembali. Host tidak dapat menjadi peserta acaranya sendiri.
+- Lobby host/proyektor memuat nama/kelas, jumlah masuk/siap dan indikasi koneksi. Payload proyektor tidak menyertakan email, user ID, hash sesi/kode atau kunci. Grid desktop disiapkan untuk 54 nama; nama panjang tetap boleh membungkus dan layar kecil memakai scroll.
+- QA frontend: lint, typecheck aplikasi/E2E, 214 unit test dan build lulus (peringatan lama chunk Phaser tetap ada). 16 skenario Playwright unik lulus: delapan editor, empat akun/proyektor dengan API mock, empat Tournament dengan API/SQLite terisolasi. Satu tes guest sempat timeout pada permintaan PIN saat suite berjalan bersamaan; pengulangan terarah lulus sampai hasil final, tanpa menaikkan timeout atau mengubah kontrak runtime. Penyebab timeout belum diprofilkan.
+- [Bukti proyektor 54 peserta](evidence/2026-10-28/account-lobby-54-projector.png): semua kartu sintetis masuk pada 1920×1080. Empat tes akun mencakup Google manual, UtiClass otomatis, profil tidak lengkap, login mempertahankan PIN dan konfirmasi takeover. API terarah 65 tes/532 assertions serta provider UtiClass 11 tes/66 assertions lulus. Suite penuh API setelah pembaruan kontrak respons sesi: 492 tes/9370 assertions lulus; Pint lulus. Ini bukan bukti login provider nyata, 54 HP bersamaan atau kapasitas hosting. JOIN-05/06/07 dan DISPLAY-01/02 penuh tetap terbuka sampai acceptance nyata.
+- Rilis berikut: provider UtiClass, API dan migrasi, lalu frontend; pastikan `account_join=true`, login ulang siswa dan smoke pada lingkungan kandidat. Capability menjaga frontend tidak membuat acara akun sebelum kolom tersedia. Tidak ada migrasi/deploy/aktivasi produksi pada milestone ini.
+- Berikutnya F3: fase reveal yang terpisah setelah lock, bar pilihan A-D/kunci/pembahasan, host next, podium dan hasil benar/salah/kosong. F4, F5A/F5B serta gate F6 tetap terbuka.
 
 ### Editor visual dasar v1.4 — lokal
 
@@ -95,7 +108,7 @@ Angka konfigurasi bukan hasil acceptance hosting. Flag produksi aktif saat audit
 - **12 Playwright lulus:** delapan tes editor dengan API mock (edit/save/publish, kegagalan simpan, preview, duplikasi/urut/hapus, PG dua pilihan, batas 500, lebar 320/390/768/1440 dan viewport pendek), ditambah empat tes Tournament lama menggunakan API/SQLite testing terpisah, termasuk impor 150 `.xlsx`, gambar batch/manual yang termuat, save/publish, runtime host+dua siswa, proyektor dan roster.
 - **214 unit test**, lint, typecheck aplikasi/E2E dan build produksi lulus. Build tetap memberi peringatan chunk Phaser besar yang sudah ada. Tidak ada perubahan schema/API produksi atau fitur login peserta/reveal pada milestone editor.
 - Pemeriksaan visual: [desktop](evidence/2026-10-28/bank-editor-v1-4-desktop.png), [HP 390 px](evidence/2026-10-28/bank-editor-v1-4-mobile.png). Fokus kolom diuji terhadap header/rel bawah pada viewport 460 px tinggi; ini simulasi ruang layar mengecil, **belum pengujian keyboard virtual/IME pada HP fisik**. Navigasi 500 memakai mock, bukan benchmark authoring 500 pada perangkat nyata.
-- Perubahan masih lokal, belum commit/push/deploy. Checkbox F1 penuh dan EDITOR-01/02/03 tetap terbuka sampai bagian kontrak yang belum diuji/diimplementasikan diselesaikan. F2, F3, F4, F5A/F5B dan F6 tidak ditandai selesai.
+- Editor/PRD dipush ke `main` pada `4e05585cdb6d95673a9bad6bf209da73a0c44fe9`; SHA lokal/remote cocok. Deployment commit ini belum diverifikasi. Checkbox F1 penuh dan EDITOR-01/02/03 tetap terbuka sampai bagian kontrak yang belum diuji/diimplementasikan diselesaikan. F2, F3, F4, F5A/F5B dan F6 tidak ditandai selesai.
 
 ### Bukti milestone awal v1.3
 

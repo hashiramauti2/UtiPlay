@@ -59,3 +59,22 @@
 .tor-playing .tor-picture-link img { max-height: 25dvh; }
 .tor-playing .tor-footer { display: none; }
 @media (max-width: 700px) { .tor-grid, .tor-choices { grid-template-columns: 1fr; }.tor-lobby-panel { flex-direction: column; align-items: start; }.tor-qr { align-self: center; }.tor-choice { min-height: 64px; padding: 13px; }.tor-table th, .tor-table td { padding: 9px; }.tor-room-header { padding: 18px 0; }.tor-room .live-width { width: min(100% - 24px, 1160px); } }
+
+.tor-school-card { display: grid; gap: 6px; padding: 20px; border: 1px solid #25cfe180; border-radius: 16px; background: #0b3144; color: #e9faff; }
+.tor-player-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+.tor-player-grid article { display: flex; align-items: center; gap: 10px; padding: 12px; min-width: 0; border: 1px solid #345071; border-radius: 14px; background: linear-gradient(130deg, #12314b, #172140); }
+.tor-player-grid article.is-ready { border-color: #45c9ad; }.tor-player-grid article > span { display: grid; place-items: center; flex: 0 0 34px; height: 34px; border-radius: 11px; background: #50438a; color: white; font-weight: 900; }
+.tor-player-grid article > div { flex: 1; min-width: 0; }.tor-player-grid strong { display: block; overflow-wrap: anywhere; font-size: 13px; }.tor-player-grid small { display: block; color: #a1bfd7; font-size: 10px; margin-top: 4px; }.tor-player-grid article > small { max-width: 65px; text-align: right; }
+@media (min-width: 1500px) {
+  .tor-projection .live-width { width: calc(100% - 80px); max-width: 1800px; }
+  .tor-projection .tor-room-header { padding: 18px 0; }
+  .tor-projection .tor-room-header h1 { margin-block: 6px; font-size: 30px; }
+  .tor-projection .tor-room-header p { margin-block: 6px; }
+  .tor-projection .tor-lobby-panel { padding: 20px 24px; }
+  .tor-projection .tor-lobby-panel > div { display: flex; align-items: center; flex-wrap: wrap; gap: 24px; }
+  .tor-projection .tor-lobby-panel h2, .tor-projection .tor-lobby-panel p { margin: 0; }
+  .tor-projection .tor-pin { font-size: 48px; }
+  .tor-projection .tor-player-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+  .tor-projection .tor-player-grid strong { font-size: 14px; }
+  .tor-projection .tor-player-grid article > small { max-width: 48px; }
+}

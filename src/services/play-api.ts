@@ -1,4 +1,5 @@
 export type PlaySession = {
+  school_student?: { id: string; name: string; class_id: string | null; class_name: string | null } | null
   id: string
   name: string
   avatar_url?: string | null

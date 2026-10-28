@@ -138,6 +138,7 @@ test.describe('Tournament melalui API nyata terisolasi', () => {
     await connect(page, true)
     await page.goto('/?game=live-tournament&host=1&bank=' + fixture!.bank_id)
     await expect(page.getByLabel('Bank soal terbit', { exact: true })).toHaveValue(fixture!.bank_id, { timeout: 15000 })
+    await page.getByLabel('Cara peserta masuk', { exact: true }).selectOption('roster')
     await page.getByLabel('Daftar nama dan kelas', { exact: true }).fill('Nadia QA | VII A\nFajar QA | VII A')
     const download = page.waitForEvent('download')
     await page.getByRole('button', { name: 'Buat kode & unduh daftar peserta', exact: true }).click()

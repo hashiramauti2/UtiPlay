@@ -4,6 +4,14 @@ Pembaruan: 28 Oktober 2026 WITA. Target acara besok menurut pengguna; jam mulai 
 
 Status: panduan implementasi awal guest/roster v1.3. **Pengguna memilih Kahoot untuk lomba 29 Oktober 2026; tidak ada tenggat rilis mendesak UtiPlay untuk acara itu.** PRD v1.4 menetapkan login Google/UtiClass + satu PIN, editor visual, reveal per soal dan hasil bar; fitur tersebut belum seluruhnya dibuat. Audit susulan melihat flag produksi aktif, tanpa membuktikan penerimaan 54 HP. Ikuti [checkpoint](TOURNAMENT-MISSIONS-CHECKPOINT.md) dan [PRD penuh](../../PRD-UTIPLAY-TOURNAMENT-MISSIONS-ACCESS.md) untuk status/target terbaru; distribusi kode pada langkah di bawah adalah opsi source awal, bukan kewajiban rancangan baru.
 
+## Baseline akun + PIN (F2 lokal, belum rilis)
+
+- Acara baru memilih **Akun Google / UtiClass + PIN** setelah API mengonfirmasi `account_join=true`. Pilihan kode roster tetap opsional. Siswa login lalu memakai satu PIN bersama; UtiClass otomatis nama/kelas, Google mengisi keduanya tanpa NISN.
+- Profil sekolah dikirim provider saat login. Untuk data lama/tidak lengkap, perbarui kelas di UtiClass dan login ulang, atau gunakan Google. Profil participant dibekukan saat join; perubahan profil berikutnya tidak mengganti hasil acara lama.
+- Refresh browser mempertahankan slot. Pindah perangkat: login akun yang sama, masukkan PIN, konfirmasi **Lanjutkan di perangkat ini dan tutup sesi lama**. Skor tetap; cookie perangkat lama ditolak. Peserta yang dicabut tidak dapat memakai takeover untuk masuk kembali.
+- Provider UtiClass harus membawa klaim `student`; deploy API dan jalankan migrasi `2026_10_28_045408_add_account_identity_to_tournament_participants.php` sesuai prosedur backup, kemudian frontend. Workflow FTP tidak menjalankan migrasi. Tanpa migrasi, pembuatan acara akun ditolak dan opsi UI dinonaktifkan.
+- Pemeriksaan kandidat: login nyata Google/UtiClass, nama/kelas aktual, refresh, pindah perangkat, pencabutan, 54 nama di proyektor, dan cookie HTTPS pada HP. Bukti UI mock serta API lokal tidak menggantikan acceptance ini. F3 reveal/bar hasil masih pekerjaan berikutnya.
+
 ## Alur source awal yang sudah dibuat (guest/roster)
 
 1. Masuk dengan akun guru/pengelola yang mempunyai akses Studio. Buka **Bank Soal → Unduh Template Excel**. Bank Soal adalah resource terpisah dari paket Arcade lama.
