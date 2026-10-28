@@ -1,0 +1,29 @@
+{
+  "observed_at": "2026-10-28T15:44:39.488Z",
+  "environment": "production",
+  "frontend_fix": "92bc16e",
+  "room_id": "01M61J29GSQAQM43EDQCJQCCMH",
+  "scope": {
+    "participants": 1,
+    "main_questions": 1,
+    "capacity_test": false
+  },
+  "transport": {
+    "handshake_status": 101,
+    "sockets": 1,
+    "authorized_topics": 2,
+    "all_joins_private": true,
+    "received_broadcasts": 2
+  },
+  "result": {
+    "state": "final",
+    "correct": 1,
+    "incorrect": 0,
+    "unanswered": 0
+  },
+  "notes": [
+    "CSP allowed only the exact project HTTPS and WSS origins.",
+    "Existing browser cache needed a fresh document before connecting.",
+    "No keys or JWTs included in this evidence."
+  ]
+}
