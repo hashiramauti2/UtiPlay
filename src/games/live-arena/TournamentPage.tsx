@@ -109,7 +109,22 @@ function useTournamentRoom(id: string, projection: boolean) {
       running = true; clearTimeout(timer); let retry = true
       try { const value = await competitionApi.snapshot(id, projection); if (alive) accept(value); failures = 0 }
       catch (problem) { if (alive) { setConnected(false); setError(competitionError(problem)) }; failures++; if (problem instanceof PlayApiError && [401,403,404].includes(problem.status)) retry = false }
-      finally { running = false; if (alive && retry) timer = setTimeout(() => { void poll() }, failures ? Math.min(10000, 1000 * 2 ** (failures - 1)) : document.hidden || current.current?.status === 'finished' ? 5000 : current.current?.status === 'lobby' ? 2000 : 1000) }
+      finally {
+        running = false
+        if (alive && retry) {
+          const isController = projection || current.current?.role === 'host'
+          const interval = failures
+            ? Math.min(10000, 1000 * 2 ** (failures - 1))
+            : document.hidden || current.current?.status === 'finished'
+              ? 5000
+              : current.current?.status === 'lobby'
+                ? 2000
+                : isController
+                  ? 1000
+                  : 2000
+          timer = setTimeout(() => { void poll() }, interval)
+        }
+      }
     }
     refresh.current = poll; const resume = () => { if (!document.hidden) void poll() }; const offline = () => { setConnected(false); setError('Koneksi internet terputus. Sambungkan kembali sebelum menjawab.') }; void poll(); window.addEventListener('online', resume); window.addEventListener('offline', offline); document.addEventListener('visibilitychange', resume)
     return () => { alive = false; clearTimeout(timer); window.removeEventListener('online', resume); window.removeEventListener('offline', offline); document.removeEventListener('visibilitychange', resume) }
