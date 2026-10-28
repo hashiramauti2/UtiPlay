@@ -1,0 +1,61 @@
+.tournament-lobby { padding-bottom: 60px; }
+.tor-form { display: grid; gap: 12px; max-width: 900px; margin-top: 20px; }
+.tor-form label { font-weight: 700; }
+.tor-form input:not([type=checkbox]), .tor-form select, .tor-form textarea { box-sizing: border-box; width: 100%; min-width: 0; padding: 12px 14px; border: 1px solid #c7d3e7; border-radius: 12px; font: inherit; color: #172d4e; background: #fff; }
+.tor-form textarea { resize: vertical; }
+.tor-form input:focus, .tor-form select:focus, .tor-form textarea:focus { outline: 3px solid #a897f1; outline-offset: 2px; }
+.tor-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.tor-grid > div { display: grid; gap: 8px; }
+.tor-check { display: flex; gap: 12px; align-items: start; line-height: 1.5; }
+.tor-check input { margin-top: 5px; flex: 0 0 auto; }
+.tor-event-list { list-style: none; padding: 0; display: grid; gap: 14px; }
+.tor-event-list li { display: flex; gap: 20px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+.tor-room { min-height: 100dvh; padding-bottom: 40px; }
+.tor-room-header { color: #fff; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; padding: 24px 0; }
+.tor-room-header h1 { margin: 6px 0; font-size: clamp(1.5rem, 3vw, 2.5rem); }
+.tor-eyebrow { font-size: .8rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #ced6ff; }
+.tor-room .live-panel { margin-bottom: 18px; }
+.tor-lobby-panel { display: flex; justify-content: space-between; align-items: center; gap: 24px; }
+.tor-pin { display: block; font: 900 clamp(2rem, 5vw, 4rem) monospace; letter-spacing: .08em; color: #89f6ff; }
+.tor-lobby-panel a { overflow-wrap: anywhere; }
+.tor-qr { width: 220px; height: 220px; flex: 0 0 auto; border-radius: 18px; }
+.tor-countdown { text-align: center; }
+.tor-countdown > strong { font-size: 5rem; color: #89f6ff; }
+.tor-question-meta { display: flex; justify-content: space-between; align-items: center; gap: 16px; color: #c8d6ff; }
+.tor-question h2 { font-size: clamp(1.3rem, 2.3vw, 2.1rem); line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; margin-block: 20px; }
+.tor-picture-link { display: block; text-align: center; margin-bottom: 20px; }
+.tor-picture-link img { max-width: 100%; max-height: 32vh; object-fit: contain; border-radius: 12px; }
+.tor-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.tor-choice { display: flex; align-items: center; gap: 14px; min-height: 84px; border: 2px solid transparent; border-radius: 16px; padding: 18px; color: #fff; background: #7844c7; text-align: left; font-size: clamp(1rem, 1.5vw, 1.3rem); line-height: 1.4; cursor: pointer; }
+.tor-choice-0 { background: #985336; }.tor-choice-1 { background: #3566a5; }.tor-choice-2 { background: #6850aa; }.tor-choice-3 { background: #27725a; }
+.tor-choice span { flex: 0 0 auto; padding: 7px 11px; background: #ffffff26; border-radius: 8px; }
+.tor-choice strong { white-space: pre-wrap; overflow-wrap: anywhere; }
+.tor-choice:disabled { cursor: default; opacity: .85; }.tor-choice.is-selected { border-color: #102b49; outline: 3px solid #ccbaf1; outline-offset: 3px; opacity: 1; }
+.tor-choice:focus-visible { outline: 4px solid #9b82e2; outline-offset: 3px; }
+.tor-answer-status { margin-top: 18px; color: #d0def7; font-weight: 600; }
+.tor-table-wrap { overflow: auto; max-height: 480px; }
+.tor-table { width: 100%; border-collapse: collapse; color: inherit; }
+.tor-table th, .tor-table td { text-align: left; padding: 12px; border-bottom: 1px solid #e4e9f3; vertical-align: top; }
+.tor-table th { position: sticky; top: 0; background: #f2f4fa; color: #1a304d; white-space: nowrap; }
+.tor-table .is-me { background: #eae4ff; color: #1a304d; font-weight: 800; }
+.tor-host-controls > .am-actions { margin-top: 18px; }
+.tor-host-controls .ui-button, .tor-table .ui-button { white-space: normal; }
+.tor-review { margin-top: 20px; padding-top: 16px; border-top: 1px solid #dce3f0; }
+.tor-review summary { cursor: pointer; font-weight: 700; }
+.tor-table details { min-width: 170px; }.tor-table details input { width: 100%; box-sizing: border-box; padding: 8px; }.tor-table details small { display: block; margin-top: 8px; }
+.tor-footer { color: #e0e6ff; text-align: center; }
+.tor-projection .tor-room-header { padding-top: 28px; }
+.tor-playing { height: 100dvh; min-height: 0; overflow: hidden; padding: 0; box-sizing: border-box; }
+.tor-playing > main { height: 100%; display: flex; flex-direction: column; min-height: 0; padding-bottom: 8px; box-sizing: border-box; }
+.tor-playing .tor-room-header { flex: 0 0 auto; padding: 8px 0; gap: 8px; }
+.tor-playing .tor-room-header h1 { font-size: clamp(1rem, 2vw, 1.4rem); margin: 3px 0; }
+.tor-playing .tor-room-header p { margin: 3px 0; font-size: .85rem; }
+.tor-playing .tor-room-header .ui-button { padding: 8px 12px; min-height: 44px; }
+.tor-playing .live-panel { margin-bottom: 8px; padding: 16px; }
+.tor-playing .tor-question, .tor-playing .tor-countdown { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.tor-playing .tor-question h2 { margin-block: 12px; font-size: clamp(1.05rem, 2vw, 1.6rem); }
+.tor-playing .tor-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.tor-playing .tor-choice { min-height: 64px; padding: 12px; font-size: 1rem; gap: 8px; }
+.tor-playing .tor-picture-link img { max-height: 25dvh; }
+.tor-playing .tor-footer { display: none; }
+@media (max-width: 700px) { .tor-grid, .tor-choices { grid-template-columns: 1fr; }.tor-lobby-panel { flex-direction: column; align-items: start; }.tor-qr { align-self: center; }.tor-choice { min-height: 64px; padding: 13px; }.tor-table th, .tor-table td { padding: 9px; }.tor-room-header { padding: 18px 0; }.tor-room .live-width { width: min(100% - 24px, 1160px); } }

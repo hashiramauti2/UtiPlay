@@ -1,4 +1,4 @@
-export type StudioGame = 'pick-a-side' | 'word-pull' | 'word-search' | 'arcade' | 'language-lab'
+export type StudioGame = 'pick-a-side' | 'word-pull' | 'word-search' | 'arcade' | 'language-lab' | 'question-bank'
 export type StudioSection = 'dashboard' | 'games' | 'settings'
 
 export const STUDIO_GAMES = [
@@ -14,7 +14,7 @@ export function readStudioLocation(): { section: StudioSection; game: StudioGame
   const section = params.get('section')
   return {
     section: section === 'settings' ? 'settings' : section === 'dashboard' ? 'dashboard' : params.has('game') || params.has('pack') || section === 'games' ? 'games' : 'dashboard',
-    game: params.get('game') === 'language-lab' ? 'language-lab' : params.get('game') === 'arcade' ? 'arcade' : params.get('game') === 'word-search' ? 'word-search' : params.get('game') === 'word-pull' ? 'word-pull' : 'pick-a-side',
+    game: params.get('game') === 'question-bank' ? 'question-bank' : params.get('game') === 'language-lab' ? 'language-lab' : params.get('game') === 'arcade' ? 'arcade' : params.get('game') === 'word-search' ? 'word-search' : params.get('game') === 'word-pull' ? 'word-pull' : 'pick-a-side',
   }
 }
 

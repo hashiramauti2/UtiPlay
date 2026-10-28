@@ -2,6 +2,8 @@
 
 Tanggal: 24 Oktober 2026 (WITA). Versi: 0.5.
 
+Roadmap tambahan 28 Oktober 2026: [Bank Soal, Live Tournament, Misi, dan Akses](PRD-UTIPLAY-TOURNAMENT-MISSIONS-ACCESS.md), dengan [checkpoint lintas chat](docs/game-modes/TOURNAMENT-MISSIONS-CHECKPOINT.md). Dokumen baru merencanakan guest, Tournament, dan jadwal yang dikecualikan dari scope awal PRD ini; status selesai mode lama tidak menyatakan roadmap tambahan sudah diimplementasikan.
+
 Status: Fase 0 selesai sebagai kontrak desain/audit source; Fase 1–6 telah diimplementasikan, termasuk antrean 4B dan Boss Raid opsional yang dipilih pengguna melalui instruksi “kerjakan semuanya”. Penutupan di sini merupakan implementasi dan verifikasi fungsional lokal; kapasitas hosting, evaluasi aktivitas publik, pilot kelas, perangkat fisik, serta penerimaan produksi tetap terbuka. Izin push/auto-deploy dan langkah migrasi produksi dicatat pada bagian 8. Bukti: [Fase 0](docs/game-modes/PHASE-0-CHECKPOINT.md), [Fase 1](docs/game-modes/PHASE-1-CHECKPOINT.md), [Fase 2](docs/game-modes/PHASE-2-CHECKPOINT.md), [Fase 3A](docs/game-modes/PHASE-3A-CHECKPOINT.md), [Fase 3B](docs/game-modes/PHASE-3B-CHECKPOINT.md), [Fase 4A/4B](docs/game-modes/PHASE-4-CHECKPOINT.md), [Fase 5](docs/game-modes/PHASE-5-CHECKPOINT.md), dan [Fase 6](docs/game-modes/PHASE-6-CHECKPOINT.md).
 
 Frontend: `C:\laragon\www\UtiPlay`. Backend: `C:\laragon\www\UtiPlay-API`.

@@ -15,7 +15,8 @@ export function StudioNavigation({ section, game, onNavigate }: Props) {
     <p className="studio-nav-caption">Ruang kerja</p>
     <nav className="studio-side-nav" aria-label={mobile ? 'Menu Studio seluler' : 'Menu Studio'}>
       <button type="button" aria-current={section === 'dashboard' ? 'page' : undefined} onClick={() => go('dashboard')}><Icon name="grid" />Dashboard</button>
-      <button type="button" className={section === 'games' ? 'studio-nav-parent-active' : ''} aria-expanded={gamesOpen} aria-controls={mobile ? 'studio-mobile-games' : 'studio-sidebar-games'} onClick={() => setGamesOpen((open) => !open)}><Icon name="game" />Game<Icon name="chevronDown" className={gamesOpen ? 'studio-chevron-open' : ''} /></button>
+      <button type="button" aria-current={section === 'games' && game === 'question-bank' ? 'page' : undefined} onClick={() => go('games', 'question-bank')}><Icon name="layers" />Bank Soal</button>
+      <button type="button" className={section === 'games' && game !== 'question-bank' ? 'studio-nav-parent-active' : ''} aria-expanded={gamesOpen} aria-controls={mobile ? 'studio-mobile-games' : 'studio-sidebar-games'} onClick={() => setGamesOpen((open) => !open)}><Icon name="game" />Game<Icon name="chevronDown" className={gamesOpen ? 'studio-chevron-open' : ''} /></button>
       <div id={mobile ? 'studio-mobile-games' : 'studio-sidebar-games'} className="studio-nav-games" hidden={!gamesOpen}>
         <nav aria-label={mobile ? 'Pilih permainan seluler' : 'Pilih permainan'}>
           {STUDIO_GAMES.map((item) => <button key={item.id} type="button" aria-current={section === 'games' && game === item.id ? 'page' : undefined} onClick={() => go('games', item.id)}><span className={`studio-game-dot studio-dot-${item.id}`} />{item.name}</button>)}
@@ -28,7 +29,7 @@ export function StudioNavigation({ section, game, onNavigate }: Props) {
 
   return <>
     <aside className="studio-sidebar arcade-scrollbar">{navigation(false)}</aside>
-    <div className="studio-mobile-bar"><button ref={menuButton} type="button" className="studio-menu-button" aria-haspopup="dialog" onClick={() => drawer.current?.showModal()}><Icon name="studio" />Menu Studio<Icon name="chevronDown" /></button><span>{section === 'dashboard' ? 'Dashboard' : section === 'settings' ? 'Pengaturan' : STUDIO_GAMES.find((item) => item.id === game)?.name}</span></div>
+    <div className="studio-mobile-bar"><button ref={menuButton} type="button" className="studio-menu-button" aria-haspopup="dialog" onClick={() => drawer.current?.showModal()}><Icon name="studio" />Menu Studio<Icon name="chevronDown" /></button><span>{section === 'dashboard' ? 'Dashboard' : section === 'settings' ? 'Pengaturan' : game === 'question-bank' ? 'Bank Soal' : STUDIO_GAMES.find((item) => item.id === game)?.name}</span></div>
     <dialog ref={drawer} className="studio-mobile-drawer arcade-scrollbar" aria-label="Navigasi Studio" onClick={(event) => { if (event.target === event.currentTarget) close() }}><div className="studio-drawer-inner">{navigation(true)}</div></dialog>
   </>
 }

@@ -18,6 +18,7 @@ const WordSearchGame = lazy(() => import('./games/word-search/WordSearchGame').t
 const ArcadeGame = lazy(() => import('./games/arcade/ArcadeGame').then((module) => ({ default: module.ArcadeGame })))
 const LanguageLabPage = lazy(() => import('./games/language-lab/LanguageLabPage').then((module) => ({ default: module.LanguageLabPage })))
 const LiveArenaPage = lazy(() => import('./games/live-arena/LiveArenaPage').then((module) => ({ default: module.LiveArenaPage })))
+const TournamentPage = lazy(() => import('./games/live-arena/TournamentPage').then((module) => ({ default: module.TournamentPage })))
 const ClassroomActionLobby = lazy(() => import('./games/classroom-action/ClassroomActionLobby').then((module) => ({ default: module.ClassroomActionLobby })))
 
 function App() {
@@ -48,6 +49,10 @@ function App() {
 
   if (view === 'login') {
     return <LoginPage />
+  }
+
+  if (gameSlug === 'live-tournament' || /^T\d{6}$/i.test(params.get('pin') ?? '')) {
+    return <Suspense fallback={<PageLoading />}><TournamentPage /></Suspense>
   }
 
   if (view === 'join' && !params.get('room')) {

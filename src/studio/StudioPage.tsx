@@ -12,6 +12,7 @@ import { WordPullStudioList } from './WordPullStudioList'
 import { WordSearchStudio } from './WordSearchStudio'
 import { ArcadeStudio } from './ArcadeStudio'
 import { LanguageLabStudio } from './LanguageLabStudio'
+import { QuestionBankStudio } from './QuestionBankStudio'
 import { AppHeader } from '../ui/AppHeader'
 import { StudioNavigation } from './StudioNavigation'
 import { StudioDashboard } from './StudioDashboard'
@@ -196,12 +197,13 @@ export function StudioPage({ session }: { session: PlaySession }) {
       <StudioNavigation section={section} game={game} onNavigate={navigate} />
       <main className="studio-body arcade-scrollbar" id="studio-content" tabIndex={-1} key={`${section}-${game}`}>
         <div className="studio-page-heading">
-          <div><span className="section-kicker">UtiPlay Studio</span><h1>{section === 'dashboard' ? 'Dashboard' : section === 'settings' ? 'Pengaturan' : game === 'language-lab' ? 'SpeakQuest' : game === 'arcade' ? 'Arcade' : game === 'word-search' ? 'Cari Kata' : game === 'word-pull' ? 'Word Pull' : 'Pick A Side'}</h1><p>{section === 'dashboard' ? 'Dari ide kecil, jadi keseruan satu kelas.' : section === 'settings' ? 'Atur ruang kerja yang nyaman untukmu.' : game === 'language-lab' ? 'Siapkan latihan speaking dan listening bertahap.' : game === 'arcade' ? 'Susun tantangan berurutan untuk mengejar waktu dan poin.' : game === 'word-search' ? 'Buat paket kosakata sendiri, simpan, dan mainkan kembali.' : game === 'word-pull' ? 'Rangkai tantangan kosakata untuk adu cepat antartim.' : 'Siapkan kuis dua pilihan, ajak kelas bergerak bersama.'}</p></div>
+          <div><span className="section-kicker">UtiPlay Studio</span><h1>{section === 'dashboard' ? 'Dashboard' : section === 'settings' ? 'Pengaturan' : game === 'question-bank' ? 'Bank Soal' : game === 'language-lab' ? 'SpeakQuest' : game === 'arcade' ? 'Arcade' : game === 'word-search' ? 'Cari Kata' : game === 'word-pull' ? 'Word Pull' : 'Pick A Side'}</h1><p>{section === 'dashboard' ? 'Dari ide kecil, jadi keseruan satu kelas.' : section === 'settings' ? 'Atur ruang kerja yang nyaman untukmu.' : game === 'question-bank' ? 'Impor Excel dan siapkan bank soal untuk Live Tournament.' : game === 'language-lab' ? 'Siapkan latihan speaking dan listening bertahap.' : game === 'arcade' ? 'Susun tantangan berurutan untuk mengejar waktu dan poin.' : game === 'word-search' ? 'Buat paket kosakata sendiri, simpan, dan mainkan kembali.' : game === 'word-pull' ? 'Rangkai tantangan kosakata untuk adu cepat antartim.' : 'Siapkan kuis dua pilihan, ajak kelas bergerak bersama.'}</p></div>
           <a className="studio-button studio-back-games" href="/#games"><Icon name="game" />Koleksi game<Icon name="arrowUpRight" /></a>
         </div>
         {section === 'dashboard' && <StudioDashboard session={session} canAuthor={canAuthor} onSelectGame={(next) => navigate('games', next)} />}
         {section === 'settings' && <StudioSettings session={session} compact={compact} onCompactChange={setCompact} />}
         {section === 'games' && <>
+        {game === 'question-bank' && <QuestionBankStudio key={editingPackId ?? 'list'} packId={editingPackId} canAuthor={canAuthor} onOpen={openPack} onExit={closePack} />}
         {game === 'arcade' && <ArcadeStudio key={editingPackId ?? 'list'} owner={session.id} packId={editingPackId} canAuthor={canAuthor} onOpen={openPack} onExit={closePack} />}
         {game === 'language-lab' && <LanguageLabStudio key={editingPackId ?? 'list'} packId={editingPackId} onOpen={openPack} onExit={closePack} />}
         {game === 'word-search' && <WordSearchStudio key={editingPackId ?? 'list'} packId={editingPackId} canAuthor={canAuthor} onOpen={openPack} onExit={closePack} />}

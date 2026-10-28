@@ -6,6 +6,7 @@ import { Icon } from '../../ui/Icon'
 import { useUi } from '../../ui/UiContext'
 import { playApi, playLoginUrl, PlayApiError, type PlaySession } from '../../services/play-api'
 import { liveApi, liveImageUrl, type LiveAction, type LiveChoice, type LiveMutation, type LivePack, type LiveResults, type LiveSnapshot } from '../../services/live-api'
+import { competitionApi } from '../../services/tournament-api'
 import { canAccessStudio } from '../../auth/studio-access'
 import { GameViewport } from '../shared/GameViewport'
 import { useGameFullscreen } from '../shared/use-game-fullscreen'
@@ -33,6 +34,8 @@ export function LiveArenaPage() {
   const [session, setSession] = useState<PlaySession | null>()
   const [accountError, setAccountError] = useState('')
   const [attempt, setAttempt] = useState(0)
+  const [tournamentAvailable, setTournamentAvailable] = useState(false)
+  useEffect(() => { let alive = true; void competitionApi.capabilities().then(value => { if (alive) setTournamentAvailable(value.enabled) }).catch(() => {}); return () => { alive = false } }, [])
   useEffect(() => {
     let alive = true
     void playApi.session().then(value => { if (alive) { setSession(value); setAccountError('') } }).catch(problem => { if (alive) setAccountError(problemText(problem)) })
@@ -49,6 +52,7 @@ export function LiveArenaPage() {
   return <div className="live-page arcade-scrollbar lobby-shell"><AppHeader current="games" backToGames /><main className="live-width">
     <LiveHero mode={battle ? 'battle' : 'live-arena'} label={joinOnly ? 'Battle private · Live Arena' : battle ? 'Battle · 1 lawan 1' : 'Live Arena · Main bersama'} title={<>{joinOnly ? 'Gabung room.' : battle ? 'Tantang teman.' : 'Belajar bersama.'}<br /><span className="live-hero-highlight">{joinOnly ? 'Masukkan PIN-mu.' : battle ? 'Siap bersama.' : 'Jawab bersama.'}</span></>} description={joinOnly ? 'Satu form untuk Battle private dan Live Arena. Masukkan PIN lengkap dari pembuat room; jenis permainan dikenali otomatis.' : battle ? 'Main 1v1 lewat PIN, terima tantangan publik, atau cari lawan otomatis. Kedua pemain menyatakan siap sebelum mulai.' : 'Pilih cara main kelasmu: kuis bersama, balapan Arcade, bertahan dengan nyawa, atau kerja sama menaklukkan boss.'} icon={battle && !joinOnly ? 'bolt' : 'users'} />
     {battle && !joinOnly && <BattleGuide />}
+    {!battle && !joinOnly && tournamentAvailable && <section className="live-panel"><h2>Live Tournament</h2><p>Bank soal Excel, babak acak tanpa pengulangan, dan peserta tanpa akun. Setiap siswa menjawab sendiri.</p><a className="ui-button ui-button-primary" href="/?game=live-tournament">Buka Tournament</a><a className="ui-button" href="/?view=studio&game=question-bank">Kelola Bank Soal</a></section>}
     {session === undefined ? <section className="live-panel"><p role={accountError ? 'alert' : 'status'}>{accountError || 'Menyiapkan akun…'}</p>{accountError && <button className="ui-button" onClick={() => { playApi.refreshSession(); setAttempt(v => v + 1) }}>Coba hubungkan akun</button>}</section>
       : session === null ? <section className="live-panel"><h2>Masuk untuk bergabung</h2><p>Gunakan akun UtiPlay yang sudah kamu miliki. PIN room tetap tersedia setelah masuk.</p><a className="ui-button ui-button-primary" href={playLoginUrl()}>Masuk ke akun</a></section>
         : session.status !== 'active' ? <p role="alert">Akunmu belum aktif untuk bermain.</p> : <LiveSetup session={session} battle={battle} joinOnly={joinOnly} onEnter={enter} />}

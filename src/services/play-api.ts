@@ -486,6 +486,14 @@ export class PlayApiClient {
     return this.request<T>('/api/v1/utiplay/arcade' + path)
   }
 
+  async readCompetition<T>(path: string): Promise<T> {
+    return this.request<T>('/api/v1/utiplay' + path)
+  }
+
+  async writeCompetition<T>(path: string, body: unknown, method: 'POST' | 'PUT' = 'POST'): Promise<T> {
+    return body instanceof FormData ? this.mutateForm<T>('/api/v1/utiplay' + path, body, 'POST') : this.mutate<T>('/api/v1/utiplay' + path, body, method)
+  }
+
   async readLanguageLab<T>(path: string): Promise<T> {
     return this.request<T>('/api/v1/utiplay/language-lab' + path)
   }

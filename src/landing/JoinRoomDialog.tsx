@@ -21,6 +21,7 @@ export function JoinRoomDialog({ onClose }: { onClose: () => void }) {
     return () => { alive = false; mounted.current = false }
   }, [attempt])
   const join = async (pin: string) => {
+    if (/^T\d{6}$/.test(pin)) { window.location.assign('/?game=live-tournament&pin=' + encodeURIComponent(pin)); return }
     if (busy || session === undefined) return
     if (session === null) {
       window.location.assign(playLoginUrl('/?view=join&pin=' + encodeURIComponent(pin)))

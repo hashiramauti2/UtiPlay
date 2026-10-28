@@ -1,0 +1,29 @@
+{
+  "participants": 60,
+  "rounds": 2,
+  "polling_seconds": 12,
+  "polls": 389,
+  "failures": 0,
+  "response_bytes": 3621810,
+  "requests": {
+    "poll": {
+      "count": 665,
+      "p50_ms": 1775,
+      "p95_ms": 2147,
+      "p99_ms": 2356
+    },
+    "answer": {
+      "count": 120,
+      "p50_ms": 1425,
+      "p95_ms": 2801,
+      "p99_ms": 2978
+    },
+    "transition": {
+      "count": 120,
+      "p50_ms": 990,
+      "p95_ms": 1793,
+      "p99_ms": 1930
+    }
+  },
+  "limitation": "Local single-worker PHP/SQLite; HTTP sessions, not physical devices or production hosting. Sustained polling is after the two scored rounds."
+}

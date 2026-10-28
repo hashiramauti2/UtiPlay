@@ -7,6 +7,18 @@ const API = process.env.E2E_PLAY_API_BASE_URL || 'http://127.0.0.1:8010'
 type Fixture = { api: string; pack_id: string; battle_pack_id: string; tokens: Record<string, string> }
 const fixture = process.env.LIVE_API_FIXTURE ? JSON.parse(readFileSync(process.env.LIVE_API_FIXTURE, 'utf8')) as Fixture : null
 
+test('Tournament PIN on landing forwards a guest without an account or login redirect', async ({ page }) => {
+  await mockUi(page, 'guest')
+  await page.route(API + '/api/v1/utiplay/tournaments/capabilities', route => route.fulfill({ json: { data: { enabled: false, capacity: 60, bank_limit: 500 } } }))
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Gabung dengan PIN', exact: true }).click()
+  await page.getByLabel('PIN room', { exact: true }).fill('t 123 456')
+  await page.getByRole('button', { name: 'Gabung Tournament', exact: true }).click()
+  await expect(page).toHaveURL(/game=live-tournament&pin=T123456/)
+  await expect(page.getByRole('heading', { name: 'Tournament belum tersedia', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Masuk atau daftar', exact: true })).toHaveCount(0)
+})
+
 for (const width of [320, 1280]) test(`landing PIN popup detects the mode and keeps the landing page at ${width}px`, async ({ page }) => {
   await mockUi(page)
   await page.route(API + '/api/v1/utiplay/rooms/join', route => {
