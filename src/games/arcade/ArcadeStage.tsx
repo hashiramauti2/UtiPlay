@@ -6,13 +6,14 @@ import { useGameFullscreen } from '../shared/use-game-fullscreen'
 import { ArcadeSoundButton } from './ArcadeAudio'
 import './arcade-stage.css'
 
-export function ArcadeStage({ children, onBack, backLabel = 'Semua tantangan', label = 'Tantangan Arcade' }: { children: ReactNode; onBack: () => void; backLabel?: string; label?: string }) {
+export function ArcadeStage({ children, onBack, onHistory, backLabel = 'Semua tantangan', label = 'Tantangan Arcade' }: { children: ReactNode; onBack: () => void; onHistory?: () => void; backLabel?: string; label?: string }) {
   const fullscreen = useGameFullscreen()
   return <GameViewport className="am-stage-shell" label={label}>
     <header className="am-stage-header">
       <button type="button" className="ws-icon-button" aria-label={backLabel} title={backLabel} onClick={onBack}><Icon name="arrowLeft" /></button>
       <Brand variant="landscape" linked={false} />
       <span className="am-stage-label">ARCADE</span>
+      {onHistory && <button type="button" className="am-stage-history" aria-label="Riwayat belajar" onClick={onHistory}><Icon name="layers" /><span>Riwayat belajar</span></button>}
       <ArcadeSoundButton compact />
       <button type="button" className="ws-icon-button" aria-label={fullscreen.active ? 'Keluar layar penuh' : 'Layar penuh'} aria-pressed={fullscreen.active} disabled={fullscreen.pending} onClick={() => { void fullscreen.toggle() }}><Icon name={fullscreen.active ? 'minimize' : 'fullscreen'} /></button>
     </header>

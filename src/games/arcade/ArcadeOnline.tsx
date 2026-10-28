@@ -7,6 +7,7 @@ import { ReadMore } from './ArenaContent'
 import { ArcadeLeaderboard, ArcadeRecordBadge } from './ArcadeLeaderboard'
 import { useArcadeRanking } from './use-arcade-ranking'
 import { AnswerReview, ArcadeReview } from './ArcadeReview'
+import { ArcadeHistoryButton } from './ArcadeHistoryButton'
 import { FLOW_LABELS } from './content'
 import { ArcadeStage } from './ArcadeStage'
 import { GameDialog } from '../shared/GameDialog'
@@ -179,7 +180,7 @@ export function ArcadeOnline({ runId, onLobby, onStart, onHistory, reviewRequest
       feedback={pending && !busy ? 'Tindakan menunggu konfirmasi. Coba kirim ulang.' : busy ? 'Memeriksa…' : remaining === 0 ? 'Menyinkronkan hasil waktu habis…' : snapshot.feedback === 'found' ? 'Benar! Teruskan.' : snapshot.feedback === 'miss' ? 'Belum tepat, coba lagi.' : snapshot.feedback === 'hint' ? 'Clue terbuka · hasil soal dikurangi 50 poin.' : snapshot.feedback === 'power-up' ? 'Bantuan aktif. Waktu tetap berjalan.' : 'Ayo kejar waktunya!'}
       network={error ? <><ReadMore title="Status koneksi" label="Lihat status koneksi">{error}</ReadMore><span role="alert">{error}</span>{login ? <a className="ui-button" href={playLoginUrl()}>Masuk kembali</a> : <button type="button" className="ui-button" disabled={busy} onClick={() => { if (pending) void send(pending); else void refresh() }}>{pending ? 'Kirim ulang tindakan' : 'Sambungkan kembali'}</button>}</> : undefined} />
   }
-  return <ArcadeStage onBack={onLobby} backLabel="Kembali ke lobby" label="Hasil dan persiapan Arcade">
+  return <ArcadeStage onBack={onLobby} onHistory={onHistory} backLabel="Kembali ke lobby" label="Hasil dan persiapan Arcade">
     <section className={`am-finish${snapshot?.phase === 'ready' ? ' am-ready' : ''}`}>
       {!snapshot || !q || !run ? <p role="status">Memuat putaran tersimpan…</p> : snapshot.phase === 'ready' ? <>
         <div className="am-finish-emblem" aria-hidden="true"><Icon name="game" /></div>
@@ -189,7 +190,7 @@ export function ArcadeOnline({ runId, onLobby, onStart, onHistory, reviewRequest
         <div className="am-finish-actions"><button type="button" className="am-launch-play" disabled={busy || !!pending} onClick={() => command('start')}><Icon name="play" />Mulai putaran</button><button type="button" className="am-stage-secondary" onClick={() => setPopup('info')}><Icon name="help" />Cara main</button></div>
       </> : <>
         <div className="am-finish-emblem" aria-hidden="true"><Icon name={snapshot.phase === 'expired' ? 'clock' : snapshot.record?.new_top_score ? 'crown' : 'trophy'} /></div>
-        <span className="am-stage-eyebrow">{snapshot.phase === 'expired' ? 'Putaran kedaluwarsa' : 'Hasil tersimpan'} · <button type="button" className="am-inline-history" onClick={onHistory}>Riwayat belajar</button></span>
+        <span className="am-stage-eyebrow">{snapshot.phase === 'expired' ? 'Putaran kedaluwarsa' : 'Hasil tersimpan'}</span>
         <h1 ref={heading} tabIndex={-1}>{snapshot.phase === 'expired' ? 'Mulai tantangan baru, yuk.' : 'Rekormu sudah tercatat!'}</h1>
         <p className="am-stage-caption">{snapshot.title}</p>
         {snapshot.phase === 'finished' && snapshot.record?.new_top_score && <p className="am-new-record"><Icon name="spark" />Rekor tertinggi baru saat finis!</p>}
@@ -198,8 +199,9 @@ export function ArcadeOnline({ runId, onLobby, onStart, onHistory, reviewRequest
           {snapshot.phase === 'finished' && <button type="button" className="am-personal-badge" onClick={() => setPopup('ranking')} aria-haspopup="dialog"><Icon name="trophy" /><strong>{ranking.ranking?.me ? '#' + ranking.ranking.me.rank : ranking.error || ranking.ranking ? '—' : '…'}</strong><span>PERINGKAT TERBAIKMU</span>{ranking.ranking?.me && <small>Rekor {ranking.ranking.me.score.toLocaleString('id-ID')} poin</small>}</button>}
         </div>
         {snapshot.phase === 'finished' && <ArcadeRecordBadge state={ranking} onClick={() => setPopup('ranking')} />}
-        <div className="am-finish-actions"><button type="button" className="am-launch-play" disabled={retrying} onClick={() => { void replay() }}><Icon name="refresh" />{retrying ? 'Menyiapkan…' : 'Main lagi, kejar rekor'}</button>{snapshot.phase === 'finished' && <button type="button" className="am-stage-secondary" onClick={() => setPopup('ranking')} aria-haspopup="dialog"><Icon name="trophy" />Leaderboard</button>}<button type="button" className="am-stage-secondary" onClick={() => setPopup('details')} aria-label="Lihat pembahasan" title="Lihat pembahasan" aria-haspopup="dialog"><Icon name="grid" />Lihat pembahasan</button></div>
+        <div className="am-finish-actions"><button type="button" className="am-launch-play" disabled={retrying} onClick={() => { void replay() }}><Icon name="refresh" />{retrying ? 'Menyiapkan…' : 'Main lagi, kejar rekor'}</button>{snapshot.phase === 'finished' && <button type="button" className="am-stage-secondary" onClick={() => setPopup('ranking')} aria-haspopup="dialog"><Icon name="trophy" />Leaderboard</button>}<button type="button" className="am-stage-secondary am-review-button" onClick={() => setPopup('details')} aria-label="Lihat pembahasan" title="Lihat pembahasan" aria-haspopup="dialog"><Icon name="grid" />Lihat pembahasan</button></div>
       </>}
+      <ArcadeHistoryButton onClick={onHistory} />
       {error && <div className="am-stage-error" role="alert"><p>{error}</p>{login ? <a className="ui-button" href={playLoginUrl()}>Masuk kembali</a> : <button type="button" className="ui-button" disabled={busy} onClick={() => { if (pending) void send(pending); else void refresh() }}>{pending ? 'Kirim ulang tindakan' : 'Sambungkan kembali'}</button>}</div>}
     </section>
     {popup === 'ranking' && snapshot?.phase === 'finished' && <GameDialog title="Leaderboard" onClose={() => setPopup(null)}><ArcadeLeaderboard state={ranking} title={snapshot.title} /></GameDialog>}

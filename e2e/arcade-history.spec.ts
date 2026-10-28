@@ -58,6 +58,7 @@ for (const width of [320, 1280]) {
     await expect(card).toContainText('1 belum tepat')
     await expect(card).toContainText('27 Okt 2026')
     expect(await page.locator('.am-history').evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true)
+    await page.screenshot({ path: `test-results/arcade-history-overview-${width}.png` })
     await card.scrollIntoViewIfNeeded()
     await page.screenshot({ path: `test-results/arcade-history-${width}.png` })
     await card.getByRole('button', { name: 'Lihat hasil & pembahasan', exact: true }).click()
@@ -138,8 +139,27 @@ for (const width of [320, 1280]) {
     await page.setViewportSize({ width, height: 800 })
     await page.goto('/?game=arcade&view=play')
     expect(await page.getByRole('heading', { name: 'Pilih Tantanganmu', exact: true }).evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true)
+    await expect(page.getByText('Buka lagi skor, jawaban & pembahasanmu')).toBeVisible()
+    await page.screenshot({ path: `test-results/arcade-history-entry-${width}.png` })
     await page.getByRole('button', { name: 'Riwayat belajar', exact: true }).click()
     await expect(page).toHaveURL(/history=1/)
     await expect(page.getByRole('list', { name: 'Riwayat putaran Arcade' }).getByRole('listitem')).toHaveCount(4)
   })
 }
+
+
+test('returning to a package offers saved discussions before starting another run', async ({ page }) => {
+  const requests = await mockHistory(page)
+  await page.route(API + '/api/v1/utiplay/arcade/catalog/sumpah', route => route.fulfill({ json: { data: {
+    id: 'sumpah', title: entries[0].title, description: 'Belajar persatuan bersama.', subject: 'Umum', version: 2,
+    questions_count: 20, types: ['multiple-choice'], ruleset: 'arcade.competitive.v4',
+    flow: { mode: 'sprint', seconds: 600, bonusSeconds: 0, bonusCapSeconds: 0 },
+  } } }))
+  await page.goto('/?game=arcade&view=play&pack=sumpah')
+  await expect(page.getByRole('heading', { name: entries[0].title, exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Mainkan', exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Riwayat belajar', exact: true }).click()
+  await expect(page).toHaveURL(/history=1/)
+  await expect(page.getByRole('button', { name: 'Lihat hasil & pembahasan', exact: true })).toHaveCount(2)
+  expect(requests.some(request => request.startsWith('POST'))).toBe(false)
+})

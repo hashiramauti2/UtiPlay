@@ -16,6 +16,7 @@ import { ArcadeCoverArt } from './ArcadeCoverArt'
 import { coverStyle, defaultArcadeCover } from './covers'
 import { ArcadeArenaPicker } from './ArcadeArenaPicker'
 import { ArcadeWarmupDialog } from './ArcadeWarmupDialog'
+import { ArcadeHistoryButton } from './ArcadeHistoryButton'
 import { ARCADE_ARENAS, arenaDuration, readArcadeCatalogFilters, type ArcadeArena } from './arena'
 
 export function ArcadeLobby({ selectedId, onStart, onPractice, onHistory }: { selectedId?: string | null; onStart: (id: string) => void; onPractice: (sample: ArcadePracticeSample) => void; onHistory: () => void }) {
@@ -110,7 +111,7 @@ export function ArcadeLobby({ selectedId, onStart, onPractice, onHistory }: { se
     finally { setBusy(false) }
   }
   const filtered = !!query || subject !== 'Semua' || mode !== 'all'
-  if (selected) return <ArcadeStage onBack={() => choose(null)}>
+  if (selected) return <ArcadeStage onBack={() => choose(null)} onHistory={onHistory}>
     <section className={`am-launch${selected.title.length > 70 ? ' am-launch-long-title' : ''}`} aria-label="Siap bermain">
       <div className={`am-launch-art am-challenge-${coverStyle(selected.cover ?? defaultArcadeCover(selected.id)).tone}`} aria-hidden="true"><span className="am-art-orbit" /><ArcadeCoverArt cover={selected.cover ?? defaultArcadeCover(selected.id)} /><span className="am-art-spark am-art-spark-one"><Icon name="spark" /></span><span className="am-art-spark am-art-spark-two"><Icon name="bolt" /></span></div>
       <div className="am-launch-copy">
@@ -122,6 +123,7 @@ export function ArcadeLobby({ selectedId, onStart, onPractice, onHistory }: { se
           <button type="button" className="am-stage-secondary" onClick={() => setPopup('ranking')} aria-haspopup="dialog"><Icon name="trophy" />Leaderboard</button>
           <button type="button" className="am-stage-help ws-icon-button" aria-label="Info dan cara main" title="Info dan cara main" aria-haspopup="dialog" onClick={() => setPopup('info')}><Icon name="help" /></button>
         </div>
+        <ArcadeHistoryButton onClick={onHistory} />
         {detailError && <p className="am-stage-error" role="alert">{detailError}</p>}
       </div>
     </section>
@@ -146,8 +148,9 @@ export function ArcadeLobby({ selectedId, onStart, onPractice, onHistory }: { se
       </div>
     </section>
     <div className="am-hub-width am-hub-content">
+      <ArcadeHistoryButton onClick={onHistory} />
       <section id="am-challenges" aria-labelledby="am-challenges-title">
-        <div className="am-catalog-heading"><div><h2 id="am-challenges-title" ref={challengesHeading} tabIndex={-1}><span className="am-heading-bolt"><Icon name="bolt" /></span>Pilih Tantanganmu</h2><p>Paket dari guru, beragam permainan. Tantangan mana yang kamu taklukkan hari ini?</p></div><div className="am-catalog-tools"><button type="button" className="am-history-button" onClick={onHistory}><Icon name="clock" />Riwayat belajar</button><ArcadeSoundButton compact /></div></div>
+        <div className="am-catalog-heading"><div><h2 id="am-challenges-title" ref={challengesHeading} tabIndex={-1}><span className="am-heading-bolt"><Icon name="bolt" /></span>Pilih Tantanganmu</h2><p>Paket dari guru, beragam permainan. Tantangan mana yang kamu taklukkan hari ini?</p></div><div className="am-catalog-tools"><ArcadeSoundButton compact /></div></div>
         <ArcadeArenaPicker value={mode} onChange={value => { setMode(value); setPage(1); setLoading(true); audio.controls.playClick() }} />
         <div className="am-lobby-filters"><div className="am-catalog-search"><Icon name="search" /><label className="arcade-sr-only" htmlFor="arcade-search">Cari tantangan</label><input id="arcade-search" type="search" placeholder="Cari tantangan…" maxLength={120} value={search} onChange={(event) => setSearch(event.target.value)} /></div><nav className="am-subjects" aria-label="Mata pelajaran">{['Semua', ...subjects.filter((value) => value !== 'Semua')].map((label) => <button key={label} type="button" aria-pressed={subject === label} onClick={() => { if (subject !== label) { setSubject(label); setPage(1); setLoading(true); audio.controls.playClick() } }}>{label}</button>)}</nav></div>
         {loading ? <div className="am-catalog-loading" role="status"><Icon name="spark" />Memuat tantangan…</div> : error ? <div className="am-card am-catalog-message"><Icon name="alert" /><p role="alert">{error}</p><button type="button" className="ui-button" onClick={() => { setLoading(true); setAttempt((v) => v + 1) }}>Coba lagi</button></div> : <>

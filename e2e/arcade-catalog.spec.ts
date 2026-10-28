@@ -49,8 +49,12 @@ test('catalog filters and pack-specific rankings work together', async ({ page }
   await expect(page.getByRole('button', { name: 'Lihat Papan Peringkat', exact: true })).toHaveCount(0)
   const rankingButton = page.getByRole('button', { name: 'Lihat leaderboard English Quest', exact: true })
   await rankingButton.scrollIntoViewIfNeeded()
-  const origin = await page.locator('.am-hub-shell').evaluate(shell => shell.scrollTop)
+  // Measure at activation: browser focus/auto-scroll can move the card before the click.
+  await rankingButton.evaluate(button => button.addEventListener('click', () => {
+    document.documentElement.dataset.catalogOrigin = String(document.querySelector('.am-hub-shell')?.scrollTop ?? 0)
+  }, { once: true }))
   await rankingButton.click()
+  const origin = Number(await page.locator('html').getAttribute('data-catalog-origin'))
   await expect(page).toHaveURL(/pack=pack-1/)
   await expect(page.getByRole('heading', { name: 'Leaderboard', exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Tutup detail' }).click()

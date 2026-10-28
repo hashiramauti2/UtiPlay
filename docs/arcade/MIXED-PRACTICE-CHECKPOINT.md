@@ -121,3 +121,14 @@ Aturan latihan versi `arcade.practice.v2`. Clue dibatasi hasil soal minimal 0; i
 ## Pekerjaan terbuka
 
 Backend paket/versi, publikasi dan akses siswa, run dengan waktu serta skor server, leaderboard, XP idempoten, impor bank soal/media Firebase, pengujian akun nyata, perangkat fisik, pilot siswa, source push, deployment, dan smoke production tetap terbuka. Legacy Firebase live tidak dimodifikasi.
+
+
+## 28 Oktober 2026 — akses riwayat dan pembahasan lebih terlihat (lokal)
+
+- Umpan balik pengguna: tombol Riwayat belajar terlewat dan tampilan terasa tidak satu nuansa dengan Arcade; pengguna mengira hasil/pembahasan hilang setelah membuka paket lagi.
+- Kartu Riwayat belajar kini menonjol di atas katalog, halaman paket dan hasil, dengan petunjuk membuka ulang skor/jawaban/pembahasan. Layar stage pendek memakai tombol ungu berlabel di header; kartu besar disembunyikan agar hasil tetap satu viewport. Tombol pembahasan hasil memakai warna cyan.
+- Halaman riwayat memakai hero dengan artwork controller UtiPlay yang sudah ada, ringkasan berwarna, ikon mode/status, kartu putaran, CTA pembahasan ungu dan keterangan poin/kunci. Filter, pagination, akun, status dan pembukaan run tersimpan mengikuti kontrak sebelumnya; tidak ada perubahan API/seed/skor.
+- QA: 38 skenario browser unik terkait katalog/riwayat/hasil lulus (37 pada suite dan satu pengulangan terarah). Termasuk buka ulang Sprint setelah reload, soal salah/kunci/pembahasan, putaran belum selesai tanpa membocorkan kunci, filter/login/error dan hasil pada 320×568, 390×844, 1440×900, 1920×880, 1536×704 serta 568×320. Fixture browser memakai API mock, bukan acceptance akun produksi/HP fisik.
+- Tes pemulihan posisi katalog kini mengukur posisi saat aktivasi klik: browser dapat menggulir/fokus sebelum klik. Assertion posisi/fokus tetap dipertahankan; runtime pemulihan gulir tidak diubah.
+- Tes lama beranda `Arcade leads the landing grid...` gagal pada selector kartu pertama/tautan `Mainkan Arcade`; dikecualikan dari pengulangan terarah dan tidak dianggap lulus. Perubahan beranda di luar cakupan ini.
+- Typecheck aplikasi/E2E, lint dan build lulus. Peringatan chunk Phaser besar tetap ada. Source perubahan ini lokal, belum commit/push/deploy; perubahan Tournament F2 yang sedang lokal tetap terpisah dan belum dirilis.
