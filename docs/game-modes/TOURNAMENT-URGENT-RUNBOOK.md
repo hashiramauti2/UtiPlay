@@ -2,9 +2,9 @@
 
 Pembaruan: 28 Oktober 2026 WITA. Target acara besok menurut pengguna; jam mulai belum pasti. **54 siswa menjawab sendiri**, 18 kelas × 3 perwakilan. Siswa menggunakan **internet masing-masing**, sehingga mulai manual, pemulihan koneksi, dan gladi seluler diprioritaskan.
 
-Status: source teruji dikirim ke repository atas izin pengguna “push kak”. **Tournament tetap nonaktif; kapasitas hosting, migrasi produksi, dan gladi belum lolos.** Baca [checkpoint](TOURNAMENT-MISSIONS-CHECKPOINT.md) untuk status CI/deploy yang dipisahkan dari source push dan [PRD penuh](../../PRD-UTIPLAY-TOURNAMENT-MISSIONS-ACCESS.md) untuk kontrak dan roadmap.
+Status: panduan implementasi awal guest/roster v1.3. **Pengguna memilih Kahoot untuk lomba 29 Oktober 2026; tidak ada tenggat rilis mendesak UtiPlay untuk acara itu.** PRD v1.4 menetapkan login Google/UtiClass + satu PIN, editor visual, reveal per soal dan hasil bar; fitur tersebut belum seluruhnya dibuat. Audit susulan melihat flag produksi aktif, tanpa membuktikan penerimaan 54 HP. Ikuti [checkpoint](TOURNAMENT-MISSIONS-CHECKPOINT.md) dan [PRD penuh](../../PRD-UTIPLAY-TOURNAMENT-MISSIONS-ACCESS.md) untuk status/target terbaru; distribusi kode pada langkah di bawah adalah opsi source awal, bukan kewajiban rancangan baru.
 
-## Alur panitia yang sudah dibuat
+## Alur source awal yang sudah dibuat (guest/roster)
 
 1. Masuk dengan akun guru/pengelola yang mempunyai akses Studio. Buka **Bank Soal → Unduh Template Excel**. Bank Soal adalah resource terpisah dari paket Arcade lama.
 2. Konversi Word/PDF ke template melalui alat pilihan pengguna. Isi sheet `Soal`; pertahankan pertanyaan, opsi, kunci, dan nama gambar. Periksa dengan sumber asli. UtiPlay belum mengekstrak Word/PDF/OCR secara langsung.

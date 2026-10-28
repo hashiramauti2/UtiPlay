@@ -6,7 +6,7 @@ UtiPlay memiliki backend dan database sendiri. UtiClass tetap melayani akademik 
 
 ## Dokumen produk
 
-- [PRD-UTIPLAY-TOURNAMENT-MISSIONS-ACCESS.md](PRD-UTIPLAY-TOURNAMENT-MISSIONS-ACCESS.md) — roadmap baru Bank Soal target 500, Live Tournament Sumpah Pemuda (150 soal; 18 kelas × 3 = 54 peserta individual), peserta tanpa akun, akses terkunci/terjadwal, dan Misi Arcade. Status rancangan/belum diimplementasikan; fase dan handoff ada di [checkpoint](docs/game-modes/TOURNAMENT-MISSIONS-CHECKPOINT.md). Selesai Tournament tidak menutup seluruh roadmap.
+- [PRD-UTIPLAY-TOURNAMENT-MISSIONS-ACCESS.md](PRD-UTIPLAY-TOURNAMENT-MISSIONS-ACCESS.md) — v1.4: Bank Soal 500 dengan editor visual desktop/HP, Live Tournament 54 individu, Google/UtiClass + PIN, lobby/proyektor, reveal dan hasil visual; guest/roster opsional, akses terjadwal, dan Misi Arcade tetap tercakup. Dasar Bank/Tournament sudah tersedia; kontrak UX baru belum seluruhnya dibuat. Fase/bukti ada di [checkpoint](docs/game-modes/TOURNAMENT-MISSIONS-CHECKPOINT.md). Lomba 29 Oktober memakai Kahoot; UtiPlay dilanjutkan bertahap.
 - `PRD-DUEL-RASI-WORD-PULL.md` — kontrak produk dan implementasi Duel Rasi.
 - `PRD-PICK-A-SIDE-CAMERA-QUIZ.md` — kontrak lengkap game kamera **Pick A Side**, termasuk privasi, API, state machine, fase implementasi, pengujian, dan handoff.
 - `PRD-UTIPLAY-ARCADE.md` — rancangan bertahap kuis campuran mandiri: soal berurutan, countdown, bonus waktu, nilai parsial, Memory, dan leaderboard.

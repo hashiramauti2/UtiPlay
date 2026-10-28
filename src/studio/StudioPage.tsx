@@ -189,17 +189,19 @@ export function StudioPage({ session }: { session: PlaySession }) {
       && (!query || `${pack.name} ${pack.description ?? ''} ${pack.subject ?? ''}`.toLocaleLowerCase('id').includes(query)))
   }, [packs, search, statusFilter])
 
+  const bankEditorOpen = section === 'games' && game === 'question-bank' && editingPackId !== null
+
   return (
-    <div className={`arcade-shell arcade-scrollbar studio-shell${compact ? ' studio-is-compact' : ''}`}>
+    <div className={`arcade-shell arcade-scrollbar studio-shell${compact ? ' studio-is-compact' : ''}${bankEditorOpen ? ' studio-bank-editor' : ''}`}>
       <a className="skip-link" href="#studio-content">Lewati ke konten utama</a>
-      <AppHeader current="studio" />
+      {!bankEditorOpen && <AppHeader current="studio" />}
       <div className="studio-layout">
-      <StudioNavigation section={section} game={game} onNavigate={navigate} />
+      {!bankEditorOpen && <StudioNavigation section={section} game={game} onNavigate={navigate} />}
       <main className="studio-body arcade-scrollbar" id="studio-content" tabIndex={-1} key={`${section}-${game}`}>
-        <div className="studio-page-heading">
+        {!bankEditorOpen && <div className="studio-page-heading">
           <div><span className="section-kicker">UtiPlay Studio</span><h1>{section === 'dashboard' ? 'Dashboard' : section === 'settings' ? 'Pengaturan' : game === 'question-bank' ? 'Bank Soal' : game === 'language-lab' ? 'SpeakQuest' : game === 'arcade' ? 'Arcade' : game === 'word-search' ? 'Cari Kata' : game === 'word-pull' ? 'Word Pull' : 'Pick A Side'}</h1><p>{section === 'dashboard' ? 'Dari ide kecil, jadi keseruan satu kelas.' : section === 'settings' ? 'Atur ruang kerja yang nyaman untukmu.' : game === 'question-bank' ? 'Impor Excel dan siapkan bank soal untuk Live Tournament.' : game === 'language-lab' ? 'Siapkan latihan speaking dan listening bertahap.' : game === 'arcade' ? 'Susun tantangan berurutan untuk mengejar waktu dan poin.' : game === 'word-search' ? 'Buat paket kosakata sendiri, simpan, dan mainkan kembali.' : game === 'word-pull' ? 'Rangkai tantangan kosakata untuk adu cepat antartim.' : 'Siapkan kuis dua pilihan, ajak kelas bergerak bersama.'}</p></div>
           <a className="studio-button studio-back-games" href="/#games"><Icon name="game" />Koleksi game<Icon name="arrowUpRight" /></a>
-        </div>
+        </div>}
         {section === 'dashboard' && <StudioDashboard session={session} canAuthor={canAuthor} onSelectGame={(next) => navigate('games', next)} />}
         {section === 'settings' && <StudioSettings session={session} compact={compact} onCompactChange={setCompact} />}
         {section === 'games' && <>

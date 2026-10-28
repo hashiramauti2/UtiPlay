@@ -7,6 +7,12 @@ export type ImportIssue = { row: number; message: string }
 export type ImportDefaults = { difficulty: BankQuestion['difficulty']; seconds: number; topic: string }
 const text = (value: unknown) => value === null || value === undefined ? '' : String(value).trim()
 
+export function normalizeBankQuestion(q: BankQuestion): BankQuestion {
+  const options = q.options.map(value => value.trim())
+  while (options.length > 2 && !options[options.length - 1]) options.pop()
+  return { ...q, prompt: q.prompt.trim(), options, topic: q.topic.trim(), image_alt: q.image_alt?.trim() ?? '', explanation: q.explanation?.trim() ?? '' }
+}
+
 export function validateBankQuestion(q: BankQuestion): string[] {
   const issues: string[] = []
   if (!q.prompt.trim() || q.prompt.length > 500) issues.push('Pertanyaan wajib, maksimal 500 karakter.')
