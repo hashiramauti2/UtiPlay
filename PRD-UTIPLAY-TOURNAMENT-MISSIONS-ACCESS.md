@@ -2,6 +2,8 @@
 
 Tanggal: 30 Oktober 2026 (WITA). Versi: 1.7.
 
+Tambahan v1.7: siklus acak tanpa pengulangan lintas permainan per bank/versi terbit, mulai ulang setelah pool habis, status sisa dan tautan main lagi yang mempertahankan jumlah soal. Bukti rilis/migrasi dan smoke produksi terbatas berada di checkpoint; ini tidak menutup kapasitas 54/60 perangkat atau roadmap Misi/jadwal.
+
 Status: roadmap penuh dengan implementasi awal Bank Soal, impor Excel, akses roster/guest, dan Tournament. **Pengguna memilih Kahoot untuk lomba 29 Oktober 2026; UtiPlay dilanjutkan bertahap tanpa tenggat acara tersebut.** Versi 1.5 mengikuti koreksi pengguna: masuk tanpa akun sebagai bawaan, wajib login per versi bank bila diaktifkan guru, panggung host satu halaman, mode LCD/tanpa LCD, reveal otomatis setelah semua menjawab atau waktu habis, dan Next oleh guru. Versi 1.6 menambahkan pemulihan draf perangkat, navigasi validasi, editor ringkas, pratinjau dari renderer permainan, dan pengaturan massal. Waktu soal baru bawaan 20 detik, dapat diatur 10–300 detik per soal; 20 bukan batas maksimal. Musik/animasi juara ditunda. Panggung/realtime sudah mendapat smoke produksi terbatas; acceptance kapasitas/perangkat dan roadmap penuh belum selesai. Bukti dan keterbatasan aktual berada di checkpoint.
 
 Frontend: `C:\laragon\www\UtiPlay`. Backend: `C:\laragon\www\UtiPlay-API`.
@@ -557,7 +559,8 @@ F6 dapat dijalankan untuk milestone Tournament sebelum Misi selesai agar acara n
 | DRAW-01 | Bank 150, 20/babak sampai habis | 8 babak: 20,20,20,20,20,20,20,10; 150 ID unik. |
 | DRAW-02 | Dua draw/start serentak + retry/restart | Satu alokasi/urutan; ledger tetap sama. |
 | DRAW-03 | Reserve, soal dilewati/dibatalkan, pool kurang | Reserve terpisah; soal dialokasikan tidak kembali; kekurangan eksplisit. |
-| DRAW-04 | Dua acara memakai bank sama | Ledger terpisah; tidak mengklaim unik lintas acara. |
+| DRAW-04 | Dua acara memakai bank sama | Mode independen mempertahankan ledger terpisah; mode siklus memakai ledger unik lintas acara dalam bank/versi/siklus yang sama, termasuk dua lobby berimpitan. |
+| DRAW-05 | Bank 100 pada 30 soal/permainan; bank habis lalu main lagi | 30/30/30/10 tanpa pengulangan; berikutnya siklus acak baru. Reload tidak mereset sisa/hasil; jumlah soal terbawa pada tautan main lagi. |
 | LIVE-01 | 54 jawaban dalam burst, duplicate, late, pause | Skor server tepat; satu jawaban; deadline konsisten; tidak ada double advance. |
 | LIVE-02 | Host/siswa putus lalu kembali | Timer/state/peserta pulih; tidak mengundi ulang/reset skor. |
 | LIVE-03 | Answering → lock → reveal → next, retry dan klik siswa/proyektor | Selama answering tidak ada statistik/kunci; reveal baru sesudah lock; bar A-D dan jawaban benar sesuai; next hanya host, sekali, tanpa auto-advance. |

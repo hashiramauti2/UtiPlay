@@ -10,7 +10,11 @@ Terakhir diperbarui: 30 Oktober 2026 (WITA).
 - Membuka lobby tidak mengurangi pool. Saat babak dimulai seluruh soal babak dialokasikan; mengakhiri permainan lebih awal tidak mengembalikannya. Siklus memakai cadangan 0; mode independen tetap mendukung cadangan seri. Belum ada reset manual sebelum habis. Riwayat dan hasil lama dipertahankan.
 - Lock/transaksi dan unique `(question_bank_cycle_id, question_id)` mencegah dua lobby mengambil soal sama. Lobby lama tidak mengambil soal dari siklus baru. Pool/ID masa depan tidak dikirim ke peserta. Migrasi tambahan `2026_10_29_214746_create_question_bank_cycles_table.php`; capability memeriksa tabel dan kedua kolom relasi.
 - Validasi lokal: **521 tes API / 9616 assertions**, Pint, **223 unit frontend**, lint, typecheck aplikasi/E2E dan build lulus. **13 skenario browser** lulus, termasuk tiga permainan 2/2/1 dari bank 5, reload hasil dan pembukaan siklus 2. API juga menguji 100 soal 30/30/30/10 sampai seluruh soal dimainkan, lobby berimpitan, idempotensi, versi, otorisasi dan mode lama.
-- Hosting melalui browser pengguna: bank COC 150 dan migrasi sebelumnya (akun/panggung/Arcade) terkonfirmasi. Bank pribadi QA berisi tiga soal sintetis dibuat/diterbitkan melalui UI. Rilis/migrasi siklus dan smoke berikutnya belum diverifikasi pada penulisan awal milestone ini.
+- Rilis: API **`47ce608`** dipush; [workflow #40](https://github.com/hashiramauti2/api-utiplay/actions/runs/40963075523) **Success**, termasuk deployment FTP dan health. Frontend **`66bf651`**, dilanjutkan **`63ee08d`** untuk mempertahankan jumlah soal pada tautan main lagi, dipush dan tampilan produksi terverifikasi. Perubahan terakhir lulus lint/build/typecheck E2E dan pengulangan skenario siklus yang sama.
+- Sebelum migrasi, backup SQL **2.910.263 byte** dan arsip lima file kode lama disimpan privat di `storage/app/private/backups/` pada API hosting. Tidak mengunduh/menaruh backup atau credential di Git. Migrasi khusus siklus berhasil **79,11 ms** lewat terminal cPanel pengguna; capability produksi kemudian `bank_cycles=true`. Migrasi sebelumnya (akun/panggung/Arcade) juga berstatus Ran.
+- **Smoke siklus produksi lulus melalui dua profil Chrome pengguna:** bank QA pribadi tiga soal dibuat/diterbitkan lewat UI; dua permainan memainkan **2 + 1 soal yang berbeda**, menghasilkan **200 + 100 poin**, seluruhnya benar dan tanpa jawaban kosong. Reload peserta mempertahankan satu slot; reload laporan mempertahankan rincian dan sisa bank. Tautan main lagi mempertahankan jumlah 2. Permainan berikutnya otomatis membuka **siklus 2 dengan 3/3 soal**; lobby QA ditutup tanpa mulai dan pool tetap 3. [Hasil pertama](evidence/2026-10-30/cycle-production-first-result.png), [bank habis](evidence/2026-10-30/cycle-production-exhausted.png), [siap reset](evidence/2026-10-30/cycle-production-ready-reset.png), [siklus kedua](evidence/2026-10-30/cycle-production-second-lobby.png).
+- Transport hosting teramati: WebSocket ke host proyek Supabase, handshake **HTTP 101** dan delapan broadcast `changed` pada tangkapan siklus kedua, tanpa event terpotong. Dua sampel POST jawaban produksi **229 ms** (smoke awal) dan **429 ms** (soal terakhir siklus). Ini **bukan p95, benchmark beban, 54 HP, atau dua room aktif bersamaan**. [Metrik tanpa token](evidence/2026-10-30/cycle-production-metrics.json), [smoke awal](evidence/2026-10-30/hosting-baseline-result.png), [browser lokal](evidence/2026-10-30/cycle-local-browser.png).
+- Handoff browser: **Bank SOAL COC versi 1, 150 soal** ditampilkan dengan **30 soal/babak**, siklus aktif, bawaan satu babak/permainan; belum membuat room dari bank COC. Status **0/150 terundi, 150 tersisa**, sehingga QA tidak memakai jatah bank tersebut. [Pengaturan produksi](evidence/2026-10-30/cycle-production-coc-150.png). Untuk lanjut sesudah hasil, gunakan tautan main lagi agar bank dan jumlah soal tetap terpilih.
 - Gate kapasitas 54/60 HP, dua room, F4 jadwal dan F5 Misi tetap terbuka. Browser pada komputer yang sama bukan gladi perangkat fisik.
 
 ## Ringkasan milestone sebelumnya
@@ -102,12 +106,12 @@ Angka konfigurasi bukan hasil acceptance hosting. Flag produksi aktif saat audit
 | Dokumentasi awal | PRD dan checkpoint disusun | Dokumen utama, indeks README/PRD terkait, penunjuk AGENTS kedua repo. |
 | F0 kontrak | Baseline teknis dibuat; operasional/retensi belum lengkap | Schema/constraint, serialization, version/idempotency, sesi, kuota, timer server dan fixture tersedia. Tata tertib, retensi/pembersihan, hosting dan konten asli perlu finalisasi. |
 | F1 Bank Soal 500/editor | Penyempurnaan v1.6 dan authoring 500 teruji; F1 penuh tetap terbuka | Pemulihan, navigasi validasi, preview bersama renderer live dan pengaturan massal tersedia. Terbuka: keyboard HP fisik, benchmark hosting dan integrasi bank lintas mode. |
-| F2 akun/guest/roster/akses manual | Baseline akun + PIN dan lobby proyektor tersedia lokal | UtiClass otomatis, Google manual; satu slot/akun, refresh, takeover berkonfirmasi dan penolakan sesi lama. Terbuka: deploy/migrasi, login nyata kedua provider, HP dan pemeriksaan kelas aktual. |
-| F3 Live Tournament | Panggung/reveal/hasil dasar v1.5 teruji lokal | Mulai/Next pada panggung, LCD/HP, avatar/Lainnya, waktu per soal, riwayat bank dan rincian hasil. Latihan, arsip revisi, UI audit, incident flow, rilis dan penerimaan hosting/perangkat tetap terbuka. |
+| F2 akun/guest/roster/akses manual | Baseline tersedia; migrasi API produksi terkonfirmasi | UtiClass otomatis, Google manual; satu slot/akun, refresh, takeover dan penolakan sesi lama teruji lokal. Terbuka: penerimaan login nyata kedua provider, rilis provider UtiClass yang cocok, HP dan kelas aktual. |
+| F3 Live Tournament | Panggung/reveal/hasil dan siklus lintas permainan tersedia; smoke produksi terbatas lulus | Milestone v1.7 di atas. Latihan, arsip revisi, UI audit, incident flow dan penerimaan skala hosting/perangkat tetap terbuka. |
 | F4 akses terjadwal | Belum dimulai | UTC/WITA, syarat gabungan, konten terkunci, batas masuk/selesai. Tetap wajib setelah milestone Tournament. |
 | F5A Misi kuis | Belum dimulai | Threshold, progres akun/versi, attempts/retry, rekap; 16/20 membuka tahap 80%. |
 | F5B Misi tipe Arcade lain | Belum dimulai | Rasio unit per soal, media, partials, bantuan dimatikan; matriks tipe lengkap. |
-| F6 acceptance/rilis | Lokal fungsional lulus; kapasitas/rilis belum lolos | Metrics lokal di bawah. Hosting kandidat 30 menit aktif, dua room, 54 HP seluler, backup/deploy/migration/smoke belum dilakukan. |
+| F6 acceptance/rilis | Rilis/migrasi/backup dan smoke terbatas lulus; kapasitas belum lolos | Bukti v1.7 di atas. Masih terbuka: hosting kandidat 30 menit aktif, 54/60 peserta, dua room dan gladi 54 HP seluler. |
 
 ## Kontrak baseline dan pekerjaan tersisa
 
@@ -124,7 +128,7 @@ Angka konfigurasi bukan hasil acceptance hosting. Flag produksi aktif saat audit
 - [ ] Uji latency pada worker/database hosting kandidat; jangan melonggarkan sasaran supaya benchmark lokal terlihat lulus.
 - [ ] Gladi di lokasi dengan 54 HP dan koneksi seluler; siapkan rundown, kunci/soal asli, roster serta cadangan.
 - [x] Izin pengguna dan push source frontend/API dalam kondisi default nonaktif.
-- [ ] Backup, verifikasi deployment, migrasi produksi, smoke dan aktivasi flag setelah gate hosting/gladi terpenuhi.
+- [ ] Tutup acceptance rilis penuh: backup/deploy/migrasi dan smoke terbatas kini terverifikasi, tetapi gate hosting/gladi 54/60 masih terbuka.
 
 ## Keputusan operasional yang masih dibutuhkan
 
