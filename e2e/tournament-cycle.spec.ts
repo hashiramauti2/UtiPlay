@@ -24,6 +24,7 @@ test('bank cycle survives new games, exhausts the short final game and resets on
   for (const [game, count] of [2, 2, 1].entries()) {
     await expect(page.getByRole('checkbox', { name: 'Lanjutkan siklus bank antar permainan' })).toBeChecked()
     await expect(page.locator('.tor-bank-cycle')).toContainText(`${5 - game * 2} tersisa`)
+    if (game > 0) await expect(page.getByLabel('Soal per babak', { exact: true })).toHaveValue('2')
     await page.getByLabel('Soal per babak', { exact: true }).fill('2')
     await page.getByRole('button', { name: 'Buka lobby live →', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Siapa yang siap bermain?', exact: true })).toBeVisible()

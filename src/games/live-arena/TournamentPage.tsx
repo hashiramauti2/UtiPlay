@@ -63,7 +63,8 @@ function TournamentHostSetup({ capacity, accountJoin, presentation, bankCycles, 
   const [session, setSession] = useState<PlaySession | null>()
   const [banks, setBanks] = useState<QuestionBankSummary[]>([]), [events, setEvents] = useState<{ id: string; title: string; pin: string; status: string }[]>([])
   const [selected, setSelected] = useState(new URLSearchParams(window.location.search).get('bank') ?? '')
-  const [title, setTitle] = useState('Kuis live'), [perRound, setPerRound] = useState(20), [reserve, setReserve] = useState(0), [roundLimit, setRoundLimit] = useState(bankCycles ? '1' : '')
+  const requestedCount = Number(new URLSearchParams(window.location.search).get('per_round'))
+  const [title, setTitle] = useState('Kuis live'), [perRound, setPerRound] = useState(Number.isInteger(requestedCount) && requestedCount >= 1 && requestedCount <= 50 ? requestedCount : 20), [reserve, setReserve] = useState(0), [roundLimit, setRoundLimit] = useState(bankCycles ? '1' : '')
   const [useBankCycle, setUseBankCycle] = useState(true)
   const [cycle, setCycle] = useState<(BankCycleStatus & { bankId: string }) | null>(null)
   const cycling = bankCycles && useBankCycle
