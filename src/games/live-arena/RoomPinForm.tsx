@@ -15,8 +15,8 @@ export function RoomPinForm({ initialPin = '', busy = false, disabled = false, l
   return <form className="room-pin-form" data-mode={mode ?? undefined} aria-busy={busy} onSubmit={event => { event.preventDefault(); if (valid && !busy && !blocked) onJoin(normalizedPin) }}>
     <label htmlFor={id}>PIN room</label>
     <input id={id} name="pin" autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false} aria-describedby={id + '-kind'} maxLength={20} value={pin} disabled={busy} onChange={event => { setPin(event.target.value.toUpperCase()); onPinChange?.() }} placeholder="Contoh: T123456" required />
-    <p id={id + '-kind'} className="room-pin-hint" role="status">{mode === 'Tournament' ? 'Terdeteksi: Tournament. Cara masuk mengikuti pengaturan lomba.' : mode === 'Battle' ? 'Terdeteksi: Battle private.' : mode === 'Live Arena' ? 'Terdeteksi: Live Arena.' : 'Huruf B, L, atau T diikuti 6 angka. Mode dikenali otomatis.'}</p>
-    {needsLogin && <p className="room-pin-hint">Masuk dengan akunmu untuk bergabung. PIN tetap tersimpan setelah login.</p>}
+    <p id={id + '-kind'} className="room-pin-hint" role="status">{mode === 'Tournament' ? 'Terdeteksi: Tournament. Cara masuk mengikuti pengaturan lomba.' : mode === 'Battle' ? 'Terdeteksi: Battle private.' : mode === 'Live Arena' ? 'Terdeteksi: Live Arena.' : 'B, L, atau T + 6 angka. Mode dikenali otomatis.'}</p>
+    {needsLogin && <p className="room-pin-hint">Login diperlukan. PIN tetap tersimpan.</p>}
     <button className="ui-button ui-button-primary" disabled={busy || blocked || !valid} type="submit"><Icon name={busy ? 'refresh' : 'rocket'} />{busy ? 'Menghubungkan…' : (needsLogin ? 'Masuk & gabung ' : 'Gabung ') + (mode ?? defaultMode)}{!busy && <Icon name="arrowRight" />}</button>
   </form>
 }

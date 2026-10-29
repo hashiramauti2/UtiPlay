@@ -26,11 +26,29 @@ async function mockTournament(page: Page, identity: 'guest' | 'roster' = 'guest'
   return writes
 }
 
-for (const { width, height } of [
+async function expectEntranceFits(page: Page, width: number, height: number) {
+  const layout = await page.locator('.join-page').evaluate(element => {
+    const card = element.querySelector('.join-card')!
+    const bounds = card.getBoundingClientRect()
+    return { height: element.clientHeight, scroll: element.scrollHeight, scrollWidth: element.scrollWidth, cardScroll: card.scrollHeight, cardHeight: card.clientHeight, center: bounds.x + bounds.width / 2 }
+  })
+  expect(layout.height).toBe(height)
+  expect(layout.scroll).toBeLessThanOrEqual(height + 1)
+  expect(layout.scrollWidth).toBeLessThanOrEqual(width + 1)
+  expect(layout.cardScroll).toBeLessThanOrEqual(layout.cardHeight + 1)
+  expect(Math.abs(layout.center - width / 2)).toBeLessThanOrEqual(1)
+  const submit = await page.locator('.room-pin-form button[type="submit"]').boundingBox()
+  expect(submit!.y).toBeGreaterThanOrEqual(0)
+  expect(submit!.y + submit!.height).toBeLessThanOrEqual(height)
+}
+
+for (const session of ['teacher', 'guest'] as const) for (const { width, height } of [
   { width: 320, height: 568 }, { width: 390, height: 844 }, { width: 768, height: 1024 },
   { width: 1366, height: 768 }, { width: 1920, height: 1080 }, { width: 844, height: 390 }, { width: 390, height: 320 },
-]) test(`PIN entrance fits ${width}x${height} without scrolling`, async ({ page }) => {
-  await mockUi(page)
+  // CSS viewport sizes corresponding to enlarged desktop browser content.
+  { width: 1536, height: 703 }, { width: 1280, height: 585 }, { width: 960, height: 439 },
+]) test(`PIN entrance centered at ${width}x${height} without scrolling for ${session}`, async ({ page }) => {
+  await mockUi(page, session)
   await page.setViewportSize({ width, height })
   await page.goto('/join')
   const pin = page.getByLabel('PIN room', { exact: true })
@@ -39,19 +57,12 @@ for (const { width, height } of [
   await expect.poll(() => page.locator('.join-world img').evaluate(image => (image as HTMLImageElement).complete && (image as HTMLImageElement).naturalWidth > 0)).toBe(true)
   await page.evaluate(() => document.fonts.ready)
   await page.screenshot({ path: test.info().outputPath(`join-${width}-${height}.png`) })
+  await expectEntranceFits(page, width, height)
   await pin.fill('l123456')
-  await expect(page.getByRole('button', { name: 'Gabung Live Arena', exact: true })).toBeEnabled()
-  const layout = await page.locator('.join-page').evaluate(element => {
-    const card = element.querySelector('.join-card')!
-    return { height: element.clientHeight, scroll: element.scrollHeight, scrollWidth: element.scrollWidth, cardScroll: card.scrollHeight, cardHeight: card.clientHeight }
-  })
-  expect(layout.height).toBe(height)
-  expect(layout.scroll).toBeLessThanOrEqual(height + 1)
-  expect(layout.scrollWidth).toBeLessThanOrEqual(width + 1)
-  expect(layout.cardScroll).toBeLessThanOrEqual(layout.cardHeight + 1)
-  const submit = await page.getByRole('button', { name: 'Gabung Live Arena', exact: true }).boundingBox()
-  expect(submit!.y).toBeGreaterThanOrEqual(0)
-  expect(submit!.y + submit!.height).toBeLessThanOrEqual(height)
+  await expect(page.getByRole('button', { name: session === 'guest' ? 'Masuk & gabung Live Arena' : 'Gabung Live Arena', exact: true })).toBeEnabled()
+  await expectEntranceFits(page, width, height)
+  await pin.fill('T123456')
+  await expectEntranceFits(page, width, height)
 })
 
 for (const mode of ['battle-private', 'live-quiz'] as const) test(`shared entrance joins ${mode} and preserves its runtime destination`, async ({ page }) => {

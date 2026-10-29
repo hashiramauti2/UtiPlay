@@ -81,7 +81,7 @@ export function JoinPage({ onNavigate = destination => window.location.assign(de
         <div className="join-intro">
           <p className="join-kicker"><span />SATU PIN, MULAI KESERUAN</p>
           <h1 id="join-title">Siap main{' '}<span>bareng?</span><Icon name="spark" /></h1>
-          <p className="join-subtitle">{tournament ? 'Tinggal selangkah lagi. Kenalan dulu, yuk!' : 'Masukkan PIN dari guru atau temanmu. Ayo masuk ke arena!'}</p>
+          <p className="join-subtitle">{tournament ? 'Tinggal selangkah lagi. Kenalan dulu, yuk!' : 'Masukkan PIN dari guru atau temanmu.'}</p>
         </div>
         <div className="join-card">
           {tournament ? <TournamentEntry pin={tournament.pin} info={tournament.info} session={session} accountError={accountError} onRetryAccount={retryAccount} onEnter={snapshot => onNavigate('/?game=live-tournament&room=' + encodeURIComponent(snapshot.id))} onBack={() => { setTournament(null); setError('') }} /> : <>
@@ -100,7 +100,6 @@ export function JoinPage({ onNavigate = destination => window.location.assign(de
         </div>
         <p className="join-battle-link"><Icon name="bolt" />Mau cari lawan? <a href="/?game=battle">Buka Battle<Icon name="arrowUpRight" /></a></p>
       </section>
-      <div className="join-play-tag" aria-hidden="true"><Icon name="spark" />LET’S PLAY!</div>
     </main>
     <footer className="join-footer"><span>Belajar seru. Main bersama.</span><a href="/?view=studio"><Icon name="studio" />Guru? Buka Studio<Icon name="arrowUpRight" /></a></footer>
   </div>
