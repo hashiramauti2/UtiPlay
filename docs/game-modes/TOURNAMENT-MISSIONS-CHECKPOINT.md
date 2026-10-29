@@ -2,6 +2,16 @@
 
 Terakhir diperbarui: 30 Oktober 2026 (WITA).
 
+## Halaman gabung PIN bersama — 30 Oktober 2026
+
+- Permintaan pengguna: satu halaman gabung untuk Tournament, Battle private dan Live Arena, dengan nuansa fun seperti beranda dan tinggi **100dvh tanpa scroll halaman**. `/join` menggantikan popup beranda; huruf B/L/T menentukan mode. Memakai kembali latar dunia arcade desktop/HP, maskot dan identitas UtiPlay yang sudah ada.
+- Tautan/QR host dan petunjuk di panggung mengarah ke `/join?pin=…`. Tautan lama `/?view=join&pin=…`, `/?game=…&view=join&pin=…` dan halaman masuk Tournament tetap dikenali. Halaman host, room aktif, Battle publik/pencarian otomatis dan controller Duel Rasi mempertahankan jalurnya.
+- Tournament memeriksa capability dan PIN lalu membuka langkah identitas pada halaman yang sama, tanpa input PIN kedua. Guest memakai nama/kelas, roster memakai kode pribadi, akun Google memakai nama/kelas dan akun UtiClass memakai metadata sekolah. Konfirmasi takeover, penolakan data sekolah belum lengkap, status akun dan pemulihan kegagalan pemeriksaan akun tetap ditangani.
+- Login chooser mempertahankan `/join?pin=…`. Tautan provider dikonversi ke alias root `/?…&view=join` yang sudah diterima whitelist API; callback membuka kembali `/join` dengan PIN yang sama. Tidak mengubah backend, migrasi, konfigurasi OAuth atau whitelist di hosting.
+- Layout memakai visual viewport untuk ruang keyboard; dekorasi disederhanakan pada layar pendek. Tidak ada scroll halaman pada tujuh ukuran yang diuji: 320×568, 390×844, 768×1024, 1366×768, 1920×1080, 844×390 dan 390×320. Form panjang/pesan error tetap mempunyai overflow di dalam kartu agar kontrol bisa dicapai pada ruang ekstrem. [Desktop](evidence/2026-10-30/join-page-desktop.png), [HP](evidence/2026-10-30/join-page-mobile.png), [HP kecil](evidence/2026-10-30/join-page-small.png), [simulasi keyboard](evidence/2026-10-30/join-page-keyboard.png).
+- Verifikasi: **230 unit frontend**, lint, typecheck aplikasi/E2E dan build lulus. **26 skenario Chrome dengan API mock lulus**, mencakup ukuran layar, join B/L, guest/roster/account Tournament, data UtiClass, takeover, PIN salah, layanan akun gagal, tautan lama serta link kedua provider/callback untuk B/L/T. Build masih memberi peringatan lama ukuran chunk Phaser. Tidak menjalankan suite API karena source backend tidak diubah.
+- Rilis frontend melalui **`origin/main`** atas permintaan pengguna; deployment belum diverifikasi. Login OAuth provider nyata, keyboard HP fisik dan penerimaan hosting belum diuji untuk perubahan ini. Ini tidak menutup gate kapasitas 54/60 HP, F4 jadwal atau F5 Misi.
+
 ## Siklus bank lintas permainan v1.7 — 30 Oktober 2026
 
 - Permintaan pengguna: 100/150 soal dapat dimainkan 30 soal acak per permainan, melanjutkan soal lain sampai habis, lalu memulai siklus baru. Bank produksi **Bank SOAL COC** terkonfirmasi berisi 150 soal versi 1; kontennya tidak diubah atau dipakai untuk QA.

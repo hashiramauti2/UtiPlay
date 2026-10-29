@@ -17,7 +17,7 @@ async function create(request: APIRequestContext, display = 'projector') {
 }
 async function join(page: Page, pin: string, name: string) {
   await page.goto('/?game=live-tournament&pin=' + pin)
-  await page.getByRole('button', { name: 'Periksa PIN', exact: true }).click()
+  await page.getByRole('button', { name: 'Gabung Tournament', exact: true }).click()
   await page.getByLabel('Nama peserta', { exact: true }).fill(name)
   await page.getByLabel('Kelas asal', { exact: true }).fill('VIII A')
   await page.getByRole('button', { name: 'Masuk ke lobby lomba', exact: true }).click()

@@ -75,7 +75,7 @@ test.describe('Tournament melalui API nyata terisolasi', () => {
       for (const [i, student] of students.entries()) {
         await connect(student)
         await student.goto('/?game=live-tournament&pin=' + event.pin)
-        await student.getByRole('button', { name: 'Periksa PIN', exact: true }).click()
+        await student.getByRole('button', { name: 'Gabung Tournament', exact: true }).click()
         await student.getByLabel('Nama peserta', { exact: true }).fill('Siswa Browser ' + (i + 1))
         await student.getByLabel('Kelas asal', { exact: true }).fill('VIII ' + (i ? 'B' : 'A'))
         await student.getByRole('button', { name: 'Masuk ke lobby lomba' }).click()
@@ -152,7 +152,7 @@ test.describe('Tournament melalui API nyata terisolasi', () => {
     try {
       const student = await context.newPage(); await connect(student)
       await student.goto('/?game=live-tournament&pin=' + pin)
-      await student.getByRole('button', { name: 'Periksa PIN', exact: true }).click()
+      await student.getByRole('button', { name: 'Gabung Tournament', exact: true }).click()
       await student.getByLabel('Kode peserta dari panitia', { exact: true }).fill(codes[1][2])
       await student.getByRole('button', { name: 'Masuk ke lobby lomba' }).click()
       await expect(student.getByRole('heading', { name: 'Nadia QA', exact: true })).toBeVisible()

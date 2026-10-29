@@ -35,7 +35,7 @@ async function setup(page: Page, mode: 'google' | 'school' | 'missing' | 'guest'
     return route.fallback()
   })
   await page.goto(mode === 'projection' ? '/?game=live-tournament&room=account-room&projection=1' : '/?game=live-tournament&pin=T123456')
-  if (mode !== 'projection') await page.getByRole('button', { name: 'Periksa PIN' }).click()
+  if (mode !== 'projection') await page.getByRole('button', { name: 'Gabung Tournament' }).click()
   return writes
 }
 
@@ -72,7 +72,7 @@ test('missing school data blocks join and a guest login preserves the PIN', asyn
   await setup(page, 'guest')
   const link = page.getByRole('link', { name: 'Masuk dengan Google / UtiClass' })
   await expect(link).toBeVisible()
-  expect(decodeURIComponent((await link.getAttribute('href'))!)).toContain('/?game=live-tournament&pin=T123456')
+  expect(decodeURIComponent((await link.getAttribute('href'))!)).toContain('/join?pin=T123456')
 })
 
 test('projection shows all 54 students without host controls', async ({ page }) => {

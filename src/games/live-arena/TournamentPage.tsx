@@ -5,9 +5,10 @@ import { useUi } from '../../ui/UiContext'
 import { playApi, playLoginUrl, PlayApiError, type PlaySession } from '../../services/play-api'
 import { canAccessStudio } from '../../auth/studio-access'
 import { connectLiveRealtime, liveRefreshInterval } from '../../services/live-realtime'
-import { competitionApi, competitionCsvUrl, competitionMedia, competitionError, type BankCycleStatus, type QuestionBankSummary, type TournamentCommand, type TournamentInfo, type TournamentResults, type TournamentRoster, type TournamentSnapshot } from '../../services/tournament-api'
+import { competitionApi, competitionCsvUrl, competitionMedia, competitionError, type BankCycleStatus, type QuestionBankSummary, type TournamentCommand, type TournamentResults, type TournamentRoster, type TournamentSnapshot } from '../../services/tournament-api'
 import { useGameFullscreen } from '../shared/use-game-fullscreen'
-import { Brand } from '../../ui/Brand'
+import { JoinPage } from '../../landing/JoinPage'
+import { roomJoinPath } from '../../services/room-links'
 import './live-arena.css'
 import './tournament.css'
 import { TournamentStage } from './TournamentStage'
@@ -21,36 +22,13 @@ export function TournamentPage() {
   const enter = useCallback((snapshot: TournamentSnapshot) => { window.history.replaceState({}, '', '/?game=live-tournament&room=' + encodeURIComponent(snapshot.id)); setRoom(snapshot.id) }, [])
   useEffect(() => { let alive = true; void competitionApi.capabilities().then(value => { if (alive) { setCaps(value); setError('') } }).catch(problem => { if (alive) setError(competitionError(problem)) }); return () => { alive = false } }, [attempt])
   if (room) return <TournamentRoom id={room} projection={params.get('projection') === '1'} />
-  return <div className={params.has('host') ? 'live-page arcade-scrollbar lobby-shell' : 'live-page arcade-scrollbar tor-entry-shell'}>{params.has('host') ? <AppHeader current="games" backToGames /> : <Brand linked={false} className="tor-entry-brand" />}<main className="live-width tournament-lobby">
+  if (!params.has('host')) return <JoinPage />
+  return <div className="live-page arcade-scrollbar lobby-shell"><AppHeader current="games" backToGames /><main className="live-width tournament-lobby">
     {error && <p className="live-error" role="alert">{error} <button onClick={() => setAttempt(v => v + 1)}>Coba lagi</button></p>}
     {!caps && !error && <p role="status">Menyiapkan Tournament…</p>}
     {caps && !caps.enabled && <section className="live-panel"><h2>Tournament belum tersedia</h2><p>Hubungi pengelola untuk membuka layanan lomba. Game lain tetap dapat dimainkan.</p><a className="ui-button" href="/?game=live-arena">Kembali ke Live Arena</a></section>}
-    {caps?.enabled && (params.has('host') ? <TournamentHostSetup accountJoin={caps.account_join === true} presentation={caps.presentation === true} bankCycles={caps.bank_cycles === true} capacity={caps.capacity} onEnter={enter} /> : <><TournamentJoin initialPin={params.get('pin') ?? ''} onEnter={enter} /><footer className="tor-entry-footer"><a href="/?game=live-tournament&host=1">Guru: mainkan live</a><a href="/?view=studio&game=question-bank">Bank soal</a></footer></>)}
+    {caps?.enabled && <TournamentHostSetup accountJoin={caps.account_join === true} presentation={caps.presentation === true} bankCycles={caps.bank_cycles === true} capacity={caps.capacity} onEnter={enter} />}
   </main></div>
-}
-
-function TournamentJoin({ initialPin, onEnter }: { initialPin: string; onEnter: (value: TournamentSnapshot) => void }) {
-  const [pin, setPin] = useState(initialPin)
-  const [info, setInfo] = useState<TournamentInfo | null>(null)
-  const [name, setName] = useState(''), [className, setClassName] = useState(''), [code, setCode] = useState('')
-  const [busy, setBusy] = useState(false), [error, setError] = useState('')
-  const [session, setSession] = useState<PlaySession | null>()
-  const [takeover, setTakeover] = useState(false)
-  useEffect(() => { let alive = true; void playApi.session().then(value => { if (alive) setSession(value) }).catch(() => { if (alive) setError('Akun belum dapat diperiksa. Muat ulang untuk mencoba lagi.') }); return () => { alive = false } }, [])
-  const school = session?.identities.some(identity => identity.provider === 'uticlass')
-  const student = session?.school_student
-  const normalized = pin.replace(/\s/g, '').toUpperCase()
-  const join = async (replaceSession = false) => {
-    setBusy(true); setError('')
-    try {
-      if (!info) setInfo(await competitionApi.info(normalized))
-      else onEnter(await competitionApi.join(normalized, info.identity_mode === 'roster' ? { code: code.trim() } : info.identity_mode === 'account' && school ? { takeover: replaceSession } : { name: name.trim(), class_name: className.trim(), takeover: replaceSession }))
-    } catch (problem) { const message = competitionError(problem); setError(message); setTakeover(info?.identity_mode === 'account' && message.includes('Konfirmasi pindah perangkat')) }
-    finally { setBusy(false) }
-  }
-  return <section className="live-panel"><h2>Gabung Tournament</h2><p>Siapkan PIN dari panitia, lalu ikuti cara masuk lombamu.</p><form className="tor-form" onSubmit={e => { e.preventDefault(); void join() }}><label htmlFor="tor-pin">PIN Tournament</label><input id="tor-pin" value={pin} placeholder="T123456" autoComplete="off" maxLength={20} disabled={busy} onChange={e => { setPin(e.target.value.toUpperCase()); setInfo(null); setCode(''); setTakeover(false); setError('') }} required pattern="[Tt][0-9]{6}" />
-    {info && <><h3>{info.title}</h3>{info.identity_mode === 'account' && !session && <p>{session === undefined ? 'Memeriksa akun…' : <a className="ui-button ui-button-primary" href={playLoginUrl('/?game=live-tournament&pin=' + normalized)}>Masuk dengan Google / UtiClass</a>}</p>}{info.identity_mode === 'roster' ? <><label htmlFor="tor-code">Kode peserta dari panitia</label><input id="tor-code" value={code} onChange={e => setCode(e.target.value)} autoComplete="off" maxLength={40} required disabled={busy} /></> : info.identity_mode === 'account' && school ? student?.class_name ? <p className="tor-school-card"><strong>{student.name}</strong><span>{student.class_name}</span><small>Nama dan kelas dari UtiClass</small></p> : <p role="alert">Data kelas UtiClass belum lengkap. Perbarui data sekolah lalu login ulang, atau gunakan akun Google.</p> : info.identity_mode !== 'account' || session ? <><label htmlFor="tor-name">Nama peserta</label><input id="tor-name" value={name} onChange={e => setName(e.target.value)} minLength={2} maxLength={80} required disabled={busy} /><label htmlFor="tor-class">Kelas asal</label><input id="tor-class" value={className} onChange={e => setClassName(e.target.value)} maxLength={40} placeholder="Contoh: VIII A" required disabled={busy} />{info.identity_mode === 'account' && <small>Tidak perlu NISN atau kode peserta pribadi.</small>}</> : null}</>}
-    {error && <p className="live-error" role="alert">{error}</p>}{takeover && <button type="button" className="ui-button" disabled={busy} onClick={() => { void join(true) }}>Lanjutkan di perangkat ini dan tutup sesi lama</button>}<button className="ui-button ui-button-primary" disabled={busy || info?.identity_mode === 'account' && (!session || !!school && !student?.class_name) || !/^T\d{6}$/.test(normalized)}>{busy ? 'Menghubungkan…' : info ? 'Masuk ke lobby lomba' : 'Periksa PIN'}</button></form></section>
 }
 
 function downloadRoster(rows: TournamentRoster[]) {
@@ -168,7 +146,7 @@ function TournamentRoom({ id, projection }: { id: string; projection: boolean })
   const answerAttempt = useRef<{ key: string; id: string } | null>(null), commandAttempt = useRef<{ signature: string; body: TournamentCommand } | null>(null)
   const { confirm } = useUi()
   const fullscreen = useGameFullscreen()
-  const joinUrl = snapshot ? window.location.origin + '/?game=live-tournament&pin=' + snapshot.pin : ''
+  const joinUrl = snapshot ? window.location.origin + roomJoinPath(snapshot.pin) : ''
   const host = snapshot?.role === 'host'
   useEffect(() => { const interval = setInterval(() => setNow(Date.now()), 200); return () => clearInterval(interval) }, [])
   useEffect(() => { let alive = true; if (joinUrl) void QRCode.toDataURL(joinUrl, { margin: 2, width: 240 }).then(value => { if (alive) setQr(value) }).catch(() => {}); return () => { alive = false } }, [joinUrl])

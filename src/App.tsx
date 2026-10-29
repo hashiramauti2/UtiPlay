@@ -20,6 +20,7 @@ const LanguageLabPage = lazy(() => import('./games/language-lab/LanguageLabPage'
 const LiveArenaPage = lazy(() => import('./games/live-arena/LiveArenaPage').then((module) => ({ default: module.LiveArenaPage })))
 const TournamentPage = lazy(() => import('./games/live-arena/TournamentPage').then((module) => ({ default: module.TournamentPage })))
 const ClassroomActionLobby = lazy(() => import('./games/classroom-action/ClassroomActionLobby').then((module) => ({ default: module.ClassroomActionLobby })))
+const JoinPage = lazy(() => import('./landing/JoinPage').then((module) => ({ default: module.JoinPage })))
 
 function App() {
   const [location, setLocation] = useState(() => window.location.href)
@@ -51,12 +52,14 @@ function App() {
     return <LoginPage />
   }
 
-  if (gameSlug === 'live-tournament' || /^T\d{6}$/i.test(params.get('pin') ?? '')) {
-    return <Suspense fallback={<PageLoading />}><TournamentPage /></Suspense>
+  if (!params.get('room') && !params.has('host') && view !== 'host' && (
+    /^\/join\/?$/.test(url.pathname) || view === 'join' || gameSlug === 'live-tournament' || /^[BLT]\d{6}$/i.test(params.get('pin') ?? '')
+  )) {
+    return <Suspense fallback={<PageLoading />}><JoinPage onNavigate={finishSignIn} /></Suspense>
   }
 
-  if (view === 'join' && !params.get('room')) {
-    return <LandingPage unknownGame={null} joinInitiallyOpen />
+  if (gameSlug === 'live-tournament') {
+    return <Suspense fallback={<PageLoading />}><TournamentPage /></Suspense>
   }
 
   if (gameSlug === 'classroom-action' || (!gameSlug && !view && url.hash === '#classroom-action')) {

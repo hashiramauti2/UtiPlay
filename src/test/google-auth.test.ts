@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { googleLoginUrl, playLoginUrl, PlayApiClient, PLAY_API_BASE_URL, safeLoginReturnTo } from '../services/play-api'
+import { googleLoginUrl, playLoginUrl, PlayApiClient, PLAY_API_BASE_URL, safeLoginReturnTo, utiClassLoginUrl } from '../services/play-api'
 
 function jsonResponse(payload: unknown, status = 200): Response {
   return new Response(JSON.stringify(payload), { status, headers: { 'Content-Type': 'application/json' } })
@@ -12,8 +12,20 @@ describe('Google/member login', () => {
     vi.stubGlobal('document', { cookie: 'XSRF-TOKEN=test-csrf' })
   })
 
-  it.each([null, 'https://evil.test', '//evil.test', '/\\evil.test', '/auth/callback', '/?view=login', 'javascript:alert(1)'])('rejects unsafe or recursive return destination %s', (value) => {
+  it.each([null, 'https://evil.test', '//evil.test', '/\\evil.test', '/auth/callback', '/?view=login', '/join?view=login', '/join/../auth/callback', '/join.evil.test', 'javascript:alert(1)'])('rejects unsafe or recursive return destination %s', (value) => {
     expect(safeLoginReturnTo(value)).toBe('/')
+  })
+
+  it.each(['/join', '/join?pin=B123456', '/join?pin=L123456', '/join?pin=T123456'])('preserves the shared participant entrance %s through login providers', destination => {
+    expect(safeLoginReturnTo(destination)).toBe(destination)
+    expect(new URL(playLoginUrl(destination), 'http://127.0.0.1:5174').searchParams.get('return_to')).toBe(destination)
+    for (const url of [googleLoginUrl(destination), utiClassLoginUrl(destination)]) {
+      const returnTo = new URL(url).searchParams.get('return_to')!
+      expect(returnTo).toMatch(/^\/\?/)
+      const params = new URLSearchParams(returnTo.split('?')[1])
+      expect(params.get('view')).toBe('join')
+      expect(params.get('pin')).toBe(new URL(destination, 'http://127.0.0.1:5174').searchParams.get('pin'))
+    }
   })
 
   it('preserves controller join context through the login chooser and Google redirect', () => {

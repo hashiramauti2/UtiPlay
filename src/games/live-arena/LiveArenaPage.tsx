@@ -17,6 +17,7 @@ import { RacePlayer } from './RacePlayer'
 import { BattlePublicLobby } from './BattlePublicLobby'
 import { BattleGuide } from './BattleGuide'
 import { RoomPinForm } from './RoomPinForm'
+import { roomJoinPath } from '../../services/room-links'
 import { ClassroomRules, ClassroomStatus, ClassroomOutcome } from './ClassroomStatus'
 import { LiveHero, LiveResultBanner, LiveRulebook } from './LiveVisuals'
 import './live-arena.css'
@@ -84,6 +85,7 @@ function LiveSetup({ session, battle, joinOnly, onEnter }: { session: PlaySessio
   const pack = packs.find(item => item.id === selected)
   const submit = async (kind: 'join' | 'create', joinedPin = '') => {
     if (busy) return
+    if (kind === 'join' && joinedPin.startsWith('T')) { window.location.assign(roomJoinPath(joinedPin)); return }
     setBusy(true); setError('')
     try {
       if (kind === 'join') onEnter(await liveApi.join(joinedPin, crypto.randomUUID()))
@@ -148,7 +150,7 @@ function LiveRoom({ id, onEnter }: { id: string; onEnter: (room: LiveSnapshot) =
   const promptFit = useFitText(snapshot?.question?.prompt ?? '')
   const terminal = !!snapshot && ['finished', 'cancelled', 'expired'].includes(snapshot.status)
   useEffect(() => { const timer = setInterval(() => setNow(Date.now()), 200); return () => clearInterval(timer) }, [])
-  const joinUrl = snapshot && !automatic ? window.location.origin + '/?game=' + (battle ? 'battle' : 'live-arena') + '&view=join&pin=' + encodeURIComponent(snapshot.pin) : ''
+  const joinUrl = snapshot && !automatic ? window.location.origin + roomJoinPath(snapshot.pin) : ''
   useEffect(() => {
     let alive = true
     if (joinUrl) void QRCode.toDataURL(joinUrl, { width: 220, margin: 2 }).then(value => { if (alive) setQr(value) }).catch(() => { if (alive) setQr('') })

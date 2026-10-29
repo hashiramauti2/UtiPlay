@@ -5,7 +5,6 @@ import { Brand } from '../ui/Brand'
 import { Icon, type IconName } from '../ui/Icon'
 import { StudioLink } from '../auth/StudioLink'
 import { HeroAtmosphere } from './HeroAtmosphere'
-import { JoinRoomDialog } from './JoinRoomDialog'
 import './landing.css'
 
 type Cover = 'word-pull' | 'pick-a-side' | 'word-builder' | 'word-search' | 'arcade' | 'battle' | 'live-arena' | 'language-lab'
@@ -32,17 +31,8 @@ function ModeCard({ mode }: { mode: typeof modes[number] }) {
   </article>
 }
 
-export function LandingPage({ unknownGame, joinInitiallyOpen = false }: { unknownGame: string | null; joinInitiallyOpen?: boolean }) {
+export function LandingPage({ unknownGame }: { unknownGame: string | null }) {
   const [headerScrolled, setHeaderScrolled] = useState(false)
-  const [joinOpen, setJoinOpen] = useState(joinInitiallyOpen)
-  const closeJoin = () => {
-    setJoinOpen(false)
-    const url = new URL(window.location.href)
-    if (url.searchParams.get('view') === 'join') {
-      for (const key of ['view', 'pin', 'game']) url.searchParams.delete(key)
-      window.history.replaceState({}, '', url.pathname + url.search + url.hash)
-    }
-  }
 
   return <div className={`arcade-shell arcade-scrollbar${headerScrolled ? ' arcade-is-scrolled' : ''}`} onScroll={(event) => setHeaderScrolled(event.currentTarget.scrollTop > 16)}>
     <a className="arcade-skip-link" href="#main-content">Lewati ke konten utama</a>
@@ -65,7 +55,7 @@ export function LandingPage({ unknownGame, joinInitiallyOpen = false }: { unknow
             <div className="arcade-hero-actions">
               <a className="arcade-button arcade-button-primary" href="#games">Jelajahi game <Icon name="chevronRight" /></a>
               <StudioLink className="arcade-button arcade-button-secondary"><Icon name="studio" />Buka Studio</StudioLink>
-              <button type="button" className="arcade-button arcade-button-secondary" onClick={() => setJoinOpen(true)}><Icon name="users" />Gabung dengan PIN</button>
+              <a className="arcade-button arcade-button-secondary" href="/join"><Icon name="users" />Gabung dengan PIN</a>
             </div>
             <ul className="arcade-features" aria-label="Keunggulan UtiPlay">
               <li><Icon name="bolt" /><div><strong>Tanpa instalasi</strong><span>Langsung main di browser</span></div></li>
@@ -102,7 +92,6 @@ export function LandingPage({ unknownGame, joinInitiallyOpen = false }: { unknow
       </section>
     </main>
 
-    {joinOpen && <JoinRoomDialog onClose={closeJoin} />}
     <footer className="arcade-footer">
       <div className="arcade-footer-main"><div><Brand /><p>Belajar seru. Main bersama.<br />Untuk kelas yang lebih hidup.</p></div><nav aria-label="Navigasi footer"><a href="#games">Koleksi game</a><StudioLink>UtiPlay Studio</StudioLink><a href="#how-it-works">Cara kerja</a></nav><a className="arcade-back-top" href="#main-content">Kembali ke atas <Icon name="arrowUpRight" /></a></div>
       <div className="arcade-footer-bottom"><span>© {new Date().getFullYear()} UtiPlay. Learning Arcade.</span><span><i aria-hidden="true" />Ruang untuk belajar dan bermain.</span></div>

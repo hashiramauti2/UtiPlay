@@ -182,12 +182,12 @@ export function profileSettingsUrl(session: PlaySession): string | null {
 }
 
 export function utiClassLoginUrl(returnTo?: string): string {
-  const query = returnTo === undefined ? '' : `?return_to=${encodeURIComponent(safeLoginReturnTo(returnTo))}`
+  const query = returnTo === undefined ? '' : `?return_to=${encodeURIComponent(providerLoginReturnTo(returnTo))}`
   return `${PLAY_API_BASE_URL}/auth/uticlass/redirect${query}`
 }
 
 export function safeLoginReturnTo(value: string | null | undefined, fallback = '/'): string {
-  if (!value || value.length > 2048 || (value !== '/' && !value.startsWith('/?'))) return fallback
+  if (!value || value.length > 2048 || (value !== '/' && !value.startsWith('/?') && value !== '/join' && !value.startsWith('/join?'))) return fallback
   if (new URLSearchParams(value.split('?')[1]).get('view') === 'login') return fallback
   return value
 }
@@ -197,7 +197,18 @@ export function playLoginUrl(returnTo = `${window.location.pathname}${window.loc
 }
 
 export function googleLoginUrl(returnTo: string): string {
-  return `${PLAY_API_BASE_URL}/auth/google/redirect?return_to=${encodeURIComponent(safeLoginReturnTo(returnTo))}`
+  return `${PLAY_API_BASE_URL}/auth/google/redirect?return_to=${encodeURIComponent(providerLoginReturnTo(returnTo))}`
+}
+
+function providerLoginReturnTo(value: string): string {
+  const destination = safeLoginReturnTo(value)
+  if (destination === '/join' || destination.startsWith('/join?')) {
+    // Existing API providers accept root query routes. The join alias reopens /join after login.
+    const params = new URLSearchParams(destination.split('?')[1])
+    params.set('view', 'join')
+    return '/?' + params.toString()
+  }
+  return destination
 }
 
 function readCookie(name: string): string | null {

@@ -34,7 +34,7 @@ test('bank cycle survives new games, exhausts the short final game and resets on
       const student = await studentContext.newPage()
       await connect(student)
       await student.goto('/?game=live-tournament&pin=' + pin?.trim())
-      await student.getByRole('button', { name: 'Periksa PIN', exact: true }).click()
+      await student.getByRole('button', { name: 'Gabung Tournament', exact: true }).click()
       await student.getByLabel('Nama peserta', { exact: true }).fill('Siswa Siklus ' + game)
       await student.getByLabel('Kelas asal', { exact: true }).fill('VIII A')
       await student.getByRole('button', { name: 'Masuk ke lobby lomba', exact: true }).click()
