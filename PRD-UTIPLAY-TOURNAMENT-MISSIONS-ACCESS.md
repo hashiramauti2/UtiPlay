@@ -1,8 +1,8 @@
 # PRD UtiPlay — Bank Soal, Live Tournament, Misi, dan Akses Terkunci
 
-Tanggal: 28 Oktober 2026 (WITA). Versi: 1.5.
+Tanggal: 29 Oktober 2026 (WITA). Versi: 1.6.
 
-Status: roadmap penuh dengan implementasi awal Bank Soal, impor Excel, akses roster/guest, dan Tournament. **Pengguna memilih Kahoot untuk lomba besok, 29 Oktober 2026; UtiPlay dilanjutkan bertahap tanpa tenggat acara tersebut.** Versi 1.5 mengikuti koreksi pengguna: masuk tanpa akun sebagai bawaan, wajib login per versi bank bila diaktifkan guru, panggung host satu halaman, mode LCD/tanpa LCD, reveal otomatis setelah semua menjawab atau waktu habis, dan Next oleh guru. Waktu soal baru bawaan 20 detik, dapat diatur 10–300 detik per soal; 20 bukan batas maksimal. Musik/animasi juara ditunda. Source panggung dan laporan dasar tersedia lokal; acceptance hosting/perangkat dan roadmap penuh belum selesai. Bukti dan keterbatasan aktual berada di checkpoint.
+Status: roadmap penuh dengan implementasi awal Bank Soal, impor Excel, akses roster/guest, dan Tournament. **Pengguna memilih Kahoot untuk lomba 29 Oktober 2026; UtiPlay dilanjutkan bertahap tanpa tenggat acara tersebut.** Versi 1.5 mengikuti koreksi pengguna: masuk tanpa akun sebagai bawaan, wajib login per versi bank bila diaktifkan guru, panggung host satu halaman, mode LCD/tanpa LCD, reveal otomatis setelah semua menjawab atau waktu habis, dan Next oleh guru. Versi 1.6 menambahkan pemulihan draf perangkat, navigasi validasi, editor ringkas, pratinjau dari renderer permainan, dan pengaturan massal. Waktu soal baru bawaan 20 detik, dapat diatur 10–300 detik per soal; 20 bukan batas maksimal. Musik/animasi juara ditunda. Panggung/realtime sudah mendapat smoke produksi terbatas; acceptance kapasitas/perangkat dan roadmap penuh belum selesai. Bukti dan keterbatasan aktual berada di checkpoint.
 
 Frontend: `C:\laragon\www\UtiPlay`. Backend: `C:\laragon\www\UtiPlay-API`.
 
@@ -172,6 +172,8 @@ Target 500 diterapkan pada resource Bank Soal baru. Pemisahan ini menghindari pe
 - Daftar berhalaman/tervirtualisasi, pencarian, filter topik/kesulitan/tipe, status validasi, dan editor hanya untuk soal yang dipilih.
 - Tampilkan jumlah valid, belum lengkap, total, batas soal, dan ukuran data. Tambah/gandakan dibatasi konsisten oleh konfigurasi UI/API.
 - Draf dipertahankan ketika validasi gagal atau jaringan terputus; simpan ulang tidak menggandakan pertanyaan. Gunakan revisi untuk mencegah tab lama menimpa perubahan terbaru.
+- Salinan pemulihan lokal juga menyimpan soal belum lengkap sebelum penyimpanan akun pertama. Pisahkan per akun/bank, beri status lokal versus akun, retensi 14 hari, dan pilihan pulihkan. Versi server berbeda atau perubahan tab lain tidak boleh digabung/ditimpa diam-diam; storage penuh harus memberi pesan tanpa menghalangi simpan akun.
+- Pesan validasi dapat diklik untuk memilih soal, membuka properti bila perlu, dan memfokuskan isian yang bermasalah. Daftar kesalahan tetap dapat ditelusuri pada bank besar.
 - Tindakan massal untuk topik/kesulitan, urut ulang, duplikasi, dan hapus dengan pemulihan draf/konfirmasi sesuai dampaknya.
 - Simpan draf dan terbitkan versi dibedakan. Menerbitkan menolak soal belum lengkap; host melihat jumlah kompatibel sebelum memilih bank.
 
@@ -182,6 +184,8 @@ Target 500 diterapkan pada resource Bank Soal baru. Pemisahan ini menghindari pe
 - Tengah: kanvas soal dengan kolom pertanyaan yang jelas, ilustrasi opsional tanpa crop penting, dan pilihan A-D berwarna dalam grid. Guru dapat memilih kunci langsung pada pilihan; huruf dan penanda benar tetap tersedia selain warna. Benar/salah memakai dua pilihan sesuai kontrak.
 - Kanan: jenis soal, waktu, topik, kesulitan, deskripsi gambar dan pembahasan. Pengaturan massal waktu/topik/kesulitan mengikuti konfirmasi dampak dan tidak mengubah versi terbit/acara aktif.
 - Pratinjau siswa dan proyektor memakai renderer/layout yang sesuai; pratinjau guru tidak menciptakan run, skor, undian, atau membuka akses bank bagi siswa.
+- Pratinjau memakai komponen soal yang sama dengan panggung: proyektor, HP soal lengkap, dan HP tombol untuk LCD. Timer contoh dibekukan dan jawaban contoh hanya disimpan selama pratinjau. Area tambah gambar tanpa media dibuat ringkas.
+- Pengaturan massal memilih soal tertentu/hasil pencarian/seluruh bank; waktu 10–300 detik, topik dan kesulitan dapat diubah tanpa menyentuh isi/kunci. Kolom kosong berarti pertahankan nilai lama. Sediakan pembatalan terakhir sebelum/selesai simpan; perubahan versi terbit tetap memerlukan alur terbitkan.
 - Impor Excel/CSV, template resmi, gambar batch/manual, validasi baris, undo impor, revisi dan peninjauan publikasi tetap tersedia. Panel impor dapat dilipat agar kanvas menjadi fokus, tanpa menyembunyikan error atau hasil impor.
 - Tablet/HP: area berubah menjadi navigasi soal dan panel pengaturan yang dapat dibuka dengan jelas. Tombol simpan, soal aktif, dan error tetap terjangkau; tidak ada overflow horizontal atau ketergantungan hover/drag saja.
 - Referensi HP dari pengguna menetapkan bilah atas ringkas berisi identitas/pengaturan dan Simpan, kanvas pertanyaan/media/pilihan, serta rel mini soal horizontal di bawah dengan tombol tambah. Rel bawah tidak menutup jawaban terakhir atau tombol saat keyboard terbuka; area editor mempunyai ruang aman dan scroll-to-focus yang diuji. Pilihan dua kolom hanya dipakai bila tetap terbaca; pada layar sempit dapat menjadi satu kolom. Target sentuh minimal 44 px, state soal aktif jelas, dan panel properti dapat ditutup tanpa kehilangan isi.

@@ -205,7 +205,7 @@ export function StudioPage({ session }: { session: PlaySession }) {
         {section === 'dashboard' && <StudioDashboard session={session} canAuthor={canAuthor} onSelectGame={(next) => navigate('games', next)} />}
         {section === 'settings' && <StudioSettings session={session} compact={compact} onCompactChange={setCompact} />}
         {section === 'games' && <>
-        {game === 'question-bank' && <QuestionBankStudio key={editingPackId ?? 'list'} packId={editingPackId} canAuthor={canAuthor} onOpen={openPack} onExit={closePack} />}
+        {game === 'question-bank' && <QuestionBankStudio key={editingPackId ?? 'list'} owner={session.id} packId={editingPackId} canAuthor={canAuthor} onOpen={openPack} onExit={closePack} />}
         {game === 'arcade' && <ArcadeStudio key={editingPackId ?? 'list'} owner={session.id} packId={editingPackId} canAuthor={canAuthor} onOpen={openPack} onExit={closePack} />}
         {game === 'language-lab' && <LanguageLabStudio key={editingPackId ?? 'list'} packId={editingPackId} onOpen={openPack} onExit={closePack} />}
         {game === 'word-search' && <WordSearchStudio key={editingPackId ?? 'list'} packId={editingPackId} canAuthor={canAuthor} onOpen={openPack} onExit={closePack} />}

@@ -1,0 +1,8 @@
+{
+  "questions": 500,
+  "initial_load_ms": 14861,
+  "edit_ms": 303,
+  "save_ms": 2191,
+  "published_version": 1,
+  "limitation": "Desktop browser on development computer with local PHP/SQLite, not a physical phone or hosting benchmark."
+}

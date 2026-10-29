@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page, type BrowserContext } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { mockUi } from './fixtures/studio'
@@ -42,6 +42,59 @@ async function connect(page: Page, host = false) {
 
 test.describe('Supabase private live transport', () => {
   test.skip(!fixture || process.env.UTIPLAY_REALTIME_E2E !== 'true', 'Requires the isolated API fixture with -Realtime and explicit external-test opt-in.')
+  test('ten isolated browser participants receive private updates and retain every answer', async ({ page, browser, request }, testInfo) => {
+    test.setTimeout(240000)
+    expect(fixture!.api).toBe('http://127.0.0.1:8014')
+    const contexts: BrowserContext[] = []
+    const answerLatencies: number[] = []
+    const created = await request.post(fixture!.api + '/api/v1/utiplay/tournaments', { headers: { Authorization: 'Bearer ' + fixture!.teacher_token, Accept: 'application/json' }, data: { request_id: randomUUID(), bank_id: fixture!.bank_id, version: 1, title: 'Pilot 10 browser realtime', capacity: 10, questions_per_round: 1, reserve_count: 0, round_limit: 1, identity_mode: 'guest', roster_limit: 60, presentation: { display_mode: 'projector' } } })
+    expect(created.ok()).toBe(true)
+    const event = (await created.json()).data as { id: string; pin: string }
+    const host = observe(page)
+    await connect(page, true)
+    await page.goto('/?game=live-tournament&room=' + event.id)
+    const students: { page: Page; transport: ReturnType<typeof observe> }[] = []
+    try {
+      for (let i = 0; i < 10; i++) {
+        const context = await browser.newContext({ viewport: { width: 390, height: 844 } }); contexts.push(context)
+        const student = await context.newPage(), transport = observe(student)
+        student.on('requestfinished', req => { if (req.method() === 'POST' && new URL(req.url()).pathname.endsWith('/answers')) answerLatencies.push(req.timing().responseEnd) })
+        await connect(student)
+        await student.goto('/?game=live-tournament&pin=' + event.pin)
+        await student.getByRole('button', { name: 'Periksa PIN', exact: true }).click()
+        await student.getByLabel('Nama peserta', { exact: true }).fill('Pilot browser ' + (i + 1))
+        await student.getByLabel('Kelas asal', { exact: true }).fill('VIII QA')
+        await student.getByRole('button', { name: 'Masuk ke lobby lomba', exact: true }).click()
+        await expect.poll(() => transport.subscribed).toBeGreaterThan(0)
+        students.push({ page: student, transport })
+      }
+      await expect(page.locator('.ts-player-grid .ts-player')).toHaveCount(10)
+      await expect.poll(() => host.subscribed).toBeGreaterThan(1)
+      const before = students.map(s => s.transport.snapshots)
+      await page.waitForTimeout(6500)
+      const idle = students.map((s, i) => s.transport.snapshots - before[i])
+      expect(Math.max(...idle)).toBeLessThanOrEqual(1)
+      await students[0].page.reload()
+      await expect(students[0].page.getByRole('heading', { name: 'Tunggu guru memulai', exact: true })).toBeVisible()
+      await page.getByRole('button', { name: 'Mulai soal ▶', exact: true }).click()
+      await Promise.all(students.map(s => expect(s.page.getByRole('button', { name: 'Pilih A', exact: true })).toBeEnabled({ timeout: 20000 })))
+      await Promise.all(students.map((s, i) => s.page.getByRole('button', { name: 'Pilih ' + (i % 2 ? 'B' : 'A'), exact: true }).click()))
+      await expect(page.getByLabel('Statistik pilihan jawaban', { exact: true })).toBeVisible({ timeout: 20000 })
+      await page.getByRole('button', { name: 'Lihat hasil akhir →', exact: true }).click()
+      await expect(page.locator('.ts-report-row')).toHaveCount(10)
+      const report = await request.get(fixture!.api + '/api/v1/utiplay/tournaments/' + event.id + '/results', { headers: { Authorization: 'Bearer ' + fixture!.teacher_token } })
+      const records = (await report.json()).data.records as { name: string; score: number; correct: number; wrong: number }[]
+      expect(records).toHaveLength(10)
+      for (let i = 0; i < 10; i++) expect(records.find(r => r.name === 'Pilot browser ' + (i + 1))).toMatchObject({ score: i % 2 ? 0 : 100, correct: i % 2 ? 0 : 1, wrong: i % 2 ? 1 : 0 })
+      for (const s of students) { expect(s.transport.changes).toBeGreaterThan(0); expect(s.transport.joins.every(Boolean)).toBe(true) }
+      expect(answerLatencies).toHaveLength(10)
+      const metrics = { participants: 10, main_questions: 1, own_context_per_participant: true, all_answers_retained: true, reconnect_without_duplicate_slot: true, idle_seconds: 6.5, idle_snapshot_counts: idle, host_broadcasts: host.changes, participant_broadcasts: students.map(s => s.transport.changes), answer_latency_ms: answerLatencies.map(Math.round), limitation: 'Local single-worker PHP/SQLite and ten browser contexts on one computer with real Supabase. This is not a test of cPanel load, physical phones, or 54/60 students.' }
+      await testInfo.attach('ten-browser-metrics', { body: JSON.stringify(metrics, null, 2), contentType: 'application/json' })
+      const { writeFileSync } = await import('node:fs')
+      writeFileSync(testInfo.outputPath('ten-browser-metrics.json'), JSON.stringify(metrics, null, 2))
+      await page.screenshot({ path: testInfo.outputPath('ten-browser-results.png') })
+    } finally { await Promise.all(contexts.map(context => context.close())) }
+  })
   test('the real provider accepts the authorized room and refuses another room', async ({ request }) => {
     const created = await request.post(fixture!.api + '/api/v1/utiplay/tournaments', {
       headers: { Authorization: 'Bearer ' + fixture!.teacher_token, Accept: 'application/json' },

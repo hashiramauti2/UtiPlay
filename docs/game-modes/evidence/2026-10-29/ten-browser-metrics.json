@@ -1,0 +1,46 @@
+{
+  "participants": 10,
+  "main_questions": 1,
+  "own_context_per_participant": true,
+  "all_answers_retained": true,
+  "reconnect_without_duplicate_slot": true,
+  "idle_seconds": 6.5,
+  "idle_snapshot_counts": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "host_broadcasts": 33,
+  "participant_broadcasts": [
+    13,
+    12,
+    11,
+    10,
+    9,
+    8,
+    7,
+    6,
+    5,
+    4
+  ],
+  "answer_latency_ms": [
+    960,
+    1752,
+    2543,
+    3345,
+    3458,
+    3578,
+    4316,
+    4431,
+    4399,
+    4188
+  ],
+  "limitation": "Local single-worker PHP/SQLite and ten browser contexts on one computer with real Supabase. This is not a test of cPanel load, physical phones, or 54/60 students."
+}

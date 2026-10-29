@@ -132,6 +132,78 @@
 @media (max-width: 359px) { .qb-answer-grid { grid-template-columns: 1fr; }.qb-stage-buttons { gap: 4px; }.qb-question-jump { width: 72px !important; }.qb-stage-toolbar h2 { font-size: 14px; }.qb-stage-toolbar .qb-eyebrow { display: none; }.qb-commandbar { gap: 7px; padding-inline: 9px; } }
 @media (prefers-reduced-motion: reduce) { .qb-mini-question { transition: none; }.studio-bank-editor .studio-body { scroll-behavior: auto; } }
 .qb-history { margin-top: 24px; }
+.studio-bank-editor .qb-media-empty { width: 100%; min-height: 54px; grid-template-columns: 32px 1fr auto; justify-items: start; gap: 10px; padding: 9px 12px; border-radius: 12px; text-align: left; }
+.studio-bank-editor .qb-media-symbol { width: 32px; height: 32px; margin: 0; border-radius: 9px; }
+.studio-bank-editor .qb-media-symbol .ui-icon { width: 18px; height: 18px; }
+.studio-bank-editor .qb-media-empty strong { font-size: 12px; }
+.studio-bank-editor .qb-media-empty small { font-size: 10px; }
+.qb-recovery h2 { margin-top: 0; font-size: 17px; }
+.qb-recovery-status { color: #b4cce1; font-size: 11px; padding-inline: 4px; }
+.qb-recovery { border-color: #b79c58; }
+.qb-issue-link { border: 0; background: none; color: #ffdc8f; text-decoration: underline; text-align: left; cursor: pointer; font: inherit; line-height: 1.6; padding: 9px 4px; min-height: 44px; }
+.qb-issue-link:focus-visible { outline: 2px solid #ffe38e; outline-offset: 2px; }
+.studio-bank-editor details.qb-bulk { padding: 10px 16px; }
+.qb-bulk summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; cursor: pointer; font-size: 12px; font-weight: 700; min-height: 26px; }
+.qb-bulk summary::before { content: '▸'; color: #84b9d5; }
+.qb-bulk[open] summary::before { content: '▾'; }
+.qb-bulk summary small { color: #9ab8d4; font-weight: 400; margin-left: auto; }
+.qb-source-tools:not(:has(details[open])) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); }
+.qb-bulk:not([open]) summary small { display: none; }
+.qb-bulk fieldset { border: 0; padding: 14px 0 0; min-width: 0; display: grid; gap: 14px; }
+.qb-bulk p { font-size: 12px; line-height: 1.6; color: #b9cde1; margin: 0; }
+.qb-bulk label { display: grid; gap: 7px; min-width: 0; font-size: 12px; }
+.qb-bulk-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.qb-bulk-actions strong { color: #86ece3; font-size: 12px; }
+.qb-bulk .studio-button { font-size: 11px; min-height: 44px; }
+.qb-bulk-list { max-height: 260px; overflow-y: auto; display: grid; gap: 6px; border: 1px solid #26465e; border-radius: 12px; padding: 10px; }
+.qb-bulk-list label { grid-template-columns: 24px 1fr; align-items: start; padding: 7px; min-height: 44px; border-radius: 8px; background: #0c233c; }
+.qb-bulk-list input[type=checkbox] { width: 20px; height: 20px; min-height: 0; padding: 0; accent-color: #56e4df; }
+.qb-bulk-list span { overflow-wrap: anywhere; }
+.qb-bulk-list small { display: block; color: #96b3ce; margin-top: 5px; }
+.qb-bulk-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.qb-live-preview { display: grid; gap: 12px; min-width: 0; }
+.qb-live-preview > label { font-size: 12px; color: #b5d5e8; }
+.studio-bank-editor .qb-live-preview > select { width: 100%; min-height: 44px; padding: 10px 12px; color: #e1f3ff; background: #081c32; border: 1px solid #345b78; border-radius: 10px; font: inherit; font-size: 13px; }
+.qb-live-preview > p { font-size: 12px; line-height: 1.6; color: #a8c6dd; margin: 0; }
+.qb-preview-screen { container-type: inline-size; box-sizing: border-box; min-width: 0; padding: 20px; border: 1px solid #3a5d7c; border-radius: 18px; background: radial-gradient(ellipse at top left,#174878,transparent 70%),#080f27; color: #f4f7ff; }
+.qb-preview-screen * { box-sizing: border-box; }
+.qb-preview-projector { aspect-ratio: 16/9; min-height: 380px; }
+.qb-preview-phone { width: min(390px,100%); justify-self: center; min-height: 560px; }
+.qb-preview-screen .ts-question { min-height: 100%; gap: 14px; }
+.qb-preview-screen .ts-prompt h1 { font-size: clamp(20px,4cqw,34px); }
+.qb-preview-screen .ts-prompt img { max-height: 190px; }
+.qb-preview-screen .ts-answer { min-height: 78px; padding: 14px; gap: 10px; }
+.qb-preview-screen .ts-answer strong { font-size: clamp(14px,2.4cqw,21px); }
+.qb-preview-screen .ts-question-heading { gap: 10px; }
+.qb-preview-screen .ts-timer { width: 52px; height: 52px; font-size: 20px; }
+.qb-preview-screen .ts-kicker { font-size: 10px; }
+.qb-preview-screen .ts-question-heading > span:nth-child(2) { font-size: 10px; }
+@container (max-width: 440px) {
+  .qb-preview-screen .ts-prompt.has-image { flex-direction: column; }
+  .qb-preview-screen .ts-prompt img { max-width: 100%; }
+  .qb-preview-screen .ts-prompt.has-image h1 { text-align: center; }
+  .qb-preview-screen .ts-answer-letter { width: 30px; height: 30px; font-size: 18px; }
+  .qb-preview-screen .ts-question { gap: 12px; }
+  .qb-preview-screen .ts-phone-prompt h1 { font-size: 24px; }
+  .qb-preview-screen .ts-phone-prompt p { font-size: 13px; }
+  .qb-preview-screen.ts-controller .ts-answer-letter { width: 52px; height: 52px; font-size: 34px; }
+}
+@media (max-width: 700px) {
+  .qb-source-tools:not(:has(details[open])) { grid-template-columns: minmax(0, .8fr) minmax(0, 1fr); }
+  .qb-bulk { grid-column: 1 / -1; }
+  .studio-bank-editor details.qb-bulk { padding: 6px 12px; }
+  .qb-bulk summary { min-height: 30px; font-size: 11px; }
+  .studio-bank-editor .qb-live-preview > select { font-size: 16px; }
+  .studio-bank-editor .qb-media-empty { grid-template-columns: 28px 1fr; min-height: 48px; }
+  .studio-bank-editor .qb-media-empty small { display: none; }
+  .studio-bank-editor .qb-media-empty strong { font-size: 11px; }
+  .qb-bulk-fields { grid-template-columns: 1fr; }
+  .qb-bulk input:not([type=checkbox]), .qb-bulk select { font-size: 16px; }
+  .qb-bulk summary small { display: none; }
+  .qb-bulk-actions .studio-button { flex: 1 1 110px; }
+  .qb-preview-screen { padding: 12px; }
+  .qb-preview-projector { min-height: 420px; }
+}
 .qb-history > p { color: #aac3db; font-size: 13px; line-height: 1.6; }
 .qb-history ul { list-style: none; padding: 0; display: grid; gap: 12px; }
 .qb-history li { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; padding: 16px; border: 1px solid #29465f; border-radius: 12px; }

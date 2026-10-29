@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Brand } from '../../ui/Brand'
-import { competitionCsvUrl, competitionMedia, type TournamentCommand, type TournamentParticipant, type TournamentResults, type TournamentSnapshot } from '../../services/tournament-api'
+import { competitionCsvUrl, type TournamentCommand, type TournamentParticipant, type TournamentResults, type TournamentSnapshot } from '../../services/tournament-api'
 import './tournament-stage.css'
+import { TournamentQuestion } from './TournamentQuestion'
 
 type Props = {
   snapshot: TournamentSnapshot; results: TournamentResults | null; remaining: number; busy: boolean; connected: boolean; error: string; qr: string
@@ -43,12 +44,10 @@ export function TournamentStage({ snapshot: s, results, remaining, busy, connect
   useEffect(() => { const resize = () => setLimit(visiblePlayers()); window.addEventListener('resize', resize); return () => window.removeEventListener('resize', resize) }, [])
   const players = s.participants.filter(p => p.joined && !p.revoked)
   const deviceButtons = participant && s.presentation?.display_mode === 'projector'
-  const mayAnswer = connected && !busy && s.status === 'active' && s.phase === 'answering' && remaining > 0 && !s.me?.answered && s.me?.can_answer
-  const q = s.question, reveal = s.reveal, done = ['finished', 'expired'].includes(s.status)
+  const reveal = s.reveal, done = ['finished', 'expired'].includes(s.status)
   const number = s.kind === 'tie' ? s.index + 1 : (s.round - 1) * s.questions_per_round + s.index + 1
   const total = s.kind === 'tie' ? s.count : s.presentation?.total_questions ?? s.count
   const selected = results?.records.find(record => record.id === detailId)
-  const meCorrect = reveal && s.me?.answered && s.me.choice === reveal.answer
   const activeRecords = results?.records ?? []
   const allReady = s.ready_count === s.joined_count && s.expected_count === s.joined_count
   const doStart = () => execute('start', allReady ? {} : { confirm_unready: true, reason: 'Guru memeriksa lobby dan memulai permainan.' })
@@ -63,14 +62,7 @@ export function TournamentStage({ snapshot: s, results, remaining, busy, connect
 
       {s.phase === 'countdown' && s.status === 'active' && <section className="ts-countdown" aria-live="polite"><span className="ts-kicker">SOAL {number} / {total}</span><h1>Bersiap!</h1><strong>{Math.max(1, Math.ceil(remaining / 1000))}</strong><p>{deviceButtons ? 'Lihat soal di LCD. Siapkan tombol jawabanmu.' : 'Semua pemain mulai bersama.'}</p></section>}
 
-      {q && <section className={'ts-question' + (reveal ? ' is-revealed' : '') + (q.prompt.length > 220 || q.options.join('').length > 380 ? ' is-dense' : '')}>
-        <div className="ts-question-heading"><span className="ts-kicker">{s.kind === 'tie' ? 'PEMECAH SERI · ' : ''}SOAL {number} / {total}</span><span>{reveal ? 'Jawaban ditutup' : `${s.answered_count}/${s.joined_count} sudah menjawab`}</span><strong className={'ts-timer' + (remaining <= 5000 && !reveal ? ' is-urgent' : '')} role="timer" aria-label="Sisa waktu">{reveal ? '✓' : s.status === 'paused' ? 'Ⅱ' : Math.ceil(remaining / 1000)}<small>{reveal ? 'hasil' : 'detik'}</small></strong></div>
-        {deviceButtons ? <div className="ts-phone-prompt"><h1>{reveal ? reveal.void ? 'Soal dibatalkan' : !s.me?.answered ? 'Waktu habis' : meCorrect ? 'Jawabanmu benar!' : 'Belum tepat' : s.me?.answered ? 'Jawaban terkirim!' : 'Lihat soal di LCD'}</h1><p>{reveal ? reveal.void ? 'Soal ini tidak dihitung dalam skor.' : `Jawaban benar: ${'ABCD'[reveal.answer]}` : s.me?.answered ? 'Tunggu hasil jawaban bersama pemain lain.' : 'Pilih tombol yang sesuai dengan jawabanmu.'}</p></div> : <div className={'ts-prompt' + (q.image_url ? ' has-image' : '')}><h1>{q.prompt}</h1>{q.image_url && <img src={competitionMedia(q.image_url)} alt={q.image_alt || 'Ilustrasi pertanyaan'} />}</div>}
-        {reveal && !deviceButtons && <div className="ts-answer-chart" aria-label="Statistik pilihan jawaban">{q.options.map((option, i) => <div key={i} className={'ts-result-option ts-color-' + i + (i === reveal.answer && !reveal.void ? ' is-correct' : '')}><div className="ts-bar-track"><div className="ts-bar" style={{ height: `${Math.max(3, reveal.counts[i] / Math.max(1, reveal.total) * 100)}%` }} /><strong>{reveal.counts[i]}</strong></div><span className="ts-answer-letter">{'ABCD'[i]}</span><p>{option}</p><small>{i === reveal.answer && !reveal.void ? `✓ Jawaban benar · ${percent(reveal.counts[i], reveal.total)}%` : `${percent(reveal.counts[i], reveal.total)}% pemain`}</small></div>)}</div>}
-        {(!reveal || deviceButtons) && <div className="ts-answers" role="group" aria-label="Pilihan jawaban">{q.options.map((option, i) => participant ? <button key={i} className={'ts-answer ts-color-' + i + (s.me?.choice === i ? ' is-selected' : '') + (reveal && i === reveal.answer && !reveal.void ? ' is-correct' : '')} disabled={!mayAnswer} aria-label={'Pilih ' + 'ABCD'[i]} aria-pressed={s.me?.choice === i} onClick={() => { void answer(i) }}><span className="ts-answer-letter">{'ABCD'[i]}</span>{!deviceButtons && <strong>{option}</strong>}{reveal && i === reveal.answer && !reveal.void && <span>✓</span>}</button> : <div key={i} className={'ts-answer ts-color-' + i}><span className="ts-answer-letter">{'ABCD'[i]}</span><strong>{option}</strong></div>)}</div>}
-        {reveal && <div className="ts-explanation" role="status">{reveal.void ? <strong>Soal dibatalkan dari penilaian.</strong> : <><strong>Jawaban benar: {'ABCD'[reveal.answer]}</strong>{reveal.explanation && <span>{reveal.explanation}</span>}</>}<small>{reveal.blank} tidak menjawab · {reveal.total} pemain</small></div>}
-        {participant && !reveal && <p className="ts-answer-status" role="status">{busy ? 'Mengirim jawaban…' : !s.me?.can_answer ? 'Babak ini untuk peserta pemecah seri.' : s.me?.answered ? `Jawaban ${'ABCD'[s.me.choice!]} diterima. Menunggu hasil…` : s.status === 'paused' ? 'Permainan dijeda guru.' : 'Jawaban hanya dapat dikirim satu kali.'}</p>}
-      </section>}
+      <TournamentQuestion snapshot={s} remaining={remaining} busy={busy} connected={connected} answer={answer} />
       {s.status === 'paused' && <div className="ts-paused" role="status"><h2>Permainan dijeda</h2><p>Tunggu guru melanjutkan. Waktu menjawab ikut berhenti.</p></div>}
       {s.phase === 'between-rounds' && <section className="ts-countdown"><h1>Babak selesai</h1><p>Guru akan melanjutkan ke soal berikutnya.</p></section>}
 

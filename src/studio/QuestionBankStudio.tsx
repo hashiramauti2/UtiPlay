@@ -5,11 +5,13 @@ import { Brand } from '../ui/Brand'
 import { Icon } from '../ui/Icon'
 import { useUnsavedChanges } from '../ui/use-unsaved-changes'
 import { QuestionBankWorkspace } from './QuestionBankWorkspace'
-import { BANK_LIMIT, bankPayloadQuestion, normalizeBankQuestion as normalized, parseQuestionRows, readQuestionFile, validateBankQuestion, type ImportDefaults } from './question-bank-import'
+import { BANK_LIMIT, bankPayloadQuestion, normalizeBankQuestion as normalized, parseQuestionRows, readQuestionFile, bankQuestionIssues, type ImportDefaults } from './question-bank-import'
 import './question-bank.css'
 import { TournamentHistory } from './TournamentHistory'
+import { bankDraftKey, useBankRecovery } from './bank-draft'
+import { BankBulkEdit } from './BankBulkEdit'
 
-type Props = { packId: string | null; canAuthor: boolean; onOpen: (id: string) => void; onExit: () => void }
+type Props = { owner: string; packId: string | null; canAuthor: boolean; onOpen: (id: string) => void; onExit: () => void }
 const templateButton = <a className="studio-button" href={QUESTION_TEMPLATE_URL} download>Unduh Template Excel</a>
 const freshQuestion = (): BankQuestion => ({ id: crypto.randomUUID(), type: 'multiple-choice', prompt: '', options: ['', '', '', ''], answer: 0, seconds: 20, topic: 'Umum', difficulty: 'easy', image_id: null, image_alt: '', explanation: '' })
 
@@ -48,28 +50,42 @@ export function QuestionBankStudio(props: Props) {
   </section>
 }
 
-function BankEditor({ initial, onOpen, onExit }: Props & { initial: QuestionBank | null }) {
+function BankEditor({ initial, owner, onOpen, onExit }: Props & { initial: QuestionBank | null }) {
   const [bank, setBank] = useState(initial)
   const [title, setTitle] = useState(initial?.title ?? 'Bank lomba baru')
   const [subject, setSubject] = useState(initial?.subject ?? 'Umum')
   const [requiresLogin, setRequiresLogin] = useState(initial?.requires_login ?? false)
   const [questions, setQuestions] = useState<BankQuestion[]>(initial?.questions ?? [])
   const [selected, setSelected] = useState(initial?.questions[0]?.id ?? '')
-  const [busy, setBusy] = useState(false)
+  const [processing, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [reviewedSignature, setReviewedSignature] = useState('')
   const [savedSignature, setSavedSignature] = useState(() => JSON.stringify([initial?.title ?? 'Bank lomba baru', initial?.subject ?? 'Umum', initial?.questions ?? [], initial?.requires_login ?? false]))
   const signature = JSON.stringify([title, subject, questions, requiresLogin])
   const dirty = signature !== savedSignature
+  const recovery = useBankRecovery(bankDraftKey(owner, initial?.id ?? 'new'), { title, subject, questions, requiresLogin, selected }, bank?.revision ?? 0, dirty)
+  const busy = processing || !!recovery.pending
+  const [focusRequest, setFocusRequest] = useState<{ questionId: string; field: string; request: number } | null>(null)
+  const [issueLimit, setIssueLimit] = useState(20)
   useUnsavedChanges(dirty)
   const { confirm, requestNavigation } = useUi()
   const requestId = useRef(crypto.randomUUID())
   const undo = useRef<BankQuestion[] | null>(null)
   const [undoAvailable, setUndoAvailable] = useState(false)
+  const [undoKind, setUndoKind] = useState('impor')
   const q = questions.find(item => item.id === selected) ?? questions[0]
   const index = q ? questions.indexOf(q) : -1
-  const failures = useMemo(() => questions.flatMap((question, i) => validateBankQuestion(normalized(question)).map(value => `Soal ${i + 1}: ${value}`)), [questions])
+  const issues = useMemo(() => questions.flatMap((question, index) => bankQuestionIssues(normalized(question)).map(issue => ({ ...issue, questionId: question.id, index }))), [questions])
+  const failures = issues.map(issue => `Soal ${issue.index + 1}: ${issue.message}`)
+  const jumpToIssue = (issue: typeof issues[number]) => { setSelected(issue.questionId); setFocusRequest({ questionId: issue.questionId, field: issue.field, request: Date.now() }) }
+  const restoreDraft = async () => {
+    const pending = recovery.pending
+    if (!pending) return
+    if ((dirty || pending.baseRevision !== (bank?.revision ?? 0)) && !await confirm({ title: 'Pulihkan salinan perangkat?', message: 'Isi editor akan diganti dengan salinan ini. Versi di akun tidak berubah sampai kamu menyimpan. Periksa ulang jika bank sudah diedit di perangkat lain.', confirmLabel: 'Pulihkan salinan' })) return
+    const data = pending.data
+    setTitle(data.title); setSubject(data.subject); setQuestions(data.questions); setRequiresLogin(data.requiresLogin); setSelected(data.selected); setReviewedSignature(''); recovery.resolve(); setMessage('Draf perangkat dipulihkan. Periksa dan simpan ke akun saat sudah lengkap.')
+  }
   const update = (value: Partial<BankQuestion>) => { if (!q) return; setQuestions(current => current.map(item => item.id === q.id ? { ...item, ...value } : item)); setMessage('') }
   const add = () => { if (questions.length >= BANK_LIMIT) return; const item = freshQuestion(); setQuestions(current => [...current, item]); setSelected(item.id) }
   const duplicate = () => {
@@ -88,11 +104,18 @@ function BankEditor({ initial, onOpen, onExit }: Props & { initial: QuestionBank
   }
   const save = async () => {
     setError(''); setMessage('')
-    if (!questions.length || questions.length > BANK_LIMIT || title.trim().length < 3 || !subject.trim() || failures.length) { setError(failures[0] ?? 'Isi nama, mata pelajaran, dan 1–500 soal terlebih dahulu.'); return }
+    if (!questions.length || questions.length > BANK_LIMIT || title.trim().length < 3 || !subject.trim() || failures.length) {
+      setError('Periksa isian yang ditandai sebelum menyimpan ke akun. Salinan perangkat tetap menyimpan draf yang belum lengkap.')
+      if (title.trim().length < 3) document.getElementById('qb-title')?.focus()
+      else if (!subject.trim()) { document.querySelector<HTMLDetailsElement>('.qb-bank-settings')!.open = true; document.getElementById('qb-subject')?.focus() }
+      else if (issues.length) jumpToIssue(issues[0])
+      return
+    }
     setBusy(true)
     try {
       const saved = await competitionApi.save(bank?.id ?? null, { title, subject, revision: bank?.revision, request_id: requestId.current, questions: questions.map(normalized), requires_login: requiresLogin })
       setBank(saved); setTitle(saved.title); setSubject(saved.subject); setRequiresLogin(saved.requires_login ?? false); setQuestions(saved.questions); setSavedSignature(JSON.stringify([saved.title, saved.subject, saved.questions, saved.requires_login ?? false])); setMessage('Draf tersimpan ke akun. Periksa seluruh soal sebelum menerbitkan.')
+      recovery.clear()
       if (!bank) onOpen(saved.id)
     } catch (problem) { setError(competitionError(problem)) }
     finally { setBusy(false) }
@@ -112,14 +135,17 @@ function BankEditor({ initial, onOpen, onExit }: Props & { initial: QuestionBank
     finally { setBusy(false) }
   }
   return <section className="qb-panel">
-    <header className="qb-commandbar"><button className="studio-button qb-back" aria-label="Daftar bank" disabled={busy} onClick={() => { void requestNavigation(onExit) }}><Icon name="arrowLeft" /></button><Brand linked={false} className="qb-brand" /><div className="qb-bank-title"><h1 className="qb-sr-only">Bank Soal</h1><label htmlFor="qb-title">Nama bank soal</label><input id="qb-title" value={title} maxLength={120} onChange={e => setTitle(e.target.value)} disabled={busy} /><span className={'qb-save-state' + (dirty ? ' is-dirty' : '')} role="status"><Icon name={dirty || !bank ? 'clock' : 'check'} />{busy ? 'Memproses…' : dirty ? 'Perubahan belum disimpan' : bank ? 'Draf tersimpan ke akun' : 'Draf baru · belum disimpan'}</span></div><div className="qb-command-actions"><button className="studio-button qb-review-link" onClick={() => document.getElementById('qb-review')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}><Icon name="shield" /><span>Tinjau & terbitkan</span></button><button className="studio-button studio-button-primary qb-save-button" aria-label="Simpan draf ke akun" disabled={busy} onClick={() => { void save() }}><Icon name={busy ? 'refresh' : 'check'} /><span>{busy ? 'Memproses…' : 'Simpan'}</span></button></div></header>
+    <header className="qb-commandbar"><button className="studio-button qb-back" aria-label="Daftar bank" disabled={busy} onClick={() => { void requestNavigation(onExit) }}><Icon name="arrowLeft" /></button><Brand linked={false} className="qb-brand" /><div className="qb-bank-title"><h1 className="qb-sr-only">Bank Soal</h1><label htmlFor="qb-title">Nama bank soal</label><input id="qb-title" value={title} maxLength={120} onChange={e => setTitle(e.target.value)} disabled={busy} /><span className={'qb-save-state' + (dirty ? ' is-dirty' : '')} role="status"><Icon name={dirty || !bank ? 'clock' : 'check'} />{processing ? 'Memproses…' : dirty ? 'Perubahan belum disimpan' : bank ? 'Draf tersimpan ke akun' : 'Draf baru · belum disimpan'}</span></div><div className="qb-command-actions"><button className="studio-button qb-review-link" onClick={() => document.getElementById('qb-review')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}><Icon name="shield" /><span>Tinjau & terbitkan</span></button><button className="studio-button studio-button-primary qb-save-button" aria-label="Simpan draf ke akun" disabled={busy} onClick={() => { void save() }}><Icon name={processing ? 'refresh' : 'check'} /><span>{processing ? 'Memproses…' : 'Simpan'}</span></button></div></header>
+    {recovery.pending && <section className="studio-panel qb-recovery" aria-label="Pulihkan draf perangkat"><h2>Ada draf yang belum disimpan ke akun</h2><p>{new Date(recovery.pending.savedAt).toLocaleString('id-ID')} · {recovery.pending.data.questions.length} soal. Salinan hanya tersedia pada akun dan perangkat ini selama 14 hari.</p>{recovery.pending.baseRevision !== (bank?.revision ?? 0) && <p role="alert">Versi bank di akun berbeda. Pemulihan tidak digabung otomatis; periksa kembali sebelum menyimpan.</p>}<div className="am-actions"><button className="studio-button studio-button-primary" onClick={() => { void restoreDraft() }}>Pulihkan draf perangkat</button><button className="studio-button" onClick={() => { recovery.clear(); recovery.resolve() }}>Gunakan isi editor saat ini</button></div></section>}
+    {dirty && <p className="qb-recovery-status" role="status">{recovery.status || 'Menyiapkan salinan pemulihan…'}</p>}
     {error && <p className="studio-error" role="alert">{error}</p>}{message && <p className="studio-notice" role="status">{message}</p>}
     <div className="qb-source-tools"><details className="studio-panel qb-bank-settings"><summary><Icon name="settings" />Pengaturan bank <span>{subject} · {questions.length} soal</span></summary><div className="studio-field"><label htmlFor="qb-subject">Mata pelajaran / materi</label><input id="qb-subject" value={subject} maxLength={64} onChange={e => setSubject(e.target.value)} disabled={busy} /></div><label className="qb-check"><input type="checkbox" checked={requiresLogin} onChange={e => setRequiresLogin(e.target.checked)} disabled={busy} />Wajib login Google / UtiClass untuk bermain</label><p>Jika dimatikan, siswa bisa masuk live dengan PIN, nama, dan kelas. Pengaturan berlaku setelah disimpan dan diterbitkan; sesi yang sudah dibuat mengikuti versi sebelumnya.</p></details>
-    <BankImport busy={busy} setBusy={setBusy} existingCount={questions.length} onError={setError} onApply={(incoming, replace) => { undo.current = questions; setUndoAvailable(true); setQuestions(current => replace ? incoming : [...current, ...incoming]); setSelected(incoming[0]?.id ?? ''); setMessage(`${incoming.length} soal masuk ke draf editor. Simpan ke akun untuk menyimpannya.`) }} />
+    <BankImport busy={busy} setBusy={setBusy} existingCount={questions.length} onError={setError} onApply={(incoming, replace) => { undo.current = questions; setUndoKind('impor'); setUndoAvailable(true); setQuestions(current => replace ? incoming : [...current, ...incoming]); setSelected(incoming[0]?.id ?? ''); setMessage(`${incoming.length} soal masuk ke draf editor. Simpan ke akun untuk menyimpannya.`) }} />
+    <BankBulkEdit questions={questions} busy={busy} onApply={(ids, patch) => { undo.current = questions; setUndoKind('pengaturan massal'); setUndoAvailable(true); setQuestions(current => current.map(question => ids.has(question.id) ? { ...question, ...patch } : question)); setMessage(`${ids.size} soal diperbarui. Perubahan belum disimpan ke akun.`) }} />
     </div>
-    {undoAvailable && <button className="studio-button" disabled={busy} onClick={() => { void (async () => { if (await confirm({ title: 'Batalkan impor terakhir?', message: 'Isi pertanyaan akan kembali ke keadaan sebelum impor terakhir. Perubahan soal sesudahnya ikut diganti.', confirmLabel: 'Kembalikan draf', danger: true })) { setQuestions(undo.current ?? []); setUndoAvailable(false) } })() }}>Batalkan impor terakhir</button>}
-    <QuestionBankWorkspace questions={questions} selected={selected} busy={busy} onSelect={setSelected} onUpdate={update} onAdd={add} onDuplicate={duplicate} onMove={move} onDelete={() => { void remove() }} onUpload={upload} />
-    <section className="studio-panel qb-review" id="qb-review"><h3>Tinjau dan terbitkan</h3><p>{questions.length} soal · {failures.length ? `${failures.length} isian perlu diperiksa` : 'Format soal lengkap'} · {dirty ? 'Perubahan belum disimpan' : 'Draf tersimpan'}</p>{failures.length > 0 && <ul>{failures.slice(0, 5).map((issue, i) => <li key={i}>{issue}</li>)}</ul>}<label className="qb-check"><input type="checkbox" checked={reviewedSignature === signature} onChange={e => setReviewedSignature(e.target.checked ? signature : '')} />Saya sudah memeriksa pertanyaan, pilihan, kunci, dan gambar.</label><div className="am-actions"><button className="studio-button studio-button-primary" disabled={!bank || dirty || busy || failures.length > 0 || reviewedSignature !== signature} onClick={() => { void publish() }}>Terbitkan versi bank</button>{bank?.published_version && <a className="studio-button" href={`/?game=live-tournament&host=1&bank=${bank.id}`}>Mainkan live</a>}</div></section>
+    {undoAvailable && <button className="studio-button" disabled={busy} onClick={() => { void (async () => { if (await confirm({ title: `Batalkan ${undoKind} terakhir?`, message: `Isi pertanyaan akan kembali ke keadaan sebelum ${undoKind} terakhir. Perubahan soal sesudahnya ikut diganti. Versi terbit tetap aman.`, confirmLabel: 'Kembalikan draf', danger: true })) { setQuestions(undo.current ?? []); setUndoAvailable(false); setMessage(`Perubahan ${undoKind} dibatalkan di editor. Simpan ke akun untuk menyimpannya.`) } })() }}>Batalkan {undoKind} terakhir</button>}
+    <QuestionBankWorkspace questions={questions} selected={selected} busy={busy} focusRequest={focusRequest} onSelect={setSelected} onUpdate={update} onAdd={add} onDuplicate={duplicate} onMove={move} onDelete={() => { void remove() }} onUpload={upload} />
+    <section className="studio-panel qb-review" id="qb-review"><h3>Tinjau dan terbitkan</h3><p>{questions.length} soal · {failures.length ? `${failures.length} isian perlu diperiksa` : 'Format soal lengkap'} · {dirty ? 'Perubahan belum disimpan' : 'Draf tersimpan'}</p>{issues.length > 0 && <div className="qb-issue-list"><p>Klik untuk memperbaiki langsung pada isian yang bermasalah.</p><ul>{issues.slice(0, issueLimit).map((issue, i) => <li key={i}><button className="qb-issue-link" disabled={busy} onClick={() => jumpToIssue(issue)}>Soal {issue.index + 1}: {issue.message}</button></li>)}</ul>{issues.length > issueLimit && <button className="studio-button" onClick={() => setIssueLimit(value => value + 20)}>Tampilkan 20 kesalahan berikutnya</button>}</div>}<label className="qb-check"><input type="checkbox" disabled={busy} checked={reviewedSignature === signature} onChange={e => setReviewedSignature(e.target.checked ? signature : '')} />Saya sudah memeriksa pertanyaan, pilihan, kunci, dan gambar.</label><div className="am-actions"><button className="studio-button studio-button-primary" disabled={!bank || dirty || busy || failures.length > 0 || reviewedSignature !== signature} onClick={() => { void publish() }}>Terbitkan versi bank</button>{bank?.published_version && <a className="studio-button" href={`/?game=live-tournament&host=1&bank=${bank.id}`}>Mainkan live</a>}</div></section>
   </section>
 }
 

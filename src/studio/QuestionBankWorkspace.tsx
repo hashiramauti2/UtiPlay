@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import { competitionMedia, type BankQuestion } from '../services/tournament-api'
 import { Icon } from '../ui/Icon'
 import { BANK_LIMIT, normalizeBankQuestion, validateBankQuestion } from './question-bank-import'
+import { BankQuestionPreview } from './BankQuestionPreview'
 
 type Props = {
   questions: BankQuestion[]
   selected: string
   busy: boolean
+  focusRequest?: { questionId: string; field: string; request: number } | null
   onSelect: (id: string) => void
   onUpdate: (value: Partial<BankQuestion>) => void
   onAdd: () => void
@@ -16,11 +18,12 @@ type Props = {
   onUpload: (file?: File) => Promise<void>
 }
 
-export function QuestionBankWorkspace({ questions, selected, busy, onSelect, onUpdate, onAdd, onDuplicate, onMove, onDelete, onUpload }: Props) {
+export function QuestionBankWorkspace({ questions, selected, busy, focusRequest, onSelect, onUpdate, onAdd, onDuplicate, onMove, onDelete, onUpload }: Props) {
   const [search, setSearch] = useState('')
   const [limit, setLimit] = useState(50)
   const [properties, setProperties] = useState(false)
   const [preview, setPreview] = useState(false)
+  const focusedRequest = useRef<number | null>(null)
   const selectedButton = useRef<HTMLButtonElement>(null)
   const picture = useRef<HTMLInputElement>(null)
   const workspace = useRef<HTMLDivElement>(null)
@@ -32,6 +35,17 @@ export function QuestionBankWorkspace({ questions, selected, busy, onSelect, onU
   const options = q ? q.type === 'true-false' ? q.options : Array.from({ length: 4 }, (_, i) => q.options[i] ?? '') : []
 
   useEffect(() => { selectedButton.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }, [q?.id])
+
+  useEffect(() => {
+    if (!focusRequest || focusRequest.questionId !== q?.id || focusedRequest.current === focusRequest.request) return
+    setPreview(false)
+    if (!['qb-prompt', 'qb-option-0', 'qb-option-1', 'qb-option-2', 'qb-option-3'].includes(focusRequest.field)) setProperties(true)
+    const frame = requestAnimationFrame(() => {
+      const field = document.getElementById(focusRequest.field)
+      if (field && field.getClientRects().length) { field.focus({ preventScroll: true }); field.scrollIntoView({ block: 'center', inline: 'nearest' }); focusedRequest.current = focusRequest.request }
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [focusRequest, q?.id, properties, preview])
 
   useEffect(() => {
     let frame = 0
@@ -69,20 +83,20 @@ export function QuestionBankWorkspace({ questions, selected, busy, onSelect, onU
 
     <section className={'qb-stage' + (preview ? ' is-preview' : '')} aria-label="Kanvas soal">
       <div className="qb-stage-toolbar"><div><span className="qb-eyebrow">{preview ? 'TAMPILAN PESERTA' : 'RUANG KREASIMU'}</span><h2>{q ? `${preview ? 'Pratinjau' : 'Soal'} ${index + 1}` : 'Mulai dari satu pertanyaan'}</h2></div><div className="qb-stage-buttons">{q && <select className="qb-question-jump" aria-label="Lompat ke soal" value={q.id} disabled={busy} onChange={e => onSelect(e.target.value)}>{questions.map((question, i) => <option value={question.id} key={question.id}>Soal {i + 1}</option>)}</select>}<button className="studio-button" disabled={!q || busy} aria-label={preview ? 'Kembali edit' : 'Pratinjau soal'} aria-pressed={preview} onClick={() => setPreview(value => !value)}><Icon name="monitor" /><span>{preview ? 'Kembali edit' : 'Pratinjau soal'}</span></button><button className="studio-button qb-properties-toggle" aria-label="Properti soal" disabled={!q} aria-expanded={properties} aria-controls="qb-properties-body" onClick={() => setProperties(value => !value)}><Icon name="settings" /><span>Properti soal</span></button></div></div>
-      {q ? <fieldset className="qb-canvas" disabled={busy}>
+      {q && preview ? <BankQuestionPreview key={q.id} question={q} index={index} count={questions.length} /> : q ? <fieldset className="qb-canvas" disabled={busy}>
         <legend className="qb-sr-only">Isi soal {index + 1}</legend>
         <div className="qb-canvas-meta"><span><Icon name="spark" />{q.type === 'true-false' ? 'BENAR ATAU SALAH' : 'PILIHAN GANDA'}</span><span><Icon name="clock" />{q.seconds} detik</span></div>
-        {preview ? <h3 className="qb-preview-prompt">{q.prompt || 'Pertanyaan belum diisi'}</h3> : <div className="qb-prompt-field"><label className="qb-sr-only" htmlFor="qb-prompt">Pertanyaan</label><textarea id="qb-prompt" rows={3} maxLength={500} placeholder="Tulis pertanyaan yang bikin penasaran…" value={q.prompt} onChange={e => onUpdate({ prompt: e.target.value })} /><span className="qb-character-count">{q.prompt.length}/500</span></div>}
+        <div className="qb-prompt-field"><label className="qb-sr-only" htmlFor="qb-prompt">Pertanyaan</label><textarea id="qb-prompt" rows={3} maxLength={500} placeholder="Tulis pertanyaan yang bikin penasaran…" value={q.prompt} onChange={e => onUpdate({ prompt: e.target.value })} /><span className="qb-character-count">{q.prompt.length}/500</span></div>
         <div className={'qb-media' + (q.image_id ? ' has-picture' : '')}>
-          {q.image_id ? <><img className="qb-picture" src={competitionMedia('/api/v1/utiplay/question-banks/assets/' + q.image_id)} alt={q.image_alt || 'Pratinjau ilustrasi'} />{!preview && <div className="qb-media-actions"><button className="studio-button" onClick={() => picture.current?.click()}>Ganti gambar</button><button className="studio-button" onClick={() => onUpdate({ image_id: null, image_alt: '' })}>Lepas gambar</button></div>}</> : !preview && <button className="qb-media-empty" type="button" onClick={() => picture.current?.click()}><span className="qb-media-symbol"><Icon name="plus" /></span><strong>Tambahkan ilustrasi</strong><span>Buat pertanyaanmu lebih hidup</span><small>Opsional · PNG, JPG, WebP · maks. 750 KB</small></button>}
+          {q.image_id ? <><img className="qb-picture" src={competitionMedia('/api/v1/utiplay/question-banks/assets/' + q.image_id)} alt={q.image_alt || 'Pratinjau ilustrasi'} /><div className="qb-media-actions"><button className="studio-button" onClick={() => picture.current?.click()}>Ganti gambar</button><button className="studio-button" onClick={() => onUpdate({ image_id: null, image_alt: '' })}>Lepas gambar</button></div></> : <button className="qb-media-empty" type="button" onClick={() => picture.current?.click()}><span className="qb-media-symbol"><Icon name="plus" /></span><strong>Tambahkan ilustrasi</strong><small>Opsional · maks. 750 KB</small></button>}
           <label className="qb-sr-only" htmlFor="qb-picture">Gambar ilustrasi (opsional)</label><input className="qb-sr-only" ref={picture} id="qb-picture" type="file" accept="image/png,image/jpeg,image/webp" disabled={busy || preview} onChange={e => { const file = e.target.files?.[0]; e.target.value = ''; void onUpload(file) }} />
         </div>
-        <div className="qb-answer-grid">{options.map((value, i) => <div className={`qb-answer-card qb-answer-${i}${!preview && q.answer === i ? ' is-correct' : ''}`} key={i}>
-          <div className="qb-answer-heading"><label htmlFor={'qb-option-' + i}><span className="qb-answer-letter">{'ABCD'[i]}</span><span>{q.type === 'true-false' ? value : `Pilihan ${'ABCD'[i]}`}</span></label>{!preview && <label className="qb-answer-key" title="Tandai sebagai jawaban benar"><input type="radio" name="qb-answer" aria-label={`Jadikan pilihan ${'ABCD'[i]} sebagai jawaban benar`} checked={q.answer === i} onChange={() => onUpdate({ answer: i })} /><span><Icon name="check" /></span></label>}</div>
-          {preview ? <p>{value || 'Pilihan belum diisi'}</p> : <textarea id={'qb-option-' + i} aria-label={`Pilihan ${'ABCD'[i]}`} rows={2} maxLength={200} value={value} readOnly={q.type === 'true-false'} placeholder={`Tulis jawaban ${'ABCD'[i]}${i > 1 ? ' (opsional)' : ''}`} onChange={e => onUpdate({ options: options.map((item, j) => j === i ? e.target.value : item) })} />}
-          {!preview && q.answer === i && <span className="qb-answer-correct"><Icon name="check" />Jawaban benar</span>}
+        <div className="qb-answer-grid">{options.map((value, i) => <div className={`qb-answer-card qb-answer-${i}${q.answer === i ? ' is-correct' : ''}`} key={i}>
+          <div className="qb-answer-heading"><label htmlFor={'qb-option-' + i}><span className="qb-answer-letter">{'ABCD'[i]}</span><span>{q.type === 'true-false' ? value : `Pilihan ${'ABCD'[i]}`}</span></label><label className="qb-answer-key" title="Tandai sebagai jawaban benar"><input type="radio" name="qb-answer" aria-label={`Jadikan pilihan ${'ABCD'[i]} sebagai jawaban benar`} checked={q.answer === i} onChange={() => onUpdate({ answer: i })} /><span><Icon name="check" /></span></label></div>
+          <textarea id={'qb-option-' + i} aria-label={`Pilihan ${'ABCD'[i]}`} rows={2} maxLength={200} value={value} readOnly={q.type === 'true-false'} placeholder={`Tulis jawaban ${'ABCD'[i]}${i > 1 ? ' (opsional)' : ''}`} onChange={e => onUpdate({ options: options.map((item, j) => j === i ? e.target.value : item) })} />
+          {q.answer === i && <span className="qb-answer-correct"><Icon name="check" />Jawaban benar</span>}
         </div>)}</div>
-        <p className="qb-canvas-tip">{preview ? 'Pratinjau tampilan soal. Tidak membuat permainan atau menyimpan jawaban.' : 'Tandai lingkaran centang pada pilihan yang benar. Pengaturan lainnya ada di Properti soal.'}</p>
+        <p className="qb-canvas-tip">Tandai lingkaran centang pada pilihan yang benar. Pengaturan lainnya ada di Properti soal.</p>
       </fieldset> : <div className="qb-canvas qb-canvas-empty"><span className="qb-empty-icon"><Icon name="spark" /></span><h3>Pertanyaan seru dimulai di sini.</h3><p>Tambahkan soal pertamamu, atau impor banyak soal sekaligus dari Excel.</p><button className="studio-button studio-button-primary" disabled={busy} onClick={onAdd}><Icon name="plus" />Tambah soal manual</button></div>}
     </section>
 

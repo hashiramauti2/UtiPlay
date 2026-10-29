@@ -13,19 +13,23 @@ export function normalizeBankQuestion(q: BankQuestion): BankQuestion {
   return { ...q, prompt: q.prompt.trim(), options, topic: q.topic.trim(), image_alt: q.image_alt?.trim() ?? '', explanation: q.explanation?.trim() ?? '' }
 }
 
-export function validateBankQuestion(q: BankQuestion): string[] {
-  const issues: string[] = []
-  if (!q.prompt.trim() || q.prompt.length > 500) issues.push('Pertanyaan wajib, maksimal 500 karakter.')
-  if (q.options.length < 2 || q.options.length > 4 || q.options.some(v => !v.trim() || v.length > 200)) issues.push('Isi 2–4 pilihan, masing-masing maksimal 200 karakter.')
-  if (new Set(q.options.map(v => v.trim().toLocaleLowerCase())).size !== q.options.length) issues.push('Pilihan jawaban tidak boleh sama.')
-  if (!Number.isInteger(q.answer) || q.answer < 0 || q.answer >= q.options.length) issues.push('Kunci tidak cocok dengan pilihan yang terisi.')
-  if (!Number.isInteger(q.seconds) || q.seconds < 10 || q.seconds > 300) issues.push('Waktu harus 10–300 detik.')
-  if (!q.topic.trim() || q.topic.length > 64) issues.push('Topik wajib, maksimal 64 karakter.')
-  if (!['easy', 'medium', 'hard'].includes(q.difficulty)) issues.push('Pilih tingkat kesulitan.')
-  if ((q.image_alt?.length ?? 0) > 160 || q.image_id && !q.image_alt?.trim()) issues.push('Deskripsi gambar wajib, maksimal 160 karakter.')
-  if ((q.explanation?.length ?? 0) > 1000) issues.push('Pembahasan maksimal 1.000 karakter.')
+export type BankIssue = { field: string; message: string }
+export function bankQuestionIssues(q: BankQuestion): BankIssue[] {
+  const issues: BankIssue[] = []
+  const add = (field: string, message: string) => issues.push({ field, message })
+  if (!q.prompt.trim() || q.prompt.length > 500) add('qb-prompt', 'Pertanyaan wajib, maksimal 500 karakter.')
+  if (q.options.length < 2 || q.options.length > 4 || q.options.some(v => !v.trim() || v.length > 200)) add('qb-option-' + Math.max(0, q.options.findIndex(v => !v.trim() || v.length > 200)), 'Isi 2–4 pilihan, masing-masing maksimal 200 karakter.')
+  const repeated = q.options.findIndex((v, i) => q.options.slice(0, i).some(previous => previous.trim().toLocaleLowerCase() === v.trim().toLocaleLowerCase()))
+  if (repeated >= 0) add('qb-option-' + repeated, 'Pilihan jawaban tidak boleh sama.')
+  if (!Number.isInteger(q.answer) || q.answer < 0 || q.answer >= q.options.length) add('qb-key', 'Kunci tidak cocok dengan pilihan yang terisi.')
+  if (!Number.isInteger(q.seconds) || q.seconds < 10 || q.seconds > 300) add('qb-seconds', 'Waktu harus 10–300 detik.')
+  if (!q.topic.trim() || q.topic.length > 64) add('qb-topic', 'Topik wajib, maksimal 64 karakter.')
+  if (!['easy', 'medium', 'hard'].includes(q.difficulty)) add('qb-difficulty', 'Pilih tingkat kesulitan.')
+  if ((q.image_alt?.length ?? 0) > 160 || q.image_id && !q.image_alt?.trim()) add('qb-alt', 'Deskripsi gambar wajib, maksimal 160 karakter.')
+  if ((q.explanation?.length ?? 0) > 1000) add('qb-explanation', 'Pembahasan maksimal 1.000 karakter.')
   return issues
 }
+export const validateBankQuestion = (q: BankQuestion): string[] => bankQuestionIssues(q).map(issue => issue.message)
 
 export function parseQuestionRows(rows: unknown[][], defaults: ImportDefaults): { questions: ImportQuestion[]; issues: ImportIssue[] } {
   if (!rows.length) return { questions: [], issues: [{ row: 1, message: 'Sheet kosong. Gunakan template Excel UtiPlay.' }] }
