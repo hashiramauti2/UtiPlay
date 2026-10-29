@@ -285,3 +285,26 @@ for (const width of [320, 390, 768, 1440]) {
     await page.screenshot({ path: `test-results/question-bank-editor-${width}.png` })
   })
 }
+
+for (const viewport of [{ width: 1366, height: 768 }, { width: 1920, height: 880 }, { width: 1280, height: 600 }, { width: 720, height: 800 }]) {
+  test(`viewport editor keeps independent panes and publishing reachable at ${viewport.width}x${viewport.height}`, async ({ page }) => {
+    await page.setViewportSize(viewport)
+    await openEditor(page, 150)
+    expect(await page.locator('.studio-bank-editor').evaluate(element => Math.abs(element.getBoundingClientRect().height - innerHeight) < 1)).toBe(true)
+    expect(await page.locator('.studio-body').evaluate(element => element.scrollHeight <= element.clientHeight + 1 && element.scrollTop === 0)).toBe(true)
+    const panes = ['.qb-question-list', '.qb-stage-scroll', ...(viewport.width > 1100 ? ['.qb-properties fieldset'] : [])]
+    for (const pane of panes) {
+      expect(await page.locator(pane).evaluate(element => { const bounds = element.getBoundingClientRect(); return bounds.height > 0 && bounds.top >= 0 && bounds.bottom <= innerHeight + 1 })).toBe(true)
+    }
+    await page.getByLabel('Pilihan D', { exact: true }).scrollIntoViewIfNeeded()
+    await expect(page.getByLabel('Pilihan D', { exact: true })).toBeInViewport({ ratio: 1 })
+    await expect(page.getByRole('button', { name: 'Simpan draf ke akun', exact: true })).toBeInViewport({ ratio: 1 })
+    await page.getByRole('button', { name: 'Tinjau & terbitkan', exact: true }).click()
+    await expect(page.getByLabel('Saya sudah memeriksa pertanyaan, pilihan, kunci, dan gambar.')).toBeInViewport({ ratio: 1 })
+    await page.getByLabel('Saya sudah memeriksa pertanyaan, pilihan, kunci, dan gambar.').check()
+    await expect(page.getByRole('button', { name: 'Terbitkan versi bank', exact: true })).toBeEnabled()
+    expect(await page.locator('.studio-body').evaluate(element => element.scrollTop)).toBe(0)
+    await page.locator('.qb-stage-scroll').evaluate(element => element.scrollTo(0, 0))
+    await page.screenshot({ path: test.info().outputPath(`viewport-${viewport.width}-${viewport.height}.png`) })
+  })
+}

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { competitionMedia, type BankQuestion } from '../services/tournament-api'
 import { Icon } from '../ui/Icon'
 import { BANK_LIMIT, normalizeBankQuestion, validateBankQuestion } from './question-bank-import'
@@ -9,6 +9,7 @@ type Props = {
   selected: string
   busy: boolean
   focusRequest?: { questionId: string; field: string; request: number } | null
+  children?: ReactNode
   onSelect: (id: string) => void
   onUpdate: (value: Partial<BankQuestion>) => void
   onAdd: () => void
@@ -18,7 +19,7 @@ type Props = {
   onUpload: (file?: File) => Promise<void>
 }
 
-export function QuestionBankWorkspace({ questions, selected, busy, focusRequest, onSelect, onUpdate, onAdd, onDuplicate, onMove, onDelete, onUpload }: Props) {
+export function QuestionBankWorkspace({ questions, selected, busy, focusRequest, children, onSelect, onUpdate, onAdd, onDuplicate, onMove, onDelete, onUpload }: Props) {
   const [search, setSearch] = useState('')
   const [limit, setLimit] = useState(50)
   const [properties, setProperties] = useState(false)
@@ -83,6 +84,7 @@ export function QuestionBankWorkspace({ questions, selected, busy, focusRequest,
 
     <section className={'qb-stage' + (preview ? ' is-preview' : '')} aria-label="Kanvas soal">
       <div className="qb-stage-toolbar"><div><span className="qb-eyebrow">{preview ? 'TAMPILAN PESERTA' : 'RUANG KREASIMU'}</span><h2>{q ? `${preview ? 'Pratinjau' : 'Soal'} ${index + 1}` : 'Mulai dari satu pertanyaan'}</h2></div><div className="qb-stage-buttons">{q && <select className="qb-question-jump" aria-label="Lompat ke soal" value={q.id} disabled={busy} onChange={e => onSelect(e.target.value)}>{questions.map((question, i) => <option value={question.id} key={question.id}>Soal {i + 1}</option>)}</select>}<button className="studio-button" disabled={!q || busy} aria-label={preview ? 'Kembali edit' : 'Pratinjau soal'} aria-pressed={preview} onClick={() => setPreview(value => !value)}><Icon name="monitor" /><span>{preview ? 'Kembali edit' : 'Pratinjau soal'}</span></button><button className="studio-button qb-properties-toggle" aria-label="Properti soal" disabled={!q} aria-expanded={properties} aria-controls="qb-properties-body" onClick={() => setProperties(value => !value)}><Icon name="settings" /><span>Properti soal</span></button></div></div>
+      <div className="qb-stage-scroll">
       {q && preview ? <BankQuestionPreview key={q.id} question={q} index={index} count={questions.length} /> : q ? <fieldset className="qb-canvas" disabled={busy}>
         <legend className="qb-sr-only">Isi soal {index + 1}</legend>
         <div className="qb-canvas-meta"><span><Icon name="spark" />{q.type === 'true-false' ? 'BENAR ATAU SALAH' : 'PILIHAN GANDA'}</span><span><Icon name="clock" />{q.seconds} detik</span></div>
@@ -98,6 +100,8 @@ export function QuestionBankWorkspace({ questions, selected, busy, focusRequest,
         </div>)}</div>
         <p className="qb-canvas-tip">Tandai lingkaran centang pada pilihan yang benar. Pengaturan lainnya ada di Properti soal.</p>
       </fieldset> : <div className="qb-canvas qb-canvas-empty"><span className="qb-empty-icon"><Icon name="spark" /></span><h3>Pertanyaan seru dimulai di sini.</h3><p>Tambahkan soal pertamamu, atau impor banyak soal sekaligus dari Excel.</p><button className="studio-button studio-button-primary" disabled={busy} onClick={onAdd}><Icon name="plus" />Tambah soal manual</button></div>}
+      {children}
+      </div>
     </section>
 
     {q && <aside className="qb-properties" data-open={properties} aria-label="Properti soal aktif"><div className="qb-properties-heading"><div><Icon name="settings" /><h2>Properti soal</h2></div><button className="studio-button qb-properties-close" aria-label="Tutup properti soal" onClick={() => setProperties(false)}><Icon name="close" /></button></div><fieldset id="qb-properties-body" disabled={busy || preview}>
