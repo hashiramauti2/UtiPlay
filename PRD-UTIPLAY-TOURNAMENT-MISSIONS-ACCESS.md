@@ -1,6 +1,6 @@
 # PRD UtiPlay — Bank Soal, Live Tournament, Misi, dan Akses Terkunci
 
-Tanggal: 29 Oktober 2026 (WITA). Versi: 1.6.
+Tanggal: 30 Oktober 2026 (WITA). Versi: 1.7.
 
 Status: roadmap penuh dengan implementasi awal Bank Soal, impor Excel, akses roster/guest, dan Tournament. **Pengguna memilih Kahoot untuk lomba 29 Oktober 2026; UtiPlay dilanjutkan bertahap tanpa tenggat acara tersebut.** Versi 1.5 mengikuti koreksi pengguna: masuk tanpa akun sebagai bawaan, wajib login per versi bank bila diaktifkan guru, panggung host satu halaman, mode LCD/tanpa LCD, reveal otomatis setelah semua menjawab atau waktu habis, dan Next oleh guru. Versi 1.6 menambahkan pemulihan draf perangkat, navigasi validasi, editor ringkas, pratinjau dari renderer permainan, dan pengaturan massal. Waktu soal baru bawaan 20 detik, dapat diatur 10–300 detik per soal; 20 bukan batas maksimal. Musik/animasi juara ditunda. Panggung/realtime sudah mendapat smoke produksi terbatas; acceptance kapasitas/perangkat dan roadmap penuh belum selesai. Bukti dan keterbatasan aktual berada di checkpoint.
 
@@ -298,9 +298,12 @@ Contoh adalah opsi produk, bukan keputusan panitia. Estimasi anggaran waktu dita
 3. ID terpilih dicatat dalam ledger acara dengan constraint unik `(event_id, question_id)`. Transaksi/lock mencegah dua host command atau retry mengambil soal yang sama dua kali.
 4. Refresh, resume, pergantian perangkat, restart proses, dan permintaan ulang tidak membuat undian baru. Seed atau urutan lengkap hanya ada pada server.
 5. Soal yang sudah dialokasikan tidak kembali ke pool meskipun host melewati/membatalkan babak; soal yang pernah terbuka tidak dapat terundi ulang. Pembatalan sebelum mulai dicatat, bukan menghapus jejak.
-6. Acara baru mempunyai ledger baru. Larangan pengulangan hanya dalam satu acara; penggunaan lintas acara tetap mungkin dan harus dijelaskan kepada host.
+6. Mode independen mempunyai ledger baru setiap acara. **Siklus bank antar permainan** (v1.7) menambahkan pool per bank dan versi terbit, sehingga permainan berikutnya hanya mengambil soal yang belum diundi dalam siklus tersebut. Acara lama/client tanpa pilihan siklus tetap independen.
 7. Jika soal tersisa kurang dari ukuran babak, mode sampai habis membuat babak terakhir lebih pendek dengan pemberitahuan sebelum dimulai. Mode ukuran tetap menolak mulai dan meminta host mengubah rencana; tidak mengambil soal lama atau mengurangi diam-diam.
 8. Kuota topik/kesulitan dapat dipilih untuk undian berimbang. Bila pool tidak memenuhi kuota, sistem menolak konfigurasi dengan jumlah kekurangan; tidak melonggarkan aturan secara diam-diam. Undian berimbang dapat menyusul undian sederhana, tetapi dibutuhkan sebelum acara yang mensyaratkan kisi-kisi tersebut.
+9. Siklus v1.7: bawaan satu babak per permainan; bank 100 pada 30/babak menghasilkan 30/30/30/10, dan bank 150 menghasilkan 5×30. Babak terakhir memakai sisa tanpa mengulang soal untuk memenuhi jumlah. Permainan berikutnya memulai siklus acak baru setelah pool habis dan permainan aktif pada siklus sebelumnya selesai.
+10. Membuka lobby tidak mengurangi pool. Saat babak dimulai, semua soal babak dialokasikan dan dihitung terpakai; mengakhiri permainan lebih awal tidak mengembalikan soal yang sudah dialokasikan. Mode siklus memakai cadangan 0; guru dapat mematikannya untuk acara independen dengan cadangan seri. Belum ada reset manual sebelum habis.
+11. Draf tidak mereset progres; versi terbit baru mempunyai siklus sendiri. Dua lobby/command berimpitan tidak boleh mengambil soal sama dalam satu siklus. Lobby lama pada siklus habis ditolak saat mulai dan diminta membuka permainan baru. Constraint unik siklus/soal dan transaksi mempertahankan histori, termasuk setelah siklus berikutnya dimulai.
 
 Cadangan tidak masuk babak utama. Soal pemecah seri hanya diambil dari cadangan yang belum pernah dipakai; bila cadangan habis, hasil seri dipertahankan atau acara ditutup untuk keputusan panitia yang dicatat.
 

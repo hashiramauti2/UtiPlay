@@ -4,6 +4,13 @@
 .tor-entry-shell .tournament-lobby { width: min(100%, 480px); padding: 0; }.tor-entry-shell .live-panel { padding: 28px; border-color: #89b0e036; border-radius: 22px; background: #132442d9; }.tor-entry-shell .live-panel h2 { margin-top: 0; font-size: 25px; }.tor-entry-shell .live-panel > p { font-size: 13px; color: #bed0e8; line-height: 1.6; }
 .tor-entry-shell #tor-pin { text-align: center; font-size: 26px; font-weight: 900; letter-spacing: .08em; }.tor-entry-shell .tor-form { margin-top: 24px; gap: 12px; }.tor-entry-shell .tor-form > button:last-child { margin-top: 10px; min-height: 52px; }.tor-entry-footer { display: flex; justify-content: center; flex-wrap: wrap; gap: 24px; margin-top: 24px; font-size: 12px; }.tor-entry-footer a { color: #b9cde4; }
 .tor-simple-setup { max-width: 900px; margin-inline: auto; }
+.tor-bank-cycle { display: grid; gap: 10px; border: 1px solid #496783; border-radius: 12px; padding: 16px; background: #152d45; }
+.tor-bank-cycle legend { padding-inline: 6px; font-weight: 700; }
+.tor-bank-cycle label { display: flex; align-items: center; gap: 10px; }
+.tor-bank-cycle p { margin: 0; line-height: 1.6; }
+.tor-bank-cycle small { color: #b9cde3; line-height: 1.6; }
+.ts-cycle-summary { margin: 0; padding: 8px 16px; color: #bbd7ed; text-align: center; font-size: 13px; line-height: 1.6; }
+.ts-cycle-summary a { color: #a4efed; font-weight: 700; }
 .tor-simple-setup h2 { font-size: 30px; margin-bottom: 10px; }
 .tor-simple-setup .tor-form > p { font-size: 13px; color: #b9cde3; line-height: 1.6; }
 .tor-display-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; border: 0; padding: 0; margin: 8px 0; min-width: 0; }

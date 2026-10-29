@@ -1,8 +1,21 @@
 # Checkpoint — Bank Soal, Tournament, Misi, dan Akses
 
-Terakhir diperbarui: 29 Oktober 2026 (WITA).
+Terakhir diperbarui: 30 Oktober 2026 (WITA).
 
-Versi PRD saat ini: **1.6**. **Pengguna memakai Kahoot untuk lomba 29 Oktober 2026. UtiPlay dilanjutkan bertahap tanpa mengejar acara tersebut.** Lima penyempurnaan editor v1.6 tersedia dan diuji: pemulihan draf, tautan validasi, layout ringkas, pratinjau bersama renderer live, dan pengaturan massal. Bank 500 soal diuji lewat API lokal nyata; pilot 10 konteks browser ke Supabase nyata mempertahankan semua jawaban. Realtime Supabase aktif pada API hosting dengan smoke produksi satu peserta/satu soal; kapasitas cPanel/54–60 perangkat belum dibuktikan. Lihat milestone editor dan Supabase di bawah. [Runbook source awal](TOURNAMENT-URGENT-RUNBOOK.md).
+## Siklus bank lintas permainan v1.7 — 30 Oktober 2026
+
+- Permintaan pengguna: 100/150 soal dapat dimainkan 30 soal acak per permainan, melanjutkan soal lain sampai habis, lalu memulai siklus baru. Bank produksi **Bank SOAL COC** terkonfirmasi berisi 150 soal versi 1; kontennya tidak diubah atau dipakai untuk QA.
+- UI baru mengaktifkan pilihan siklus secara bawaan setelah capability `bank_cycles=true`; client/acara lama tetap independen. Bawaan satu babak per permainan. Jumlah soal per babak tampil di pengaturan utama; status versi/siklus/sisa dan tautan main lagi dari bank yang sama tersedia.
+- Pool tersimpan per versi terbit dalam `question_bank_cycles`. Draf tidak meresetnya; versi terbit baru mempunyai siklus sendiri. Bank 100 → 30/30/30/10; bank 150 → 5×30. Tidak mengulang soal untuk memenuhi sisa babak terakhir. Siklus berikutnya dibuat setelah pool habis dan permainan aktif sebelumnya selesai.
+- Membuka lobby tidak mengurangi pool. Saat babak dimulai seluruh soal babak dialokasikan; mengakhiri permainan lebih awal tidak mengembalikannya. Siklus memakai cadangan 0; mode independen tetap mendukung cadangan seri. Belum ada reset manual sebelum habis. Riwayat dan hasil lama dipertahankan.
+- Lock/transaksi dan unique `(question_bank_cycle_id, question_id)` mencegah dua lobby mengambil soal sama. Lobby lama tidak mengambil soal dari siklus baru. Pool/ID masa depan tidak dikirim ke peserta. Migrasi tambahan `2026_10_29_214746_create_question_bank_cycles_table.php`; capability memeriksa tabel dan kedua kolom relasi.
+- Validasi lokal: **521 tes API / 9616 assertions**, Pint, **223 unit frontend**, lint, typecheck aplikasi/E2E dan build lulus. **13 skenario browser** lulus, termasuk tiga permainan 2/2/1 dari bank 5, reload hasil dan pembukaan siklus 2. API juga menguji 100 soal 30/30/30/10 sampai seluruh soal dimainkan, lobby berimpitan, idempotensi, versi, otorisasi dan mode lama.
+- Hosting melalui browser pengguna: bank COC 150 dan migrasi sebelumnya (akun/panggung/Arcade) terkonfirmasi. Bank pribadi QA berisi tiga soal sintetis dibuat/diterbitkan melalui UI. Rilis/migrasi siklus dan smoke berikutnya belum diverifikasi pada penulisan awal milestone ini.
+- Gate kapasitas 54/60 HP, dua room, F4 jadwal dan F5 Misi tetap terbuka. Browser pada komputer yang sama bukan gladi perangkat fisik.
+
+## Ringkasan milestone sebelumnya
+
+Ringkasan v1.6 sebelum penambahan siklus di atas. **Pengguna memakai Kahoot untuk lomba 29 Oktober 2026. UtiPlay dilanjutkan bertahap tanpa mengejar acara tersebut.** Lima penyempurnaan editor v1.6 tersedia dan diuji: pemulihan draf, tautan validasi, layout ringkas, pratinjau bersama renderer live, dan pengaturan massal. Bank 500 soal diuji lewat API lokal nyata; pilot 10 konteks browser ke Supabase nyata mempertahankan semua jawaban. Realtime Supabase aktif pada API hosting dengan smoke produksi satu peserta/satu soal; kapasitas cPanel/54–60 perangkat belum dibuktikan. Lihat milestone editor dan Supabase di bawah. [Runbook source awal](TOURNAMENT-URGENT-RUNBOOK.md).
 
 PRD utama: [PRD-UTIPLAY-TOURNAMENT-MISSIONS-ACCESS](../../PRD-UTIPLAY-TOURNAMENT-MISSIONS-ACCESS.md).
 

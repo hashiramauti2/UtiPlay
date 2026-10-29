@@ -10,10 +10,12 @@ export type BankQuestion = { id: string; type: 'multiple-choice' | 'true-false';
 export type QuestionBankSummary = { id: string; title: string; subject: string; revision: number; published_version: number | null; questions_count: number; requires_login?: boolean; published_requires_login?: boolean }
 export type QuestionBank = QuestionBankSummary & { questions: BankQuestion[] }
 export type TournamentRoster = { name: string; class_name: string; code: string }
-export type TournamentSetup = { request_id: string; bank_id: string; version: number; title: string; capacity: number; questions_per_round: number; reserve_count: number; round_limit: number | null; identity_mode: 'guest' | 'roster' | 'account'; roster_limit: number; roster: TournamentRoster[]; presentation?: { display_mode: 'projector' | 'devices' } }
+export type BankCycleStatus = { version: number; number: number; total: number; remaining: number }
+export type TournamentSetup = { request_id: string; bank_id: string; version: number; title: string; capacity: number; questions_per_round: number; reserve_count: number; round_limit: number | null; identity_mode: 'guest' | 'roster' | 'account'; roster_limit: number; roster: TournamentRoster[]; presentation?: { display_mode: 'projector' | 'devices' }; use_bank_cycle?: boolean }
 export type TournamentParticipant = { id: string; name: string; class_name: string; joined: boolean; ready: boolean; revoked: boolean; connected: boolean }
 export type TournamentRanking = { id: string; name: string; class_name: string; score: number; tie_score: number; rank: number }
 export type TournamentSnapshot = {
+  bank_cycle?: { bank_id: string; number: number; total: number; remaining: number } | null;
   id: string; pin: string; title: string; role: 'host' | 'participant' | 'projection'; status: 'lobby' | 'active' | 'paused' | 'finished' | 'expired'; phase: 'waiting' | 'countdown' | 'answering' | 'locked' | 'revealed' | 'between-rounds' | 'finished'; sequence: number; control_sequence: number; server_now: number; deadline: number | null; remaining_ms: number | null;
   round: number; index: number; count: number; kind: 'main' | 'tie' | null; remaining_questions: number; reserve_count: number; capacity: number; questions_per_round: number; identity_mode: 'guest' | 'roster' | 'account'; result_state: 'provisional' | 'final'; result_revision: number;
   joined_count: number; expected_count: number; ready_count: number; answered_count: number; question: (Omit<BankQuestion, 'answer' | 'explanation' | 'image_id'> & { image_url: string | null }) | null;
@@ -29,7 +31,8 @@ type Data<T> = { data: T }
 const segment = encodeURIComponent
 export const competitionApi = {
   realtime: (id: string, projection = false) => playApi.readCompetition<Data<LiveRealtimeCredentials>>('/tournaments/' + segment(id) + '/realtime' + (projection ? '?projection=1' : '')).then(v => v.data),
-  capabilities: () => playApi.readCompetition<Data<{ enabled: boolean; capacity: number; bank_limit: number; account_join?: boolean; presentation?: boolean }>>('/tournaments/capabilities').then(v => v.data),
+  capabilities: () => playApi.readCompetition<Data<{ enabled: boolean; capacity: number; bank_limit: number; account_join?: boolean; presentation?: boolean; bank_cycles?: boolean }>>('/tournaments/capabilities').then(v => v.data),
+  cycle: (id: string) => playApi.readCompetition<Data<BankCycleStatus>>('/question-banks/' + segment(id) + '/cycle').then(v => v.data),
   banks: () => playApi.readCompetition<Data<QuestionBankSummary[]>>('/question-banks').then(v => v.data),
   history: (id: string, before?: number) => playApi.readCompetition<Data<{ events: TournamentHistoryEvent[]; next_before: number | null }>>('/question-banks/' + segment(id) + '/history' + (before ? '?before=' + before : '')).then(v => v.data),
   bank: (id: string) => playApi.readCompetition<Data<QuestionBank>>('/question-banks/' + segment(id)).then(v => v.data),
