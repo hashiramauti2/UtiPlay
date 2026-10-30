@@ -46,5 +46,13 @@
     "Local synthetic report tests do not prove production load or live gameplay capacity",
     "Physical phones and native Microsoft Excel application were not used",
     "Production authenticated teacher report/download acceptance is separate from deployment smoke"
-  ]
+  ],
+  "production_frontend": {
+    "page_http": 200,
+    "entry": "/assets/index-IBnaV_u3.js",
+    "worker_http": 200,
+    "worker_asset": "/assets/tournament-report-export.worker-tJR9Nf-9.js",
+    "worker_matches_local_sha256": true,
+    "authenticated_teacher_report_acceptance": "not_performed"
+  }
 }
