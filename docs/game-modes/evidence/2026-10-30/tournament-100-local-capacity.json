@@ -1,0 +1,255 @@
+{
+  "measured_at": "2026-10-30",
+  "environment": "Windows development computer; local MySQL; PHP CLI workers with OPCache and config/route cache; isolated synthetic fixtures",
+  "thresholds": {
+    "transition_p95_ms": 2500,
+    "answer_p95_ms": 1000
+  },
+  "answer_gate_passed": false,
+  "attempts": [
+    {
+      "participants": 100,
+      "rounds": 2,
+      "database": "mysql",
+      "php_workers": 8,
+      "active_polling_seconds": 6,
+      "post_result_polling_seconds": 0,
+      "polls": 505,
+      "failures": 0,
+      "response_bytes": 2282692,
+      "requests": {
+        "poll": {
+          "count": 1606,
+          "p50_ms": 473,
+          "p95_ms": 820,
+          "p99_ms": 987
+        },
+        "answer": {
+          "count": 200,
+          "p50_ms": 718,
+          "p95_ms": 1286,
+          "p99_ms": 1350
+        },
+        "transition": {
+          "count": 200,
+          "p50_ms": 437,
+          "p95_ms": 772,
+          "p99_ms": 808
+        }
+      },
+      "limitation": "Isolated local PHP/database fixture. HTTP sessions, not physical devices, Supabase fanout, or production hosting. Active polling is capped at 30 seconds; remaining requested duration polls completed results."
+    },
+    {
+      "participants": 100,
+      "rounds": 2,
+      "database": "mysql",
+      "php_workers": 8,
+      "active_polling_seconds": 6,
+      "post_result_polling_seconds": 0,
+      "polls": 477,
+      "failures": 0,
+      "response_bytes": 2207399,
+      "requests": {
+        "poll": {
+          "count": 1549,
+          "p50_ms": 529,
+          "p95_ms": 1052,
+          "p99_ms": 1269
+        },
+        "answer": {
+          "count": 200,
+          "p50_ms": 730,
+          "p95_ms": 1314,
+          "p99_ms": 1384
+        },
+        "transition": {
+          "count": 200,
+          "p50_ms": 478,
+          "p95_ms": 775,
+          "p99_ms": 835
+        }
+      },
+      "limitation": "Isolated local PHP/database fixture. HTTP sessions, not physical devices, Supabase fanout, or production hosting. Active polling is capped at 30 seconds; remaining requested duration polls completed results."
+    },
+    {
+      "participants": 100,
+      "rounds": 2,
+      "database": "mysql",
+      "php_workers": 12,
+      "active_polling_seconds": 5,
+      "post_result_polling_seconds": 0,
+      "polls": 505,
+      "failures": 0,
+      "response_bytes": 2224471,
+      "requests": {
+        "poll": {
+          "count": 1551,
+          "p50_ms": 508,
+          "p95_ms": 851,
+          "p99_ms": 990
+        },
+        "answer": {
+          "count": 200,
+          "p50_ms": 852,
+          "p95_ms": 1368,
+          "p99_ms": 1424
+        },
+        "transition": {
+          "count": 200,
+          "p50_ms": 579,
+          "p95_ms": 753,
+          "p99_ms": 796
+        }
+      },
+      "limitation": "Isolated local PHP/database fixture. HTTP sessions, not physical devices, Supabase fanout, or production hosting. Active polling is capped at 30 seconds; remaining requested duration polls completed results."
+    },
+    {
+      "participants": 100,
+      "rounds": 2,
+      "database": "mysql",
+      "php_workers": 12,
+      "active_polling_seconds": 6,
+      "post_result_polling_seconds": 0,
+      "polls": 500,
+      "failures": 0,
+      "response_bytes": 2158990,
+      "realtime": {
+        "connections": 101,
+        "connected_at_end": 101,
+        "connection_losses": 0,
+        "expected_host_updates": 5,
+        "received_all_host_updates": 101,
+        "missing_updates_per_connection": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "requests": {
+        "poll": {
+          "count": 1431,
+          "p50_ms": 555,
+          "p95_ms": 1225,
+          "p99_ms": 1612
+        },
+        "answer": {
+          "count": 200,
+          "p50_ms": 765,
+          "p95_ms": 1321,
+          "p99_ms": 1764
+        },
+        "transition": {
+          "count": 200,
+          "p50_ms": 118,
+          "p95_ms": 802,
+          "p99_ms": 915
+        }
+      },
+      "limitation": "Isolated local PHP/database fixture. HTTP sessions and optional real Supabase sockets, not physical devices or production hosting. Active polling is capped at 30 seconds; remaining requested duration polls completed results."
+    }
+  ],
+  "remaining_acceptance": [
+    "Answer latency p95 <= 1000 ms",
+    "Production hosting and network",
+    "100 physical phones",
+    "Sustained active gameplay, Supabase failure recovery, and two simultaneous rooms"
+  ]
+}

@@ -1,6 +1,8 @@
 # PRD UtiPlay — Bank Soal, Live Tournament, Misi, dan Akses Terkunci
 
-Tanggal: 30 Oktober 2026 (WITA). Versi: 1.7.
+Tanggal: 30 Oktober 2026 (WITA). Versi: 1.8.
+
+Tambahan v1.8: target Live Tournament minimal 100 peserta individual, waktu membaca soal sebelum hitung mundur 3–2–1/pembukaan pilihan, serta penggantian tampilan LCD ↔ soal lengkap di HP saat live. Implementasi lokal tersedia; uji 100 sesi menerima seluruh 200 jawaban, dan 101 koneksi Supabase nyata menerima seluruh perubahan host yang diperiksa. Gate kecepatan, beban berkelanjutan/recovery, hosting, dan perangkat fisik belum ditutup. Ini tidak mengubah kapasitas mode Arcade mandiri atau menandakan produksi sudah mendukung 100 peserta.
 
 Tambahan v1.7: siklus acak tanpa pengulangan lintas permainan per bank/versi terbit, mulai ulang setelah pool habis, status sisa dan tautan main lagi yang mempertahankan jumlah soal. Bukti rilis/migrasi dan smoke produksi terbatas berada di checkpoint; ini tidak menutup kapasitas 54/60 perangkat atau roadmap Misi/jadwal.
 
@@ -49,7 +51,7 @@ Satu sesi penerimaan harus memperagakan perjalanan utuh berikut, bukan hanya end
 2. Guru memilih bank, kapasitas dan mode LCD/tanpa LCD, membuka lobby, lalu membagikan PIN/QR. Host langsung masuk panggung yang layak diproyeksikan dengan tombol Mulai/Next pada halaman yang sama. Tayangan baca saja di tab kedua tetap opsional.
 3. Bawaan siswa masuk tanpa akun dengan PIN, nama dan kelas. Bank wajib login memakai UtiClass (nama/kelas sekolah otomatis) atau Google (nama/kelas manual), tanpa syarat NISN.
 4. PIN ringkas ada di atas. Avatar, nama dan kelas peserta muncul di lobby; pada laptop 1366×768, 24 kartu dan tombol Lainnya untuk seluruh daftar. Layar besar dapat memuat lebih banyak. Kapasitas diperiksa atomik server; peserta baru ke-55 ditolak jika batas 54 sudah penuh. Batas kapasitas tidak membuktikan identitas wakil sekolah.
-5. Guru mulai. Pada mode LCD, soal/pilihan tampil di panggung dan HP hanya tombol A–D; mode tanpa LCD menampilkan soal/pilihan lengkap di HP. Semua sudah menjawab atau tenggat waktu memicu penutupan dan reveal otomatis. Bar A–D, kunci dan pembahasan ditampilkan; **guru** menekan Next tanpa kembali ke editor.
+5. Guru mulai. Pertanyaan tampil tanpa opsi selama waktu membaca (0–30 detik, bawaan 3), dilanjutkan hitung mundur 3–2–1; pilihan dan waktu menjawab baru dibuka setelahnya. Pada mode LCD, soal/pilihan tampil di panggung dan HP hanya tombol A–D; mode tanpa LCD menampilkan soal/pilihan lengkap di HP. Host dapat mengganti kedua mode saat live untuk membantu siswa membaca, tanpa mereset waktu atau jawaban. Semua sudah menjawab atau tenggat waktu memicu penutupan dan reveal otomatis. Bar A–D, kunci dan pembahasan ditampilkan; **guru** menekan Next tanpa kembali ke editor. Sesi lama tanpa pengaturan intro mempertahankan countdown sebelumnya.
 6. Pada akhir acara, tampil podium/peringkat, bar persentase benar/salah/kosong, dan rincian jawaban. Peserta dapat melihat hasil pribadinya kembali sesuai retensi; guru dapat melihat semua peserta.
 
 Nuansa visual harus mengikuti UtiPlay: latar navy, aksen cyan/ungu, kartu pilihan berwarna, maskot yang sudah ada, teks besar, dan animasi singkat yang tidak mengganggu pembacaan. Referensi editor/game show dari pengguna menjadi acuan tata letak dan kemudahan penggunaan; identitas visual tetap UtiPlay. Tampilan proyektor adalah deliverable utama, bukan tabel admin yang diperbesar.

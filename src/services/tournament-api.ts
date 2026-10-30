@@ -11,18 +11,19 @@ export type QuestionBankSummary = { id: string; title: string; subject: string; 
 export type QuestionBank = QuestionBankSummary & { questions: BankQuestion[] }
 export type TournamentRoster = { name: string; class_name: string; code: string }
 export type BankCycleStatus = { version: number; number: number; total: number; remaining: number }
-export type TournamentSetup = { request_id: string; bank_id: string; version: number; title: string; capacity: number; questions_per_round: number; reserve_count: number; round_limit: number | null; identity_mode: 'guest' | 'roster' | 'account'; roster_limit: number; roster: TournamentRoster[]; presentation?: { display_mode: 'projector' | 'devices' }; use_bank_cycle?: boolean }
+export type TournamentSetup = { request_id: string; bank_id: string; version: number; title: string; capacity: number; questions_per_round: number; reserve_count: number; round_limit: number | null; identity_mode: 'guest' | 'roster' | 'account'; roster_limit: number; roster: TournamentRoster[]; presentation?: { reading_seconds?: number; display_mode: 'projector' | 'devices' }; use_bank_cycle?: boolean }
 export type TournamentParticipant = { id: string; name: string; class_name: string; joined: boolean; ready: boolean; revoked: boolean; connected: boolean }
 export type TournamentRanking = { id: string; name: string; class_name: string; score: number; tie_score: number; rank: number }
 export type TournamentSnapshot = {
+  can_change_display?: boolean;
   bank_cycle?: { bank_id: string; number: number; total: number; remaining: number } | null;
-  id: string; pin: string; title: string; role: 'host' | 'participant' | 'projection'; status: 'lobby' | 'active' | 'paused' | 'finished' | 'expired'; phase: 'waiting' | 'countdown' | 'answering' | 'locked' | 'revealed' | 'between-rounds' | 'finished'; sequence: number; control_sequence: number; server_now: number; deadline: number | null; remaining_ms: number | null;
+  id: string; pin: string; title: string; role: 'host' | 'participant' | 'projection'; status: 'lobby' | 'active' | 'paused' | 'finished' | 'expired'; phase: 'waiting' | 'reading' | 'countdown' | 'answering' | 'locked' | 'revealed' | 'between-rounds' | 'finished'; sequence: number; control_sequence: number; server_now: number; deadline: number | null; remaining_ms: number | null;
   round: number; index: number; count: number; kind: 'main' | 'tie' | null; remaining_questions: number; reserve_count: number; capacity: number; questions_per_round: number; identity_mode: 'guest' | 'roster' | 'account'; result_state: 'provisional' | 'final'; result_revision: number;
   joined_count: number; expected_count: number; ready_count: number; answered_count: number; question: (Omit<BankQuestion, 'answer' | 'explanation' | 'image_id'> & { image_url: string | null }) | null;
-  presentation?: { display_mode: 'projector' | 'devices'; total_questions?: number } | null; reveal?: { answer: number; explanation: string; counts: number[]; blank: number; total: number; void: boolean } | null;
+  presentation?: { reading_seconds?: number; display_mode: 'projector' | 'devices'; total_questions?: number } | null; reveal?: { answer: number; explanation: string; counts: number[]; blank: number; total: number; void: boolean } | null;
   ranking: TournamentRanking[]; participants: TournamentParticipant[]; me: { id: string; name: string; class_name: string; ready: boolean; answered: boolean; choice: number | null; can_answer: boolean } | null
 }
-export type TournamentCommand = { command_id: string; sequence: number; action: string; reason?: string; confirm_unready?: boolean; question_id?: string; answer?: number; participants?: string[]; count?: number; participant_id?: string; code?: string }
+export type TournamentCommand = { command_id: string; sequence: number; action: string; display_mode?: 'projector' | 'devices'; reason?: string; confirm_unready?: boolean; question_id?: string; answer?: number; participants?: string[]; count?: number; participant_id?: string; code?: string }
 export type TournamentInfo = { id: string; title: string; identity_mode: 'guest' | 'roster' | 'account'; status: string }
 export type TournamentResults = { records: { id: string; name: string; class_name: string; score: number; tie_score: number; revoked: boolean; rank?: number | null; correct?: number; wrong?: number; blank?: number; void?: number; round_scores: Record<string, number>; answers: Record<string, { choice: number; round: number; kind: string; received_at: number }> }[]; questions: (BankQuestion & { correction?: { void: boolean; answer: number; reason: string } })[]; result_state: string; result_revision: number }
 export type TournamentHistoryEvent = { id: string; title: string; pin: string; status: string; result_state: string; result_revision: number; created_at: string; version: number; participants_count: number }
@@ -31,7 +32,7 @@ type Data<T> = { data: T }
 const segment = encodeURIComponent
 export const competitionApi = {
   realtime: (id: string, projection = false) => playApi.readCompetition<Data<LiveRealtimeCredentials>>('/tournaments/' + segment(id) + '/realtime' + (projection ? '?projection=1' : '')).then(v => v.data),
-  capabilities: () => playApi.readCompetition<Data<{ enabled: boolean; capacity: number; bank_limit: number; account_join?: boolean; presentation?: boolean; bank_cycles?: boolean }>>('/tournaments/capabilities').then(v => v.data),
+  capabilities: () => playApi.readCompetition<Data<{ enabled: boolean; capacity: number; bank_limit: number; account_join?: boolean; presentation?: boolean; bank_cycles?: boolean; question_intro?: boolean }>>('/tournaments/capabilities').then(v => v.data),
   cycle: (id: string) => playApi.readCompetition<Data<BankCycleStatus>>('/question-banks/' + segment(id) + '/cycle').then(v => v.data),
   banks: () => playApi.readCompetition<Data<QuestionBankSummary[]>>('/question-banks').then(v => v.data),
   history: (id: string, before?: number) => playApi.readCompetition<Data<{ events: TournamentHistoryEvent[]; next_before: number | null }>>('/question-banks/' + segment(id) + '/history' + (before ? '?before=' + before : '')).then(v => v.data),
