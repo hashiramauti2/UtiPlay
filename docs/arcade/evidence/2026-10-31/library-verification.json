@@ -1,0 +1,55 @@
+{
+  "verified_at": "2026-10-31 WITA",
+  "frontend": {
+    "browser_editor_regressions": 10,
+    "commit": "a9e02e5",
+    "build": "passed",
+    "lint": "passed",
+    "typechecks": "passed",
+    "density_observed": [
+      {
+        "columns": 4,
+        "width": 1366
+      },
+      {
+        "columns": 5,
+        "width": 1920
+      },
+      {
+        "columns": 1,
+        "width": 390
+      },
+      {
+        "columns": 1,
+        "width": 320
+      }
+    ],
+    "unit_tests": 235,
+    "browser_library_scenarios": 7
+  },
+  "api": {
+    "commit": "2579baf",
+    "started_run_and_leaderboard_preserved": true,
+    "tests": 540,
+    "bulk_archive_tests": 6,
+    "assertions": 9813,
+    "maximum_batch": 100,
+    "bulk_archive_assertions": 37,
+    "workflow": 43,
+    "atomic_owner_check": true,
+    "workflow_result": "success"
+  },
+  "production_smoke": {
+    "studio_asset_sha256_matches_local": true,
+    "actual_user_packs_archived": 0,
+    "frontend_http": 200,
+    "entry": "/assets/index-ivM__r6k.js",
+    "studio_asset": "/assets/StudioPage-BKJMH5fo.js",
+    "archive_post_without_auth_http": 401
+  },
+  "limitations": [
+    "Browser tests use synthetic data and API mocks",
+    "No package belonging to the production account was archived",
+    "Only the first 100 packs returned by the existing account endpoint can be selected in this view"
+  ]
+}

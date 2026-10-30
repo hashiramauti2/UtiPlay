@@ -2,6 +2,11 @@
 
 Terakhir diperbarui: 31 Oktober 2026 (WITA).
 
+## Kartu paket Arcade dan arsip massal — 31 Oktober 2026
+
+- Tindak lanjut pengguna pada daftar paket Arcade: grid kartu ringkas, cover/nama/jumlah soal, pencarian/status, centang dan arsip banyak paket dalam satu konfirmasi. Paket akun dan draf browser tetap dibedakan; Pilih semua hanya mencakup paket belum diarsipkan pada hasil yang ditampilkan. Rincian, bukti dan batas 100 paket terbaru berada di [checkpoint Arcade](../arcade/VISUAL-EDITOR-CHECKPOINT.md).
+- Frontend **`a9e02e5`** dan API **`2579baf`** sudah dipush; workflow API #43 success, endpoint batch produksi terlindungi 401, dan bundle Studio produksi cocok dengan build lokal. **540 tes API, 235 unit frontend, 17 skenario Chrome** lulus. Tidak ada paket produksi diarsipkan oleh pengujian. Milestone ini tidak mengubah aturan skor/live atau menutup roadmap Misi/jadwal.
+
 ## Halaman Laporan dan Excel Tournament — 31 Oktober 2026
 
 - Permintaan pengguna: laporan mempunyai halaman sendiri seperti referensi Kahoot, dengan unduhan Excel berisi urutan juara, total poin, peringkat, dan jawaban per soal. Implementasi berada di **Studio → Laporan** (`/?view=studio&section=reports`), terpisah dari panggung live. Tombol Riwayat & laporan di Bank Soal memfilter halaman ini; hasil panggung juga menautkan laporan lengkap/Excel. Sidebar dan browser Back dapat kembali antara daftar dan detail tanpa mengganggu penjagaan draf editor.

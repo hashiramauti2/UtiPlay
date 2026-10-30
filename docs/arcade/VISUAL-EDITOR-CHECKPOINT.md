@@ -1,5 +1,16 @@
 # Editor visual Arcade
 
+## Kartu paket dan arsip massal — 31 Oktober 2026
+
+- Pengguna meminta arsip beberapa paket sekaligus, lalu meminta daftar paket berbentuk kartu ringkas seperti referensi Kahoot agar lebih banyak muat. **Studio → Arcade** sekarang memakai grid kartu untuk paket akun dan draf browser, memakai cover preset/upload yang sudah ada, judul dua baris, jumlah soal, status, dan menu tindakan. Pengamatan: empat kartu/baris pada 1366 px, lima pada 1920 px, satu pada HP 390/320 px tanpa overflow. [Laptop](evidence/2026-10-31/library-laptop.png), [desktop](evidence/2026-10-31/library-desktop.png), [HP](evidence/2026-10-31/library-phone.png).
+- Paket akun mempunyai centang per kartu, **Pilih semua yang ditampilkan**, jumlah pilihan, Batal pilih, dan **Arsipkan yang dipilih**. Pencarian nama/mapel dan filter status membatasi pilihan; mengganti pencarian/status atau memuat ulang mengosongkan pilihan. Bawaan menampilkan paket belum diarsipkan; hasil arsip dapat ditemukan lewat filter **Arsip**. Paket yang sudah diarsipkan tidak dapat dipilih lagi. Draf browser tetap terpisah dari arsip akun.
+- Konfirmasi menyebut jumlah paket dan dampak terhadap putaran baru/riwayat. Selama permintaan berjalan kontrol dikunci; kegagalan mempertahankan pilihan untuk retry. Menu ⋮ tetap menyediakan tindakan satu paket dan tautan tantangan pada paket terbit. Paket/draf masih dapat dibuka lewat cover, judul, atau tombol Edit.
+- API `POST /api/v1/utiplay/arcade/packs/archive` memvalidasi 1–100 ID berbeda dan mengarsipkan dalam satu transaksi. Semua paket harus milik akun yang diizinkan mengedit; ID milik akun lain/hilang menolak seluruh batch sebelum perubahan. Retry terhadap paket yang sudah diarsipkan aman. Konten, revisi, versi terbit, putaran berjalan dan leaderboard dipertahankan; tidak ada migrasi/dependensi baru. Batas daftar akun yang lama, 100 paket terbaru, tidak dinaikkan; Pilih semua merujuk hasil yang ditampilkan.
+- Verifikasi: **540 tes API / 9813 assertions**, termasuk enam tes bulk archive / 37 assertions, **235 unit frontend**, tujuh skenario browser library dan sepuluh regresi editor/simpan lulus; lint, typecheck aplikasi/E2E, build, Pint dan diff check lulus. Uji mencakup 100 paket satu permintaan, otorisasi/rollback, validasi, retry, melanjutkan putaran setelah arsip, responsive, pembatalan, penguncian kontrol, pencarian dan pilihan parsial. [Metrik](evidence/2026-10-31/library-verification.json).
+- Sudah dipush: frontend **`a9e02e5`**, API **`2579baf`**. [Workflow API #43](https://github.com/hashiramauti2/api-utiplay/actions/runs/41106040481) **success**. Probe tanpa login ke POST arsip massal mendapat 401; halaman produksi HTTP 200 memuat entry `/assets/index-ivM__r6k.js` dan `/assets/StudioPage-BKJMH5fo.js` dengan SHA-256 sama dengan build lokal. Bundle baru sudah tayang. Tidak mengarsipkan paket akun produksi untuk pengujian; arsip dilakukan ketika pengguna memilih dan mengonfirmasi di UI.
+
+## Editor visual — milestone 30 Oktober 2026
+
 30 Oktober 2026 WITA. Source editor frontend dipush ke `origin/main` sebagai **`05f1f99`** atas permintaan pengguna. Status Git frontend bersih sebelum pekerjaan Tournament berikutnya dimulai; deployment editor belum diverifikasi.
 
 ## Permintaan dan perilaku
