@@ -1,13 +1,13 @@
-.al-account-library { display:grid; gap:16px; min-width:0; }
+.al-account-library { display:grid; gap:10px; min-width:0; }
 .al-account-library>.studio-panel-heading { margin-bottom:0; }
 .al-account-library>.studio-panel-heading h3 { margin:0 0 6px; }
 .al-account-library>.studio-panel-heading p { margin:0; font-size:13px; }
-.al-library-filters { display:flex; align-items:end; gap:16px; flex-wrap:wrap; }
+.al-library-filters { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
 .al-library-filters label { display:grid; gap:7px; color:var(--ink-dim); font-size:12px; }
-.al-library-filters label:first-child { flex:1; min-width:180px; }
+.al-library-filters label:first-child { flex:1; min-width:120px; }
 .al-library-filters input,.al-library-filters select { width:100%; min-height:42px; padding:10px 12px; border:1px solid var(--border); border-radius:10px; background:var(--surface-raised); color:var(--ink); font:inherit; font-size:13px; }
-.al-bulk-bar { display:flex; align-items:center; flex-wrap:wrap; gap:10px 14px; padding:12px; border:1px solid var(--border); border-radius:12px; background:#0a2237; }
-.al-select-all { display:flex; align-items:center; gap:9px; min-height:40px; margin-right:auto; font-size:12px; cursor:pointer; }
+.al-bulk-bar { display:flex; align-items:center; flex-wrap:wrap; gap:8px; padding:6px 10px; border:1px solid var(--border); border-radius:8px; background:#0a2237; }
+.al-select-all { display:flex; align-items:center; gap:8px; min-height:32px; margin-right:auto; font-size:12px; cursor:pointer; }
 .al-select-all small { color:var(--ink-dim); }
 .al-bulk-bar>strong { color:#90deea; font-size:12px; white-space:nowrap; }
 .al-bulk-bar .studio-button { min-height:38px; padding:9px 12px; font-size:12px; }
@@ -15,7 +15,7 @@
 .al-select-all input,.al-card-selection input { width:19px; height:19px; min-height:19px; margin:0; accent-color:#16d0e9; cursor:pointer; }
 .al-card-selection input:disabled { cursor:default; }
 .al-library-note { margin:0; font-size:12px; color:var(--ink-dim); }
-.al-card-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,208px),1fr)); gap:16px; list-style:none; padding:0; margin:0; min-width:0; }
+.al-card-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,208px),1fr)); gap:12px; list-style:none; padding:0; margin:0; min-width:0; }
 .al-card { position:relative; display:flex; flex-direction:column; min-width:0; padding:0; border:1px solid #24455f; border-radius:14px; background:#0a1f34; transition:border-color .15s; }
 .al-card:hover { border-color:#4d7e99; }
 .al-card.is-selected { border-color:#3ce1ec; box-shadow:0 0 0 2px #3ce1ec44; }
@@ -45,7 +45,29 @@
 .al-card-menu a:hover,.al-card-menu button:hover { background:#21445d; }
 .al-card :focus-visible,.al-bulk-bar :focus-visible,.al-library-filters :focus-visible { outline:2px solid #58e0ec; outline-offset:3px; }
 .arcade-library-panel { padding:24px; }
-.arcade-library-panel>.studio-panel-heading { margin-bottom:22px; }
+.arcade-library-panel>.studio-panel-heading { margin-bottom:10px; }
 .arcade-library-panel>.studio-panel-heading p { font-size:13px; }
-.arcade-library-panel>.al-account-library { border-top:1px solid var(--border); padding-top:22px; margin-bottom:28px; }
-@media (max-width:550px) { .arcade-library-panel { padding:18px 14px; }.al-library-filters label { width:100%; }.al-bulk-bar { gap:8px; }.al-select-all { flex-basis:100%; }.al-bulk-bar>.studio-button { flex:1; }.al-card-cover { height:130px; }.al-card-menu>div { max-width:calc(100vw - 90px); } }
+.arcade-library-panel>.al-account-library { margin-bottom:18px; }
+.al-local-heading { margin:0 0 10px; font-size:15px; }
+.studio-is-compact .al-library-filters :is(input,select) { min-height:34px; padding:6px 9px; }
+.studio-is-compact .al-card-cover { height:100px; }
+.studio-is-compact .al-card-cover .am-cover-sprite { width:115px; height:115px; }
+.studio-is-compact .al-card-copy { padding:10px 12px 8px; }
+.studio-is-compact .al-card-badge { margin-bottom:4px; }
+.studio-is-compact .al-card h3 { font-size:14px; margin-bottom:4px; }
+.studio-is-compact .al-card-actions { padding:0 10px 10px; }
+.studio-is-compact .al-card-actions>.studio-button { min-height:32px; padding:6px 8px; }
+.studio-is-compact .al-card-menu>summary { width:32px; height:32px; }
+.studio-is-compact .al-reload { width:34px; padding:6px; flex-shrink:0; }
+@media (max-width:550px) {
+  .arcade-library-panel { padding:12px; }
+  .al-library-filters label:first-child { flex-basis:100%; }
+  .al-library-filters label:nth-child(2) { flex:1; }
+  .al-bulk-bar { gap:6px; }
+  .al-bulk-bar>strong { margin-left:auto; }
+  .al-bulk-bar>.al-archive-selected { flex:1 0 100%; }
+  .al-card-menu>div { max-width:calc(100vw - 80px); }
+  .studio-is-compact .al-library-filters :is(input,select),.studio-is-compact .al-reload { min-height:40px; }
+  .studio-is-compact .al-reload { width:40px; }
+  .studio-is-compact .al-card-actions>.studio-button,.studio-is-compact .al-card-menu>summary { min-height:40px; height:40px; }
+}

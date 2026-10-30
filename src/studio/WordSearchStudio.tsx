@@ -51,7 +51,7 @@ function WordSearchList({ onOpen }: { onOpen: (id: string) => void }) {
   }
 
   return <>
-    <section className="studio-panel search-studio-intro"><div><h2>Paket kosakatamu</h2><p>Buat daftar kata bahasa Inggris atau materi lainnya. Paket tersimpan di akunmu dan bisa dibuka kembali dari perangkat lain.</p></div><button type="button" className="studio-button studio-button-primary" onClick={() => onOpen('new')}><Icon name="plus" />Buat paket Cari Kata</button></section>
+    <section className="studio-panel search-studio-intro"><div><h2>Paket kosakatamu</h2></div><button type="button" className="studio-button studio-button-primary" onClick={() => onOpen('new')}><Icon name="plus" />Buat paket Cari Kata</button></section>
     <div className="studio-field search-studio-filter"><label htmlFor="search-pack-query">Cari paket</label><input id="search-pack-query" type="search" maxLength={120} placeholder="Nama paket atau mata pelajaran" value={search} onChange={(event) => setSearch(event.target.value)} /></div>
     {loading && <p className="studio-state" role="status">Memuat paket Cari Kata…</p>}
     {error && <div className="studio-error" role="alert"><p>{error}</p><button type="button" className="studio-button" onClick={() => setAttempt((value) => value + 1)}>Coba lagi</button></div>}

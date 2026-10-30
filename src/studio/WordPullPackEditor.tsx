@@ -433,9 +433,9 @@ export function WordPullPackEditor({ packId, onChanged, onExit }: Props) {
         )}
       </div>
 
+      <div className="studio-authoring-grid">
       <form className="studio-form" onSubmit={saveMetadata}>
         <h3>Detail paket</h3>
-        <p className="studio-pack-meta">Kolom bertanda * wajib diisi. Simpan detail paket dan setiap soal secara terpisah.</p>
         <div className="studio-field">
           <label htmlFor="wp-pack-name">Nama paket *</label>
           <input id="wp-pack-name" required minLength={3} aria-label="Nama paket" value={meta.name} maxLength={120} disabled={archived || saving}
@@ -622,6 +622,7 @@ export function WordPullPackEditor({ packId, onChanged, onExit }: Props) {
         ))}
         {prompts.length === 0 && <p className="studio-state">Belum ada soal pada paket ini.</p>}
       </ol>
+      </div>
     </section>
   )
 }

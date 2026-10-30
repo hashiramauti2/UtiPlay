@@ -22,6 +22,7 @@ import { readStudioLocation, writeStudioLocation, type StudioSection, type Studi
 import { Icon } from '../ui/Icon'
 import { useUi } from '../ui/UiContext'
 import './studio.css'
+import './studio-density.css'
 import { canAccessStudio } from '../auth/studio-access'
 
 type Tab = 'mine' | 'public' | 'organization'
@@ -59,7 +60,7 @@ export function StudioPage({ session }: { session: PlaySession }) {
   const [section, setSection] = useState<StudioSection>(() => readStudioLocation().section)
   const [reportLocation, setReportLocation] = useState(() => window.location.search)
   const [compact, setCompact] = useState(() => {
-    try { return localStorage.getItem(`utiplay.studio.compact.${session.id}`) === 'true' } catch { return false }
+    try { return localStorage.getItem(`utiplay.studio.compact.${session.id}`) !== 'false' } catch { return true }
   })
   const { requestNavigation } = useUi()
   const historyIndex = useRef<number>(window.history.state?.studioIndex ?? 0)
@@ -206,7 +207,7 @@ export function StudioPage({ session }: { session: PlaySession }) {
       {!focusedEditorOpen && <StudioNavigation section={section} game={game} onNavigate={navigate} />}
       <main className="studio-body arcade-scrollbar" id="studio-content" tabIndex={-1} key={`${section}-${game}`}>
         {!focusedEditorOpen && <div className="studio-page-heading">
-          <div><span className="section-kicker">UtiPlay Studio</span><h1>{section === 'reports' ? 'Laporan' : section === 'dashboard' ? 'Dashboard' : section === 'settings' ? 'Pengaturan' : game === 'question-bank' ? 'Bank Soal' : game === 'language-lab' ? 'SpeakQuest' : game === 'arcade' ? 'Arcade' : game === 'word-search' ? 'Cari Kata' : game === 'word-pull' ? 'Word Pull' : 'Pick A Side'}</h1><p>{section === 'reports' ? 'Hasil permainan, peringkat, dan jawaban kelas dalam satu tempat.' : section === 'dashboard' ? 'Dari ide kecil, jadi keseruan satu kelas.' : section === 'settings' ? 'Atur ruang kerja yang nyaman untukmu.' : game === 'question-bank' ? 'Impor Excel dan siapkan bank soal untuk Live Tournament.' : game === 'language-lab' ? 'Siapkan latihan speaking dan listening bertahap.' : game === 'arcade' ? 'Susun tantangan berurutan untuk mengejar waktu dan poin.' : game === 'word-search' ? 'Buat paket kosakata sendiri, simpan, dan mainkan kembali.' : game === 'word-pull' ? 'Rangkai tantangan kosakata untuk adu cepat antartim.' : 'Siapkan kuis dua pilihan, ajak kelas bergerak bersama.'}</p></div>
+          <h1>{section === 'reports' ? 'Laporan' : section === 'dashboard' ? 'Dashboard' : section === 'settings' ? 'Pengaturan' : game === 'question-bank' ? 'Bank Soal' : game === 'language-lab' ? 'SpeakQuest' : game === 'arcade' ? 'Arcade' : game === 'word-search' ? 'Cari Kata' : game === 'word-pull' ? 'Word Pull' : 'Pick A Side'}</h1>
           <a className="studio-button studio-back-games" href="/#games"><Icon name="game" />Koleksi game<Icon name="arrowUpRight" /></a>
         </div>}
         {section === 'dashboard' && <StudioDashboard session={session} canAuthor={canAuthor} onSelectGame={(next) => navigate('games', next)} />}

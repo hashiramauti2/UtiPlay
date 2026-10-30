@@ -31,14 +31,22 @@ async function editor(page: Page, game: 'pick-a-side' | 'word-pull') {
 }
 
 for (const game of ['pick-a-side', 'word-pull'] as const) {
-  test(`${game} editor and its saved-question form fit the smallest phone viewport`, async ({ page }) => {
-    await page.setViewportSize({ width: 320, height: 844 })
+  for (const width of [320, 1366]) test(`${game} editor and its saved-question form fit at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 })
     await editor(page, game)
+    if (width > 1000) {
+      const forms = page.locator('.studio-authoring-grid > form')
+      await expect(forms).toHaveCount(2)
+      const metadata = (await forms.first().boundingBox())!, question = (await forms.nth(1).boundingBox())!
+      expect(Math.abs(metadata.y - question.y)).toBeLessThan(2)
+      expect(question.x).toBeGreaterThan(metadata.x + metadata.width)
+    }
+    await page.screenshot({ path: `test-results/studio-${game}-${width}-initial.png` })
     await page.locator(game === 'pick-a-side' ? '.studio-question-card' : '.studio-prompt-card').nth(0).getByRole('button', { name: 'Edit', exact: true }).click()
     const field = page.getByLabel(game === 'pick-a-side' ? 'Pertanyaan' : 'Jawaban utama', { exact: true })
     await expect(field).toBeVisible()
     expect(await page.locator('.studio-body').evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true)
-    await page.screenshot({ path: `test-results/studio-${game}-320.png` })
+    await page.screenshot({ path: `test-results/studio-${game}-${width}.png` })
   })
 
   test(`${game} protects question changes, preserves package details and publishes only after both saves`, async ({ page }) => {

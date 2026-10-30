@@ -11,8 +11,7 @@ export function StudioNavigation({ section, game, onNavigate, compact = false }:
   const close = () => { drawer.current?.close(); menuButton.current?.focus() }
   const go = (next: StudioSection, nextGame?: StudioGame) => { close(); onNavigate(next, nextGame) }
   const navigation = (mobile: boolean) => <>
-    <div className="studio-sidebar-heading"><span className="studio-sidebar-emblem"><Icon name="studio" /></span><div><strong>Studio</strong><small>Ruang kreatifmu</small></div>{mobile && <button type="button" className="studio-menu-button" aria-label="Tutup menu Studio" onClick={close}><Icon name="close" /></button>}</div>
-    <p className="studio-nav-caption">Ruang kerja</p>
+    <div className="studio-sidebar-heading"><span className="studio-sidebar-emblem"><Icon name="studio" /></span><strong>Studio</strong>{mobile && <button type="button" className="studio-menu-button" aria-label="Tutup menu Studio" onClick={close}><Icon name="close" /></button>}</div>
     <nav className="studio-side-nav" aria-label={mobile ? 'Menu Studio seluler' : 'Menu Studio'}>
       <button type="button" aria-current={section === 'dashboard' ? 'page' : undefined} onClick={() => go('dashboard')}><Icon name="grid" />Dashboard</button>
       <button type="button" aria-current={section === 'games' && game === 'question-bank' ? 'page' : undefined} onClick={() => go('games', 'question-bank')}><Icon name="layers" />Bank Soal</button>
@@ -25,7 +24,7 @@ export function StudioNavigation({ section, game, onNavigate, compact = false }:
       </div>
       <button type="button" aria-current={section === 'settings' ? 'page' : undefined} onClick={() => go('settings')}><Icon name="settings" />Pengaturan</button>
     </nav>
-    <div className="studio-sidebar-bottom"><div className="studio-sidebar-tip"><Icon name="spark" /><strong>Materimu, cara mainmu.</strong><p>Pilih game, siapkan paket, lalu hidupkan suasana kelas.</p></div><a href="/#how-it-works"><Icon name="help" />Panduan bermain<Icon name="arrowUpRight" /></a><span>UtiPlay · Learning Arcade</span></div>
+    <div className="studio-sidebar-bottom"><a href="/#how-it-works"><Icon name="help" />Panduan bermain<Icon name="arrowUpRight" /></a></div>
   </>
 
   return <>

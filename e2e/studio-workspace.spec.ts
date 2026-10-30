@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test'
 import { mockUi, teacherName } from './fixtures/studio'
 
+const API = process.env.E2E_PLAY_API_BASE_URL || 'http://127.0.0.1:8010'
+
 test('dashboard opens first, sidebar selects each game, and stays visible while scrolling', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await mockUi(page)
@@ -56,6 +58,10 @@ for (const width of [320, 390, 768]) {
     await menu.getByRole('button', { name: 'Pengaturan', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Pengaturan', exact: true })).toBeVisible()
     await expect(page.locator('.studio-account-details')).toContainText(teacherName)
+    await expect(page.getByRole('radio', { name: 'Ringkas', exact: false })).toBeChecked()
+    await page.getByRole('radio', { name: 'Nyaman', exact: false }).check()
+    await page.reload()
+    await expect(page.getByRole('radio', { name: 'Nyaman', exact: false })).toBeChecked()
     await page.getByRole('radio', { name: 'Ringkas', exact: false }).check()
     await expect(page.getByText('Pilihan tampilan tersimpan di browser ini.', { exact: true })).toBeVisible()
     await checkOverflow()
@@ -89,7 +95,7 @@ for (const destination of ['/?view=studio', '/?view=studio&game=word-pull&pack=w
     await dialog.getByRole('link', { name: 'Masuk ke UtiPlay' }).click()
     await expect(page.getByRole('heading', { name: 'Masuk atau daftar' })).toBeVisible()
     expect(new URL(page.url()).searchParams.get('return_to')).toBe(destination)
-    await expect(page.getByRole('link', { name: 'Lanjutkan dengan UtiClass' })).toHaveAttribute('href', `http://127.0.0.1:8010/auth/uticlass/redirect?return_to=${encodeURIComponent(destination)}`)
+    await expect(page.getByRole('link', { name: 'Lanjutkan dengan UtiClass' })).toHaveAttribute('href', `${API}/auth/uticlass/redirect?return_to=${encodeURIComponent(destination)}`)
   })
 }
 
@@ -109,7 +115,7 @@ test('guests see no Studio entry points on landing or Arcade', async ({ page }) 
 
 test('session outage fails closed and retry can recover into authenticated Studio', async ({ page }) => {
   await mockUi(page)
-  await page.route('http://127.0.0.1:8010/api/v1/auth/session', (route) => route.abort('connectionrefused'), { times: 1 })
+  await page.route(API + '/api/v1/auth/session', (route) => route.abort('connectionrefused'), { times: 1 })
   await page.goto('/?view=studio&game=word-pull')
   const dialog = page.getByRole('dialog', { name: 'Akun belum bisa diperiksa' })
   await expect(dialog).toBeVisible()
@@ -122,7 +128,7 @@ test('slow session checks never reveal Studio or start loading its data', async 
   const requests = await mockUi(page, 'guest')
   let release: () => void = () => {}
   const pending = new Promise<void>((resolve) => { release = resolve })
-  await page.route('http://127.0.0.1:8010/api/v1/auth/session', async (route) => {
+  await page.route(API + '/api/v1/auth/session', async (route) => {
     await pending
     await route.fulfill({ status: 401, json: {} })
   })

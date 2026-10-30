@@ -39,7 +39,7 @@ function ReportList({ bankId }: { bankId?: string }) {
   }
   const submit = (event: FormEvent) => { event.preventDefault(); setLoading(true); setError(''); if (query === search.trim()) setAttempt(value => value + 1); else setQuery(search.trim()) }
   return <div className="tr-page">
-    <section className="tr-introduction"><div><span className="section-kicker">Live Tournament</span><h2>Hasil permainan kelasmu</h2><p>Buka hasil kelas, lihat urutan juara, dan telusuri jawaban tiap soal.</p></div><span className="tr-emblem"><Icon name="trophy" /></span></section>
+
     <section className="studio-panel tr-library">
       <div className="tr-section-heading"><div><h2>Riwayat & laporan</h2><p>Hanya sesi yang kamu pandu sebagai host.</p></div>{bankId && <a className="studio-button" href={tournamentReportPath()}>Semua bank soal</a>}</div>
       {bankId && <p className="studio-notice">Menampilkan permainan dari bank soal yang dipilih.</p>}

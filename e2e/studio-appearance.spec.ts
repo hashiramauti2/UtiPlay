@@ -67,6 +67,9 @@ test('expanded sidebar uses a slim dark scrollbar and keeps lower navigation rea
   await accordion.click()
   await expect(accordion).toHaveAttribute('aria-expanded', 'true')
   const sidebar = page.locator('.studio-sidebar')
+  // Ordinary laptop height now fits the navigation without a scrollbar.
+  await expect(sidebar.getByRole('button', { name: 'Pengaturan', exact: true })).toBeInViewport()
+  await page.setViewportSize({ width: 1440, height: 400 })
   const scrollbar = await sidebar.evaluate((element) => ({
     overflow: element.scrollHeight > element.clientHeight,
     width: getComputedStyle(element, '::-webkit-scrollbar').width,

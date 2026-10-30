@@ -30,7 +30,7 @@ async function library(page: Page, options: { delayed?: Promise<void>; fail?: ()
   return { packs, batches, singles }
 }
 
-for (const [width, height, columns] of [[1366, 768, 3], [1920, 1080, 5], [390, 844, 1], [320, 568, 1]]) test(`compact Arcade cards fit at ${width}px with accessible covers and actions`, async ({ page }) => {
+for (const [width, height, columns] of [[1366, 768, 5], [1920, 1080, 7], [390, 844, 1], [320, 568, 1]]) test(`compact Arcade cards fit at ${width}px with accessible covers and actions`, async ({ page }) => {
   await page.setViewportSize({ width, height })
   await library(page)
   const grid = page.getByRole('list', { name: 'Daftar paket akun', exact: true })
@@ -39,7 +39,15 @@ for (const [width, height, columns] of [[1366, 768, 3], [1920, 1080, 5], [390, 8
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await expect(grid.getByRole('button', { name: 'Edit paket akun', exact: true })).toHaveCount(11)
   await expect(grid.locator('.al-card-count').first()).toHaveText('20 soal')
-  await grid.locator('.al-card').first().scrollIntoViewIfNeeded()
+  // Check the actual first view. Scrolling here would conceal oversized chrome.
+  expect(await page.locator('.studio-body').evaluate(element => element.scrollTop)).toBe(0)
+  await expect(grid.locator('.al-card-cover').first()).toBeInViewport()
+  if (width >= 1000) {
+    await expect(grid.getByRole('button', { name: 'Edit paket akun', exact: true }).nth(columns - 1)).toBeInViewport({ ratio: 1 })
+    const bounds = (await grid.boundingBox())!
+    expect(bounds.y).toBeLessThan(height * .4)
+    expect(bounds.width / (width - 190)).toBeGreaterThan(.9)
+  }
   await page.screenshot({ path: test.info().outputPath(`arcade-cards-${width}.png`), fullPage: true })
 })
 

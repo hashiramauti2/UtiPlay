@@ -349,9 +349,8 @@ export function PackEditor({ packId, organizations, onChanged, onExit }: Props) 
           {questions.length === 0 && <p className="studio-state">Belum ada soal untuk dipratinjau.</p>}
         </div>
       ) : (
-        <>
+        <div className="studio-authoring-grid">
           <form className="studio-form" onSubmit={saveMetadata}>
-            <p className="studio-pack-meta">Kolom bertanda * wajib diisi. Simpan detail paket dan setiap soal secara terpisah.</p>
             <h3>Detail paket</h3>
             <div className="studio-field">
               <label htmlFor="pack-name">Nama paket *</label>
@@ -489,7 +488,7 @@ export function PackEditor({ packId, organizations, onChanged, onExit }: Props) 
               </li>
             ))}
           </ol>
-        </>
+        </div>
       )}
     </section>
   )

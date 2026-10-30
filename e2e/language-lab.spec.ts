@@ -317,7 +317,8 @@ test('new starter audio decodes and plays from a prepared clip', async ({ page }
   await expect(page.getByRole('button', { name: 'Dengarkan contoh' })).toBeVisible({ timeout: 10_000 })
 })
 
-test('owner opens and saves the existing starter directly from My Materials', async ({ page }) => {
+for (const width of [390, 1366]) test(`owner opens and saves the existing starter directly from My Materials at ${width}px`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 844 })
   await fixture(page, { packs: starterCatalog })
   const pack: LabPack = { id: 'greetings-introductions', edit_id: 'owned-starter-id', starter: true, can_edit: true, title: 'Greetings & Introductions', description: 'Perkenalan awal.', difficulty: 'dasar', visibility: 'public', revision: 1, levels: [{ title: 'Hello and goodbye', tasks: [{ kind: 'speak-read', prompt: 'Ucapkan kata ini.', target: 'Hello', explanation: 'Hello berarti halo.', choices: [], alternatives: [] }] }] }
   const writes: { method: string; path: string; body: LabPack }[] = []
@@ -335,6 +336,14 @@ test('owner opens and saves the existing starter directly from My Materials', as
   await page.getByRole('button', { name: 'Edit Greetings & Introductions', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Edit materi', exact: true })).toBeVisible()
   await expect(page.getByRole('textbox', { name: 'Judul paket' })).toHaveValue('Greetings & Introductions')
+  if (width > 1000) {
+    const panels = page.locator('.ll-authoring-grid > fieldset')
+    const identity = (await panels.first().boundingBox())!, tasks = (await panels.nth(1).boundingBox())!
+    expect(Math.abs(identity.y - tasks.y)).toBeLessThan(2)
+    expect(tasks.x).toBeGreaterThan(identity.x + identity.width)
+  }
+  expect(await page.locator('.studio-body').evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true)
+  await page.screenshot({ path: `test-results/studio-speakquest-${width}.png` })
   await page.getByRole('textbox', { name: 'Judul paket' }).fill('Perkenalan kelas VIII')
   await page.getByRole('button', { name: 'Simpan & terbitkan' }).click()
   await expect(page.getByRole('status')).toContainText('Materi terbit')
