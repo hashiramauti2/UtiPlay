@@ -2,6 +2,14 @@
 
 Terakhir diperbarui: 30 Oktober 2026 (WITA).
 
+## Arahan sesi berikutnya — kapasitas dan presentasi live, 30 Oktober 2026
+
+- Pengguna melaporkan sesi Kahoot yang dipakainya terbatas 40 peserta sehingga 54 siswa dibagi menjadi dua sesi. Target lanjutan UtiPlay adalah **minimal 100 peserta dalam satu permainan**. Ini kebutuhan produk dan target pembuktian, belum kapasitas produksi yang terverifikasi.
+- Referensi alur: tampilkan isi pertanyaan terlebih dahulu, hitung mundur 3–2–1, lalu buka pilihan dan fase menjawab. Finalkan waktu baca/persiapan, awal deadline server, kebijakan peserta terlambat/reconnect, dan kapan kunci boleh ditampilkan sebelum implementasi.
+- Pilihan presentasi yang diminta: LCD menampilkan soal lengkap dan HP hanya tombol jawaban; untuk siswa yang kesulitan melihat LCD, host dapat beralih ke soal lengkap di HP **saat permainan sedang berlangsung**. Periksa dahulu baseline `projector/devices`; permintaan perubahan saat live harus diperlakukan sebagai kebutuhan tambahan sampai jalur kontrol host, broadcast, dan sinkronisasi peserta diperiksa.
+- Lima screenshot Kahoot lanjutan memperjelas referensi: sesudah simpan tersedia tindakan coba demo/host/bagikan; demo memperlihatkan LCD dan HP berdampingan, mulai dari lobby/PIN, persiapan, pertanyaan tanpa opsi, lalu opsi LCD lengkap dan tombol simbol/warna di HP. Pertimbangkan simulator dua layar agar guru dapat menguji alur peserta sebelum acara. Ini referensi UX untuk sesi berikutnya, bukan permintaan memindahkan fitur host ke Arcade mandiri atau menambahkan mode lecture sekarang.
+- Pengguna menyebut pekerjaan ini untuk **sesi berikutnya**. Giliran ini menuntaskan [editor visual Arcade](../arcade/VISUAL-EDITOR-CHECKPOINT.md), tanpa menaikkan konfigurasi peserta atau mengubah aturan live. Gate hosting/54–60 perangkat yang terdahulu tetap terbuka; target 100 memerlukan audit source/env aktual, pengujian bertahap, burst jawaban, reconnect, dan penerimaan hosting/perangkat sebelum dinyatakan didukung.
+
 ## Halaman gabung PIN bersama — 30 Oktober 2026
 
 - Koreksi berdasarkan tangkapan layar produksi pengguna setelah rilis awal: form sekarang **di tengah pada desktop maupun HP**, lebar maksimal 380 px; judul satu baris maksimal 34 px, input 56 px, padding dan petunjuk lebih ringkas. Badge dekorasi mengambang dihapus. Konten benar-benar diperkecil agar kartu tidak perlu menggulir pada kondisi masuk normal; overflow tetap tersedia untuk formulir/pesan luar biasa agar kontrol tidak terpotong.

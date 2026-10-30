@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { mockUi } from './fixtures/studio'
-import { openArcadeQuestion } from './fixtures/arcade-editor'
+import { closeArcadeProperties, openArcadeProperties, openArcadeQuestion } from './fixtures/arcade-editor'
 
 const API = process.env.E2E_PLAY_API_BASE_URL || 'http://127.0.0.1:8010'
 async function editor(page: Page, game: 'pick-a-side' | 'word-pull') {
@@ -112,7 +112,9 @@ for (const width of [320, 390, 1440]) test(`Arcade structured fields preserve an
   await page.setViewportSize({ width, height: 900 }); await mockUi(page)
   await page.goto('/?view=studio&game=arcade&pack=new-mixed')
   await openArcadeQuestion(page, 3)
+  await openArcadeProperties(page, 3)
   await expect(page.getByRole('combobox', { name: /^Jenis permainan soal/ })).toHaveCount(1)
+  await closeArcadeProperties(page)
   await page.getByLabel('Kunci jawaban soal 3', { exact: true }).selectOption('1')
   await page.getByRole('button', { name: 'Hapus pilihan A soal 3' }).click()
   await expect(page.getByLabel('Kunci jawaban soal 3', { exact: true })).toHaveValue('0')

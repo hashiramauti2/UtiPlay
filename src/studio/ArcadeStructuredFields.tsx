@@ -1,4 +1,5 @@
 import { arcadeChoiceRows, fillEditorSegments, removeArcadeChoice, toggleFillAnswer, type ArcadeQuestionDraft } from './arcade-draft'
+import { Icon } from '../ui/Icon'
 
 type Props = { q: ArcadeQuestionDraft; index: number; update: (value: Partial<ArcadeQuestionDraft>) => void }
 
@@ -6,11 +7,12 @@ export function ArcadeChoiceFields({ q, index, update }: Props) {
   const options = arcadeChoiceRows(q.options)
   const n = index + 1
   return <fieldset className="studio-row-builder arcade-choice-builder"><legend>Pilihan jawaban soal {n}</legend>
-    <p className="studio-help">Isi 2–4 pilihan berbeda, lalu pilih kunci jawaban. Urutan pilihan diacak saat bermain.</p>
-    {options.map((option, i) => <div className="studio-builder-row" key={i}>
-      <div className="studio-field"><label htmlFor={`choice-${q.id}-${i}`}>Pilihan {String.fromCharCode(65 + i)} soal {n}</label><input id={`choice-${q.id}-${i}`} required maxLength={200} value={option} onChange={event => update({ options: options.map((value, j) => j === i ? event.target.value : value).join('\n') })} /></div>
-      <button type="button" className="studio-button" disabled={options.length <= 2} aria-label={`Hapus pilihan ${String.fromCharCode(65 + i)} soal ${n}`} onClick={() => update(removeArcadeChoice(q, i))}>Hapus</button>
-    </div>)}
+    <p className="studio-help">Isi 2–4 pilihan berbeda. Tandai centang pada jawaban yang benar. Urutan pilihan diacak saat bermain.</p>
+    <div className="arcade-choice-grid">{options.map((option, i) => <div className={`arcade-answer-card arcade-answer-${i}${q.answer === i ? ' is-correct' : ''}`} key={i}>
+      <div className="arcade-answer-heading"><label htmlFor={`choice-${q.id}-${i}`}><span className="arcade-answer-letter">{String.fromCharCode(65 + i)}</span><span>Pilihan {String.fromCharCode(65 + i)} soal {n}</span></label><label className="arcade-answer-key" title="Tandai sebagai jawaban benar"><input type="radio" name={'arcade-key-' + q.id} aria-label={`Jadikan pilihan ${String.fromCharCode(65 + i)} soal ${n} sebagai jawaban benar`} checked={q.answer === i} onChange={() => update({ answer: i })} /><span className="arcade-answer-tick"><Icon name="check" /></span></label></div>
+      <textarea id={`choice-${q.id}-${i}`} aria-label={`Pilihan ${String.fromCharCode(65 + i)} soal ${n}`} rows={2} required maxLength={200} placeholder={'Tulis pilihan ' + String.fromCharCode(65 + i) + '…'} value={option} onChange={event => update({ options: options.map((value, j) => j === i ? event.target.value.replace(/\r?\n/g, ' ') : value).join('\n') })} />
+      <div className="arcade-answer-footer"><small>{q.answer === i ? 'Jawaban benar' : 'Pilihan jawaban'}</small><button type="button" disabled={options.length <= 2} aria-label={`Hapus pilihan ${String.fromCharCode(65 + i)} soal ${n}`} onClick={() => update(removeArcadeChoice(q, i))}><Icon name="close" /><span>Hapus</span></button></div>
+    </div>)}</div>
     <button type="button" className="studio-button" disabled={options.length >= 4} onClick={() => update({ options: [...options, ''].join('\n') })}>Tambah pilihan</button>
     <div className="studio-field"><label htmlFor={`arcade-answer-${q.id}`}>Kunci jawaban soal {n}</label><select id={`arcade-answer-${q.id}`} value={q.answer} onChange={event => update({ answer: Number(event.target.value) })}><option value={-1} disabled>Pilih kunci jawaban</option>{options.map((option, i) => <option key={i} value={i}>{String.fromCharCode(65 + i)}. {option || '(belum diisi)'}</option>)}</select></div>
     {q.answer < 0 && <p className="studio-error" role="alert">Pilihan yang menjadi kunci dihapus. Pilih kunci jawaban kembali.</p>}

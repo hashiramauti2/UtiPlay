@@ -190,15 +190,17 @@ export function StudioPage({ session }: { session: PlaySession }) {
   }, [packs, search, statusFilter])
 
   const bankEditorOpen = section === 'games' && game === 'question-bank' && editingPackId !== null
+  const arcadeEditorOpen = section === 'games' && game === 'arcade' && editingPackId !== null && canAuthor
+  const focusedEditorOpen = bankEditorOpen || arcadeEditorOpen
 
   return (
-    <div className={`arcade-shell arcade-scrollbar studio-shell${compact ? ' studio-is-compact' : ''}${bankEditorOpen ? ' studio-bank-editor' : ''}`}>
+    <div className={`arcade-shell arcade-scrollbar studio-shell${compact ? ' studio-is-compact' : ''}${bankEditorOpen ? ' studio-bank-editor' : ''}${arcadeEditorOpen ? ' studio-arcade-editor' : ''}`}>
       <a className="skip-link" href="#studio-content">Lewati ke konten utama</a>
-      {!bankEditorOpen && <AppHeader current="studio" />}
+      {!focusedEditorOpen && <AppHeader current="studio" />}
       <div className="studio-layout">
-      {!bankEditorOpen && <StudioNavigation section={section} game={game} onNavigate={navigate} />}
+      {!focusedEditorOpen && <StudioNavigation section={section} game={game} onNavigate={navigate} />}
       <main className="studio-body arcade-scrollbar" id="studio-content" tabIndex={-1} key={`${section}-${game}`}>
-        {!bankEditorOpen && <div className="studio-page-heading">
+        {!focusedEditorOpen && <div className="studio-page-heading">
           <div><span className="section-kicker">UtiPlay Studio</span><h1>{section === 'dashboard' ? 'Dashboard' : section === 'settings' ? 'Pengaturan' : game === 'question-bank' ? 'Bank Soal' : game === 'language-lab' ? 'SpeakQuest' : game === 'arcade' ? 'Arcade' : game === 'word-search' ? 'Cari Kata' : game === 'word-pull' ? 'Word Pull' : 'Pick A Side'}</h1><p>{section === 'dashboard' ? 'Dari ide kecil, jadi keseruan satu kelas.' : section === 'settings' ? 'Atur ruang kerja yang nyaman untukmu.' : game === 'question-bank' ? 'Impor Excel dan siapkan bank soal untuk Live Tournament.' : game === 'language-lab' ? 'Siapkan latihan speaking dan listening bertahap.' : game === 'arcade' ? 'Susun tantangan berurutan untuk mengejar waktu dan poin.' : game === 'word-search' ? 'Buat paket kosakata sendiri, simpan, dan mainkan kembali.' : game === 'word-pull' ? 'Rangkai tantangan kosakata untuk adu cepat antartim.' : 'Siapkan kuis dua pilihan, ajak kelas bergerak bersama.'}</p></div>
           <a className="studio-button studio-back-games" href="/#games"><Icon name="game" />Koleksi game<Icon name="arrowUpRight" /></a>
         </div>}
@@ -206,7 +208,7 @@ export function StudioPage({ session }: { session: PlaySession }) {
         {section === 'settings' && <StudioSettings session={session} compact={compact} onCompactChange={setCompact} />}
         {section === 'games' && <>
         {game === 'question-bank' && <QuestionBankStudio key={editingPackId ?? 'list'} owner={session.id} packId={editingPackId} canAuthor={canAuthor} onOpen={openPack} onExit={closePack} />}
-        {game === 'arcade' && <ArcadeStudio key={editingPackId ?? 'list'} owner={session.id} packId={editingPackId} canAuthor={canAuthor} onOpen={openPack} onExit={closePack} />}
+        {game === 'arcade' && <ArcadeStudio key={editingPackId ?? 'list'} owner={session.id} packId={editingPackId} canAuthor={canAuthor} onOpen={openPack} onExit={closePack} navigation={arcadeEditorOpen ? <StudioNavigation section={section} game={game} onNavigate={navigate} compact /> : undefined} />}
         {game === 'language-lab' && <LanguageLabStudio key={editingPackId ?? 'list'} packId={editingPackId} onOpen={openPack} onExit={closePack} />}
         {game === 'word-search' && <WordSearchStudio key={editingPackId ?? 'list'} packId={editingPackId} canAuthor={canAuthor} onOpen={openPack} onExit={closePack} />}
         {game === 'pick-a-side' && <nav className="studio-tabs studio-scope-tabs" aria-label="Tab Studio">

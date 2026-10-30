@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { DIFFICULTIES, type Difficulty } from '../games/word-search/engine'
-import { QUESTION_LABELS, type QuestionType } from '../games/arcade/engine'
 import { type ArcadeQuestionDraft } from './arcade-draft'
+import { Icon } from '../ui/Icon'
 import { ArcadeChoiceFields, ArcadeFillFields, ArcadeGroupFields, ArcadePairFields } from './ArcadeStructuredFields'
 import { readAudioFile, SAMPLE_AUDIO_URL } from '../games/arcade/audio-source'
 import { ArcadeAudioPlayer } from '../games/arcade/ArcadeAudioPlayer'
@@ -22,7 +22,7 @@ export function ArcadeQuestionFields({ q, index, update, timed = true, onAudioBu
   }
   const n = index + 1
   const field = (key: string, label: string, children: ReactNode, help?: string) => <div className="studio-field"><label htmlFor={`arcade-${key}-${q.id}`}>{label}</label>{children}{help && <p className="studio-pack-meta">{help}</p>}</div>
-  const input = (key: 'title' | 'prompt' | 'imageUrl' | 'imageAlt', label: string, maxLength: number) => field(key, label, <input id={`arcade-${key}-${q.id}`} required maxLength={maxLength} value={q[key]} onChange={(event) => update({ [key]: event.target.value })} />)
+  const input = (key: 'imageUrl' | 'imageAlt', label: string, maxLength: number) => field(key, label, <input id={`arcade-${key}-${q.id}`} required maxLength={maxLength} value={q[key]} onChange={(event) => update({ [key]: event.target.value })} />)
   const area = (key: 'words' | 'sentence' | 'distractors', label: string, help: string, required = true) => field(key, label, <textarea id={`arcade-${key}-${q.id}`} rows={4} maxLength={key === 'sentence' ? 800 : 2000} required={required} value={q[key]} onChange={(event) => update({ [key]: event.target.value })} />, help)
   const imageFile = (file?: File) => {
     if (!file) return
@@ -34,24 +34,13 @@ export function ArcadeQuestionFields({ q, index, update, timed = true, onAudioBu
     reader.readAsDataURL(file)
   }
   return <>
-    <div className="arcade-question-metadata">
-    {field('type', `Jenis permainan soal ${n}`, <select id={`arcade-type-${q.id}`} value={q.type} onChange={(event) => {
-      const type = event.target.value as QuestionType
-      update({ type, ...(type === 'audio-quiz' && ['Manakah bahasa Inggris dari buku?', 'Logo aplikasi apakah ini?', 'Bumi mengelilingi Matahari.'].includes(q.prompt) ? { prompt: 'Berapa bunyi yang kamu dengar?', options: 'Dua\nTiga\nEmpat\nLima', answer: 1 } : {}), ...(type === 'true-false' && ['Manakah bahasa Inggris dari buku?', 'Logo aplikasi apakah ini?'].includes(q.prompt) ? { prompt: 'Bumi mengelilingi Matahari.' } : {}), ...(type === 'fill' && !q.sentence.includes('*') ? { sentence: 'I *go* to *school* every day.' } : {}), ...(type === 'scramble' ? { sentence: q.sentence.replace(/\*/g, '') } : {}), ...(type === 'image-quiz' && q.prompt === 'Manakah bahasa Inggris dari buku?' ? { prompt: 'Logo aplikasi apakah ini?', options: 'UtiPlay\nUtiClass\nKalkulator\nKamera', answer: 0 } : {}) })
-    }}>{(Object.entries(QUESTION_LABELS) as [QuestionType, string][]).map(([type, label]) => <option key={type} value={type}>{label}</option>)}</select>)}
-    {input('title', `Judul soal ${n}`, 100)}
-    {timed && field('time', `Waktu awal soal ${n} (detik)`, <input id={`arcade-time-${q.id}`} type="number" min={10} max={300} step={1} required value={Number.isNaN(q.seconds) ? '' : q.seconds} onChange={(event) => update({ seconds: event.target.valueAsNumber })} />)}
-    </div>
+    {['multiple-choice', 'image-quiz', 'audio-quiz', 'true-false'].includes(q.type) && <div className="studio-field arcade-prompt-field"><label htmlFor={'arcade-prompt-' + q.id}>{q.type === 'true-false' ? `Pernyataan soal ${n}` : `Pertanyaan soal ${n}`}</label><textarea id={'arcade-prompt-' + q.id} rows={2} maxLength={500} required placeholder="Tulis pertanyaanmu di sini…" value={q.prompt} onChange={event => update({ prompt: event.target.value })} /><span>{q.prompt.length}/500</span></div>}
     {q.type === 'word-search' && <>
       {field('difficulty', `Tingkat soal ${n}`, <select id={`arcade-difficulty-${q.id}`} value={q.difficulty} onChange={(event) => update({ difficulty: event.target.value as Difficulty })}>{(Object.keys(DIFFICULTIES) as Difficulty[]).map((level) => <option key={level} value={level}>{DIFFICULTIES[level].label} · {DIFFICULTIES[level].size} × {DIFFICULTIES[level].size}</option>)}</select>)}
       {area('words', `Daftar kata soal ${n}`, `3–${DIFFICULTIES[q.difficulty].size} kata, masing-masing 2–${DIFFICULTIES[q.difficulty].size} huruf A–Z. Pisahkan dengan baris baru atau koma. ${timed ? 'Setiap kata memberi +10 detik.' : 'Bonus waktu mengikuti pengaturan alur permainan.'}`)}
       <WordSearchPreview words={q.words} difficulty={q.difficulty} />
     </>}
     {(q.type === 'memory' || q.type === 'matching') && <><ArcadePairFields q={q} index={index} update={update} /><p className="studio-help">{timed ? `${q.type === 'memory' ? '+5' : '+3'} detik per pasangan benar.` : 'Bonus waktu mengikuti pengaturan alur permainan.'}</p></>}
-    {(q.type === 'multiple-choice' || q.type === 'image-quiz' || q.type === 'audio-quiz') && <>
-      {input('prompt', `Pertanyaan soal ${n}`, 500)}
-      <ArcadeChoiceFields q={q} index={index} update={update} />
-    </>}
     {q.type === 'audio-quiz' && <>
       {field('audio', `Unggah audio soal ${n}`, <input id={`arcade-audio-${q.id}`} type="file" accept="audio/mpeg,audio/wav,audio/x-wav,audio/ogg,audio/mp4,audio/x-m4a,.mp3,.wav,.ogg,.m4a" onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ''; void uploadAudio(file) }} />, 'MP3, WAV, OGG, atau M4A maksimal 750 KB. Gunakan rekaman singkat; total paket maksimal 5 MB.')}
       {q.audioUrl === SAMPLE_AUDIO_URL && <p className="studio-pack-meta">Audio contoh: tiga nada pendek. Unggah rekamanmu untuk menggantinya.</p>}
@@ -65,10 +54,11 @@ export function ArcadeQuestionFields({ q, index, update, timed = true, onAudioBu
       {q.imageUrl.startsWith('data:') && <button type="button" className="studio-button" onClick={() => update({ imageUrl: '' })}>Ganti dengan URL gambar</button>}
       {input('imageAlt', `Deskripsi gambar soal ${n}`, 160)}
       {imageError && <p className="studio-error" role="alert">{imageError}</p>}
-      {q.imageUrl && <img className="am-upload-preview" src={q.imageUrl} alt="Pratinjau gambar soal" />}
+      {q.imageUrl && <div className="arcade-image-stage"><img className="am-upload-preview" src={q.imageUrl} alt="Pratinjau gambar soal" /><p>Gambar akan diburamkan saat dimainkan sebagai Tebak Gambar.</p></div>}
     </>}
+    {(q.type === 'multiple-choice' || q.type === 'image-quiz' || q.type === 'audio-quiz') && <ArcadeChoiceFields q={q} index={index} update={update} />}
     {q.type === 'true-false' && <>
-      {input('prompt', `Pernyataan soal ${n}`, 500)}
+      <div className="arcade-truth-grid" role="group" aria-label={`Tandai jawaban benar soal ${n}`}>{[true, false].map((truth, i) => <button type="button" key={String(truth)} className={`arcade-answer-card arcade-answer-${i}${q.truth === truth ? ' is-correct' : ''}`} aria-pressed={q.truth === truth} onClick={() => update({ truth })}><strong>{truth ? 'Benar' : 'Salah'}</strong><span className="arcade-answer-tick"><Icon name="check" /></span><small>{q.truth === truth ? 'Jawaban benar' : 'Jadikan jawaban benar'}</small></button>)}</div>
       {field('truth', `Kunci Benar atau Salah soal ${n}`, <select id={`arcade-truth-${q.id}`} value={String(q.truth)} onChange={(event) => update({ truth: event.target.value === 'true' })}><option value="true">Benar (True)</option><option value="false">Salah (False)</option></select>, 'Pemain memilih Benar atau Salah. Urutan kedua tombol tetap; bantuan 50:50 tidak digunakan.')}
     </>}
     {q.type === 'scramble' && area('sentence', `Kalimat benar soal ${n}`, 'Tulis kalimat dalam urutan yang benar, 2–24 potongan kata. Kata-katanya akan diacak saat dimainkan.')}

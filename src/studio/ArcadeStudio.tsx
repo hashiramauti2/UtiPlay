@@ -1,5 +1,5 @@
 import { ArcadeAudioProvider } from '../games/arcade/ArcadeAudio'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Icon } from '../ui/Icon'
 import { useUi } from '../ui/UiContext'
 import { useUnsavedChanges } from '../ui/use-unsaved-changes'
@@ -14,7 +14,7 @@ import { defaultArcadeCover } from '../games/arcade/covers'
 import { arcadeApi, type ArcadeCloudPack, type ArcadeVisibility } from '../services/arcade-api'
 import { PlayApiError } from '../services/play-api'
 
-type Props = { owner: string; packId: string | null; canAuthor: boolean; onOpen: (id: string) => void; onExit: () => void }
+type Props = { owner: string; packId: string | null; canAuthor: boolean; onOpen: (id: string) => void; onExit: () => void; navigation?: ReactNode }
 function readPacks(owner: string) {
   try { return { packs: loadArcadeDrafts(owner), error: '' } }
   catch (error) { return { packs: [] as ArcadePack[], error: error instanceof Error ? error.message : 'Draf belum dapat dibaca.' } }
@@ -47,7 +47,7 @@ function CloudEditor(props: Props) {
   return pack ? <ArcadeEditor {...props} initialPack={pack} /> : <section className="studio-panel"><h2>Memuat paket akun</h2>{error && <p role="alert">{error}</p>}<button type="button" className="studio-button" onClick={() => setAttempt((v) => v + 1)}>Coba lagi</button><button type="button" className="studio-button" onClick={props.onExit}>Daftar paket</button></section>
 }
 
-function ArcadeEditor({ owner, packId, onOpen, onExit, initialPack }: Props & { initialPack?: ArcadeCloudPack }) {
+function ArcadeEditor({ owner, packId, onOpen, onExit, initialPack, navigation }: Props & { initialPack?: ArcadeCloudPack }) {
   const isNew = packId === 'new' || packId === 'new-mixed'
   const [initial] = useState(() => {
     try {
@@ -64,6 +64,8 @@ function ArcadeEditor({ owner, packId, onOpen, onExit, initialPack }: Props & { 
   const [notice, setNotice] = useState('')
   const [preview, setPreview] = useState<ArcadePack | null>(null)
   const previewScroll = useRef(0)
+  const previewCanvasScroll = useRef(0)
+  const previewOrigin = useRef('arcade-preview-button')
   const [remote, setRemote] = useState(initialPack ?? null)
   const [subject, setSubject] = useState(initialPack?.subject ?? 'Umum')
   const [visibility, setVisibility] = useState<ArcadeVisibility>(initialPack?.visibility ?? 'unlisted')
@@ -152,20 +154,47 @@ function ArcadeEditor({ owner, packId, onOpen, onExit, initialPack }: Props & { 
     setDraft({ ...draft, questions }); setNotice('')
     selectQuestion(questions[Math.min(index, questions.length - 1)].id)
   }
+  const openPreview = (questionId?: string) => {
+    if (!draft || busy || audioBusy || coverBusy) return
+    const index = questionId ? draft.questions.findIndex(q => q.id === questionId) : -1
+    try {
+      let source = draft
+      if (index >= 0) {
+        const question = draft.questions[index]
+        const stage = draft.questions.slice(0, index + 1).reverse().find(q => q.stageStart) ?? draft.questions[0]
+        source = { ...draft, title: draft.title.trim().length >= 3 ? draft.title : 'Pratinjau soal', questions: [{ ...question, ...(draft.flow?.mode === 'staged' ? { stageStart: true, stageSeconds: stage.stageSeconds ?? draft.flow.seconds } : {}) }] }
+      }
+      const pack = packOf(source)
+      previewScroll.current = document.querySelector<HTMLElement>('.studio-body')?.scrollTop ?? 0
+      previewCanvasScroll.current = document.querySelector<HTMLElement>('.arcade-canvas-scroll')?.scrollTop ?? 0
+      previewOrigin.current = index >= 0 ? 'arcade-question-preview' : 'arcade-preview-button'
+      setPreview(pack); setError('')
+    } catch (problem) {
+      const mapped = index >= 0 && problem instanceof Error ? new Error(problem.message.replace(/^Periksa soal 1:/, `Periksa soal ${index + 1}:`)) : problem
+      showProblem(mapped, 'Periksa isi paket.')
+    }
+  }
   if (preview) return <ArcadeGame previewPack={preview} onExit={() => {
     setPreview(null)
     requestAnimationFrame(() => {
       const content = document.querySelector<HTMLElement>('.studio-body')
       if (content) content.scrollTop = previewScroll.current
-      document.getElementById('arcade-preview-button')?.focus({ preventScroll: true })
+      const canvas = document.querySelector<HTMLElement>('.arcade-canvas-scroll')
+      if (canvas) canvas.scrollTop = previewCanvasScroll.current
+      document.getElementById(previewOrigin.current)?.focus({ preventScroll: true })
     })
   }} />
-  return <ArcadeAudioProvider silent><section className="studio-panel arcade-editor">
-    <div className="studio-panel-heading"><div><span className="arcade-editor-eyebrow">STUDIO / ARCADE</span><h2>{isNew ? 'Paket Arcade baru' : 'Edit paket Arcade'}</h2><p>Siapkan game, susun soal, lalu bagikan tantanganmu.</p></div><button type="button" className="studio-button" disabled={busy} onClick={() => { void requestNavigation(onExit) }}><Icon name="arrowLeft" />Daftar paket</button></div>
-    {draft && <form id="arcade-editor-form" noValidate onSubmit={save} onChange={() => { setNotice(''); setError('') }} className="studio-editor-form" aria-busy={busy}>
-      <fieldset disabled={busy || audioBusy || coverBusy} className="am-editor-fields">
-      <ArcadeEditorWorkspace draft={draft} onChange={setDraft} step={step} onStep={setStep} selectedId={selectedId} onSelect={selectQuestion} update={update} move={move} remove={remove} subject={subject} onSubject={setSubject} visibility={visibility} onVisibility={setVisibility} remote={remote} busy={busy} onCoverBusy={setCoverBusy} onAudioBusy={setAudioBusy} onProblem={showProblem} feedback={<>{audioBusy && <p className="studio-notice" role="status">Menyiapkan media soal…</p>}{error && <p className="studio-error" role="alert">{error}</p>}{notice && <p className="studio-notice" role="status">{notice}</p>}</>} />
-      <div className="studio-editor-actions arcade-editor-actions"><p className="studio-save-state" role="status">{busy ? 'Menyimpan paket…' : dirty ? 'Ada perubahan belum disimpan.' : initialPack ? 'Semua perubahan tersimpan di akun.' : 'Draf tersimpan di browser ini.'}</p><button type="submit" className="studio-button studio-button-primary" disabled={!dirty || busy || audioBusy || coverBusy}>{busy ? 'Menyimpan…' : initialPack ? 'Simpan perubahan ke akun' : 'Simpan draf latihan'}</button>{!initialPack && <button type="button" className="studio-button" disabled={busy || audioBusy || coverBusy} onClick={() => { void saveAccount() }}>Simpan ke akun</button>}{initialPack && step === 'review' && <button type="button" className="studio-button" disabled={dirty || busy} onClick={() => { void publish() }}>{dirty ? 'Simpan sebelum menerbitkan' : remote?.status === 'archived' ? 'Terbitkan kembali' : 'Terbitkan tantangan'}</button>}<button id="arcade-preview-button" type="button" aria-label="Pratinjau putaran" disabled={busy || audioBusy || coverBusy} className="studio-button" onClick={() => { if (!draft) return; try { const pack = packOf(draft); previewScroll.current = document.querySelector<HTMLElement>('.studio-body')?.scrollTop ?? 0; setPreview(pack); setError('') } catch (problem) { showProblem(problem, 'Periksa isi paket.') } }}><Icon name="play" />Pratinjau</button></div>
+  const locked = busy || audioBusy || coverBusy
+  const saveLabel = busy ? 'Menyimpan…' : initialPack ? 'Simpan perubahan ke akun' : 'Simpan draf latihan'
+  return <ArcadeAudioProvider silent><section className="studio-panel arcade-editor" data-step={step}>
+    <header className="arcade-commandbar">
+      <div className="arcade-commandbar-identity">{navigation}<button type="button" className="studio-button arcade-exit-editor" aria-label="Daftar paket" title="Daftar paket" disabled={busy} onClick={() => { void requestNavigation(onExit) }}><Icon name="arrowLeft" /></button><div><span className="arcade-editor-eyebrow">UTIPLAY / ARCADE</span><h2 title={draft?.title}>{draft?.title || 'Paket Arcade'}</h2></div></div>
+      <div className="arcade-editor-actions"><button id="arcade-preview-button" type="button" aria-label="Pratinjau putaran" disabled={locked || !draft} className="studio-button" onClick={() => openPreview()}><Icon name="play" /><span>Pratinjau</span></button>{!initialPack && <button type="button" className="studio-button" aria-label="Simpan ke akun" disabled={locked || !draft} onClick={() => { void saveAccount() }}><Icon name="user" /><span>Ke akun</span></button>}<button type="submit" form="arcade-editor-form" aria-label={saveLabel} className="studio-button studio-button-primary" disabled={!dirty || locked}>{busy ? 'Menyimpan…' : 'Simpan'}</button>{initialPack && step === 'review' && <button type="button" className="studio-button arcade-publish-button" disabled={dirty || locked} onClick={() => { void publish() }}>{dirty ? 'Simpan sebelum menerbitkan' : remote?.status === 'archived' ? 'Terbitkan kembali' : 'Terbitkan tantangan'}</button>}</div>
+      <p className="studio-save-state arcade-save-state" role="status">{busy ? 'Menyimpan paket…' : audioBusy || coverBusy ? 'Menyiapkan media…' : dirty ? 'Ada perubahan belum disimpan.' : initialPack ? 'Semua perubahan tersimpan di akun.' : 'Draf tersimpan di browser ini.'}</p>
+    </header>
+    {draft && <form id="arcade-editor-form" noValidate onSubmit={save} onChange={() => { setNotice(''); setError('') }} className="studio-editor-form" aria-busy={locked}>
+      <fieldset disabled={locked} className="am-editor-fields">
+      <ArcadeEditorWorkspace draft={draft} onChange={setDraft} step={step} onStep={setStep} selectedId={selectedId} onSelect={selectQuestion} update={update} move={move} remove={remove} subject={subject} onSubject={setSubject} visibility={visibility} onVisibility={setVisibility} remote={remote} busy={locked} onCoverBusy={setCoverBusy} onAudioBusy={setAudioBusy} onProblem={showProblem} onPreview={openPreview} feedback={<>{audioBusy && <p className="studio-notice" role="status">Menyiapkan media soal…</p>}{error && <p className="studio-error" role="alert">{error}</p>}{notice && <p className="studio-notice" role="status">{notice}</p>}</>} />
       </fieldset>
     </form>}
     {!draft && error && <p className="studio-error" role="alert">{error}</p>}

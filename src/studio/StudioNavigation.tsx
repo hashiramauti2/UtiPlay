@@ -2,9 +2,9 @@ import { useRef, useState } from 'react'
 import { Icon } from '../ui/Icon'
 import { STUDIO_GAMES, type StudioGame, type StudioSection } from './studio-navigation'
 
-type Props = { section: StudioSection; game: StudioGame; onNavigate: (section: StudioSection, game?: StudioGame) => void }
+type Props = { section: StudioSection; game: StudioGame; onNavigate: (section: StudioSection, game?: StudioGame) => void; compact?: boolean }
 
-export function StudioNavigation({ section, game, onNavigate }: Props) {
+export function StudioNavigation({ section, game, onNavigate, compact = false }: Props) {
   const [gamesOpen, setGamesOpen] = useState(true)
   const drawer = useRef<HTMLDialogElement>(null)
   const menuButton = useRef<HTMLButtonElement>(null)
@@ -28,8 +28,8 @@ export function StudioNavigation({ section, game, onNavigate }: Props) {
   </>
 
   return <>
-    <aside className="studio-sidebar arcade-scrollbar">{navigation(false)}</aside>
-    <div className="studio-mobile-bar"><button ref={menuButton} type="button" className="studio-menu-button" aria-haspopup="dialog" onClick={() => drawer.current?.showModal()}><Icon name="studio" />Menu Studio<Icon name="chevronDown" /></button><span>{section === 'dashboard' ? 'Dashboard' : section === 'settings' ? 'Pengaturan' : game === 'question-bank' ? 'Bank Soal' : STUDIO_GAMES.find((item) => item.id === game)?.name}</span></div>
+    {!compact && <aside className="studio-sidebar arcade-scrollbar">{navigation(false)}</aside>}
+    <div className={'studio-mobile-bar' + (compact ? ' studio-editor-navigation' : '')}><button ref={menuButton} type="button" className="studio-menu-button" aria-label="Menu Studio" aria-haspopup="dialog" onClick={() => drawer.current?.showModal()}><Icon name="studio" /><span>Menu Studio</span><Icon name="chevronDown" /></button>{!compact && <span>{section === 'dashboard' ? 'Dashboard' : section === 'settings' ? 'Pengaturan' : game === 'question-bank' ? 'Bank Soal' : STUDIO_GAMES.find((item) => item.id === game)?.name}</span>}</div>
     <dialog ref={drawer} className="studio-mobile-drawer arcade-scrollbar" aria-label="Navigasi Studio" onClick={(event) => { if (event.target === event.currentTarget) close() }}><div className="studio-drawer-inner">{navigation(true)}</div></dialog>
   </>
 }

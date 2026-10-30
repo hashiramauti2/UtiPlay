@@ -31,6 +31,8 @@ Di **Studio → UtiPlay Arcade**, akun berakses Studio membuat paket campuran, m
 
 Backend memerlukan migrasi `2026_10_18_160915_create_arcade_tables.php` di repo UtiPlay-API. Skema dan tes SQLite lokal sudah diperiksa; migrasi/deployment produksi belum dilakukan. Checkpoint terbaru: `docs/arcade/MIXED-PRACTICE-CHECKPOINT.md`.
 
+Editor Arcade memakai kartu soal di kiri, kanvas sesuai jenis game di tengah, dan properti di kanan. **Tambah soal** membuka pilihan sepuluh jenis permainan; kunci PG dipilih langsung melalui lingkaran centang di kartu jawaban. **Coba soal** menjalankan latihan satu soal, sedangkan **Pratinjau** mencoba seluruh paket. HP memakai daftar soal bawah dan dialog properti. Status serta bukti lokal: [checkpoint editor visual](docs/arcade/VISUAL-EDITOR-CHECKPOINT.md).
+
 Vertical slice lokal:
 
 - Host Arena: `http://127.0.0.1:5174/?view=host`
