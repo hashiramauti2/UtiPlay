@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { competitionApi, competitionError, QUESTION_TEMPLATE_URL, type BankQuestion, type QuestionBank, type QuestionBankSummary } from '../services/tournament-api'
+import { competitionApi, competitionError, QUESTION_TEMPLATE_URL, tournamentReportPath, type BankQuestion, type QuestionBank, type QuestionBankSummary } from '../services/tournament-api'
 import { useUi } from '../ui/UiContext'
 import { Brand } from '../ui/Brand'
 import { Icon } from '../ui/Icon'
@@ -7,7 +7,6 @@ import { useUnsavedChanges } from '../ui/use-unsaved-changes'
 import { QuestionBankWorkspace } from './QuestionBankWorkspace'
 import { BANK_LIMIT, bankPayloadQuestion, normalizeBankQuestion as normalized, parseQuestionRows, readQuestionFile, bankQuestionIssues, type ImportDefaults } from './question-bank-import'
 import './question-bank.css'
-import { TournamentHistory } from './TournamentHistory'
 import { bankDraftKey, useBankRecovery } from './bank-draft'
 import { BankBulkEdit } from './BankBulkEdit'
 
@@ -17,7 +16,6 @@ const freshQuestion = (): BankQuestion => ({ id: crypto.randomUUID(), type: 'mul
 
 export function QuestionBankStudio(props: Props) {
   const [banks, setBanks] = useState<QuestionBankSummary[]>([])
-  const [historyBank, setHistoryBank] = useState<string | null>(null)
   const [initial, setInitial] = useState<QuestionBank | null>(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
@@ -44,8 +42,7 @@ export function QuestionBankStudio(props: Props) {
   return <section className="studio-panel qb-panel">
     <div className="studio-panel-heading"><div><h2>Bank Soal Lomba</h2><p>Siapkan sampai 500 soal. Impor Excel, periksa kunci, lalu gunakan di Live Tournament.</p></div><div className="am-actions">{templateButton}<button className="studio-button studio-button-primary" onClick={() => props.onOpen('new')}>Impor Excel / buat bank</button></div></div>
     <p className="studio-notice">Punya soal Word atau PDF? Konversi ke template Excel ini, lalu periksa hasilnya sebelum diimpor. Bank tetap pribadi.</p>
-    <ul className="studio-pack-list">{banks.map(bank => <li className="studio-pack-card" key={bank.id}><div><span className="studio-status">{bank.published_version ? `Versi ${bank.published_version} terbit` : 'Draf'}</span><h3>{bank.title}</h3><p>{bank.questions_count} soal · {bank.subject}</p></div><div className="am-actions"><button className="studio-button" onClick={() => props.onOpen(bank.id)}>Edit bank</button><button className="studio-button" aria-expanded={historyBank === bank.id} onClick={() => setHistoryBank(current => current === bank.id ? null : bank.id)}>Riwayat & laporan</button>{bank.published_version && <a className="studio-button" href={`/?game=live-tournament&host=1&bank=${bank.id}`}>Mainkan live</a>}</div></li>)}</ul>
-    {historyBank && <TournamentHistory key={historyBank} bankId={historyBank} />}
+    <ul className="studio-pack-list">{banks.map(bank => <li className="studio-pack-card" key={bank.id}><div><span className="studio-status">{bank.published_version ? `Versi ${bank.published_version} terbit` : 'Draf'}</span><h3>{bank.title}</h3><p>{bank.questions_count} soal · {bank.subject}</p></div><div className="am-actions"><button className="studio-button" onClick={() => props.onOpen(bank.id)}>Edit bank</button><a className="studio-button" href={tournamentReportPath(undefined, bank.id)}>Riwayat & laporan</a>{bank.published_version && <a className="studio-button" href={`/?game=live-tournament&host=1&bank=${bank.id}`}>Mainkan live</a>}</div></li>)}</ul>
     {!banks.length && <p>Belum ada bank soal. Unduh template dan mulai dari file Excel.</p>}
   </section>
 }

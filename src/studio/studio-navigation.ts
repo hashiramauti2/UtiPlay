@@ -1,5 +1,5 @@
 export type StudioGame = 'pick-a-side' | 'word-pull' | 'word-search' | 'arcade' | 'language-lab' | 'question-bank'
-export type StudioSection = 'dashboard' | 'games' | 'settings'
+export type StudioSection = 'dashboard' | 'games' | 'reports' | 'settings'
 
 export const STUDIO_GAMES = [
   { id: 'language-lab', name: 'SpeakQuest', tag: 'Speaking · Listening', description: 'Buat latihan dengar dan bicara dengan level bertahap, respons percakapan, serta pembahasan.', icon: 'mic', launch: '/?game=language-lab' },
@@ -13,7 +13,7 @@ export function readStudioLocation(): { section: StudioSection; game: StudioGame
   const params = new URLSearchParams(window.location.search)
   const section = params.get('section')
   return {
-    section: section === 'settings' ? 'settings' : section === 'dashboard' ? 'dashboard' : params.has('game') || params.has('pack') || section === 'games' ? 'games' : 'dashboard',
+    section: section === 'reports' ? 'reports' : section === 'settings' ? 'settings' : section === 'dashboard' ? 'dashboard' : params.has('game') || params.has('pack') || section === 'games' ? 'games' : 'dashboard',
     game: params.get('game') === 'question-bank' ? 'question-bank' : params.get('game') === 'language-lab' ? 'language-lab' : params.get('game') === 'arcade' ? 'arcade' : params.get('game') === 'word-search' ? 'word-search' : params.get('game') === 'word-pull' ? 'word-pull' : 'pick-a-side',
   }
 }
@@ -22,6 +22,7 @@ export function writeStudioLocation(section: StudioSection, game: StudioGame) {
   const url = new URL(window.location.href)
   url.searchParams.set('view', 'studio')
   url.searchParams.delete('pack')
+  for (const key of ['report', 'bank', 'tab']) url.searchParams.delete(key)
   if (section === 'games') { url.searchParams.set('game', game); url.searchParams.delete('section') }
   else { url.searchParams.set('section', section); url.searchParams.delete('game') }
   const index = (window.history.state?.studioIndex ?? 0) + 1

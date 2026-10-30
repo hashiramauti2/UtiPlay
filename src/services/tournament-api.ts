@@ -25,7 +25,10 @@ export type TournamentSnapshot = {
 }
 export type TournamentCommand = { command_id: string; sequence: number; action: string; display_mode?: 'projector' | 'devices'; reason?: string; confirm_unready?: boolean; question_id?: string; answer?: number; participants?: string[]; count?: number; participant_id?: string; code?: string }
 export type TournamentInfo = { id: string; title: string; identity_mode: 'guest' | 'roster' | 'account'; status: string }
-export type TournamentResults = { records: { id: string; name: string; class_name: string; score: number; tie_score: number; revoked: boolean; rank?: number | null; correct?: number; wrong?: number; blank?: number; void?: number; round_scores: Record<string, number>; answers: Record<string, { choice: number; round: number; kind: string; received_at: number }> }[]; questions: (BankQuestion & { correction?: { void: boolean; answer: number; reason: string } })[]; result_state: string; result_revision: number }
+export type TournamentResults = { records: { id: string; name: string; class_name: string; score: number; tie_score: number; revoked: boolean; rank?: number | null; correct?: number; wrong?: number; blank?: number; void?: number; round_scores: Record<string, number>; answers: Record<string, { choice: number; round: number; kind: string; received_at: number }> }[]; questions: (BankQuestion & { round?: number; kind?: 'main' | 'tie'; correction?: { void: boolean; answer: number; reason: string } })[]; result_state: string; result_revision: number; role?: 'host' | 'participant'; event?: TournamentReportEvent }
+export type TournamentReportEvent = { id: string; title: string; status: string; created_at: string; bank: { id: string; title: string; version: number } }
+export type TournamentReportSummary = TournamentReportEvent & { result_state: string; result_revision: number; participants_count: number; questions_count: number }
+export type TournamentHostReport = TournamentResults & { role: 'host'; event: TournamentReportEvent }
 export type TournamentHistoryEvent = { id: string; title: string; pin: string; status: string; result_state: string; result_revision: number; created_at: string; version: number; participants_count: number }
 
 type Data<T> = { data: T }
@@ -36,6 +39,10 @@ export const competitionApi = {
   cycle: (id: string) => playApi.readCompetition<Data<BankCycleStatus>>('/question-banks/' + segment(id) + '/cycle').then(v => v.data),
   banks: () => playApi.readCompetition<Data<QuestionBankSummary[]>>('/question-banks').then(v => v.data),
   history: (id: string, before?: number) => playApi.readCompetition<Data<{ events: TournamentHistoryEvent[]; next_before: number | null }>>('/question-banks/' + segment(id) + '/history' + (before ? '?before=' + before : '')).then(v => v.data),
+  reports: (filters: { q?: string; bank?: string; status?: string; before?: number }) => {
+    const params = new URLSearchParams(Object.entries(filters).filter(([, value]) => value !== undefined && value !== '').map(([key, value]) => [key, String(value)]))
+    return playApi.readCompetition<Data<{ events: TournamentReportSummary[]; next_before: number | null }>>('/tournaments/reports?' + params).then(value => value.data)
+  },
   bank: (id: string) => playApi.readCompetition<Data<QuestionBank>>('/question-banks/' + segment(id)).then(v => v.data),
   save: (id: string | null, body: { title: string; subject: string; revision?: number; request_id: string; questions: BankQuestion[]; requires_login?: boolean }) => playApi.writeCompetition<Data<QuestionBank>>('/question-banks' + (id ? '/' + segment(id) : ''), body, id ? 'PUT' : 'POST').then(v => v.data),
   publish: (bank: QuestionBank) => playApi.writeCompetition<Data<QuestionBank>>('/question-banks/' + segment(bank.id) + '/publish', { revision: bank.revision, reviewed: true }).then(v => v.data),
@@ -52,3 +59,9 @@ export const competitionApi = {
 }
 export const competitionMedia = (url: string) => PLAY_API_BASE_URL + url
 export const competitionCsvUrl = (id: string) => PLAY_API_BASE_URL + '/api/v1/utiplay/tournaments/' + segment(id) + '/results?format=csv'
+export function tournamentReportPath(id?: string, bankId?: string) {
+  const params = new URLSearchParams({ view: 'studio', section: 'reports' })
+  if (id) params.set('report', id)
+  if (bankId) params.set('bank', bankId)
+  return '/?' + params
+}

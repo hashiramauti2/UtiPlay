@@ -1,5 +1,6 @@
 import { expect, test, type Page, type APIRequestContext } from '@playwright/test'
 import { readFileSync } from 'node:fs'
+import readExcelFile from 'read-excel-file/node'
 import { randomUUID } from 'node:crypto'
 import { mockUi } from './fixtures/studio'
 import type { TournamentSnapshot } from '../src/services/tournament-api'
@@ -72,9 +73,17 @@ test.describe('Panggung live dengan API nyata', () => {
       const history = await request.get(fixture!.api + '/api/v1/utiplay/question-banks/' + fixture!.bank_id + '/history', { headers: { Authorization: 'Bearer ' + fixture!.teacher_token } })
       expect((await history.json()).data.events.some((row: { id: string; participants_count: number }) => row.id === event.id && row.participants_count === 2)).toBe(true)
       await page.goto('/?view=studio&game=question-bank')
-      await page.locator('.studio-pack-card').filter({ hasText: 'Bank Tournament QA 150' }).getByRole('button', { name: 'Riwayat & laporan', exact: true }).click()
-      await page.locator('.qb-history').getByRole('link', { name: 'Buka laporan', exact: true }).and(page.locator('a[href="/?game=live-tournament&room=' + event.id + '"]')).click()
-      await expect(page.locator('.ts-report-row')).toHaveCount(2)
+      await page.locator('.studio-pack-card').filter({ hasText: 'Bank Tournament QA 150' }).getByRole('link', { name: 'Riwayat & laporan', exact: true }).click()
+      await page.locator('.tr-session').filter({ hasText: 'Kuis Live Satu Layar' }).getByRole('link', { name: 'Buka laporan', exact: true }).first().click()
+      await expect(page.getByRole('button', { name: 'Unduh Excel (.xlsx)', exact: true })).toBeVisible()
+      await page.getByRole('button', { name: 'Peserta (2)', exact: true }).click()
+      await expect(page.locator('.tr-table tbody tr')).toHaveCount(2)
+      const downloaded = page.waitForEvent('download')
+      await page.getByRole('button', { name: 'Unduh Excel (.xlsx)', exact: true }).click()
+      const workbook = await readExcelFile((await (await downloaded).path())!)
+      const actualResults = await request.get(fixture!.api + '/api/v1/utiplay/tournaments/' + event.id + '/results', { headers: { Authorization: 'Bearer ' + fixture!.teacher_token } })
+      const actualRecords = (await actualResults.json()).data.records as { rank: number; name: string; class_name: string; score: number; tie_score: number }[]
+      expect(workbook[1].data.slice(4).map(row => row.slice(0, 5))).toEqual(actualRecords.map(record => [record.rank, record.name, record.class_name, record.score, record.tie_score]))
     } finally { await Promise.all(contexts.map(context => context.close())) }
   })
   test('without LCD students see full question, and teacher chooses the mode before opening lobby', async ({ page, browser, request }) => {
