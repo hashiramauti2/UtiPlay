@@ -1,6 +1,8 @@
 # PRD UtiPlay — Bank Soal, Live Tournament, Misi, dan Akses Terkunci
 
-Tanggal: 30 Oktober 2026 (WITA). Versi: 1.8.
+Tanggal: 31 Oktober 2026 (WITA). Versi: 1.9.
+
+Tambahan v1.9: halaman Laporan Live Tournament di Studio, daftar sesi milik host, tab ringkasan/peserta/soal, dan unduhan `.xlsx` empat lembar dengan peringkat/poin/jawaban per soal. Peringkat mengikuti server, koreksi/pembatalan dan hasil sementara/final direkam, serta jawaban peserta lain tetap terlindungi. Bukti dan status publikasi berada di checkpoint.
 
 Tambahan v1.8: target Live Tournament minimal 100 peserta individual, waktu membaca soal sebelum hitung mundur 3–2–1/pembukaan pilihan, serta penggantian tampilan LCD ↔ soal lengkap di HP saat live. Implementasi lokal tersedia; uji 100 sesi menerima seluruh 200 jawaban, dan 101 koneksi Supabase nyata menerima seluruh perubahan host yang diperiksa. Gate kecepatan, beban berkelanjutan/recovery, hosting, dan perangkat fisik belum ditutup. Ini tidak mengubah kapasitas mode Arcade mandiri atau menandakan produksi sudah mendukung 100 peserta.
 
@@ -57,6 +59,15 @@ Satu sesi penerimaan harus memperagakan perjalanan utuh berikut, bukan hanya end
 Nuansa visual harus mengikuti UtiPlay: latar navy, aksen cyan/ungu, kartu pilihan berwarna, maskot yang sudah ada, teks besar, dan animasi singkat yang tidak mengganggu pembacaan. Referensi editor/game show dari pengguna menjadi acuan tata letak dan kemudahan penggunaan; identitas visual tetap UtiPlay. Tampilan proyektor adalah deliverable utama, bukan tabel admin yang diperbesar.
 
 Urutan implementasi dan bukti tersimpan pada checkpoint. Editor baru, join akun, reveal per soal, dan hasil visual tidak dianggap selesai hanya karena salah satunya tersedia. Misi dan akses terjadwal tetap wajib pada roadmap penuh.
+
+### 1.3 Laporan permainan dan ekspor Excel
+
+- Guru membuka **Studio → Laporan** atau tautan laporan dari Bank Soal/panggung hasil. Laporan memiliki halaman dan URL sendiri, bukan hanya rincian di panggung live.
+- Daftar sesi mendukung pencarian judul/bank, filter bank/status, dan pagination. Hanya sesi yang dipandu akun tersebut yang ditampilkan. Sesi aktif dapat dilanjutkan; laporan lengkap tersedia setelah selesai/kedaluwarsa.
+- Detail mempunyai tab Ringkasan, Peserta, dan Soal. Guru melihat urutan juara, total poin utama, poin pemecah seri, jawaban benar/salah/kosong, kunci terkoreksi, soal dibatalkan, dan jawaban tiap peserta. Peringkat sama tetap sama; peserta dikeluarkan tidak masuk akurasi kelas atau papan juara.
+- Excel memakai format `.xlsx` dengan lembar Ringkasan, Peringkat, Soal, dan Jawaban per Soal. Semua peserta/soal terbuka dimuat walau pencarian halaman aktif. Status hasil/revisi, versi bank, serta waktu WITA ikut tercatat. Angka/tanggal bertipe sesuai, pencarian/filter dan freeze header memudahkan penggunaan Excel; teks pengguna tidak dijadikan formula.
+- Poin/ranking tidak diganti dengan aturan kecepatan Kahoot. Poin utama dan poin seri tetap dipisahkan sesuai kontrak Tournament. Akurasi kelas memakai soal utama yang sah; soal seri tidak ditafsirkan kosong untuk peserta yang mungkin tidak mengikutinya.
+- Target pembuktian laporan mencakup 100 peserta × 500 soal / 50.000 jawaban tersimpan, tanpa menyamakannya dengan penerimaan gameplay 100 perangkat. Penerimaan hosting, HP fisik, dan aplikasi Microsoft Excel nyata tetap dicatat terpisah dari tes lokal.
 
 ## 2. Penempatan produk
 

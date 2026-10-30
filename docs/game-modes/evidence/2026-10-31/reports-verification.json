@@ -1,0 +1,50 @@
+{
+  "verified_at": "2026-10-31 WITA",
+  "api": {
+    "tests": 534,
+    "assertions": 9776,
+    "report_tests": 6,
+    "production_report_route_without_auth_http": 401,
+    "workflow_number": 42,
+    "workflow_result": "success",
+    "commit": "085d0e6",
+    "large_fixture": {
+      "saved_answers": 50000,
+      "opened_questions": 500,
+      "main_rounds": 10,
+      "participants": 100
+    },
+    "report_assertions": 71
+  },
+  "frontend": {
+    "unique_chrome_scenarios": 42,
+    "typechecks": "passed",
+    "unit_tests": 235,
+    "build": "passed",
+    "lint": "passed",
+    "commit": "58d31e7"
+  },
+  "xlsx": {
+    "visual_review": "All four sheets imported and rendered with artifact-tool",
+    "sheets": [
+      "Ringkasan",
+      "Peringkat",
+      "Soal",
+      "Jawaban per Soal"
+    ],
+    "roundtrip_reader": "read-excel-file 9.2.0",
+    "large_browser_fixture": {
+      "answer_rows": 50000,
+      "export_ms": 2692,
+      "zip_bytes": 2739507,
+      "environment": "Chrome on one development computer; synthetic API response; separate worker",
+      "questions": 500,
+      "participants": 100
+    }
+  },
+  "limitations": [
+    "Local synthetic report tests do not prove production load or live gameplay capacity",
+    "Physical phones and native Microsoft Excel application were not used",
+    "Production authenticated teacher report/download acceptance is separate from deployment smoke"
+  ]
+}
