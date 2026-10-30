@@ -50,6 +50,7 @@ export const arcadeApi = {
     playApi.writeArcade<Data<ArcadeCloudPack>>('/packs' + (id ? '/' + pathId(id) : ''), { title: pack.title, description: pack.description, cover: pack.cover ?? null, flow: pack.flow ?? null, questions: pack.questions, subject, visibility, ...(id ? { revision } : {}) }, id ? 'PUT' : 'POST').then((v) => v.data),
   publish: (id: string, revision: number) => playApi.writeArcade<Data<ArcadeCloudPack>>('/packs/' + pathId(id) + '/publish', { revision }).then((v) => v.data),
   archive: (id: string) => playApi.writeArcade<Data<ArcadeCloudPack>>('/packs/' + pathId(id) + '/archive', {}).then((v) => v.data),
+  archiveMany: (ids: string[]) => playApi.writeArcade<Data<{ archived_ids: string[]; changed_count: number }>>('/packs/archive', { ids }).then(value => value.data),
   createRun: (id: string, requestId: string, version?: number) => playApi.writeArcade<Data<ArcadeSnapshot>>('/catalog/' + pathId(id) + '/runs', { request_id: requestId, version }).then((v) => v.data),
   snapshot: (id: string) => playApi.readArcade<Data<ArcadeSnapshot>>('/runs/' + pathId(id)).then((v) => v.data),
   command: (run: ArcadeSnapshot, action: 'start' | 'next' | 'challenge', commandId: string, command?: ChallengeCommand) =>

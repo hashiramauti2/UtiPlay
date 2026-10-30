@@ -1,0 +1,107 @@
+import { expect, test, type Page } from '@playwright/test'
+import { SAMPLE_ARCADE_PACK } from '../src/games/arcade/engine'
+import type { ArcadeCloudSummary } from '../src/services/arcade-api'
+import { mockUi } from './fixtures/studio'
+
+const API = process.env.E2E_PLAY_API_BASE_URL || 'http://127.0.0.1:8010'
+function fixtures(): ArcadeCloudSummary[] {
+  return Array.from({ length: 12 }, (_, index) => ({ ...SAMPLE_ARCADE_PACK, id: 'library-' + index, title: `COC Sumpah Pemuda · Sesi ${index + 1}: ${index % 2 ? 'Pengetahuan umum' : 'Dasar'}`, subject: index % 2 ? 'IPA' : 'Umum', status: index === 11 ? 'archived' : index === 10 ? 'draft' : 'published', published_version: index === 10 ? null : 1, questions_count: 20, visibility: 'unlisted', cover: { preset: (['controller', 'camera', 'calculator', 'cards'] as const)[index % 4] } }))
+}
+async function library(page: Page, options: { delayed?: Promise<void>; fail?: () => boolean } = {}) {
+  await mockUi(page)
+  const packs = fixtures(), batches: string[][] = [], singles: string[] = []
+  await page.route(API + '/api/v1/utiplay/arcade/packs', route => route.fulfill({ json: { data: packs } }))
+  await page.route(API + '/api/v1/utiplay/arcade/packs/archive', async route => {
+    const ids = route.request().postDataJSON().ids as string[]; batches.push(ids)
+    if (options.delayed) await options.delayed
+    if (options.fail?.()) { await route.fulfill({ status: 503, json: { message: 'Arsip sedang terganggu.' } }); return }
+    for (const pack of packs) if (ids.includes(pack.id)) pack.status = 'archived'
+    await route.fulfill({ json: { data: { archived_ids: ids, changed_count: ids.length } } })
+  })
+  await page.route(API + '/api/v1/utiplay/arcade/packs/*/archive', async route => {
+    const id = new URL(route.request().url()).pathname.split('/').at(-2)!
+    singles.push(id)
+    const pack = packs.find(pack => pack.id === id)!
+    pack.status = 'archived'
+    await route.fulfill({ json: { data: pack } })
+  })
+  await page.goto('/?view=studio&game=arcade')
+  await expect(page.getByRole('list', { name: 'Daftar paket akun', exact: true }).locator('.al-card')).toHaveCount(11, { timeout: 20000 })
+  return { packs, batches, singles }
+}
+
+for (const [width, height, columns] of [[1366, 768, 3], [1920, 1080, 5], [390, 844, 1], [320, 568, 1]]) test(`compact Arcade cards fit at ${width}px with accessible covers and actions`, async ({ page }) => {
+  await page.setViewportSize({ width, height })
+  await library(page)
+  const grid = page.getByRole('list', { name: 'Daftar paket akun', exact: true })
+  const count = await grid.evaluate(element => getComputedStyle(element).gridTemplateColumns.split(' ').length)
+  expect(count).toBeGreaterThanOrEqual(columns)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await expect(grid.getByRole('button', { name: 'Edit paket akun', exact: true })).toHaveCount(11)
+  await expect(grid.locator('.al-card-count').first()).toHaveText('20 soal')
+  await grid.locator('.al-card').first().scrollIntoViewIfNeeded()
+  await page.screenshot({ path: test.info().outputPath(`arcade-cards-${width}.png`), fullPage: true })
+})
+
+test('bulk archive confirms the count, preserves a cancelled selection, locks controls and sends one request', async ({ page }) => {
+  let release!: () => void
+  const delayed = new Promise<void>(resolve => { release = resolve })
+  const { packs, batches } = await library(page, { delayed })
+  await page.getByRole('checkbox', { name: 'Pilih paket ' + packs[0].title, exact: true }).check()
+  await page.getByRole('checkbox', { name: 'Pilih paket ' + packs[1].title, exact: true }).check()
+  await page.getByRole('button', { name: 'Arsipkan yang dipilih (2)', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: 'Arsipkan 2 paket?', exact: true })
+  await expect(dialog).toContainText('Riwayat dan putaran yang sudah dimulai tetap tersedia.')
+  await dialog.getByRole('button', { name: 'Batal', exact: true }).click()
+  expect(batches).toHaveLength(0)
+  await page.getByRole('button', { name: 'Arsipkan yang dipilih (2)', exact: true }).click()
+  await dialog.getByRole('button', { name: 'Arsipkan', exact: true }).click()
+  await expect(page.getByRole('checkbox', { name: 'Pilih semua paket yang ditampilkan', exact: true })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Muat ulang paket akun', exact: true })).toBeDisabled()
+  await expect(page.getByRole('status').filter({ hasText: 'Mengarsipkan paket…' })).toBeVisible()
+  expect(batches).toEqual([['library-0', 'library-1']])
+  release()
+  await expect(page.getByRole('status').filter({ hasText: '2 paket berhasil diarsipkan.' })).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Daftar paket akun', exact: true }).locator('.al-card')).toHaveCount(9)
+  await page.getByLabel('Status paket', { exact: true }).selectOption('archived')
+  await expect(page.getByRole('list', { name: 'Daftar paket akun', exact: true }).locator('.al-card')).toHaveCount(3)
+  await expect(page.getByRole('checkbox', { name: 'Pilih paket ' + packs[0].title, exact: true })).toBeDisabled()
+})
+
+test('select all follows the visible search, shows partial selection and clears when the filter changes', async ({ page }) => {
+  const { packs, batches } = await library(page)
+  await page.getByLabel('Cari nama paket atau mata pelajaran', { exact: true }).fill('IPA')
+  const selectAll = page.getByRole('checkbox', { name: 'Pilih semua paket yang ditampilkan', exact: true })
+  await selectAll.check()
+  await expect(page.getByRole('button', { name: 'Arsipkan yang dipilih (5)', exact: true })).toBeEnabled()
+  await page.getByRole('checkbox', { name: 'Pilih paket ' + packs[1].title, exact: true }).uncheck()
+  expect(await selectAll.evaluate(element => (element as HTMLInputElement).indeterminate)).toBe(true)
+  await page.getByLabel('Status paket', { exact: true }).selectOption('all')
+  await expect(page.getByRole('button', { name: 'Arsipkan yang dipilih', exact: true })).toBeDisabled()
+  await selectAll.check()
+  await expect(page.getByRole('checkbox', { name: 'Pilih paket ' + packs[11].title, exact: true })).toBeDisabled()
+  expect(batches).toHaveLength(0)
+})
+
+test('failed bulk archive keeps choices for retry and the card menu still archives one package', async ({ page }) => {
+  let failed = true
+  const { packs, batches, singles } = await library(page, { fail: () => failed })
+  for (const pack of packs.slice(0, 2)) await page.getByRole('checkbox', { name: 'Pilih paket ' + pack.title, exact: true }).check()
+  const submit = async () => {
+    await page.getByRole('button', { name: 'Arsipkan yang dipilih (2)', exact: true }).click()
+    await page.getByRole('dialog', { name: 'Arsipkan 2 paket?', exact: true }).getByRole('button', { name: 'Arsipkan', exact: true }).click()
+  }
+  await submit()
+  await expect(page.getByRole('alert')).toContainText('Pilihanmu tetap tersimpan')
+  await expect(page.getByRole('checkbox', { name: 'Pilih paket ' + packs[0].title, exact: true })).toBeChecked()
+  failed = false
+  await submit()
+  await expect(page.getByRole('status').filter({ hasText: '2 paket berhasil diarsipkan.' })).toBeVisible()
+  expect(batches).toHaveLength(2)
+  await page.getByLabel('Tindakan untuk ' + packs[2].title, { exact: true }).click()
+  const card = page.locator('.al-card').filter({ hasText: packs[2].title })
+  await expect(card.getByRole('link', { name: 'Buka tantangan & peringkat', exact: true })).toHaveAttribute('href', /pack=library-2/)
+  await card.getByRole('button', { name: 'Arsipkan', exact: true }).click()
+  await page.getByRole('dialog', { name: 'Arsipkan 1 paket?', exact: true }).getByRole('button', { name: 'Arsipkan', exact: true }).click()
+  await expect.poll(() => singles).toEqual(['library-2'])
+})

@@ -9,6 +9,7 @@ import { SAMPLE_ARCADE_PACK, SAMPLE_MIXED_PACK, type ArcadePack } from '../games
 import { draftOf, packOf, type ArcadeDraft, type ArcadeQuestionDraft } from './arcade-draft'
 import { DEFAULT_ARCADE_FLOW } from '../games/arcade/content'
 import { ArcadeCloudList } from './ArcadeCloudList'
+import { ArcadeLibraryCard } from './ArcadeLibraryCard'
 import { ArcadeEditorWorkspace, type ArcadeEditorStep } from './ArcadeEditorWorkspace'
 import { defaultArcadeCover } from '../games/arcade/covers'
 import { arcadeApi, type ArcadeCloudPack, type ArcadeVisibility } from '../services/arcade-api'
@@ -25,13 +26,13 @@ export function ArcadeStudio(props: Props) {
   if (!props.canAuthor) return <section className="studio-panel"><h2>Mainkan Arcade</h2><p>Pembuatan paket tersedia untuk akun dengan akses Studio.</p><a className="studio-button" href="/?game=arcade&view=play">Coba latihan Arcade</a></section>
   if (props.packId?.startsWith('cloud:')) return <CloudEditor key={props.packId} {...props} />
   if (props.packId) return <ArcadeEditor key={props.packId} {...props} />
-  return <section className="studio-panel">
+  return <section className="studio-panel arcade-library-panel">
     <div className="studio-panel-heading"><div><h2>Paket Arcade</h2><p>Campurkan Cari Kata, Memory, kuis, susun kata, dan sort tabel dalam satu putaran.</p></div><div className="am-actions"><button type="button" className="studio-button studio-button-primary" disabled={!!error} onClick={() => props.onOpen('new')}><Icon name="plus" />Buat paket Arcade</button><button type="button" className="studio-button" disabled={!!error} onClick={() => props.onOpen('new-mixed')}>Mulai dari paket campuran</button></div></div>
     <ArcadeCloudList onOpen={props.onOpen} />
     <h3>Draf di browser ini</h3><p className="studio-notice">Draf latihan disimpan pada akun ini di browser ini. Buka draf lalu pilih Simpan ke akun agar bisa diterbitkan dan dibagikan.</p>
     {error && <p className="studio-error" role="alert">{error} <button type="button" className="studio-button" onClick={() => setList(readPacks(props.owner))}>Coba lagi</button></p>}
     {!error && !packs.length && <p className="studio-state">Belum ada paket Arcade. Pilih jenis permainan pada setiap soal, atau mulai dari contoh campuran sepuluh permainan.</p>}
-    <ul className="studio-pack-list">{packs.map((pack) => <li className="studio-pack-card" key={pack.id}><div className="studio-pack-main"><span className="studio-status studio-status-draft">Draf lokal</span><h3>{pack.title}</h3><p>{pack.description}</p><p className="studio-pack-meta">{pack.questions.length} soal · {new Set(pack.questions.map((q) => q.type)).size} jenis game · revisi {pack.revision}</p></div><div className="studio-pack-actions"><button type="button" className="studio-button" onClick={() => props.onOpen(pack.id)}>Edit paket</button><a className="studio-button" href={`/?game=arcade&view=play&draft=${encodeURIComponent(pack.id)}`}><Icon name="play" />Mainkan latihan</a><button type="button" className="studio-button" onClick={() => { void (async () => { if (!await confirm({ title: 'Hapus draf Arcade?', message: `Draf “${pack.title}” akan dihapus dari browser ini.`, confirmLabel: 'Hapus draf', cancelLabel: 'Batal', danger: true })) return; try { deleteArcadeDraft(props.owner, pack.id); setList(readPacks(props.owner)) } catch { setList({ packs, error: 'Draf belum dapat dihapus. Periksa penyimpanan browser.' }) } })() }}>Hapus</button></div></li>)}</ul>
+    <ul className="al-card-grid" aria-label="Draf Arcade di browser">{packs.map(pack => <ArcadeLibraryCard key={pack.id} id={pack.id} title={pack.title} count={pack.questions.length} subject={`${new Set(pack.questions.map(question => question.type)).size} jenis game · revisi ${pack.revision}`} cover={pack.cover} status="local" badge="Draf di browser" editLabel="Edit paket" onOpen={() => props.onOpen(pack.id)} menu={<><a href={`/?game=arcade&view=play&draft=${encodeURIComponent(pack.id)}`}>Mainkan latihan</a><button type="button" onClick={() => { void (async () => { if (!await confirm({ title: 'Hapus draf Arcade?', message: `Draf “${pack.title}” akan dihapus dari browser ini.`, confirmLabel: 'Hapus draf', cancelLabel: 'Batal', danger: true })) return; try { deleteArcadeDraft(props.owner, pack.id); setList(readPacks(props.owner)) } catch { setList({ packs, error: 'Draf belum dapat dihapus. Periksa penyimpanan browser.' }) } })() }}>Hapus</button></>} />)}</ul>
   </section>
 }
 

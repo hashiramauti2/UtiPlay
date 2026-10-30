@@ -1,28 +1,50 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { arcadeApi, type ArcadeCloudSummary } from '../services/arcade-api'
 import { useUi } from '../ui/UiContext'
+import { ArcadeLibraryCard } from './ArcadeLibraryCard'
 
 export function ArcadeCloudList({ onOpen }: { onOpen: (id: string) => void }) {
   const [packs, setPacks] = useState<ArcadeCloudSummary[]>([])
   const [error, setError] = useState('')
   const [loaded, setLoaded] = useState(false)
   const [attempt, setAttempt] = useState(0)
-  const [busy, setBusy] = useState<string | null>(null)
+  const [operation, setOperation] = useState<'confirm' | 'archive' | null>(null)
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [search, setSearch] = useState(''), [status, setStatus] = useState('active'), [notice, setNotice] = useState('')
+  const selectAll = useRef<HTMLInputElement>(null)
+  const busy = operation !== null
+  const filtered = packs.filter(pack => (status === 'all' || (status === 'active' ? pack.status !== 'archived' : pack.status === status)) && `${pack.title} ${pack.subject}`.toLocaleLowerCase('id').includes(search.trim().toLocaleLowerCase('id')))
+  const selectable = filtered.filter(pack => pack.status !== 'archived')
+  const selectedCount = selectable.filter(pack => selected.has(pack.id)).length
   const { confirm } = useUi()
   useEffect(() => {
     let active = true
-    void arcadeApi.packs().then((value) => { if (active) { setPacks(value); setError(''); setLoaded(true) } }).catch(() => { if (active) { setError('Paket akun belum dapat dimuat. Draf browser tetap dapat dibuka di bawah.'); setLoaded(true) } })
+    void arcadeApi.packs().then((value) => { if (active) { setPacks(value); setSelected(new Set()); setError(''); setLoaded(true) } }).catch(() => { if (active) { setError('Paket akun belum dapat dimuat. Draf browser tetap dapat dibuka di bawah.'); setLoaded(true) } })
     return () => { active = false }
   }, [attempt])
-  const archive = async (pack: ArcadeCloudSummary) => {
-    if (!await confirm({ title: 'Arsipkan tantangan?', message: 'Tantangan tidak lagi menerima putaran baru. Riwayat dan putaran yang sudah dimulai tetap tersedia.', confirmLabel: 'Arsipkan', cancelLabel: 'Batal' })) return
-    setBusy(pack.id)
-    try { await arcadeApi.archive(pack.id); setAttempt((v) => v + 1) } catch { setError('Paket belum dapat diarsipkan. Coba lagi.') }
-    finally { setBusy(null) }
+  useEffect(() => { if (selectAll.current) selectAll.current.indeterminate = selectedCount > 0 && selectedCount < selectable.length }, [selectedCount, selectable.length])
+  const archive = async (targets: ArcadeCloudSummary[]) => {
+    if (busy || targets.length === 0) return
+    setOperation('confirm'); setError(''); setNotice('')
+    try {
+      if (!await confirm({ title: `Arsipkan ${targets.length} paket?`, message: 'Paket yang dipilih tidak lagi menerima putaran baru. Riwayat dan putaran yang sudah dimulai tetap tersedia.', confirmLabel: 'Arsipkan', cancelLabel: 'Batal', danger: true })) return
+      setOperation('archive')
+      const ids = targets.map(pack => pack.id)
+      const result = ids.length === 1 ? { archived_ids: [(await arcadeApi.archive(ids[0])).id] } : await arcadeApi.archiveMany(ids)
+      const archived = new Set(result.archived_ids)
+      setPacks(current => current.map(pack => archived.has(pack.id) ? { ...pack, status: 'archived' } : pack))
+      setSelected(current => new Set([...current].filter(id => !archived.has(id))))
+      setNotice(`${archived.size} paket berhasil diarsipkan. Lihat kembali melalui filter Arsip.`)
+    } catch { setError('Paket belum dapat diarsipkan. Pilihanmu tetap tersimpan; coba lagi atau muat ulang daftar.') }
+    finally { setOperation(null) }
   }
-  return <section aria-label="Paket Arcade di akun"><div className="studio-panel-heading"><div><h3>Paket di akun</h3><p>Tersimpan di server. Buka untuk mengedit, menerbitkan, atau membagikan tantangan.</p></div><button type="button" className="studio-button" onClick={() => setAttempt((v) => v + 1)}>Muat ulang paket akun</button></div>
+  const reload = () => { setSelected(new Set()); setLoaded(false); setNotice(''); setAttempt(value => value + 1) }
+  return <section className="al-account-library" aria-label="Paket Arcade di akun"><div className="studio-panel-heading"><div><h3>Paket di akun</h3><p>Pilih beberapa paket untuk diarsipkan sekaligus.</p></div><button type="button" className="studio-button" disabled={busy || !loaded} onClick={reload}>Muat ulang paket akun</button></div>
     {!loaded && <p role="status">Memuat paket akun…</p>}{error && <p className="studio-error" role="alert">{error}</p>}
+    {notice && <p className="studio-notice" role="status">{notice}</p>}
     {loaded && !error && !packs.length && <p>Belum ada paket di akun. Buka draf atau contoh, lalu pilih “Simpan ke akun”.</p>}
-    <ul className="studio-pack-list">{packs.map((pack) => <li className="studio-pack-card" key={pack.id}><div className="studio-pack-main"><span className={'studio-status studio-status-' + pack.status}>{pack.status === 'published' ? 'Terbit · v' + pack.published_version : pack.status === 'archived' ? 'Arsip' : 'Draf akun'}</span><h3>{pack.title}</h3><p>{pack.questions_count} soal · {pack.subject}</p></div><div className="studio-pack-actions"><button type="button" className="studio-button" onClick={() => onOpen('cloud:' + pack.id)}>Edit paket akun</button>{pack.status === 'published' && <><a className="studio-button" href={'/?game=arcade&view=play&pack=' + encodeURIComponent(pack.id)}>Buka tantangan & peringkat</a><button type="button" className="studio-button" disabled={busy === pack.id} onClick={() => { void archive(pack) }}>Arsipkan</button></>}</div></li>)}</ul>
+    {loaded && packs.length > 0 && <><div className="al-library-filters"><label><span>Cari nama paket atau mata pelajaran</span><input type="search" value={search} disabled={busy} onChange={event => { setSearch(event.target.value); setSelected(new Set()) }} placeholder="Cari paket…" /></label><label><span id="al-status-label">Status paket</span><select aria-labelledby="al-status-label" value={status} disabled={busy} onChange={event => { setStatus(event.target.value); setSelected(new Set()) }}><option value="active">Belum diarsipkan</option><option value="all">Semua paket</option><option value="published">Terbit</option><option value="draft">Draf</option><option value="archived">Arsip</option></select></label></div><div className="al-bulk-bar"><label className="al-select-all"><input ref={selectAll} type="checkbox" aria-label="Pilih semua paket yang ditampilkan" checked={selectable.length > 0 && selectedCount === selectable.length} disabled={busy || selectable.length === 0} onChange={event => setSelected(new Set(event.target.checked ? selectable.map(pack => pack.id) : []))} /><span>Pilih semua yang ditampilkan <small>({selectable.length} paket)</small></span></label><strong>{selectedCount} dipilih</strong><button className="studio-button" disabled={busy || selectedCount === 0} onClick={() => setSelected(new Set())}>Batal pilih</button><button className="studio-button al-archive-selected" disabled={busy || selectedCount === 0} onClick={() => { void archive(selectable.filter(pack => selected.has(pack.id))) }}>Arsipkan yang dipilih{selectedCount > 0 ? ` (${selectedCount})` : ''}</button></div>{operation === 'archive' && <p role="status">Mengarsipkan paket…</p>}{packs.length === 100 && <p className="al-library-note">Menampilkan hingga 100 paket terbaru di akun.</p>}</>}
+    <ul className="al-card-grid" aria-label="Daftar paket akun">{filtered.map(pack => <ArcadeLibraryCard key={pack.id} id={pack.id} title={pack.title} count={pack.questions_count} subject={pack.subject} cover={pack.cover} status={pack.status} badge={pack.status === 'published' ? 'Terbit · v' + pack.published_version : pack.status === 'archived' ? 'Arsip' : 'Draf akun'} editLabel="Edit paket akun" selected={selected.has(pack.id)} disabled={busy || !loaded} onOpen={() => onOpen('cloud:' + pack.id)} selection={<label><input type="checkbox" aria-label={'Pilih paket ' + pack.title} checked={selected.has(pack.id)} disabled={busy || !loaded || pack.status === 'archived'} onChange={event => setSelected(current => { const next = new Set(current); if (event.target.checked) next.add(pack.id); else next.delete(pack.id); return next })} /></label>} menu={pack.status !== 'archived' ? <>{pack.status === 'published' && <a href={'/?game=arcade&view=play&pack=' + encodeURIComponent(pack.id)}>Buka tantangan & peringkat</a>}<button type="button" disabled={busy} onClick={() => { void archive([pack]) }}>Arsipkan</button></> : undefined} />)}</ul>
+    {loaded && packs.length > 0 && filtered.length === 0 && <p className="studio-notice">Tidak ada paket yang cocok. Coba nama atau status lain.</p>}
   </section>
 }
