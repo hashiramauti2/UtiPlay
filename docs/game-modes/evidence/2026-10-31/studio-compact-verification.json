@@ -1,0 +1,87 @@
+{
+  "date": "2026-10-31",
+  "feature_commit": "2ff3aef",
+  "scope": [
+    "Studio shell and navigation",
+    "Arcade library and editor",
+    "Bank Soal editor",
+    "Pick A Side editor",
+    "Word Pull editor",
+    "Cari Kata editor",
+    "SpeakQuest editor",
+    "Reports",
+    "Settings"
+  ],
+  "default_density": "compact; explicit saved comfortable preference preserved",
+  "initial_view_checks": {
+    "1366x768": {
+      "minimum_columns": 5,
+      "grid_top_below_viewport_fraction": 0.4,
+      "content_width_fraction_minimum": 0.9,
+      "body_scroll_top": 0
+    },
+    "1920x1080": {
+      "minimum_columns": 7,
+      "body_scroll_top": 0
+    },
+    "phones": [
+      "390x844",
+      "320x568"
+    ]
+  },
+  "verification": {
+    "unit_tests_passed": 235,
+    "built_app_browser_regressions_passed": 91,
+    "additional_speakquest_cases_passed": 4,
+    "final_targeted_cases_passed": 9,
+    "lint": "passed",
+    "app_typecheck": "passed via build",
+    "e2e_typecheck": "passed",
+    "production_build": "passed",
+    "diff_check": "passed"
+  },
+  "qa_notes": [
+    "Playwright Chrome tested the production build served locally; all API operations were intercepted with fixtures.",
+    "Development-server runs exposed Windows ERR_NETWORK_CHANGED failures; final built-app run passed 91/91 without retries.",
+    "Final targeted run passed 9/9 after compacting image previews and aligning SpeakQuest identity and tasks.",
+    "Initial library screenshots and assertions run with studio-body scrollTop=0.",
+    "No production package or game session was modified by QA."
+  ],
+  "deployment": {
+    "assets": [
+      {
+        "name": "StudioPage-hX-_-dbB.js",
+        "status": 200,
+        "content_type": [
+          "application/javascript; charset=utf-8"
+        ],
+        "sha256": "20571922B072733584321237319FCAEB471D0B79BF5CD8FD6C9CD81931EBAE85",
+        "matches_local": true
+      },
+      {
+        "name": "StudioPage-tu6rzEOf.css",
+        "status": 200,
+        "content_type": [
+          "text/css; charset=utf-8"
+        ],
+        "sha256": "99FF6603B01DFA9B494F52E2B5C3EBE31F9579087D00AD14FF882584CB879690",
+        "matches_local": true
+      }
+    ],
+    "entry": "/assets/index-vukQSKCr.js",
+    "page_status": 200,
+    "status": "verified matching production JS and CSS",
+    "verified_at": "2026-10-31T03:21:05.786885+08:00"
+  },
+  "screenshots": [
+    "studio-compact-laptop.png",
+    "studio-compact-desktop.png",
+    "studio-compact-phone.png",
+    "studio-compact-arcade-editor.png",
+    "studio-compact-bank-editor.png",
+    "studio-compact-pick-a-side.png",
+    "studio-compact-word-pull.png",
+    "studio-compact-speakquest.png",
+    "studio-compact-word-search.png"
+  ]
+}

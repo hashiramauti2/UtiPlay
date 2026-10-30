@@ -1,5 +1,10 @@
 # Editor visual Arcade
 
+## Kepadatan Studio — 31 Oktober 2026
+
+- Tindak lanjut pengguna setelah melihat library di produksi: kartu saja belum cukup karena blok judul/petunjuk dan toolbar masih mendorong konten ke bawah. Frontend **`2ff3aef`** menjadikan Ringkas bawaan, merapatkan seluruh Studio/editor, mengurangi pengulangan copy, serta memakai lebih banyak lebar layar. Hasil awal tanpa scroll: lima kartu per baris pada 1366 px dan tujuh pada 1920 px. Arsip massal, filter, pemisahan paket akun/draf browser, dan kontrak simpan/publikasi tetap terverifikasi.
+- Screenshot milestone kartu sebelumnya diambil setelah `scrollIntoViewIfNeeded`; itu membuktikan grid/overflow, tetapi **tidak** membuktikan kepadatan layar saat halaman pertama dibuka. Uji sekarang memastikan scroll awal nol, kartu dan tombol baris pertama ada dalam viewport, dan lebar konten dimanfaatkan. Bukti baru serta verifikasi lintas editor berada pada [checkpoint utama](../game-modes/TOURNAMENT-MISSIONS-CHECKPOINT.md#studio-dan-seluruh-editor-lebih-ringkas--31-oktober-2026).
+
 ## Kartu paket dan arsip massal — 31 Oktober 2026
 
 - Pengguna meminta arsip beberapa paket sekaligus, lalu meminta daftar paket berbentuk kartu ringkas seperti referensi Kahoot agar lebih banyak muat. **Studio → Arcade** sekarang memakai grid kartu untuk paket akun dan draf browser, memakai cover preset/upload yang sudah ada, judul dua baris, jumlah soal, status, dan menu tindakan. Pengamatan: empat kartu/baris pada 1366 px, lima pada 1920 px, satu pada HP 390/320 px tanpa overflow. [Laptop](evidence/2026-10-31/library-laptop.png), [desktop](evidence/2026-10-31/library-desktop.png), [HP](evidence/2026-10-31/library-phone.png).
