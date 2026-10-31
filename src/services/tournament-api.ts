@@ -11,7 +11,7 @@ export type QuestionBankSummary = { id: string; title: string; subject: string; 
 export type QuestionBank = QuestionBankSummary & { questions: BankQuestion[] }
 export type TournamentRoster = { name: string; class_name: string; code: string }
 export type BankCycleStatus = { version: number; number: number; total: number; remaining: number }
-export type TournamentSetup = { request_id: string; bank_id: string; version: number; title: string; capacity: number; questions_per_round: number; reserve_count: number; round_limit: number | null; identity_mode: 'guest' | 'roster' | 'account'; roster_limit: number; roster: TournamentRoster[]; presentation?: { reading_seconds?: number; display_mode: 'projector' | 'devices' }; use_bank_cycle?: boolean }
+export type TournamentSetup = { request_id: string; bank_id: string; version: number; title: string; capacity: number; questions_per_round: number; reserve_count: number; round_limit: number | null; identity_mode: 'guest' | 'roster' | 'account'; roster_limit: number; roster: TournamentRoster[]; presentation?: { reading_seconds?: number; display_mode: 'projector' | 'devices'; speed_scoring?: boolean }; use_bank_cycle?: boolean }
 export type TournamentParticipant = { id: string; name: string; class_name: string; joined: boolean; ready: boolean; revoked: boolean; connected: boolean }
 export type TournamentRanking = { id: string; name: string; class_name: string; score: number; tie_score: number; rank: number }
 export type TournamentSnapshot = {
@@ -20,7 +20,7 @@ export type TournamentSnapshot = {
   id: string; pin: string; title: string; role: 'host' | 'participant' | 'projection'; status: 'lobby' | 'active' | 'paused' | 'finished' | 'expired'; phase: 'waiting' | 'reading' | 'countdown' | 'answering' | 'locked' | 'revealed' | 'between-rounds' | 'finished'; sequence: number; control_sequence: number; server_now: number; deadline: number | null; remaining_ms: number | null;
   round: number; index: number; count: number; kind: 'main' | 'tie' | null; remaining_questions: number; reserve_count: number; capacity: number; questions_per_round: number; identity_mode: 'guest' | 'roster' | 'account'; result_state: 'provisional' | 'final'; result_revision: number;
   joined_count: number; expected_count: number; ready_count: number; answered_count: number; question: (Omit<BankQuestion, 'answer' | 'explanation' | 'image_id'> & { image_url: string | null }) | null;
-  presentation?: { reading_seconds?: number; display_mode: 'projector' | 'devices'; total_questions?: number } | null; reveal?: { answer: number; explanation: string; counts: number[]; blank: number; total: number; void: boolean } | null;
+  presentation?: { reading_seconds?: number; display_mode: 'projector' | 'devices'; total_questions?: number; speed_scoring?: boolean } | null; reveal?: { answer: number; explanation: string; counts: number[]; blank: number; total: number; void: boolean } | null;
   ranking: TournamentRanking[]; participants: TournamentParticipant[]; me: { id: string; name: string; class_name: string; ready: boolean; answered: boolean; choice: number | null; can_answer: boolean } | null
 }
 export type TournamentCommand = { command_id: string; sequence: number; action: string; display_mode?: 'projector' | 'devices'; reason?: string; confirm_unready?: boolean; question_id?: string; answer?: number; participants?: string[]; count?: number; participant_id?: string; code?: string }

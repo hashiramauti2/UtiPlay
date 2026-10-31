@@ -22,6 +22,16 @@ function visiblePlayers() {
   return 6
 }
 
+const CONFETTI_COLORS = ['#f43f5e', '#38bdf8', '#fbbf24', '#34d399', '#c084fc', '#fb923c']
+const CONFETTI_PIECES = Array.from({ length: 32 }, (_, i) => ({
+  id: i,
+  left: `${(i * 3.1 + (i % 7) * 2.3) % 100}%`,
+  delay: `${((i * 0.22) % 2.5).toFixed(2)}s`,
+  duration: `${(2.8 + (i % 4) * 0.4).toFixed(2)}s`,
+  color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
+  size: 8 + (i % 6) * 2
+}))
+
 export function PlayerAvatar({ id }: { id: string }) {
   const seed = Array.from(id).reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) >>> 0, 7)
   const colors = ['#46d9d1', '#a89aff', '#ffc857', '#ff91b6', '#83d879', '#64b9ff']
@@ -44,8 +54,39 @@ export function TournamentStage({ snapshot: s, results, remaining, busy, connect
   const [playersOpen, setPlayersOpen] = useState(false), [shareOpen, setShareOpen] = useState(false), [adminOpen, setAdminOpen] = useState(false)
   const [reason, setReason] = useState(''), [detailId, setDetailId] = useState('')
   const [showScoreboard, setShowScoreboard] = useState(false)
+  const prevScoresRef = useRef<Map<string, { rank: number; score: number }>>(new Map())
+  const [animatedGains, setAnimatedGains] = useState<Map<string, number>>(new Map())
+  const [animatedRanks, setAnimatedRanks] = useState<Map<string, number>>(new Map())
+
   useEffect(() => { const resize = () => setLimit(visiblePlayers()); window.addEventListener('resize', resize); return () => window.removeEventListener('resize', resize) }, [])
   useEffect(() => { if (s.phase !== 'revealed') setShowScoreboard(false) }, [s.index, s.round, s.phase])
+
+  useEffect(() => {
+    if (s.phase === 'revealed' && showScoreboard) {
+      const gains = new Map<string, number>()
+      const rankDeltas = new Map<string, number>()
+      for (const player of s.ranking) {
+        const prev = prevScoresRef.current.get(player.id)
+        if (prev) {
+          const deltaScore = Math.max(0, player.score - prev.score)
+          if (deltaScore > 0) gains.set(player.id, deltaScore)
+          const deltaRank = prev.rank - player.rank
+          if (deltaRank !== 0) rankDeltas.set(player.id, deltaRank)
+        }
+      }
+      setAnimatedGains(gains)
+      setAnimatedRanks(rankDeltas)
+    } else if (s.phase === 'answering') {
+      const snapshotMap = new Map<string, { rank: number; score: number }>()
+      for (const player of s.ranking) {
+        snapshotMap.set(player.id, { rank: player.rank, score: player.score })
+      }
+      prevScoresRef.current = snapshotMap
+      setAnimatedGains(new Map())
+      setAnimatedRanks(new Map())
+    }
+  }, [s.phase, showScoreboard, s.index, s.round, s.ranking])
+
   const players = s.participants.filter(p => p.joined && !p.revoked)
   const deviceButtons = participant && s.presentation?.display_mode === 'projector'
   const reveal = s.reveal, done = ['finished', 'expired'].includes(s.status)
@@ -56,9 +97,28 @@ export function TournamentStage({ snapshot: s, results, remaining, busy, connect
   const allReady = s.ready_count === s.joined_count && s.expected_count === s.joined_count
   const doStart = () => execute('start', allReady ? {} : { confirm_unready: true, reason: 'Guru memeriksa lobby dan memulai permainan.' })
 
+  const [finishedView, setFinishedView] = useState<'podium' | 'summary'>('podium')
+
   const totalParticipants = s.ranking.length
   const topCount = totalParticipants > 10 ? 10 : 5
   const topLeaders = s.ranking.slice(0, topCount)
+
+  const totalCorrect = activeRecords.reduce((sum, r) => sum + (r.correct ?? 0), 0)
+  const totalWrong = activeRecords.reduce((sum, r) => sum + (r.wrong ?? 0), 0)
+  const totalBlank = activeRecords.reduce((sum, r) => sum + (r.blank ?? 0), 0)
+  const totalAttempts = totalCorrect + totalWrong + totalBlank
+  const sessionAccuracy = totalAttempts > 0 ? Math.round((totalCorrect / totalAttempts) * 100) : 0
+
+  const hardestQuestions = (results?.questions ?? []).map((q, idx) => {
+    let wrong = 0
+    for (const rec of activeRecords) {
+      const a = rec.answers[q.id]
+      const correctChoice = q.correction?.answer ?? q.answer
+      if (!a || a.choice !== correctChoice) wrong++
+    }
+    return { number: idx + 1, prompt: q.prompt, wrong }
+  }).sort((a, b) => b.wrong - a.wrong)
+  const hardest = hardestQuestions[0]
 
   return <div className={'ts-stage' + (deviceButtons ? ' ts-controller' : '') + (done ? ' ts-finished' : '')}>
     <header className="ts-topbar">
@@ -151,23 +211,40 @@ export function TournamentStage({ snapshot: s, results, remaining, busy, connect
             <p>Perolehan skor setelah Soal {number} dari {total}</p>
           </div>
 
-          <div className="ts-scoreboard-list">
-            {topLeaders.map(row => (
-              <article key={row.id} className={'ts-scoreboard-row' + (row.rank <= 3 ? ' is-top-' + row.rank : '')}>
-                <span className="ts-scoreboard-rank">
-                  {row.rank === 1 ? '🥇 #1' : row.rank === 2 ? '🥈 #2' : row.rank === 3 ? '🥉 #3' : `#${row.rank}`}
-                </span>
-                <PlayerAvatar id={row.id} />
-                <div className="ts-scoreboard-player">
-                  <strong>{row.name}</strong>
-                  <small>{row.class_name}</small>
-                </div>
-                <div className="ts-scoreboard-score">
-                  <strong>{row.score}</strong>
-                  <small>poin{row.tie_score > 0 ? ` · seri ${row.tie_score}` : ''}</small>
-                </div>
-              </article>
-            ))}
+          <div className={'ts-scoreboard-list ' + (topCount > 5 ? 'is-grid-2' : 'is-grid-1')}>
+            {topLeaders.map(row => {
+              const gain = animatedGains.get(row.id) ?? 0
+              const rankDelta = animatedRanks.get(row.id) ?? 0
+              return (
+                <article
+                  key={row.id}
+                  className={
+                    'ts-scoreboard-row' +
+                    (row.rank <= 3 ? ' is-top-' + row.rank : '') +
+                    (rankDelta > 0 ? ' is-moved-up ts-anim-lift' : '')
+                  }
+                >
+                  <div className="ts-scoreboard-rank-col">
+                    <span className="ts-scoreboard-rank">
+                      {row.rank === 1 ? '🥇 #1' : row.rank === 2 ? '🥈 #2' : row.rank === 3 ? '🥉 #3' : `#${row.rank}`}
+                    </span>
+                    {rankDelta > 0 && <span className="ts-rank-up" title={`Naik ${rankDelta} peringkat`}>▲</span>}
+                  </div>
+                  <PlayerAvatar id={row.id} />
+                  <div className="ts-scoreboard-player">
+                    <strong>{row.name}</strong>
+                    <small>{row.class_name}</small>
+                  </div>
+                  <div className="ts-scoreboard-score">
+                    <div className="ts-score-value-row">
+                      <strong>{row.score}</strong>
+                      {gain > 0 && <span className="ts-score-gain ts-anim-float-gain">+{gain}</span>}
+                    </div>
+                    <small>poin{row.tie_score > 0 ? ` · seri ${row.tie_score}` : ''}</small>
+                  </div>
+                </article>
+              )
+            })}
           </div>
 
           {totalParticipants > topCount && (
@@ -182,7 +259,202 @@ export function TournamentStage({ snapshot: s, results, remaining, busy, connect
       {s.status === 'paused' && <div className="ts-paused" role="status"><h2>Permainan dijeda</h2><p>Tunggu guru melanjutkan atau mengakhiri permainan. Waktu menjawab ikut berhenti.</p></div>}
       {s.phase === 'between-rounds' && <section className="ts-countdown"><h1>Babak selesai</h1><p>Guru akan melanjutkan ke soal berikutnya.</p></section>}
 
-      {done && <section className="ts-results"><span className="ts-kicker">{s.result_state === 'final' ? 'HASIL FINAL' : 'HASIL PERMAINAN · SEMENTARA'}</span><h1>{s.status === 'expired' ? 'Sesi sudah berakhir' : 'Permainan selesai!'}</h1><p>{s.result_state === 'final' ? 'Hasil telah disahkan guru.' : 'Jawaban tersimpan. Guru dapat meninjau dan mengesahkan hasil.'}</p><div className="ts-ranking">{s.ranking.filter(row => row.rank <= 3).map(row => <article key={row.id} className={'ts-podium-card is-rank-' + row.rank}><span className="ts-place">{row.rank === 1 ? '🥇 #1' : row.rank === 2 ? '🥈 #2' : '🥉 #3'}</span><PlayerAvatar id={row.id} /><strong>{row.name}</strong><small>{row.class_name}</small><b>{row.score} poin{row.tie_score > 0 && <small>Seri: {row.tie_score} poin</small>}</b></article>)}</div>{!projection && <><h2>{host ? 'Laporan peserta' : 'Hasilmu'}</h2><p>Benar, salah, dan kosong dihitung dari soal utama yang sah. Soal seri dicatat terpisah.</p>{!results && <p role="status">Memuat rincian jawaban…</p>}<div className="ts-report-list">{(host ? activeRecords : results?.records ?? []).map(record => <button key={record.id} onClick={() => setDetailId(record.id)} className="ts-report-row"><span>#{record.rank ?? '—'}</span><PlayerAvatar id={record.id} /><span><strong>{record.name}</strong><small>{record.class_name}{record.revoked ? ' · Dikeluarkan' : ''}</small><span className="ts-score-bar" aria-label={`Benar ${percent(record.correct ?? 0, (record.correct ?? 0) + (record.wrong ?? 0) + (record.blank ?? 0))}%, salah ${percent(record.wrong ?? 0, (record.correct ?? 0) + (record.wrong ?? 0) + (record.blank ?? 0))}%, kosong ${percent(record.blank ?? 0, (record.correct ?? 0) + (record.wrong ?? 0) + (record.blank ?? 0))}%`}><i style={{ flex: record.correct ?? 0 }} /><i style={{ flex: record.wrong ?? 0 }} /><i style={{ flex: record.blank ?? 0 }} /></span><small>{record.correct ?? 0} benar · {record.wrong ?? 0} salah · {record.blank ?? 0} kosong{record.void ? ` · ${record.void} dibatalkan` : ''}</small></span><b>{record.score}<small>poin{record.tie_score > 0 ? ` · seri ${record.tie_score}` : ''} · rincian ↗</small></b></button>)}</div>{host && <div className="ts-report-actions"><a className="ts-button ts-primary" href={tournamentReportPath(s.id)}>Buka laporan & Excel ↗</a><a className="ts-button" href={competitionCsvUrl(s.id)} download>Unduh laporan CSV ↓</a></div>}</>}</section>}
+      {done && (
+        <section className="ts-results ts-results-100dvh">
+          <div className="ts-confetti-stage" aria-hidden="true">
+            {CONFETTI_PIECES.map(c => (
+              <div
+                key={c.id}
+                className="ts-confetti-piece"
+                style={{
+                  left: c.left,
+                  animationDelay: c.delay,
+                  animationDuration: c.duration,
+                  backgroundColor: c.color,
+                  width: `${c.size}px`,
+                  height: `${c.size * 1.4}px`
+                }}
+              />
+            ))}
+          </div>
+
+          <div className="ts-view-switcher" role="tablist">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={finishedView === 'podium'}
+              className={'ts-tab-btn ' + (finishedView === 'podium' ? 'is-active' : '')}
+              onClick={() => setFinishedView('podium')}
+            >
+              🏆 Podium Juara
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={finishedView === 'summary'}
+              className={'ts-tab-btn ' + (finishedView === 'summary' ? 'is-active' : '')}
+              onClick={() => setFinishedView('summary')}
+            >
+              📊 Ringkasan Sesi
+            </button>
+          </div>
+
+          {finishedView === 'podium' ? (
+            <div className="ts-podium-view ts-anim-pop">
+              <div className="ts-results-header">
+                <span className="ts-kicker">{s.result_state === 'final' ? 'HASIL FINAL RESMI' : 'HASIL PERMAINAN · PROVISIONAL'}</span>
+                <h1>{s.status === 'expired' ? 'Sesi Telah Berakhir' : '🏆 Juara Tournament!'}</h1>
+                <p>{s.result_state === 'final' ? 'Peringkat dan skor akhir telah disahkan guru.' : 'Selamat kepada seluruh juara! Jawaban semua peserta tersimpan aman.'}</p>
+              </div>
+
+              <div className="ts-podium-3d-stage">
+                {/* 2nd Place (Left) */}
+                {s.ranking[1] && (
+                  <div className="ts-pillar ts-pillar-2">
+                    <div className="ts-character-wrapper">
+                      <div className="ts-char-avatar">
+                        <PlayerAvatar id={s.ranking[1].id} />
+                      </div>
+                    </div>
+                    <div className="ts-pedestal">
+                      <span className="ts-pedestal-badge is-silver">🥈 2</span>
+                      <strong className="ts-pedestal-name">{s.ranking[1].name}</strong>
+                      <small className="ts-pedestal-class">{s.ranking[1].class_name}</small>
+                      <b className="ts-pedestal-score">{s.ranking[1].score} Poin</b>
+                    </div>
+                  </div>
+                )}
+
+                {/* 1st Place (Center - Tallest) */}
+                {s.ranking[0] && (
+                  <div className="ts-pillar ts-pillar-1">
+                    <div className="ts-character-wrapper">
+                      <span className="ts-crown" role="img" aria-label="Mahkota">👑</span>
+                      <div className="ts-char-avatar ts-winner-bounce">
+                        <PlayerAvatar id={s.ranking[0].id} />
+                      </div>
+                    </div>
+                    <div className="ts-pedestal">
+                      <span className="ts-pedestal-badge is-gold">🥇 1</span>
+                      <strong className="ts-pedestal-name">{s.ranking[0].name}</strong>
+                      <small className="ts-pedestal-class">{s.ranking[0].class_name}</small>
+                      <b className="ts-pedestal-score">{s.ranking[0].score} Poin</b>
+                    </div>
+                  </div>
+                )}
+
+                {/* 3rd Place (Right) */}
+                {s.ranking[2] && (
+                  <div className="ts-pillar ts-pillar-3">
+                    <div className="ts-character-wrapper">
+                      <div className="ts-char-avatar">
+                        <PlayerAvatar id={s.ranking[2].id} />
+                      </div>
+                    </div>
+                    <div className="ts-pedestal">
+                      <span className="ts-pedestal-badge is-bronze">🥉 3</span>
+                      <strong className="ts-pedestal-name">{s.ranking[2].name}</strong>
+                      <small className="ts-pedestal-class">{s.ranking[2].class_name}</small>
+                      <b className="ts-pedestal-score">{s.ranking[2].score} Poin</b>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="ts-podium-footer-actions">
+                <button
+                  type="button"
+                  className="ts-button ts-primary"
+                  onClick={() => setFinishedView('summary')}
+                >
+                  Lihat Ringkasan Sesi 📊 →
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="ts-session-summary-view ts-anim-pop">
+              <div className="ts-summary-cards">
+                <div className="ts-summary-card">
+                  <span className="ts-summary-icon">🎯</span>
+                  <div className="ts-summary-data">
+                    <span className="ts-summary-label">Akurasi Sesi</span>
+                    <strong>{sessionAccuracy}%</strong>
+                    <small>{totalCorrect} benar · {totalWrong} salah</small>
+                  </div>
+                </div>
+
+                <div className="ts-summary-card">
+                  <span className="ts-summary-icon">👥</span>
+                  <div className="ts-summary-data">
+                    <span className="ts-summary-label">Partisipasi Siswa</span>
+                    <strong>{s.joined_count} Siswa</strong>
+                    <small>dari {s.capacity} kapasitas</small>
+                  </div>
+                </div>
+
+                <div className="ts-summary-card">
+                  <span className="ts-summary-icon">🥇</span>
+                  <div className="ts-summary-data">
+                    <span className="ts-summary-label">Skor Tertinggi</span>
+                    <strong>{s.ranking[0]?.score ?? 0} Poin</strong>
+                    <small>{s.ranking[0]?.name ?? '—'}</small>
+                  </div>
+                </div>
+
+                {hardest && (
+                  <div className="ts-summary-card">
+                    <span className="ts-summary-icon">⚠️</span>
+                    <div className="ts-summary-data">
+                      <span className="ts-summary-label">Soal Paling Menantang</span>
+                      <strong className="ts-summary-hardest-text">{hardest.wrong} Siswa Salah</strong>
+                      <small className="ts-summary-hardest-prompt" title={hardest.prompt}>
+                        Soal #{hardest.number} ({hardest.prompt.slice(0, 24)}…)
+                      </small>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {!projection && (
+                <div className="ts-summary-records-section">
+                  <div className="ts-summary-records-header">
+                    <h2>{host ? 'Papan Peringkat Seluruh Peserta' : 'Hasil Pertandinganmu'}</h2>
+                    {host && (
+                      <div className="ts-summary-export-buttons">
+                        <a className="ts-button ts-primary" href={tournamentReportPath(s.id)}>Unduh Excel (Resmi) ↗</a>
+                        <a className="ts-button" href={competitionCsvUrl(s.id)} download>Unduh CSV ↓</a>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="ts-report-list">
+                    {(host ? activeRecords : results?.records ?? []).map(record => (
+                      <button key={record.id} onClick={() => setDetailId(record.id)} className="ts-report-row">
+                        <span className="ts-report-rank">#{record.rank ?? '—'}</span>
+                        <PlayerAvatar id={record.id} />
+                        <div className="ts-report-info">
+                          <strong>{record.name}</strong>
+                          <small>{record.class_name}{record.revoked ? ' · Dikeluarkan' : ''}</small>
+                          <span className="ts-score-bar" aria-label={`Akurasi ${percent(record.correct ?? 0, (record.correct ?? 0) + (record.wrong ?? 0) + (record.blank ?? 0))}%`}>
+                            <i style={{ flex: record.correct ?? 0 }} />
+                            <i style={{ flex: record.wrong ?? 0 }} />
+                            <i style={{ flex: record.blank ?? 0 }} />
+                          </span>
+                          <small>{record.correct ?? 0} benar · {record.wrong ?? 0} salah · {record.blank ?? 0} kosong</small>
+                        </div>
+                        <div className="ts-report-score">
+                          <b>{record.score}</b>
+                          <small>poin · rincian ↗</small>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </section>
+      )}
     </main>
     <footer className="ts-controls">
       <div>
@@ -193,7 +465,7 @@ export function TournamentStage({ snapshot: s, results, remaining, busy, connect
         ) : (
           <span>{participant ? `${s.me?.name ?? ''} · ${s.me?.class_name ?? ''}` : 'UtiPlay · Dipandu guru'}</span>
         )}
-        <small>{s.status === 'lobby' ? 'Satu perangkat untuk satu pemain' : 'Benar +100 · Salah / kosong 0'}</small>
+        <small>{s.status === 'lobby' ? 'Satu perangkat untuk satu pemain' : (s.presentation?.speed_scoring ? '⚡ Skor waktu aktif: makin cepat makin tinggi (500–1000 poin)' : 'Benar +100 · Salah / kosong 0')}</small>
       </div>
       <div className="ts-primary-controls">
         {host && s.status === 'lobby' && <button className="ts-button ts-primary" disabled={busy || !connected || !s.joined_count} onClick={() => { void doStart() }}>Mulai soal ▶</button>}

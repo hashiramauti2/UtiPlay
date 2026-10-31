@@ -3,7 +3,6 @@ import { competitionMedia, type TournamentSnapshot } from '../../services/tourna
 import './tournament-stage.css'
 
 type Props = { snapshot: TournamentSnapshot; remaining: number; busy: boolean; connected: boolean; answer: (choice: number) => Promise<void> }
-const percent = (value: number, total: number) => total > 0 ? Math.round(value / total * 100) : 0
 
 function playSound(type: 'click' | 'correct' | 'wrong') {
   try {
@@ -155,67 +154,72 @@ export function TournamentQuestion({ snapshot: s, remaining, busy, connected, an
       )}
 
       {reveal && !deviceButtons && (
-        <div className="ts-answer-chart" aria-label="Statistik pilihan jawaban">
+        <div className="ts-reveal-chart" aria-label="Statistik pilihan jawaban">
           {q.options.map((option, i) => {
-            const isAnswer = i === reveal.answer && !reveal.void
             const count = reveal.counts[i] ?? 0
-            const pct = percent(count, reveal.total)
+            const isAnswer = i === reveal.answer && !reveal.void
+            const maxCount = Math.max(1, ...reveal.counts)
+            const heightPct = Math.round((count / maxCount) * 100)
+            const shapes = ['▲', '◆', '●', '■']
             return (
-              <div key={i} className={'ts-result-option ts-color-' + i + (isAnswer ? ' is-correct ts-anim-glow' : '')}>
-                <div className="ts-result-top">
-                  <span className="ts-answer-letter">{'ABCD'[i]}</span>
-                  <div className="ts-count-badge">
-                    <strong>{count}</strong>
-                    <span>Siswa</span>
-                  </div>
+              <div key={i} className={'ts-reveal-bar-col ts-color-' + i + (isAnswer ? ' is-correct' : '')}>
+                <div className="ts-bar-pill">
+                  <strong>{count}</strong>
+                  <span className="ts-bar-unit">siswa</span>
+                  {isAnswer && <span className="ts-bar-check">✓</span>}
                 </div>
-                <div className="ts-mini-bar-track">
-                  <div className="ts-mini-bar" style={{ width: `${Math.max(count > 0 ? 6 : 0, pct)}%` }} />
+                <div className="ts-bar-stem-wrapper">
+                  <div
+                    className="ts-bar-stem"
+                    style={{ height: `${count > 0 ? Math.max(16, heightPct) : 8}%` }}
+                  />
                 </div>
-                <p className="ts-result-text">{option}</p>
-                <div className="ts-result-meta">
-                  {isAnswer ? (
-                    <span className="ts-correct-badge">✓ Kunci Benar · {pct}%</span>
-                  ) : (
-                    <span className="ts-pct-badge">{pct}% siswa</span>
-                  )}
-                </div>
+                <span className="ts-bar-shape">{shapes[i]}</span>
               </div>
             )
           })}
         </div>
       )}
 
-      {(!reveal || deviceButtons) && (!deviceButtons || !s.me?.answered) && (
+      {(!deviceButtons || !s.me?.answered) && (
         <div className="ts-answers" role="group" aria-label="Pilihan jawaban">
           {q.options.map((option, i) => {
             const isSelected = s.me?.choice === i
             const isCorrectReveal = reveal && i === reveal.answer && !reveal.void
-            const isWrongReveal = reveal && isSelected && !isCorrectReveal && !reveal.void
+            const isWrongDimmed = reveal && !isCorrectReveal && !reveal.void
+            const shapes = ['▲', '◆', '●', '■']
             return participant ? (
               <button
                 key={i}
                 className={
                   'ts-answer ts-color-' + i +
                   (isSelected ? ' is-selected' : '') +
-                  (isCorrectReveal ? ' is-correct ts-anim-glow' : '') +
-                  (isWrongReveal ? ' is-wrong ts-anim-shake' : '')
+                  (isCorrectReveal ? ' is-correct-reveal ts-anim-glow' : '') +
+                  (isWrongDimmed ? ' is-dimmed' : '')
                 }
                 disabled={!mayAnswer}
                 aria-label={'Pilih ' + 'ABCD'[i]}
                 aria-pressed={isSelected}
                 onClick={() => { handleAnswer(i) }}
               >
-                <span className="ts-answer-letter">{'ABCD'[i]}</span>
+                <span className="ts-answer-letter">{shapes[i]} {'ABCD'[i]}</span>
                 {!deviceButtons && <strong>{option}</strong>}
                 {isCorrectReveal && <span className="ts-choice-check">✓</span>}
-                {isWrongReveal && <span className="ts-choice-cross">✕</span>}
+                {isWrongDimmed && <span className="ts-choice-cross">✕</span>}
               </button>
             ) : (
-              <div key={i} className={'ts-answer ts-color-' + i + (isCorrectReveal ? ' is-correct ts-anim-glow' : '')}>
-                <span className="ts-answer-letter">{'ABCD'[i]}</span>
+              <div
+                key={i}
+                className={
+                  'ts-answer ts-color-' + i +
+                  (isCorrectReveal ? ' is-correct-reveal ts-anim-glow' : '') +
+                  (isWrongDimmed ? ' is-dimmed' : '')
+                }
+              >
+                <span className="ts-answer-letter">{shapes[i]} {'ABCD'[i]}</span>
                 <strong>{option}</strong>
-                {isCorrectReveal && <span className="ts-choice-check">✓ Kunci</span>}
+                {isCorrectReveal && <span className="ts-choice-check">✓ Jawaban Benar</span>}
+                {isWrongDimmed && <span className="ts-choice-cross">✕</span>}
               </div>
             )
           })}
