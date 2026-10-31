@@ -43,7 +43,9 @@ export function TournamentStage({ snapshot: s, results, remaining, busy, connect
   const [limit, setLimit] = useState(visiblePlayers)
   const [playersOpen, setPlayersOpen] = useState(false), [shareOpen, setShareOpen] = useState(false), [adminOpen, setAdminOpen] = useState(false)
   const [reason, setReason] = useState(''), [detailId, setDetailId] = useState('')
+  const [showScoreboard, setShowScoreboard] = useState(false)
   useEffect(() => { const resize = () => setLimit(visiblePlayers()); window.addEventListener('resize', resize); return () => window.removeEventListener('resize', resize) }, [])
+  useEffect(() => { if (s.phase !== 'revealed') setShowScoreboard(false) }, [s.index, s.round, s.phase])
   const players = s.participants.filter(p => p.joined && !p.revoked)
   const deviceButtons = participant && s.presentation?.display_mode === 'projector'
   const reveal = s.reveal, done = ['finished', 'expired'].includes(s.status)
@@ -53,6 +55,10 @@ export function TournamentStage({ snapshot: s, results, remaining, busy, connect
   const activeRecords = results?.records ?? []
   const allReady = s.ready_count === s.joined_count && s.expected_count === s.joined_count
   const doStart = () => execute('start', allReady ? {} : { confirm_unready: true, reason: 'Guru memeriksa lobby dan memulai permainan.' })
+
+  const totalParticipants = s.ranking.length
+  const topCount = totalParticipants > 10 ? 10 : 5
+  const topLeaders = s.ranking.slice(0, topCount)
 
   return <div className={'ts-stage' + (deviceButtons ? ' ts-controller' : '') + (done ? ' ts-finished' : '')}>
     <header className="ts-topbar">
@@ -137,7 +143,42 @@ export function TournamentStage({ snapshot: s, results, remaining, busy, connect
         </section>
       )}
 
-      <TournamentQuestion snapshot={s} remaining={remaining} busy={busy} connected={connected} answer={answer} />
+      {s.phase === 'revealed' && showScoreboard ? (
+        <section className="ts-scoreboard ts-anim-pop">
+          <div className="ts-scoreboard-header">
+            <span className="ts-kicker">{s.kind === 'tie' ? 'PEMECAH SERI · ' : ''}PAPAN SKOR SEMENTARA</span>
+            <h1>Peringkat Sementara</h1>
+            <p>Perolehan skor setelah Soal {number} dari {total}</p>
+          </div>
+
+          <div className="ts-scoreboard-list">
+            {topLeaders.map(row => (
+              <article key={row.id} className={'ts-scoreboard-row' + (row.rank <= 3 ? ' is-top-' + row.rank : '')}>
+                <span className="ts-scoreboard-rank">
+                  {row.rank === 1 ? '🥇 #1' : row.rank === 2 ? '🥈 #2' : row.rank === 3 ? '🥉 #3' : `#${row.rank}`}
+                </span>
+                <PlayerAvatar id={row.id} />
+                <div className="ts-scoreboard-player">
+                  <strong>{row.name}</strong>
+                  <small>{row.class_name}</small>
+                </div>
+                <div className="ts-scoreboard-score">
+                  <strong>{row.score}</strong>
+                  <small>poin{row.tie_score > 0 ? ` · seri ${row.tie_score}` : ''}</small>
+                </div>
+              </article>
+            ))}
+          </div>
+
+          {totalParticipants > topCount && (
+            <p className="ts-scoreboard-note">
+              Menampilkan {topCount} besar dari {totalParticipants} peserta di arena
+            </p>
+          )}
+        </section>
+      ) : (
+        <TournamentQuestion snapshot={s} remaining={remaining} busy={busy} connected={connected} answer={answer} />
+      )}
       {s.status === 'paused' && <div className="ts-paused" role="status"><h2>Permainan dijeda</h2><p>Tunggu guru melanjutkan atau mengakhiri permainan. Waktu menjawab ikut berhenti.</p></div>}
       {s.phase === 'between-rounds' && <section className="ts-countdown"><h1>Babak selesai</h1><p>Guru akan melanjutkan ke soal berikutnya.</p></section>}
 
@@ -164,7 +205,22 @@ export function TournamentStage({ snapshot: s, results, remaining, busy, connect
             <button className="ts-button ts-primary" disabled={busy || !connected} onClick={() => { void execute('resume') }}>Lanjutkan ▶</button>
           </>
         )}
-        {host && s.status === 'active' && ['revealed', 'locked'].includes(s.phase) && <button className="ts-button ts-primary" disabled={busy || !connected} onClick={() => { void execute('next') }}>{s.index + 1 === s.count && (!s.remaining_questions || s.kind === 'tie' || number >= total) ? 'Lihat hasil akhir →' : 'Soal berikutnya →'}</button>}
+        {host && s.status === 'active' && ['revealed', 'locked'].includes(s.phase) && (
+          showScoreboard ? (
+            <>
+              <button className="ts-button" disabled={busy || !connected} onClick={() => setShowScoreboard(false)}>
+                ← Tinjau soal tadi
+              </button>
+              <button className="ts-button ts-primary" disabled={busy || !connected} onClick={() => { setShowScoreboard(false); void execute('next') }}>
+                {s.index + 1 === s.count && (!s.remaining_questions || s.kind === 'tie' || number >= total) ? 'Lihat hasil akhir 🏆' : 'Soal berikutnya ▶'}
+              </button>
+            </>
+          ) : (
+            <button className="ts-button ts-primary" disabled={busy || !connected} onClick={() => setShowScoreboard(true)}>
+              Papan skor berikutnya →
+            </button>
+          )
+        )}
         {host && s.status === 'active' && s.phase === 'between-rounds' && <button className="ts-button ts-primary" disabled={busy || !connected} onClick={() => { void execute('draw') }}>Soal berikutnya →</button>}
         {host && done && <a className="ts-button ts-primary" href="/?view=studio&game=question-bank">Kembali ke bank soal</a>}
         {!host && !done && <span className="ts-follow">{s.status === 'lobby' ? (s.me?.ready ? 'Kamu sudah siap! Menunggu guru…' : 'Menunggu guru memulai') : reveal ? 'Menunggu soal berikutnya' : 'Bermain bersama'}</span>}

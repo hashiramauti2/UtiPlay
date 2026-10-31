@@ -65,6 +65,7 @@ export function TournamentQuestion({ snapshot: s, remaining, busy, connected, an
   const number = s.kind === 'tie' ? s.index + 1 : (s.round - 1) * s.questions_per_round + s.index + 1
   const total = s.kind === 'tie' ? s.count : s.presentation?.total_questions ?? s.count
   const meCorrect = reveal && s.me?.answered && s.me.choice === reveal.answer
+  const myRank = s.ranking?.find(r => r.id === s.me?.id)
 
   const lastReveal = useRef<number | null>(null)
   useEffect(() => {
@@ -87,12 +88,22 @@ export function TournamentQuestion({ snapshot: s, remaining, busy, connected, an
   }
 
   return (
-    <section className={'ts-question' + (reveal ? ' is-revealed' : '') + (q.prompt.length > 220 || q.options.join('').length > 380 ? ' is-dense' : '')}>
+    <section className={'ts-question' + (reveal ? ' is-revealed' : '') + (q.prompt.length > 140 || q.options.join('').length > 260 ? ' is-dense' : '')}>
       <div className="ts-question-heading">
         <span className="ts-kicker">{s.kind === 'tie' ? 'PEMECAH SERI · ' : ''}SOAL {number} / {total}</span>
-        <span>
-          {reveal ? 'Jawaban ditutup' : `${s.answered_count}/${s.joined_count} sudah menjawab`}
-        </span>
+
+        <div className="ts-live-counter" role="status" aria-label="Jumlah peserta menjawab">
+          <span className="ts-counter-icon">👥</span>
+          <div className="ts-counter-info">
+            <div className="ts-counter-numbers">
+              <strong className="ts-counter-current">{s.answered_count}</strong>
+              <span className="ts-counter-divider">/</span>
+              <span className="ts-counter-total">{s.joined_count}</span>
+            </div>
+            <span className="ts-counter-label">{reveal ? 'Jawaban Masuk' : 'Sudah Menjawab'}</span>
+          </div>
+        </div>
+
         <strong className={'ts-timer' + (remaining <= 5000 && !reveal ? ' is-urgent' : '')} role="timer" aria-label="Sisa waktu">
           {reveal ? '✓' : s.status === 'paused' ? 'Ⅱ' : Math.ceil(remaining / 1000)}
           <small>{reveal ? 'hasil' : 'detik'}</small>
@@ -110,6 +121,12 @@ export function TournamentQuestion({ snapshot: s, remaining, busy, connected, an
                 {reveal.void ? 'Soal dibatalkan' : !s.me?.answered ? 'Waktu habis' : meCorrect ? 'Jawabanmu benar!' : 'Belum tepat'}
               </h1>
               {meCorrect && <div className="ts-score-chip">+100 Poin</div>}
+              {myRank && (
+                <div className="ts-phone-standing">
+                  <span>Peringkatmu:</span>
+                  <strong>#{myRank.rank} ({myRank.score} Poin)</strong>
+                </div>
+              )}
               <p>
                 {reveal.void ? 'Soal ini tidak dihitung dalam penilaian.' : `Jawaban benar: ${'ABCD'[reveal.answer]}`}
               </p>
@@ -141,15 +158,28 @@ export function TournamentQuestion({ snapshot: s, remaining, busy, connected, an
         <div className="ts-answer-chart" aria-label="Statistik pilihan jawaban">
           {q.options.map((option, i) => {
             const isAnswer = i === reveal.answer && !reveal.void
+            const count = reveal.counts[i] ?? 0
+            const pct = percent(count, reveal.total)
             return (
               <div key={i} className={'ts-result-option ts-color-' + i + (isAnswer ? ' is-correct ts-anim-glow' : '')}>
-                <div className="ts-bar-track">
-                  <div className="ts-bar" style={{ height: `${Math.max(3, reveal.counts[i] / Math.max(1, reveal.total) * 100)}%` }} />
-                  <strong>{reveal.counts[i]}</strong>
+                <div className="ts-result-top">
+                  <span className="ts-answer-letter">{'ABCD'[i]}</span>
+                  <div className="ts-count-badge">
+                    <strong>{count}</strong>
+                    <span>Siswa</span>
+                  </div>
                 </div>
-                <span className="ts-answer-letter">{'ABCD'[i]}</span>
-                <p>{option}</p>
-                <small>{isAnswer ? `✓ Jawaban benar · ${percent(reveal.counts[i], reveal.total)}%` : `${percent(reveal.counts[i], reveal.total)}% pemain`}</small>
+                <div className="ts-mini-bar-track">
+                  <div className="ts-mini-bar" style={{ width: `${Math.max(count > 0 ? 6 : 0, pct)}%` }} />
+                </div>
+                <p className="ts-result-text">{option}</p>
+                <div className="ts-result-meta">
+                  {isAnswer ? (
+                    <span className="ts-correct-badge">✓ Kunci Benar · {pct}%</span>
+                  ) : (
+                    <span className="ts-pct-badge">{pct}% siswa</span>
+                  )}
+                </div>
               </div>
             )
           })}
@@ -194,15 +224,17 @@ export function TournamentQuestion({ snapshot: s, remaining, busy, connected, an
 
       {reveal && (
         <div className="ts-explanation" role="status">
-          {reveal.void ? (
-            <strong>Soal dibatalkan dari penilaian.</strong>
-          ) : (
-            <>
-              <strong>Jawaban benar: {'ABCD'[reveal.answer]}</strong>
-              {reveal.explanation && <span>{reveal.explanation}</span>}
-            </>
-          )}
-          <small>{reveal.blank} tidak menjawab · {reveal.total} pemain</small>
+          <div className="ts-explanation-main">
+            {reveal.void ? (
+              <strong>Soal dibatalkan dari penilaian.</strong>
+            ) : (
+              <>
+                <strong>Kunci: {'ABCD'[reveal.answer]}</strong>
+                {reveal.explanation && <span>— {reveal.explanation}</span>}
+              </>
+            )}
+          </div>
+          <small>{reveal.blank} tidak menjawab · {reveal.total} peserta</small>
         </div>
       )}
 
