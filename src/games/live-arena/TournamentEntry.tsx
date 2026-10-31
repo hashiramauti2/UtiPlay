@@ -3,6 +3,8 @@ import { Icon } from '../../ui/Icon'
 import { competitionApi, competitionError, type TournamentInfo, type TournamentSnapshot } from '../../services/tournament-api'
 import { playLoginUrl, type PlaySession } from '../../services/play-api'
 import { roomJoinPath } from '../../services/room-links'
+import { TournamentCharacterPicker } from './TournamentCharacter'
+import { preferredTournamentCharacter, rememberTournamentCharacter } from './tournament-characters'
 
 /** Identity step after the shared entrance has verified a Tournament PIN. */
 export function TournamentEntry({ pin, info, session, accountError, onRetryAccount, onBack, onEnter }: {
@@ -14,6 +16,7 @@ export function TournamentEntry({ pin, info, session, accountError, onRetryAccou
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [takeover, setTakeover] = useState(false)
+  const [character, setCharacter] = useState(preferredTournamentCharacter)
   const form = useRef<HTMLFormElement>(null)
   const school = session?.identities.some(identity => identity.provider === 'uticlass')
   const student = session?.school_student
@@ -24,9 +27,11 @@ export function TournamentEntry({ pin, info, session, accountError, onRetryAccou
     if (busy || !canJoin || !form.current?.reportValidity()) return
     setBusy(true); setError('')
     try {
-      const snapshot = await competitionApi.join(pin, info.identity_mode === 'roster' ? { code: code.trim() }
+      const identity = info.identity_mode === 'roster' ? { code: code.trim() }
         : account && school ? { takeover: replaceSession }
-          : { name: name.trim(), class_name: className.trim(), takeover: replaceSession })
+          : { name: name.trim(), class_name: className.trim(), takeover: replaceSession }
+      const snapshot = await competitionApi.join(pin, { ...identity, ...(info.characters ? { character_id: character } : {}) })
+      rememberTournamentCharacter(character)
       onEnter(snapshot)
     } catch (problem) {
       const message = competitionError(problem)
@@ -47,6 +52,7 @@ export function TournamentEntry({ pin, info, session, accountError, onRetryAccou
           : <p className="join-error" role="alert">Data kelas UtiClass belum lengkap. Perbarui data sekolah lalu login ulang, atau gunakan akun Google.</p>
           : <div className="join-name-fields"><label>Nama peserta<input value={name} onChange={event => setName(event.target.value)} autoComplete="name" minLength={2} maxLength={80} required disabled={busy} placeholder="Nama kamu" /></label><label>Kelas asal<input value={className} onChange={event => setClassName(event.target.value)} maxLength={40} placeholder="VIII A" required disabled={busy} /></label></div>}
       {account && session && session.status !== 'active' && <p className="join-error" role="alert">Akunmu belum aktif untuk bermain. Hubungi pengelola.</p>}
+      {canJoin && info.characters && <TournamentCharacterPicker value={character} disabled={busy} onChange={id => { setCharacter(id); rememberTournamentCharacter(id) }} />}
       {error && <p className="join-error" role="alert">{error}</p>}
       {takeover && <button type="button" className="join-takeover" disabled={busy} onClick={() => { void join(true) }}>Lanjutkan di perangkat ini dan tutup sesi lama</button>}
       {!(account && session === null) && <button className="ui-button ui-button-primary" disabled={busy || !canJoin} type="submit"><Icon name={busy ? 'refresh' : 'rocket'} />{busy ? 'Menghubungkan…' : 'Masuk ke lobby lomba'}<Icon name="arrowRight" /></button>}

@@ -12,8 +12,8 @@ export type QuestionBank = QuestionBankSummary & { questions: BankQuestion[] }
 export type TournamentRoster = { name: string; class_name: string; code: string }
 export type BankCycleStatus = { version: number; number: number; total: number; remaining: number }
 export type TournamentSetup = { request_id: string; bank_id: string; version: number; title: string; capacity: number; questions_per_round: number; reserve_count: number; round_limit: number | null; identity_mode: 'guest' | 'roster' | 'account'; roster_limit: number; roster: TournamentRoster[]; presentation?: { reading_seconds?: number; display_mode: 'projector' | 'devices'; speed_scoring?: boolean }; use_bank_cycle?: boolean }
-export type TournamentParticipant = { id: string; name: string; class_name: string; joined: boolean; ready: boolean; revoked: boolean; connected: boolean }
-export type TournamentRanking = { id: string; name: string; class_name: string; score: number; tie_score: number; rank: number }
+export type TournamentParticipant = { id: string; name: string; class_name: string; character_id?: string | null; joined: boolean; ready: boolean; revoked: boolean; connected: boolean }
+export type TournamentRanking = { id: string; name: string; class_name: string; character_id?: string | null; score: number; tie_score: number; rank: number }
 export type TournamentSnapshot = {
   can_change_display?: boolean;
   bank_cycle?: { bank_id: string; number: number; total: number; remaining: number } | null;
@@ -21,11 +21,11 @@ export type TournamentSnapshot = {
   round: number; index: number; count: number; kind: 'main' | 'tie' | null; remaining_questions: number; reserve_count: number; capacity: number; questions_per_round: number; identity_mode: 'guest' | 'roster' | 'account'; result_state: 'provisional' | 'final'; result_revision: number;
   joined_count: number; expected_count: number; ready_count: number; answered_count: number; question: (Omit<BankQuestion, 'answer' | 'explanation' | 'image_id'> & { image_url: string | null }) | null;
   presentation?: { reading_seconds?: number; display_mode: 'projector' | 'devices'; total_questions?: number; speed_scoring?: boolean } | null; reveal?: { answer: number; explanation: string; counts: number[]; blank: number; total: number; void: boolean } | null;
-  ranking: TournamentRanking[]; participants: TournamentParticipant[]; me: { id: string; name: string; class_name: string; ready: boolean; answered: boolean; choice: number | null; can_answer: boolean } | null
+  ranking: TournamentRanking[]; participants: TournamentParticipant[]; me: { id: string; name: string; class_name: string; character_id?: string | null; ready: boolean; answered: boolean; choice: number | null; can_answer: boolean } | null
 }
 export type TournamentCommand = { command_id: string; sequence: number; action: string; display_mode?: 'projector' | 'devices'; reason?: string; confirm_unready?: boolean; question_id?: string; answer?: number; participants?: string[]; count?: number; participant_id?: string; code?: string }
-export type TournamentInfo = { id: string; title: string; identity_mode: 'guest' | 'roster' | 'account'; status: string }
-export type TournamentResults = { records: { id: string; name: string; class_name: string; score: number; tie_score: number; revoked: boolean; rank?: number | null; correct?: number; wrong?: number; blank?: number; void?: number; round_scores: Record<string, number>; answers: Record<string, { choice: number; round: number; kind: string; received_at: number }> }[]; questions: (BankQuestion & { round?: number; kind?: 'main' | 'tie'; correction?: { void: boolean; answer: number; reason: string } })[]; result_state: string; result_revision: number; role?: 'host' | 'participant'; event?: TournamentReportEvent }
+export type TournamentInfo = { id: string; title: string; identity_mode: 'guest' | 'roster' | 'account'; status: string; characters?: boolean }
+export type TournamentResults = { records: { id: string; name: string; class_name: string; character_id?: string | null; score: number; tie_score: number; revoked: boolean; rank?: number | null; correct?: number; wrong?: number; blank?: number; void?: number; round_scores: Record<string, number>; answers: Record<string, { choice: number; round: number; kind: string; received_at: number }> }[]; questions: (BankQuestion & { round?: number; kind?: 'main' | 'tie'; correction?: { void: boolean; answer: number; reason: string } })[]; result_state: string; result_revision: number; role?: 'host' | 'participant'; event?: TournamentReportEvent }
 export type TournamentReportEvent = { id: string; title: string; status: string; created_at: string; bank: { id: string; title: string; version: number } }
 export type TournamentReportSummary = TournamentReportEvent & { result_state: string; result_revision: number; participants_count: number; questions_count: number }
 export type TournamentHostReport = TournamentResults & { role: 'host'; event: TournamentReportEvent }
@@ -50,7 +50,7 @@ export const competitionApi = {
   events: () => playApi.readCompetition<Data<{ id: string; title: string; pin: string; status: string }[]>>('/tournaments').then(v => v.data),
   create: (body: TournamentSetup) => playApi.writeCompetition<Data<TournamentSnapshot>>('/tournaments', body).then(v => v.data),
   info: (pin: string) => playApi.readCompetition<Data<TournamentInfo>>('/tournaments/join/' + segment(pin)).then(v => v.data),
-  join: (pin: string, fields: { name?: string; class_name?: string; code?: string; takeover?: boolean }) => playApi.writeCompetition<Data<TournamentSnapshot>>('/tournaments/join', { pin, ...fields }).then(v => v.data),
+  join: (pin: string, fields: { name?: string; class_name?: string; code?: string; takeover?: boolean; character_id?: string }) => playApi.writeCompetition<Data<TournamentSnapshot>>('/tournaments/join', { pin, ...fields }).then(v => v.data),
   snapshot: (id: string, projection = false) => playApi.readCompetition<Data<TournamentSnapshot>>('/tournaments/' + segment(id) + '/snapshot' + (projection ? '?projection=1' : '')).then(v => v.data),
   command: (id: string, body: TournamentCommand) => playApi.writeCompetition<Data<TournamentSnapshot>>('/tournaments/' + segment(id) + '/commands', body).then(v => v.data),
   ready: (id: string, ready: boolean) => playApi.writeCompetition<Data<TournamentSnapshot>>('/tournaments/' + segment(id) + '/ready', { ready }).then(v => v.data),

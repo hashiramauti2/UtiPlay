@@ -1,8 +1,9 @@
-import { StrictMode } from 'react'
+import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { TournamentStage } from '../../src/games/live-arena/TournamentStage'
 import type { TournamentSnapshot } from '../../src/services/tournament-api'
 import '../../src/ui/ui.css'
+import { TOURNAMENT_CHARACTERS } from '../../src/games/live-arena/tournament-characters'
 
 const params = new URLSearchParams(location.search)
 const count = Number(params.get('count') ?? 54)
@@ -10,6 +11,7 @@ const ranking = Array.from({ length: count }, (_, i) => ({
   id: 'podium-player-' + i,
   name: (params.has('long') ? ['Muhammad Rizky Pratama Putra Abdullah', 'Siti Nur Aisyah Putri Ramadhani', 'Andi Muhammad Fathir Alfarizi'] : ['Nayla Putri', 'Rizky Pratama', 'Aisyah Zahra'])[i] ?? 'Pemain ' + (i + 1),
   class_name: ['IX A', 'VIII B', 'IX C'][i % 3],
+  character_id: TOURNAMENT_CHARACTERS[i % TOURNAMENT_CHARACTERS.length].id,
   score: 18750 - i * 725,
   tie_score: params.has('ties') ? 100 : 0,
   rank: params.has('ties') ? 1 : i + 1,
@@ -21,4 +23,13 @@ const snapshot: TournamentSnapshot = {
   result_state: params.has('provisional') ? 'provisional' : 'final', result_revision: 1, joined_count: count, expected_count: count, ready_count: count, answered_count: count,
   question: null, ranking, participants: [], me: null, presentation: { display_mode: 'projector', total_questions: 20 },
 }
-createRoot(document.getElementById('root')!).render(<StrictMode><TournamentStage snapshot={snapshot} results={{ records: ranking.map(p => ({ ...p, revoked: false, correct: 18, wrong: 2, blank: 0, answers: {}, round_scores: {} })), questions: [], result_state: snapshot.result_state, result_revision: 1 }} remaining={0} busy={false} connected error="" qr="" fullscreen={{ active: false, error: '', toggle: async () => {} }} execute={async () => false} answer={async () => {}} refresh={async () => {}} /></StrictMode>)
+export function Preview() {
+  const [current, setCurrent] = useState(snapshot)
+  useEffect(() => {
+    if (!params.has('poll')) return
+    const timer = setInterval(() => setCurrent(value => ({ ...value, sequence: value.sequence + 1, ranking: value.ranking.map(player => ({ ...player, score: player.score + 1 })) })), 700)
+    return () => clearInterval(timer)
+  }, [])
+  return <TournamentStage snapshot={current} results={{ records: ranking.map(p => ({ ...p, revoked: false, correct: 18, wrong: 2, blank: 0, answers: {}, round_scores: {} })), questions: [], result_state: snapshot.result_state, result_revision: 1 }} remaining={0} busy={false} connected error="" qr="" fullscreen={{ active: false, error: '', toggle: async () => {} }} execute={async () => false} answer={async () => {}} refresh={async () => {}} />
+}
+createRoot(document.getElementById('root')!).render(<StrictMode><Preview /></StrictMode>)

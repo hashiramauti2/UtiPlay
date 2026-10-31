@@ -31,7 +31,7 @@ export async function mockUi(page: Page, mode: 'teacher' | 'guest' | 'offline' =
     if (mode === 'offline') { await route.abort('connectionrefused'); return }
     if (request.method() === 'OPTIONS') {
       await route.fulfill({ status: 204, headers: {
-        'Access-Control-Allow-Origin': 'http://127.0.0.1:5174', 'Access-Control-Allow-Credentials': 'true',
+        'Access-Control-Allow-Origin': request.headers().origin || 'http://127.0.0.1:5174', 'Access-Control-Allow-Credentials': 'true',
         'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS', 'Access-Control-Allow-Headers': 'X-XSRF-TOKEN, X-Requested-With, Accept, Content-Type',
       } }); return
     }

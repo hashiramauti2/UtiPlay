@@ -5,6 +5,7 @@ import { competitionCsvUrl, tournamentReportPath, type TournamentCommand, type T
 import './tournament-stage.css'
 import { TournamentQuestion } from './TournamentQuestion'
 import { TournamentPodium } from './TournamentPodium'
+import { PlayerAvatar } from './TournamentCharacter'
 
 type Props = {
   snapshot: TournamentSnapshot; results: TournamentResults | null; remaining: number; busy: boolean; connected: boolean; error: string; qr: string
@@ -23,12 +24,6 @@ function visiblePlayers() {
   return 6
 }
 
-export function PlayerAvatar({ id }: { id: string }) {
-  const seed = Array.from(id).reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) >>> 0, 7)
-  const colors = ['#46d9d1', '#a89aff', '#ffc857', '#ff91b6', '#83d879', '#64b9ff']
-  return <svg className="ts-avatar" viewBox="0 0 64 64" aria-hidden="true"><rect x="5" y="7" width="54" height="52" rx={seed % 2 ? 20 : 14} fill={colors[seed % colors.length]} /><path d="M32 7V2M28 2h8" stroke={colors[seed % colors.length]} strokeWidth="3" strokeLinecap="round" /><rect x="12" y="21" width="40" height="23" rx="10" fill="#102440" /><circle cx="24" cy="32" r="4" fill="#fff" /><circle cx="40" cy="32" r="4" fill="#fff" /><path d={seed % 3 ? 'M26 50q6 5 12 0' : 'M26 50h12'} stroke="#102440" strokeWidth="3" fill="none" strokeLinecap="round" /></svg>
-}
-
 function StageDialog({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => { if (open && !ref.current?.open) ref.current?.showModal(); else if (!open) ref.current?.close() }, [open])
@@ -36,7 +31,7 @@ function StageDialog({ open, onClose, title, children }: { open: boolean; onClos
 }
 
 function PlayerCard({ player }: { player: TournamentParticipant }) {
-  return <article className="ts-player"><PlayerAvatar id={player.id} /><div><strong title={player.name}>{player.name}</strong><small>{player.class_name}</small></div><span className={'ts-presence' + (player.connected ? ' is-online' : '')} title={player.connected ? 'Terhubung' : 'Menyambung kembali'} /></article>
+  return <article className="ts-player"><PlayerAvatar id={player.id} characterId={player.character_id} /><div><strong title={player.name}>{player.name}</strong><small>{player.class_name}</small></div><span className={'ts-presence' + (player.connected ? ' is-online' : '')} title={player.connected ? 'Terhubung' : 'Menyambung kembali'} /></article>
 }
 
 export function TournamentStage({ snapshot: s, results, remaining, busy, connected, error, qr, fullscreen, execute, answer, refresh, onReady }: Props) {
@@ -143,7 +138,7 @@ export function TournamentStage({ snapshot: s, results, remaining, busy, connect
         {participant ? (
           <div className="ts-welcome ts-welcome-card">
             <div className="ts-welcome-avatar">
-              <PlayerAvatar id={s.me?.id ?? s.id} />
+              <PlayerAvatar id={s.me?.id ?? s.id} characterId={s.me?.character_id} />
               <span className={'ts-status-dot' + (s.me?.ready ? ' is-ready' : '')} />
             </div>
             <span className="ts-kicker">{s.me?.ready ? '✓ SIAP DI ARENA' : 'KAMU SUDAH MASUK'}</span>
@@ -221,7 +216,7 @@ export function TournamentStage({ snapshot: s, results, remaining, busy, connect
                     </span>
                     {rankDelta > 0 && <span className="ts-rank-up" title={`Naik ${rankDelta} peringkat`}>▲</span>}
                   </div>
-                  <PlayerAvatar id={row.id} />
+                  <PlayerAvatar id={row.id} characterId={row.character_id} />
                   <div className="ts-scoreboard-player">
                     <strong>{row.name}</strong>
                     <small>{row.class_name}</small>
@@ -335,7 +330,7 @@ export function TournamentStage({ snapshot: s, results, remaining, busy, connect
                     {(host ? activeRecords : results?.records ?? []).map(record => (
                       <button key={record.id} onClick={() => setDetailId(record.id)} className="ts-report-row">
                         <span className="ts-report-rank">#{record.rank ?? '—'}</span>
-                        <PlayerAvatar id={record.id} />
+                        <PlayerAvatar id={record.id} characterId={record.character_id ?? s.ranking.find(player => player.id === record.id)?.character_id} />
                         <div className="ts-report-info">
                           <strong>{record.name}</strong>
                           <small>{record.class_name}{record.revoked ? ' · Dikeluarkan' : ''}</small>
