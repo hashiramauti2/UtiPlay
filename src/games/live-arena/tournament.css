@@ -32,8 +32,29 @@
 .tor-check { display: flex; gap: 12px; align-items: start; line-height: 1.5; }
 .tor-check input { flex: 0 0 18px; width: 18px; min-width: 18px; height: 18px; min-height: 18px; margin-top: 3px; accent-color: #6ee5d9; cursor: pointer; }
 .tor-table td input[type=checkbox] { width: 18px; height: 18px; min-height: 18px; cursor: pointer; accent-color: #6ee5d9; }
-.tor-event-list { list-style: none; padding: 0; display: grid; gap: 14px; }
-.tor-event-list li { display: flex; gap: 20px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+.tor-history-panel { margin-top: 24px; border: 1px solid rgba(137, 176, 224, 0.22); border-radius: 20px; background: rgba(19, 36, 66, 0.7); padding: 24px 28px; }
+.tor-history-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; margin-bottom: 20px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); padding-bottom: 14px; }
+.tor-history-header h2 { margin: 0; font-size: 22px; color: #f8fafc; }
+.tor-history-header p { margin: 4px 0 0; font-size: 13px; color: #94a3b8; }
+.tor-active-indicator { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; color: #fbbf24; background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.4); padding: 5px 12px; border-radius: 999px; }
+.tor-active-indicator .ts-status-dot { width: 8px; height: 8px; border-radius: 50%; background: #fbbf24; box-shadow: 0 0 10px #fbbf24; }
+.tor-event-cards { display: grid; gap: 12px; }
+.tor-event-card { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; padding: 14px 18px; border-radius: 14px; background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(255, 255, 255, 0.08); transition: all 0.2s ease; }
+.tor-event-card:hover { border-color: rgba(110, 229, 217, 0.35); background: rgba(15, 23, 42, 0.85); }
+.tor-event-card.is-lingering { border-color: rgba(245, 158, 11, 0.45); background: linear-gradient(135deg, rgba(30, 27, 75, 0.4), rgba(41, 23, 10, 0.4)); box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25); }
+.tor-event-info { display: grid; gap: 6px; min-width: 0; flex: 1 1 280px; }
+.tor-event-badges { display: flex; align-items: center; gap: 10px; }
+.tor-status-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 6px; text-transform: uppercase; letter-spacing: 0.04em; }
+.tor-status-badge.is-paused { background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.5); }
+.tor-status-badge.is-lobby { background: rgba(56, 189, 248, 0.2); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.5); }
+.tor-status-badge.is-active { background: rgba(52, 211, 153, 0.2); color: #34d399; border: 1px solid rgba(52, 211, 153, 0.5); }
+.tor-status-badge.is-finished { background: rgba(148, 163, 184, 0.15); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.3); }
+.tor-event-pin { font-family: monospace; font-size: 13px; letter-spacing: 0.08em; color: #a5f3fc; background: rgba(6, 182, 212, 0.15); padding: 2px 8px; border-radius: 6px; border: 1px solid rgba(6, 182, 212, 0.3); }
+.tor-event-title { margin: 0; font-size: 15px; font-weight: 700; color: #f1f5f9; overflow-wrap: anywhere; }
+.tor-event-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.tor-btn-sm { min-height: 36px !important; padding: 6px 14px !important; font-size: 12px !important; border-radius: 9px !important; font-weight: 700 !important; }
+.ui-button-danger { background: #881337 !important; color: #ffe4e6 !important; border: 1px solid #f43f5e !important; box-shadow: 0 2px 6px rgba(244, 63, 94, 0.25) !important; }
+.ui-button-danger:hover { background: #9f1239 !important; }
 .tor-room { min-height: 100dvh; padding-bottom: 40px; }
 .tor-room-header { color: #fff; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; padding: 24px 0; }
 .tor-room-header h1 { margin: 6px 0; font-size: clamp(1.5rem, 3vw, 2.5rem); }
