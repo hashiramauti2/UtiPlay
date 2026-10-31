@@ -106,18 +106,18 @@ export function TournamentStage({ snapshot: s, results, remaining, busy, connect
   }).sort((a, b) => b.wrong - a.wrong)
   const hardest = hardestQuestions[0]
 
-  return <div className={'ts-stage' + (deviceButtons ? ' ts-controller' : '') + (done ? ' ts-finished' : '')}>
+  return <div className={'ts-stage' + (deviceButtons ? ' ts-controller' : '') + (done ? ' ts-finished' : '') + (done && finishedView === 'podium' ? ' ts-podium-screen' : '')}>
     <header className="ts-topbar">
       <Brand linked={false} className="ts-brand" />
       <div className="ts-session-title">
         <span>LIVE TOURNAMENT</span>
         <strong>{s.title}</strong>
       </div>
-      <div className="ts-pin">
+      {!done && <div className="ts-pin">
         <small>PIN GAME</small>
         <strong>{s.pin}</strong>
-      </div>
-      <span className="ts-head-count">{s.joined_count}/{s.capacity} pemain</span>
+      </div>}
+      {done ? <select className="ts-results-view" aria-label="Tampilan hasil" value={finishedView} onChange={event => setFinishedView(event.target.value as 'podium' | 'summary')}><option value="podium">🏆 Podium juara</option><option value="summary">📊 Ringkasan sesi</option></select> : <span className="ts-head-count">{s.joined_count}/{s.capacity} pemain</span>}
       {host && !done && (
         <button
           type="button"
@@ -130,10 +130,11 @@ export function TournamentStage({ snapshot: s, results, remaining, busy, connect
         </button>
       )}
       <button className="ts-icon-button" onClick={() => { void fullscreen.toggle() }} aria-label={fullscreen.active ? 'Keluar layar penuh' : 'Layar penuh'} title="Layar penuh">⛶</button>
+      {done && <details className="ts-results-menu"><summary aria-label="Menu hasil">⋯</summary><nav aria-label="Aksi hasil"><strong>{s.title}</strong>{host ? <><button type="button" className="ts-button" onClick={event => { event.currentTarget.closest('details')?.removeAttribute('open'); setAdminOpen(true) }}>⚙ Kelola permainan</button><a className="ts-button" href="/?view=studio&game=question-bank">Kembali ke bank soal</a>{s.bank_cycle && <div className="ts-results-cycle"><span>Siklus {s.bank_cycle.number} · {s.bank_cycle.remaining} dari {s.bank_cycle.total} soal belum diundi</span><a href={`/?game=live-tournament&host=1&bank=${encodeURIComponent(s.bank_cycle.bank_id)}&per_round=${s.questions_per_round}`}>{s.bank_cycle.remaining === 0 ? 'Main lagi · mulai siklus baru →' : 'Main lagi dari sisa bank →'}</a></div>}</> : <><span>{s.me ? `${s.me.name} · ${s.me.class_name}` : 'UtiPlay · Dipandu guru'}</span><a className="ts-button" href="/">Kembali ke beranda</a></>}</nav></details>}
     </header>
     {(error || !connected || fullscreen.error) && <div className="ts-error" role="alert">{error || fullscreen.error || 'Menyambungkan kembali…'}{!connected && <button onClick={() => { void refresh() }}>Coba lagi</button>}</div>}
     <main className="ts-content">
-      {host && s.bank_cycle && <p className="ts-cycle-summary" role="status">Siklus {s.bank_cycle.number} · {s.bank_cycle.remaining} dari {s.bank_cycle.total} soal belum diundi{done && <> · <a href={`/?game=live-tournament&host=1&bank=${encodeURIComponent(s.bank_cycle.bank_id)}&per_round=${s.questions_per_round}`}>{s.bank_cycle.remaining === 0 ? 'Main lagi · mulai siklus baru →' : 'Main lagi dari sisa bank →'}</a></>}</p>}
+      {host && s.bank_cycle && !done && <p className="ts-cycle-summary" role="status">Siklus {s.bank_cycle.number} · {s.bank_cycle.remaining} dari {s.bank_cycle.total} soal belum diundi</p>}
       {s.status === 'lobby' && <section className="ts-lobby">
         {participant ? (
           <div className="ts-welcome ts-welcome-card">
@@ -247,29 +248,8 @@ export function TournamentStage({ snapshot: s, results, remaining, busy, connect
 
       {done && (
         <section className="ts-results ts-results-100dvh">
-          <div className="ts-view-switcher" role="tablist">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={finishedView === 'podium'}
-              className={'ts-tab-btn ' + (finishedView === 'podium' ? 'is-active' : '')}
-              onClick={() => setFinishedView('podium')}
-            >
-              🏆 Podium Juara
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={finishedView === 'summary'}
-              className={'ts-tab-btn ' + (finishedView === 'summary' ? 'is-active' : '')}
-              onClick={() => setFinishedView('summary')}
-            >
-              📊 Ringkasan Sesi
-            </button>
-          </div>
-
           {finishedView === 'podium' ? (
-            <TournamentPodium ranking={s.ranking} resultState={s.result_state} expired={s.status === 'expired'} onSummary={() => setFinishedView('summary')} />
+            <TournamentPodium ranking={s.ranking} resultState={s.result_state} expired={s.status === 'expired'} />
           ) : (
             <div className="ts-session-summary-view ts-anim-pop">
               <div className="ts-summary-cards">
@@ -355,7 +335,7 @@ export function TournamentStage({ snapshot: s, results, remaining, busy, connect
         </section>
       )}
     </main>
-    <footer className="ts-controls">
+    {!done && <footer className="ts-controls">
       <div>
         {host ? (
           <button type="button" className="ts-button ts-admin-trigger" onClick={() => setAdminOpen(true)}>
@@ -393,10 +373,9 @@ export function TournamentStage({ snapshot: s, results, remaining, busy, connect
           )
         )}
         {host && s.status === 'active' && s.phase === 'between-rounds' && <button className="ts-button ts-primary" disabled={busy || !connected} onClick={() => { void execute('draw') }}>Soal berikutnya →</button>}
-        {host && done && <a className="ts-button ts-primary" href="/?view=studio&game=question-bank">Kembali ke bank soal</a>}
         {!host && !done && <span className="ts-follow">{s.status === 'lobby' ? (s.me?.ready ? 'Kamu sudah siap! Menunggu guru…' : 'Menunggu guru memulai') : reveal ? 'Menunggu soal berikutnya' : 'Bermain bersama'}</span>}
       </div>
-    </footer>
+    </footer>}
     <StageDialog open={playersOpen} onClose={() => setPlayersOpen(false)} title="Semua pemain"><p>{s.joined_count}/{s.capacity} pemain masuk</p><div className="ts-all-players">{players.map(player => <PlayerCard key={player.id} player={player} />)}</div></StageDialog>
     <StageDialog open={shareOpen} onClose={() => setShareOpen(false)} title="Gabung permainan"><div className="ts-share"><strong>{s.pin}</strong>{qr && <img src={qr} alt="QR untuk bergabung Tournament" />}<p>Buka {window.location.host}/join</p><a href={roomJoinPath(s.pin)}>Buka tautan peserta</a></div></StageDialog>
     <StageDialog open={adminOpen} onClose={() => setAdminOpen(false)} title="Kelola permainan">
@@ -410,6 +389,7 @@ export function TournamentStage({ snapshot: s, results, remaining, busy, connect
         </div>
       )}
       <p>{s.joined_count}/{s.capacity} pemain · {s.identity_mode === 'account' ? 'Login diwajibkan' : 'Tanpa akun'} · {s.presentation?.display_mode === 'projector' ? 'Pakai LCD' : 'Soal di HP'}</p>
+      {done && s.bank_cycle && <p className="ts-cycle-summary">Siklus {s.bank_cycle.number} · {s.bank_cycle.remaining} dari {s.bank_cycle.total} soal belum diundi · <a href={`/?game=live-tournament&host=1&bank=${encodeURIComponent(s.bank_cycle.bank_id)}&per_round=${s.questions_per_round}`}>{s.bank_cycle.remaining === 0 ? 'Main lagi · mulai siklus baru →' : 'Main lagi dari sisa bank →'}</a></p>}
       {s.can_change_display && <fieldset className="ts-display-controls" disabled={busy || !connected}><legend>Tampilan siswa saat ini</legend><label htmlFor="ts-live-display">Soal di layar siswa</label><select id="ts-live-display" value={s.presentation?.display_mode ?? 'projector'} onChange={e => { void execute('set_display_mode', { display_mode: e.target.value as 'projector' | 'devices' }) }}><option value="projector">Tombol A–D · baca soal di LCD</option><option value="devices">Soal dan pilihan lengkap di HP</option></select><small>Berlaku untuk semua siswa, termasuk soal yang sedang berjalan. Waktu dan jawaban yang sudah diterima tetap tersimpan.</small></fieldset>}<a className="ts-button" href={`/?game=live-tournament&room=${s.id}&projection=1`} target="_blank" rel="noreferrer">Buka tayangan terpisah ↗</a><a className="ts-button" href={'/?game=live-tournament&room=' + s.id + '&manage=1'} target="_blank" rel="noreferrer">Koreksi, pemecah seri & pemulihan peserta ↗</a><div className="ts-admin-players">{players.map(p => <div key={p.id}><PlayerCard player={p} /><button className="ts-button" disabled={busy || s.result_state === 'final'} onClick={() => { void execute('revoke', { participant_id: p.id }) }}>Keluarkan</button></div>)}</div>{done && s.result_state === 'provisional' && <button className="ts-button ts-primary" disabled={busy} onClick={() => { void execute('finalize').then(ok => { if (ok) setAdminOpen(false) }) }}>Sahkan hasil final</button>}{done && s.result_state === 'final' && <label className="ts-admin-reason">Alasan amandemen<textarea value={reason} onChange={e => setReason(e.target.value)} maxLength={500} /><button className="ts-button" disabled={busy || reason.trim().length < 3} onClick={() => { void execute('amend', { reason }) }}>Buka amandemen</button></label>}</StageDialog>
     <StageDialog open={!!selected} onClose={() => setDetailId('')} title={selected ? 'Jawaban ' + selected.name : 'Rincian jawaban'}>{selected && <><p>{selected.class_name} · {selected.score} poin</p>{results?.questions.map((question, i) => { const response = selected.answers[question.id]; const change = question.correction; const correct = change?.answer ?? question.answer; return <article className="ts-answer-review" key={question.id}><h3>{i + 1}. {question.prompt}</h3><p>Jawaban: {response ? `${'ABCD'[response.choice]}. ${question.options[response.choice]}` : 'Tidak menjawab'}</p><p>Kunci: {'ABCD'[correct]}. {question.options[correct]}</p><strong>{change?.void ? 'Dibatalkan dari penilaian' : !response ? 'Kosong' : response.choice === correct ? 'Benar' : 'Salah'}</strong>{question.explanation && <p>{question.explanation}</p>}</article> })}</>}</StageDialog>
   </div>

@@ -8,10 +8,9 @@ type Props = {
   ranking: TournamentRanking[]
   resultState: 'provisional' | 'final'
   expired: boolean
-  onSummary: () => void
 }
 
-export function TournamentPodium({ ranking, resultState, expired, onSummary }: Props) {
+export function TournamentPodium({ ranking, resultState, expired }: Props) {
   const [replay, setReplay] = useState(0)
   const [paused, setPaused] = useState(false)
   const [hidden, setHidden] = useState(() => document.hidden)
@@ -31,7 +30,6 @@ export function TournamentPodium({ ranking, resultState, expired, onSummary }: P
     {ranking.length ? <PodiumStage key={replay + ':' + winnersKey} ranking={ranking} /> : <div className="tp-empty"><Icon name="trophy" /><h2>Belum ada peserta dalam peringkat</h2><p>Hasil akan tampil saat peserta tercatat di sesi.</p></div>}
     <footer className="tp-actions">
       {!!ranking.length && <><button type="button" className="tp-replay" onClick={() => setReplay(value => value + 1)}><Icon name="refresh" />Putar perayaan</button><button type="button" className="tp-motion" aria-pressed={paused} onClick={() => setPaused(value => !value)}>{paused ? 'Lanjutkan gerakan' : 'Jeda gerakan'}</button></>}
-      <button type="button" className="tp-summary" onClick={onSummary}>Ringkasan sesi<Icon name="arrowRight" /></button>
     </footer>
   </section>
 }
@@ -63,7 +61,7 @@ function PodiumStage({ ranking }: { ranking: TournamentRanking[] }) {
     <ol className="tp-winners" aria-label="Tiga pemain teratas">
       {winners.map((person, slot) => <li key={person.id} data-rank={person.rank} className={'tp-winner tp-place-' + slot + (skipped || slot >= winners.length - revealed ? ' is-revealed' : '')} aria-label={`Peringkat ${person.rank}, ${person.name}, ${person.class_name}, ${person.score} poin`}>
         <PlayerAvatar id={person.id} characterId={person.character_id} className="tp-character" animated crowned={person.rank === 1} />
-        <div className="tp-identity"><strong className="tp-name" title={person.name}>{person.name}</strong><span className="tp-class">{person.class_name}</span></div>
+        <div className="tp-identity"><strong className="tp-name" title={person.name}>{person.name}</strong><span className="tp-class" title={person.class_name}>{person.class_name}</span></div>
         <div className="tp-block"><span className="tp-rank-label">Peringkat</span><strong className="tp-rank">{person.rank}</strong><span className="tp-score">{person.score.toLocaleString('id-ID')}<small>poin</small></span>{person.tie_score > 0 && <small className="tp-tie">+{person.tie_score.toLocaleString('id-ID')} pemecah seri</small>}</div>
       </li>)}
     </ol>
