@@ -4,6 +4,7 @@ import { roomJoinPath } from '../../services/room-links'
 import { competitionCsvUrl, tournamentReportPath, type TournamentCommand, type TournamentParticipant, type TournamentResults, type TournamentSnapshot } from '../../services/tournament-api'
 import './tournament-stage.css'
 import { TournamentQuestion } from './TournamentQuestion'
+import { TournamentPodium } from './TournamentPodium'
 
 type Props = {
   snapshot: TournamentSnapshot; results: TournamentResults | null; remaining: number; busy: boolean; connected: boolean; error: string; qr: string
@@ -21,16 +22,6 @@ function visiblePlayers() {
   if (window.innerWidth >= 650) return 12
   return 6
 }
-
-const CONFETTI_COLORS = ['#f43f5e', '#38bdf8', '#fbbf24', '#34d399', '#c084fc', '#fb923c']
-const CONFETTI_PIECES = Array.from({ length: 32 }, (_, i) => ({
-  id: i,
-  left: `${(i * 3.1 + (i % 7) * 2.3) % 100}%`,
-  delay: `${((i * 0.22) % 2.5).toFixed(2)}s`,
-  duration: `${(2.8 + (i % 4) * 0.4).toFixed(2)}s`,
-  color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
-  size: 8 + (i % 6) * 2
-}))
 
 export function PlayerAvatar({ id }: { id: string }) {
   const seed = Array.from(id).reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) >>> 0, 7)
@@ -261,23 +252,6 @@ export function TournamentStage({ snapshot: s, results, remaining, busy, connect
 
       {done && (
         <section className="ts-results ts-results-100dvh">
-          <div className="ts-confetti-stage" aria-hidden="true">
-            {CONFETTI_PIECES.map(c => (
-              <div
-                key={c.id}
-                className="ts-confetti-piece"
-                style={{
-                  left: c.left,
-                  animationDelay: c.delay,
-                  animationDuration: c.duration,
-                  backgroundColor: c.color,
-                  width: `${c.size}px`,
-                  height: `${c.size * 1.4}px`
-                }}
-              />
-            ))}
-          </div>
-
           <div className="ts-view-switcher" role="tablist">
             <button
               type="button"
@@ -300,77 +274,7 @@ export function TournamentStage({ snapshot: s, results, remaining, busy, connect
           </div>
 
           {finishedView === 'podium' ? (
-            <div className="ts-podium-view ts-anim-pop">
-              <div className="ts-results-header">
-                <span className="ts-kicker">{s.result_state === 'final' ? 'HASIL FINAL RESMI' : 'HASIL PERMAINAN · PROVISIONAL'}</span>
-                <h1>{s.status === 'expired' ? 'Sesi Telah Berakhir' : '🏆 Juara Tournament!'}</h1>
-                <p>{s.result_state === 'final' ? 'Peringkat dan skor akhir telah disahkan guru.' : 'Selamat kepada seluruh juara! Jawaban semua peserta tersimpan aman.'}</p>
-              </div>
-
-              <div className="ts-podium-3d-stage">
-                {/* 2nd Place (Left) */}
-                {s.ranking[1] && (
-                  <div className="ts-pillar ts-pillar-2">
-                    <div className="ts-character-wrapper">
-                      <div className="ts-char-avatar">
-                        <PlayerAvatar id={s.ranking[1].id} />
-                      </div>
-                    </div>
-                    <div className="ts-pedestal">
-                      <span className="ts-pedestal-badge is-silver">🥈 2</span>
-                      <strong className="ts-pedestal-name">{s.ranking[1].name}</strong>
-                      <small className="ts-pedestal-class">{s.ranking[1].class_name}</small>
-                      <b className="ts-pedestal-score">{s.ranking[1].score} Poin</b>
-                    </div>
-                  </div>
-                )}
-
-                {/* 1st Place (Center - Tallest) */}
-                {s.ranking[0] && (
-                  <div className="ts-pillar ts-pillar-1">
-                    <div className="ts-character-wrapper">
-                      <span className="ts-crown" role="img" aria-label="Mahkota">👑</span>
-                      <div className="ts-char-avatar ts-winner-bounce">
-                        <PlayerAvatar id={s.ranking[0].id} />
-                      </div>
-                    </div>
-                    <div className="ts-pedestal">
-                      <span className="ts-pedestal-badge is-gold">🥇 1</span>
-                      <strong className="ts-pedestal-name">{s.ranking[0].name}</strong>
-                      <small className="ts-pedestal-class">{s.ranking[0].class_name}</small>
-                      <b className="ts-pedestal-score">{s.ranking[0].score} Poin</b>
-                    </div>
-                  </div>
-                )}
-
-                {/* 3rd Place (Right) */}
-                {s.ranking[2] && (
-                  <div className="ts-pillar ts-pillar-3">
-                    <div className="ts-character-wrapper">
-                      <div className="ts-char-avatar">
-                        <PlayerAvatar id={s.ranking[2].id} />
-                      </div>
-                    </div>
-                    <div className="ts-pedestal">
-                      <span className="ts-pedestal-badge is-bronze">🥉 3</span>
-                      <strong className="ts-pedestal-name">{s.ranking[2].name}</strong>
-                      <small className="ts-pedestal-class">{s.ranking[2].class_name}</small>
-                      <b className="ts-pedestal-score">{s.ranking[2].score} Poin</b>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              <div className="ts-podium-footer-actions">
-                <button
-                  type="button"
-                  className="ts-button ts-primary"
-                  onClick={() => setFinishedView('summary')}
-                >
-                  Lihat Ringkasan Sesi 📊 →
-                </button>
-              </div>
-            </div>
+            <TournamentPodium ranking={s.ranking} resultState={s.result_state} expired={s.status === 'expired'} onSummary={() => setFinishedView('summary')} />
           ) : (
             <div className="ts-session-summary-view ts-anim-pop">
               <div className="ts-summary-cards">
