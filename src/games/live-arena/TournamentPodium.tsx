@@ -57,11 +57,12 @@ function PodiumStage({ ranking }: { ranking: TournamentRanking[] }) {
   const tied = winners.some((person, index) => winners.some((other, otherIndex) => index !== otherIndex && person.rank === other.rank))
   return <div className={'tp-stage' + (complete ? ' is-complete' : '') + (skipped ? ' is-skipped' : '')} data-winners={winners.length}>
     <div className="tp-confetti" aria-hidden="true">{Array.from({ length: 22 }, (_, index) => <i key={index} style={{ '--i': index, '--drift': `${index % 2 ? 36 : -36}px`, left: `${index % 2 ? 87 + index * 7 % 9 : 2 + index * 7 % 9}%`, top: `${index * 19 % 60}%` } as CSSProperties} />)}</div>
-    <div className="tp-host-mascot" aria-hidden="true"><img src="/assets/landing/arcade-loading-mascot.webp" alt="" width={160} height={160} /><span>Kalian keren!</span></div>
     <ol className="tp-winners" aria-label="Tiga pemain teratas">
       {winners.map((person, slot) => <li key={person.id} data-rank={person.rank} className={'tp-winner tp-place-' + slot + (skipped || slot >= winners.length - revealed ? ' is-revealed' : '')} aria-label={`Peringkat ${person.rank}, ${person.name}, ${person.class_name}, ${person.score} poin`}>
-        <PlayerAvatar id={person.id} characterId={person.character_id} className="tp-character" animated crowned={person.rank === 1} />
-        <div className="tp-identity"><strong className="tp-name" title={person.name}>{person.name}</strong><span className="tp-class" title={person.class_name}>{person.class_name}</span></div>
+        <div className="tp-contestant">
+          <div className="tp-identity"><strong className="tp-name" title={person.name}>{person.name}</strong><span className="tp-class" title={person.class_name}>{person.class_name}</span></div>
+          <PlayerAvatar id={person.id} characterId={person.character_id} className="tp-character" animated crowned={person.rank === 1} medal={person.rank === 2 ? 'silver' : person.rank === 3 ? 'bronze' : undefined} />
+        </div>
         <div className="tp-block"><span className="tp-rank-label">Peringkat</span><strong className="tp-rank">{person.rank}</strong><span className="tp-score">{person.score.toLocaleString('id-ID')}<small>poin</small></span>{person.tie_score > 0 && <small className="tp-tie">+{person.tie_score.toLocaleString('id-ID')} pemecah seri</small>}</div>
       </li>)}
     </ol>

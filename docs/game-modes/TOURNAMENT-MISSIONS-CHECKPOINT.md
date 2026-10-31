@@ -1,6 +1,14 @@
 # Checkpoint — Bank Soal, Tournament, Misi, dan Akses
 
-Terakhir diperbarui: 31 Oktober 2026 (WITA).
+Terakhir diperbarui: 1 November 2026 (WITA).
+
+## Podium kawaii dan background ilustrasi — 1 November 2026
+
+- Pengguna meminta adaptasi ilustrasi `Kawaii Mascot Victory Podium.png`, termasuk generate background. Dua background baru dibuat dengan **built-in image_gen**: landscape untuk desktop dan portrait khusus HP. Nuansa biru malam, gelombang cyan/cobalt, bintang, confetti dan sorot cahaya mengikuti referensi. Tidak ada karakter, podium, nama atau skor yang dibakar ke gambar. [Aset, provenance, dan prompt lengkap](evidence/2026-11-01/victory-background-prompts.md). WebP hasil encoding tanpa crop berukuran sekitar **88 KB desktop / 79 KB HP**; warna navy tetap tersedia saat gambar dimuat.
+- Blok lama diganti tabung emas, perak, dan perunggu dengan permukaan elips, kilau, emblem bintang, dan alas panggung bercahaya. Avatar SVG memakai gradasi dan highlight lembut; karakter siswa tetap sama dan tetap bergerak. Mahkota/medali mengikuti peringkat server termasuk seri. Nama/kelas berada di atas karakter, skor dan poin seri berada di depan tabung. Pemandu robot dekoratif lama dilepas agar komposisi fokus pada pemenang.
+- Kontrak satu viewport **100dvh**, dropdown hasil dan menu header dipertahankan. Tidak ada perubahan API, migrasi, scoring, bank soal atau Realtime. Kasus 0/1/2 peserta, peringkat seri, nama panjang, urutan pengumuman, pause/replay, reduced motion dan snapshot tanpa mengulang animasi dipertahankan.
+- Verifikasi: **47 kasus Chrome** podium/karakter/akun lulus; setelah posisi identitas dipindahkan ke atas karakter, **38 kasus podium** lulus kembali. **Tiga rute hasil host/peserta/proyektor pada build produksi yang disajikan lokal** juga lulus. Lint, typecheck aplikasi/E2E, build dan diff check lulus. Cakupan tanpa scroll tetap mengukur dokumen/main dan seluruh nama/skor/karakter/tombol pada layar 320–1920 px, termasuk 390×320 dan 960×439. Semua data pengujian sintetis/API mock; tidak mengubah room produksi. Pengujian HP/proyektor fisik tetap terpisah.
+- Bukti: [desktop](evidence/2026-11-01/podium-kawaii-desktop.png), [HP/nama panjang](evidence/2026-11-01/podium-kawaii-phone.png), [satu peserta](evidence/2026-11-01/podium-kawaii-single.png), [layar pendek](evidence/2026-11-01/podium-kawaii-short.png).
 
 ## Koreksi podium satu viewport — 31 Oktober 2026
 
