@@ -81,6 +81,10 @@
 .arcade-play .am-matching > div { min-height: 0; grid-template-rows: auto minmax(0, 1fr); gap: 8px; }
 .arcade-play .am-matching .am-token:disabled { opacity: 1; color: #edf5ff; filter: none; }
 .arcade-play .am-matching .am-token.is-matched { color: #d4e6fa; background: linear-gradient(180deg, #1b3555, #142841); border-color: #365b78; border-bottom-color: #0b1d33; }
+@media (max-width: 700px) {
+  .arcade-play .am-matching .am-token { padding: 4px; gap: 2px; }
+  .arcade-play .am-matching .am-token svg { width: 12px; height: 12px; }
+}
 .arcade-play .am-matching h3, .arcade-play .am-arrange h3, .arcade-play .am-fill h3, .arcade-play .am-sort h3 { margin: 0; font-size: 13px; }
 .arcade-play .am-arrange { min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; }
 .arcade-play .am-token-bank, .arcade-play .am-answer-zone { display: block; min-height: 0; height: 100%; padding: 8px; }

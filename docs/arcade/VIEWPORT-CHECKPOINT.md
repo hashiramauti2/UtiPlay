@@ -1,5 +1,19 @@
 # Checkpoint arena satu viewport
 
+## Pembaruan 1 November 2026 — Matching sampai lima pasangan
+
+Permintaan pengguna: empat atau lima pasangan seharusnya langsung terlihat dengan kartu yang mengecil mengikuti jumlah pasangan, tanpa harus memakai panah.
+
+- Matching memakai baris minimum 44px dan maksimal lima baris per halaman. Kartu membagi tinggi arena yang tersedia secara merata. Kedua sisi memakai kebijakan ukuran yang sama, termasuk teks presentasi dari snapshot online.
+- Teks panjang pada area matching selebar kurang dari 700px tetap mendapat baris minimum 104px dan pagination bila diperlukan untuk keterbacaan. Soal lama dengan enam sampai delapan pasangan tetap didukung; batas validator tidak berubah.
+- Pada HP, padding, jarak teks dan ikon centang dipadatkan agar kartu yang selesai tetap terbaca tanpa memperkecil area sentuh di bawah 44px.
+- Validasi akhir: **34/34 tes Chrome** pada `e2e/arcade-text-cards.spec.ts` lulus. Kasus empat/lima pasangan diperiksa sebelum dan sesudah jawaban pertama/terakhir pada 320×568, 390×844, 1280×600, 1366×650, dan 1920×880, dalam latihan dan online dengan mock API; teks minimal 12px, kartu seimbang, tanpa overflow dan tanpa panah. Tes juga memeriksa akses delapan pasangan serta regresi teks panjang dan pengelompokan.
+- **235/235 tes unit**, build produksi, lint, typecheck aplikasi/E2E lulus. Bukti memakai browser lokal dan fixture, bukan acceptance perangkat fisik atau produksi.
+- Contoh hasil: [laptop pendek, lima pasangan](assets/viewport/matching-five-laptop-20261101.png) dan [HP 320px, lima pasangan](assets/viewport/matching-five-phone-20261101.png).
+- Status: implementasi dan validasi lokal selesai; penerapan produksi dan penerimaan perangkat fisik perlu diverifikasi terpisah. Perbaikan matching ini tidak mengubah backend atau ruleset.
+
+## Baseline implementasi 19 Oktober 2026
+
 19 Oktober 2026 (WITA). Implementasi dimulai setelah persetujuan pengguna “oke kerjakan kak”.
 
 Kontrak: `PRD-GAME-VIEWPORT-UX.md`. Baseline frontend `f7c156a`, backend `e675737`. Dokumentasi PRD/README sebelumnya dipertahankan.

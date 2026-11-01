@@ -56,20 +56,23 @@ function MemoryChallenge({ run, onAction, peeking }: Props & { peeking: boolean 
 }
 
 function MatchingChallenge({ question, run, onAction, presentation }: Props & { question: PairQuestion }) {
+  const [ref, size] = useElementSize<HTMLDivElement>()
   const [left, setLeft] = useState<string | null>(null)
   const activeLeft = left && !run.found.includes(left) ? left : null
   const rightOptions = run.orders[run.index].map(index => presentation?.matchingRight?.[index] ?? {
     id: question.pairs[index].id, text: question.pairs[index].right, matched: run.found.includes(question.pairs[index].id),
   })
-  const rowHeight = question.pairs.some(pair => pair.left.length > 40) || rightOptions.some(pair => pair.text.length > 40) ? 104 : 60
-  return <div className="am-matching">
+  const longText = question.pairs.some(pair => pair.left.length > 40) || rightOptions.some(pair => pair.text.length > 40)
+  // Let ordinary pairs share the available height; reserve taller rows for long text on narrow screens.
+  const rowHeight = longText && size.width < 700 ? 104 : 44
+  return <div ref={ref} className="am-matching">
     <div role="group" aria-label="Sisi kiri">
       <div className="ap-selection-heading"><h3 className="ap-tile-text">{activeLeft ? question.pairs.find((pair) => pair.id === activeLeft)?.left : 'Pilih kata'}</h3>{activeLeft && <ReadMore title="Kata terpilih" label="Baca kata terpilih">{question.pairs.find((pair) => pair.id === activeLeft)?.left}</ReadMore>}</div>
-      <PagedGrid label="sisi kiri" maxColumns={1} rowHeight={rowHeight} items={question.pairs.map(pair => ({ key: pair.id, content: <TextButton text={pair.left} className={`am-token${activeLeft === pair.id ? ' is-selected' : ''}${run.found.includes(pair.id) ? ' is-matched' : ''}`} disabled={run.found.includes(pair.id)} aria-pressed={activeLeft === pair.id} onClick={() => setLeft(pair.id)}>{run.found.includes(pair.id) && <Icon name="check" />}</TextButton> }))} />
+      <PagedGrid label="sisi kiri" maxColumns={1} maxRows={5} rowHeight={rowHeight} items={question.pairs.map(pair => ({ key: pair.id, content: <TextButton text={pair.left} className={`am-token${activeLeft === pair.id ? ' is-selected' : ''}${run.found.includes(pair.id) ? ' is-matched' : ''}`} disabled={run.found.includes(pair.id)} aria-pressed={activeLeft === pair.id} onClick={() => setLeft(pair.id)}>{run.found.includes(pair.id) && <Icon name="check" />}</TextButton> }))} />
     </div>
     <div role="group" aria-label="Sisi kanan">
       <div className="ap-selection-heading"><h3>Pasangan</h3></div>
-      <PagedGrid label="sisi kanan" maxColumns={1} rowHeight={rowHeight} items={rightOptions.map(pair => ({ key: pair.id, content: <TextButton text={pair.text} className={`am-token${pair.matched ? ' is-matched' : ''}`} disabled={pair.matched || activeLeft === null} onClick={() => { if (activeLeft) onAction({ kind: 'match', left: activeLeft, right: pair.id }); setLeft(null) }}>{pair.matched && <Icon name="check" />}</TextButton> }))} />
+      <PagedGrid label="sisi kanan" maxColumns={1} maxRows={5} rowHeight={rowHeight} items={rightOptions.map(pair => ({ key: pair.id, content: <TextButton text={pair.text} className={`am-token${pair.matched ? ' is-matched' : ''}`} disabled={pair.matched || activeLeft === null} onClick={() => { if (activeLeft) onAction({ kind: 'match', left: activeLeft, right: pair.id }); setLeft(null) }}>{pair.matched && <Icon name="check" />}</TextButton> }))} />
     </div>
   </div>
 }

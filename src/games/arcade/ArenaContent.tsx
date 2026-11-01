@@ -20,13 +20,13 @@ export function TextButton({ text, children, fitText = false, ...props }: Button
 }
 
 /** Pagination changes presentation only. Keys and action indexes remain the original ones. */
-export function PagedGrid({ items, label, minWidth = 120, rowHeight = 60, maxColumns = 4, sideControls = false }: { items: { key: string | number; content: ReactNode }[]; label: string; minWidth?: number; rowHeight?: number; maxColumns?: number; sideControls?: boolean | 'wide' }) {
+export function PagedGrid({ items, label, minWidth = 120, rowHeight = 60, maxColumns = 4, maxRows = Infinity, sideControls = false }: { items: { key: string | number; content: ReactNode }[]; label: string; minWidth?: number; rowHeight?: number; maxColumns?: number; maxRows?: number; sideControls?: boolean | 'wide' }) {
   const [ref, size] = useElementSize<HTMLDivElement>()
   const [requested, setRequested] = useState(0)
   const side = sideControls === true || sideControls === 'wide' && size.width >= Math.max(250, minWidth + 128)
   let columns = Math.max(1, Math.min(maxColumns, Math.floor(size.width / minWidth)))
-  const plainRows = Math.max(1, Math.floor((size.height + 6) / (rowHeight + 6)))
-  const rows = side || items.length <= plainRows * columns ? plainRows : Math.max(1, Math.floor(Math.max(0, size.height - 48 + 6) / (rowHeight + 6)))
+  const plainRows = Math.max(1, Math.min(maxRows, Math.floor((size.height + 6) / (rowHeight + 6))))
+  const rows = side || items.length <= plainRows * columns ? plainRows : Math.max(1, Math.min(maxRows, Math.floor(Math.max(0, size.height - 48 + 6) / (rowHeight + 6))))
   if (side && items.length > columns * rows) columns = Math.max(1, Math.min(maxColumns, Math.floor((size.width - (sideControls === 'wide' ? 128 : 88)) / minWidth)))
   const capacity = rows * columns
   const pages = Math.max(1, Math.ceil(items.length / capacity))
