@@ -1,18 +1,22 @@
 export const SAMPLE_AUDIO_URL = '/assets/audio/arcade/three-notes.wav'
 export const MAX_AUDIO_BYTES = 750 * 1024
 const audioData = /^data:audio\/(mpeg|wav|ogg|mp4);base64,([A-Za-z0-9+/]+={0,2})$/
+export function isStoredAudioPath(value: string): boolean {
+  return /^\/api\/v1\/utiplay\/arcade\/audio\/[0-9A-HJKMNP-TV-Z]{26}$/.test(value)
+}
 export function isRunAudioPath(value: string): boolean {
   return /^\/api\/v1\/utiplay\/(?:arcade\/runs\/[0-9A-HJKMNP-TV-Z]{26}\/audio\/\d{1,2}|rooms\/[0-9A-HJKMNP-TV-Z]{26}\/media\/(?:[0-9]|[1-4][0-9]))$/.test(value)
 }
 
 export function runAudioUrl(path: string): string {
-  if (!isRunAudioPath(path)) throw new Error('Alamat audio putaran tidak valid.')
+  if (!isRunAudioPath(path) && !isStoredAudioPath(path)) throw new Error('Alamat audio putaran tidak valid.')
   return (import.meta.env.VITE_PLAY_API_BASE_URL || 'http://127.0.0.1:8010').replace(/\/$/, '') + path
 }
 
 export function validAudioSource(value: unknown): value is string {
   if (typeof value !== 'string') return false
   if (value === SAMPLE_AUDIO_URL) return true
+  if (isStoredAudioPath(value)) return true
   if (value.length > 1_025_000) return false
   const match = audioData.exec(value)
   if (!match || match[2].length % 4 !== 0) return false

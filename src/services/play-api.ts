@@ -522,8 +522,8 @@ export class PlayApiClient {
     return this.mutate<T>('/api/v1/utiplay/rooms' + path, body, 'POST')
   }
 
-  async writeArcade<T>(path: string, body: unknown, method: 'POST' | 'PUT' = 'POST'): Promise<T> {
-    return this.mutate<T>('/api/v1/utiplay/arcade' + path, body, method)
+  async writeArcade<T>(path: string, body: unknown, method: 'POST' | 'PUT' = 'POST', timeoutMs = 8000): Promise<T> {
+    return this.mutate<T>('/api/v1/utiplay/arcade' + path, body, method, false, timeoutMs)
   }
 
   private async ensureCsrf(): Promise<void> {
@@ -548,6 +548,7 @@ export class PlayApiClient {
     body: unknown,
     method: 'POST' | 'PUT' | 'PATCH' | 'DELETE',
     allowNoContent = false,
+    timeoutMs = 8000,
   ): Promise<T> {
     await this.ensureCsrf()
 
@@ -558,7 +559,7 @@ export class PlayApiClient {
         'X-XSRF-TOKEN': this.csrfToken ?? '',
       },
       body: method === 'DELETE' ? undefined : JSON.stringify(body),
-    }, allowNoContent)
+    }, allowNoContent, timeoutMs)
   }
 
   private async mutateForm<T>(path: string, form: FormData, method: 'POST' | 'PATCH'): Promise<T> {

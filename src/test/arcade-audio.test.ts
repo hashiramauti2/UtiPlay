@@ -1,9 +1,21 @@
 import { describe, expect, it } from 'vitest'
 import { SAMPLE_AUDIO_PACK, applyChallenge, createArcadeRun, pauseArcade, startArcadeRound, validateArcadePack } from '../games/arcade/engine'
-import { MAX_AUDIO_BYTES, SAMPLE_AUDIO_URL, audioBlob, isRunAudioPath, runAudioUrl, readAudioFile, validAudioSource } from '../games/arcade/audio-source'
+import { MAX_AUDIO_BYTES, SAMPLE_AUDIO_URL, audioBlob, isRunAudioPath, isStoredAudioPath, runAudioUrl, readAudioFile, validAudioSource } from '../games/arcade/audio-source'
 import { draftOf, newArcadeQuestion, packOf } from '../studio/arcade-draft'
 
 describe('Tebak Audio', () => {
+  it('accepts owned stored-audio references without allowing arbitrary authenticated URLs', () => {
+    const source = '/api/v1/utiplay/arcade/audio/01J00000000000000000000000'
+    expect(isStoredAudioPath(source)).toBe(true)
+    expect(validAudioSource(source)).toBe(true)
+    expect(runAudioUrl(source)).toContain(source)
+    const question = { ...SAMPLE_AUDIO_PACK.questions[0], audioUrl: source }
+    expect(packOf(draftOf({ ...SAMPLE_AUDIO_PACK, questions: [question] })).questions[0]).toMatchObject({ audioUrl: source })
+    for (const unsafe of ['https://example.com' + source, '//example.com' + source, source + '?key=secret', source + '/../private', source.replace('01J', '01I')]) {
+      expect(validAudioSource(unsafe)).toBe(false)
+      expect(() => runAudioUrl(unsafe)).toThrow('tidak valid')
+    }
+  })
   it('loads room audio through the configured API without allowing arbitrary authenticated fetches', () => {
     const path = '/api/v1/utiplay/rooms/01J00000000000000000000000/media/6'
     expect(isRunAudioPath(path)).toBe(true)

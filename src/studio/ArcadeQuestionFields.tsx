@@ -6,6 +6,7 @@ import { ArcadeChoiceFields, ArcadeFillFields, ArcadeGroupFields, ArcadePairFiel
 import { readAudioFile, SAMPLE_AUDIO_URL } from '../games/arcade/audio-source'
 import { ArcadeAudioPlayer } from '../games/arcade/ArcadeAudioPlayer'
 import { WordSearchPreview } from './WordSearchPreview'
+import { ArcadeSpeechEditor } from './ArcadeSpeechEditor'
 import '../games/arcade/audio-quiz.css'
 
 export function ArcadeQuestionFields({ q, index, update, timed = true, onAudioBusy }: { q: ArcadeQuestionDraft; index: number; update: (value: Partial<ArcadeQuestionDraft>) => void; timed?: boolean; onAudioBusy?: (busy: boolean) => void }) {
@@ -42,6 +43,7 @@ export function ArcadeQuestionFields({ q, index, update, timed = true, onAudioBu
     </>}
     {(q.type === 'memory' || q.type === 'matching') && <><ArcadePairFields q={q} index={index} update={update} /><p className="studio-help">{timed ? `${q.type === 'memory' ? '+5' : '+3'} detik per pasangan benar.` : 'Bonus waktu mengikuti pengaturan alur permainan.'}</p></>}
     {q.type === 'audio-quiz' && <>
+      <ArcadeSpeechEditor q={q} index={index} update={update} onBusy={onAudioBusy} />
       {field('audio', `Unggah audio soal ${n}`, <input id={`arcade-audio-${q.id}`} type="file" accept="audio/mpeg,audio/wav,audio/x-wav,audio/ogg,audio/mp4,audio/x-m4a,.mp3,.wav,.ogg,.m4a" onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ''; void uploadAudio(file) }} />, 'MP3, WAV, OGG, atau M4A maksimal 750 KB. Gunakan rekaman singkat; total paket maksimal 5 MB.')}
       {q.audioUrl === SAMPLE_AUDIO_URL && <p className="studio-pack-meta">Audio contoh: tiga nada pendek. Unggah rekamanmu untuk menggantinya.</p>}
       {q.audioUrl !== SAMPLE_AUDIO_URL && <button type="button" className="studio-button" onClick={() => update({ audioUrl: SAMPLE_AUDIO_URL })}>Gunakan audio contoh</button>}

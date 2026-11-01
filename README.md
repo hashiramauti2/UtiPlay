@@ -14,6 +14,8 @@ UtiPlay memiliki backend dan database sendiri. UtiClass tetap melayani akademik 
 - `utiplay_standalone_editor_plan.md` — kontrak arsitektur platform mandiri, identitas, backend, migrasi Studio, dan cutover.
 - `docs/platform/PHASE-0-CHECKPOINT.md` — inventory legacy dan keputusan deployment yang menutup Phase 0.
 
+Audio listening Arcade juga mendukung **Buat suara dari teks (Chirp 3 HD)** melalui backend. Guru memilih suara, membuat rekaman sekali, lalu memakai ulang MP3 yang tersimpan di hosting. Kunci dan kuota dikelola backend. Konfigurasi, penyimpanan, dan bukti terbaru ada pada [checkpoint Arcade](docs/arcade/MIXED-PRACTICE-CHECKPOINT.md).
+
 ## Menjalankan lokal
 
 Persyaratan: Node.js 20+ dan npm.

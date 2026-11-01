@@ -2,6 +2,12 @@
 
 Terakhir diperbarui: 1 November 2026 (WITA).
 
+## Audio listening Arcade dan matching adaptif — 1 November 2026
+
+- Pengguna meminta pembuatan suara Chirp 3 HD langsung di editor, MP3 disimpan pada hosting API, serta penggunaan ulang rekaman tanpa sintesis ketika siswa bermain lagi. Implementasi meliputi enam suara, penyimpanan privat, pemulihan transkrip khusus guru, akses audio per run/ronde, cache teks+suara per akun, dan pencadangan karakter atomik sebelum Google dipanggil. Batas awal 100.000 karakter/bulan aplikasi, 10.000/hari aplikasi, dan 5.000/hari akun. [Kontrak, bukti, dan aktivasi hosting](../arcade/MIXED-PRACTICE-CHECKPOINT.md).
+- Perbaikan matching menampilkan empat/lima pasangan dengan kartu yang membagi tinggi arena, maksimal lima per halaman. Teks panjang di layar sempit tetap memiliki fallback pagination. [Bukti 34 tes tampilan](../arcade/VIEWPORT-CHECKPOINT.md).
+- Pengujian TTS memakai Google fake dan MP3 fixture; aktivasi Google nyata memerlukan migrasi, environment hosting, dan `php artisan utiplay:tts-check --google`. Ini tidak membuktikan kapasitas 100 siswa dan tidak menutup roadmap Misi, jadwal akses, atau gladi Live Tournament.
+
 ## Podium kawaii dan background ilustrasi — 1 November 2026
 
 - Pengguna meminta adaptasi ilustrasi `Kawaii Mascot Victory Podium.png`, termasuk generate background. Dua background baru dibuat dengan **built-in image_gen**: landscape untuk desktop dan portrait khusus HP. Nuansa biru malam, gelombang cyan/cobalt, bintang, confetti dan sorot cahaya mengikuti referensi. Tidak ada karakter, podium, nama atau skor yang dibakar ke gambar. [Aset, provenance, dan prompt lengkap](evidence/2026-11-01/victory-background-prompts.md). WebP hasil encoding tanpa crop berukuran sekitar **88 KB desktop / 79 KB HP**; warna navy tetap tersedia saat gambar dimuat.

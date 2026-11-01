@@ -39,7 +39,15 @@ export type ArcadeHistoryResponse = {
 }
 type Data<T> = { data: T }
 const pathId = (value: string) => encodeURIComponent(value)
+export type ArcadeSpeechOptions = {
+  enabled: boolean; max_characters: number; voices: { id: string; label: string }[]
+  usage: Record<'day' | 'month' | 'account_day', { used: number; limit: number; remaining: number }>
+}
+export type ArcadeSpeechAudio = { id: string; audioUrl: string; text: string; voice: string; characters: number; bytes: number; reused: boolean }
 export const arcadeApi = {
+  speechOptions: () => playApi.readArcade<Data<ArcadeSpeechOptions>>('/tts').then(value => value.data),
+  speech: (text: string, voice: string) => playApi.writeArcade<Data<ArcadeSpeechAudio>>('/tts', { text, voice }, 'POST', 35_000).then(value => value.data),
+  speechDetails: (id: string) => playApi.readArcade<Data<ArcadeSpeechAudio>>('/audio/' + pathId(id) + '/details').then(value => value.data),
   history: (page = 1, mode = '', status = '', search = '') => playApi.readArcade<ArcadeHistoryResponse>('/runs?' + new URLSearchParams({ page: String(page), mode, status, search })),
   catalog: (page = 1, subject = '', search = '', mode = '') => playApi.readArcade<Data<ArcadeCatalogPack[]> & { meta: { page: number; last_page: number; total: number; subjects: string[] } }>('/catalog?' + new URLSearchParams({ page: String(page), subject, search, mode })),
   catalogPack: (id: string) => playApi.readArcade<Data<ArcadeCatalogPack>>('/catalog/' + pathId(id)).then((v) => v.data),

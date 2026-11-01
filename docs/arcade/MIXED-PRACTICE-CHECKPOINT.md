@@ -1,5 +1,17 @@
 # Checkpoint — Arcade: streak, charge, dan bantuan
 
+## Pembaruan 1 November 2026 — pembuatan audio Chirp 3 HD
+
+Permintaan pengguna: membuat audio listening otomatis dari satu/dua kalimat di Studio, menyimpan MP3 di hosting UtiPlay, dan memakai rekaman yang sama untuk putaran ulang/siswa tanpa menghubungi TTS lagi. Tidak memakai Google Drive untuk alur audio ini.
+
+- Editor Tebak Audio menambahkan teks, pilihan enam suara Chirp 3 HD (Kore/Charon, en-US/en-GB/id-ID), tombol Buat audio, sisa kuota, dan pesan penggunaan ulang. Permintaan hanya terjadi melalui klik. Metadata teks/suara dipulihkan saat membuka rekaman milik guru; transkrip tidak dimasukkan ke soal siswa.
+- Backend menyimpan MP3 privat di `storage/app/private/arcade/audio/{user_id}/`, dengan aset terpisah dan referensi pada paket. Preview, run individual, pembahasan, dan Arcade Race memakai endpoint berizin. Audio baru tidak menimpa MP3 yang sudah dipakai versi terbit. Unggahan lama tetap kompatibel.
+- Konfigurasi awal: 500 karakter/rekaman, 100.000 karakter/bulan aplikasi, 10.000/hari aplikasi, 5.000/hari akun, serta 12 permintaan pembuatan/menit akun. Penghitung memakai WITA dan pencadangan atomik database sebelum request Google, termasuk percobaan gagal. Teks+suara yang sama per akun memakai hasil tersimpan; permintaan bersamaan tidak melakukan sintesis kedua. Tidak ada retry otomatis Google dan file hilang tidak dibuat ulang diam-diam.
+- Aktivasi: ikuti bagian **Audio Arcade dengan Chirp 3 HD** pada README repo UtiPlay-API. Jalankan migrasi baru, isi kunci hanya di `.env` hosting API, periksa `php artisan utiplay:tts-check --google`, lalu aktifkan `UTIPLAY_TTS_ENABLED=true` dan cache konfigurasi. Perintah pemeriksaan hanya membaca daftar suara. Backup harus menyertakan database dan folder audio privat.
+- Bukti lokal: **130 tes API Arcade/Race/perintah pemeriksaan (1.801 assertion)**, **236 tes unit frontend**, serta **19 skenario browser** TTS/audio/penyimpanan Studio lulus. Satu skenario browser API HTTP nyata dilewati karena fixture terisolasi tidak tersedia; tes API memakai SQLite PHPUnit dan respons Google fake. Empat skenario TTS mencakup desktop/HP, reload tanpa membuat draf kotor, pemutaran, timeout client melewati 8 detik, penolakan kuota, dan unggahan manual saat TTS nonaktif. Build produksi, lint, typecheck aplikasi/E2E dan Pint lulus. Ini bukan bukti suara Chirp nyata atau kapasitas 100 siswa.
+- Bukti visual: [Studio laptop](assets/viewport/tts-studio-laptop-20261101.png), [Studio HP](assets/viewport/tts-studio-phone-20261101.png). Rekaman pada bukti browser adalah MP3 fixture.
+- Aktivasi hosting memerlukan migrasi dan konfigurasi backend; kesiapan TTS otomatis mempertimbangkan ketersediaan kedua tabel. Pengguna melaporkan kunci sudah diisi pada environment production, sedangkan salinan lokal tidak memuat kunci TTS. Google nyata belum diverifikasi; pemeriksaan harus dilakukan dari hosting agar pembatasan IP sesuai sumber request.
+
 Pembaruan ketepatan/waktu aktif, podium hingga milidetik, dan persiapan Sprint pada 29 Oktober 2026 dicatat di [checkpoint terbaru](ACCURACY-TIME-SPRINT-CHECKPOINT.md). Kontrak lama di dokumen ini tetap menjadi acuan versi sebelumnya.
 
 Tanggal pembaruan: 22 Oktober 2026 (WITA).

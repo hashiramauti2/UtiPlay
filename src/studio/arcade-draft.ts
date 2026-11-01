@@ -9,6 +9,7 @@ export type ArcadeQuestionDraft = {
   pairs: string; prompt: string; options: string; answer: number; truth: boolean; imageUrl: string; imageAlt: string; audioUrl: string
   sentence: string; distractors: string; groups: string; stageStart?: boolean; stageSeconds?: number; explanation?: string
   pairRefs: Pair[]; groupRefs: { id: string; title: string }[]
+  speechText?: string; speechVoice?: string
 }
 export type ArcadeDraft = { id: string; revision: number; title: string; description: string; cover?: ArcadeCover; flow?: ArcadeFlow | null; questions: ArcadeQuestionDraft[] }
 export const lines = (value: string) => value.split(/\r?\n/).map((entry) => entry.trim()).filter(Boolean)

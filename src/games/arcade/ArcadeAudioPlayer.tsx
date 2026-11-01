@@ -1,7 +1,7 @@
 import { useContext, useEffect, useRef, useState } from 'react'
 import { Icon } from '../../ui/Icon'
 import { GameReadingContext } from '../shared/game-reading-context'
-import { MAX_AUDIO_BYTES, audioBlob, isRunAudioPath, runAudioUrl, validAudioSource } from './audio-source'
+import { MAX_AUDIO_BYTES, audioBlob, isRunAudioPath, isStoredAudioPath, runAudioUrl, validAudioSource } from './audio-source'
 import { useArcadeAudio } from './arcade-audio'
 
 export function ArcadeAudioPlayer({ source, label = 'Audio soal' }: { source: string; label?: string }) {
@@ -20,8 +20,8 @@ export function ArcadeAudioPlayer({ source, label = 'Audio soal' }: { source: st
     const timer = window.setTimeout(() => controller.abort(), 15_000)
     const load = async () => {
       try {
-        if (isRunAudioPath(source)) {
-          const response = await fetch(runAudioUrl(source), { credentials: 'include', cache: source.startsWith('/api/v1/utiplay/rooms/') ? 'no-store' : 'force-cache', signal: controller.signal, headers: { Accept: 'audio/*', 'X-Requested-With': 'XMLHttpRequest' } })
+        if (isRunAudioPath(source) || isStoredAudioPath(source)) {
+          const response = await fetch(runAudioUrl(source), { credentials: 'include', cache: isStoredAudioPath(source) || source.startsWith('/api/v1/utiplay/rooms/') ? 'no-store' : 'force-cache', signal: controller.signal, headers: { Accept: 'audio/*', 'X-Requested-With': 'XMLHttpRequest' } })
           if (!response.ok || !response.headers.get('Content-Type')?.startsWith('audio/')) throw new Error()
           const blob = await response.blob()
           if (blob.size === 0 || blob.size > MAX_AUDIO_BYTES) throw new Error()
