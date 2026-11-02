@@ -1,0 +1,17 @@
+{
+  "verifiedAt": "2026-11-02T08:36:12.422Z",
+  "origin": "https://play.utiverse.app",
+  "sourceCommit": "dc74a173d9bcd8061c12e948715652cdbdf32d60",
+  "registration": {
+    "scope": "https://play.utiverse.app/",
+    "script": "https://play.utiverse.app/sw.js",
+    "state": "activated"
+  },
+  "appInstallabilityErrors": [],
+  "installationDialog": true,
+  "offlineFallback": true,
+  "retryReturnedToJoin": true,
+  "pageErrors": [],
+  "actualDeviceInstallation": false,
+  "productionWrites": false
+}

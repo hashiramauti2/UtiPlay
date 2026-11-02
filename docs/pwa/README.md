@@ -42,4 +42,8 @@ Rujukan platform: [lifecycle service worker](https://web.dev/articles/service-wo
 
 ## Rilis
 
-Pengguna meminta commit/push setelah pemeriksaan selesai. Status push dan aktivasi hosting harus dibuktikan terpisah; dukungan source/lokal tidak membuktikan PWA aktif pada domain produksi.
+Implementasi **`dc74a17`** dipush ke `origin/main` atas instruksi pengguna. Pada **2 November 2026, 16.36 WITA**, `https://play.utiverse.app` sudah menyajikan manifest dengan MIME `application/manifest+json`, worker JavaScript dengan `Cache-Control: no-cache, no-store, must-revalidate`, serta tautan manifest pada HTML.
+
+Smoke Chrome pada domain produksi menggunakan konteks anonim terpisah: worker `/sw.js` berstatus **activated** dengan scope `/`, nol error installability terkait aplikasi (incognito dikecualikan), dialog pemasangan tampil, navigasi `/join` saat koneksi dimatikan menampilkan halaman offline, dan **Coba lagi** setelah online kembali membuka input PIN. Tidak ada page error atau penulisan room/data produksi. Pemeriksaan ini tidak memasang aplikasi di perangkat nyata.
+
+Bukti produksi: [hasil terstruktur](evidence/2026-11-02/production-verification.json), [dialog HP](evidence/2026-11-02/production-install-phone.png), [halaman offline HP](evidence/2026-11-02/production-offline-phone.png).
