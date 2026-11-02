@@ -1,6 +1,13 @@
 # Checkpoint — Bank Soal, Tournament, Misi, dan Akses
 
-Terakhir diperbarui: 1 November 2026 (WITA).
+Terakhir diperbarui: 2 November 2026 (WITA).
+
+## PWA opsional — 2 November 2026
+
+- Atas permintaan pengguna, frontend menambahkan manifest, ikon normal/maskable dari logo UtiPlay, tombol **Pasang UtiPlay**, panduan iPhone/Android/laptop, dan halaman koneksi terputus. Instalasi opsional dan tidak menghalangi masuk PIN. Tidak mengubah API atau migrasi database.
+- Worker produksi hanya mencache aset publik yang diizinkan; API, auth, jawaban, soal privat dan audio dikecualikan. HTML aplikasi selalu meminta jaringan. Fallback offline mempertahankan URL/PIN/room untuk retry. Pembaruan menunggu seluruh tab/jendela lama ditutup, tanpa aktivasi paksa atau reload saat bermain.
+- **14 skenario Chrome PWA**, **23 regresi navigasi/PIN**, dan **236 unit frontend** lulus; lint, typecheck aplikasi/E2E, dan build lulus. Profil Chrome biasa melaporkan nol error installability. Uji dua tab mempertahankan isian PIN dan worker lama, lalu mengaktifkan worker baru saat tab lama ditutup. Tes memakai API fixture/simulasi offline; instalasi perangkat Android/iPhone nyata dan aktivasi hosting belum dibuktikan. Tidak menutup gate kapasitas live, Misi, atau jadwal akses.
+- [Kontrak, petunjuk, validasi dan bukti](../pwa/README.md). Pengguna telah meminta push setelah pemeriksaan selesai.
 
 ## Audio listening Arcade dan matching adaptif — 1 November 2026
 

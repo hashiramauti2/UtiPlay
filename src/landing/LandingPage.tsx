@@ -6,6 +6,7 @@ import { Icon, type IconName } from '../ui/Icon'
 import { StudioLink } from '../auth/StudioLink'
 import { HeroAtmosphere } from './HeroAtmosphere'
 import './landing.css'
+import { InstallApp } from '../pwa/InstallApp'
 
 type Cover = 'word-pull' | 'pick-a-side' | 'word-builder' | 'word-search' | 'arcade' | 'battle' | 'live-arena' | 'language-lab'
 const modes: { id: GameMode; title: string; description: string; detail: string; icon: IconName; cover: Cover; href?: string; action?: string }[] = [
@@ -62,6 +63,7 @@ export function LandingPage({ unknownGame }: { unknownGame: string | null }) {
               <li><Icon name="monitor" /><div><strong>Siap untuk proyektor</strong><span>Sempurna untuk kelas</span></div></li>
               <li><Icon name="users" /><div><strong>Main bersama</strong><span>Kolaboratif dan interaktif</span></div></li>
             </ul>
+            <InstallApp />
           </div>
         </div>
       </section>

@@ -8,9 +8,20 @@
 </IfModule>
 
 <IfModule mod_headers.c>
+  <Files "sw.js">
+    Header set Cache-Control "no-cache, no-store, must-revalidate"
+    Header set Service-Worker-Allowed "/"
+  </Files>
+  <Files "manifest.webmanifest">
+    Header set Cache-Control "no-cache"
+  </Files>
   Header always set Permissions-Policy "camera=(self), microphone=(), geolocation=()"
   Header always set Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https://class.utiverse.app https://api-utiplay.utiverse.app https:; font-src 'self'; connect-src 'self' https://class.utiverse.app https://api-utiplay.utiverse.app https://jwrbqohvydzsolqtrxnw.supabase.co wss://jwrbqohvydzsolqtrxnw.supabase.co; media-src 'self' blob:; worker-src 'self' blob:; form-action 'self' https://class.utiverse.app https://api-utiplay.utiverse.app; upgrade-insecure-requests"
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
   Header always set X-Content-Type-Options "nosniff"
   Header always set X-Frame-Options "DENY"
+</IfModule>
+
+<IfModule mod_mime.c>
+  AddType application/manifest+json .webmanifest
 </IfModule>

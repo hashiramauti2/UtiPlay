@@ -18,6 +18,8 @@ Audio listening Arcade juga mendukung **Buat suara dari teks (Chirp 3 HD)** mela
 
 ## Menjalankan lokal
 
+UtiPlay menyediakan pemasangan PWA opsional melalui **Pasang UtiPlay** di beranda, cache aset publik, dan halaman koneksi terputus. Permainan live tetap memerlukan internet. [Perilaku cache, pembaruan aman, panduan pemasangan, dan validasi PWA](docs/pwa/README.md).
+
 Persyaratan: Node.js 20+ dan npm.
 
 ```bash

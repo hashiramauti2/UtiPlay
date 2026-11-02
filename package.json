@@ -5,10 +5,12 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "preview": "vite preview",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "test": "vitest run src/test",
     "test:e2e": "playwright test",
+    "test:pwa": "playwright test --config playwright.pwa.config.ts",
     "test:e2e:typecheck": "tsc -p tsconfig.e2e.json --pretty false",
     "test:e2e:headed": "playwright test --headed",
     "typecheck": "tsc -b --pretty false"
