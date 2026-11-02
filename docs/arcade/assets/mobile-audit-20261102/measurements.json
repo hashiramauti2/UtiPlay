@@ -1,0 +1,3647 @@
+{
+  "320x568": [
+    {
+      "type": "word-search",
+      "kind": "standard",
+      "boxes": [],
+      "fonts": [],
+      "smallButtons": []
+    },
+    {
+      "type": "memory",
+      "kind": "standard",
+      "boxes": [],
+      "fonts": [],
+      "smallButtons": []
+    },
+    {
+      "type": "multiple-choice",
+      "kind": "standard",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Manakah bahasa Inggris dari buku?",
+          "size": 21.5,
+          "clipped": false
+        },
+        {
+          "text": "Door",
+          "size": 25,
+          "clipped": false
+        },
+        {
+          "text": "Book",
+          "size": 25,
+          "clipped": false
+        },
+        {
+          "text": "Table",
+          "size": 25,
+          "clipped": false
+        },
+        {
+          "text": "Chair",
+          "size": 25,
+          "clipped": false
+        }
+      ],
+      "smallButtons": [
+        {
+          "name": "Kembali ke Arcade",
+          "size": [
+            36,
+            44
+          ]
+        },
+        {
+          "name": "Menu dan cara main",
+          "size": [
+            36,
+            44
+          ]
+        }
+      ]
+    },
+    {
+      "type": "image-quiz",
+      "kind": "standard",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Logo aplikasi apakah ini?",
+          "size": 24.8,
+          "clipped": false
+        },
+        {
+          "text": "Kamera",
+          "size": 22,
+          "clipped": false
+        },
+        {
+          "text": "UtiPlay",
+          "size": 22,
+          "clipped": false
+        },
+        {
+          "text": "UtiClass",
+          "size": 22,
+          "clipped": false
+        },
+        {
+          "text": "Kalkulator",
+          "size": 19.2,
+          "clipped": false
+        }
+      ],
+      "smallButtons": [
+        {
+          "name": "Kembali ke Arcade",
+          "size": [
+            36,
+            44
+          ]
+        },
+        {
+          "name": "Menu dan cara main",
+          "size": [
+            36,
+            44
+          ]
+        }
+      ]
+    },
+    {
+      "type": "scramble",
+      "kind": "standard",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "learning",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "love",
+          "size": 18,
+          "clipped": false
+        }
+      ],
+      "smallButtons": []
+    },
+    {
+      "type": "matching",
+      "kind": "standard",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Cat",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Dog",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Bird",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Anjing",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Kucing",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Burung",
+          "size": 18,
+          "clipped": false
+        }
+      ],
+      "smallButtons": []
+    },
+    {
+      "type": "fill",
+      "kind": "standard",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "go",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "school",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "eat",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "house",
+          "size": 18,
+          "clipped": false
+        }
+      ],
+      "smallButtons": []
+    },
+    {
+      "type": "grouping",
+      "kind": "standard",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Pisang",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Kucing",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Apel",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Anjing",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Hewan",
+          "size": 14,
+          "clipped": false
+        },
+        {
+          "text": "Buah",
+          "size": 14,
+          "clipped": false
+        }
+      ],
+      "smallButtons": []
+    },
+    {
+      "type": "true-false",
+      "kind": "standard",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Bumi mengelilingi Matahari.",
+          "size": 30,
+          "clipped": false
+        }
+      ],
+      "smallButtons": [
+        {
+          "name": "Kembali ke Arcade",
+          "size": [
+            36,
+            44
+          ]
+        },
+        {
+          "name": "Menu dan cara main",
+          "size": [
+            36,
+            44
+          ]
+        }
+      ]
+    },
+    {
+      "type": "audio-quiz",
+      "kind": "standard",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Berapa bunyi yang kamu dengar?",
+          "size": 19.9,
+          "clipped": false
+        },
+        {
+          "text": "Dua",
+          "size": 20.8,
+          "clipped": false
+        },
+        {
+          "text": "Empat",
+          "size": 20.8,
+          "clipped": false
+        },
+        {
+          "text": "Lima",
+          "size": 20.8,
+          "clipped": false
+        },
+        {
+          "text": "Tiga",
+          "size": 20.8,
+          "clipped": false
+        }
+      ],
+      "smallButtons": [
+        {
+          "name": "A: Dua",
+          "size": [
+            286,
+            41
+          ]
+        },
+        {
+          "name": "B: Empat",
+          "size": [
+            286,
+            41
+          ]
+        },
+        {
+          "name": "C: Lima",
+          "size": [
+            286,
+            41
+          ]
+        },
+        {
+          "name": "D: Tiga",
+          "size": [
+            286,
+            41
+          ]
+        }
+      ]
+    },
+    {
+      "type": "word-search",
+      "kind": "maximum",
+      "boxes": [],
+      "fonts": [],
+      "smallButtons": []
+    },
+    {
+      "type": "memory",
+      "kind": "maximum",
+      "boxes": [],
+      "fonts": [],
+      "smallButtons": []
+    },
+    {
+      "type": "multiple-choice",
+      "kind": "maximum",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Pertanyaan Bacalah teks panjang ini de",
+          "size": 8.8,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 4 Bacalah teks panjang ini den",
+          "size": 8.4,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 2 Bacalah teks panjang ini den",
+          "size": 8.4,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 1 Bacalah teks panjang ini den",
+          "size": 8.4,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 3 Bacalah teks panjang ini den",
+          "size": 8.4,
+          "clipped": false
+        }
+      ],
+      "smallButtons": [
+        {
+          "name": "Kembali ke Arcade",
+          "size": [
+            36,
+            44
+          ]
+        },
+        {
+          "name": "Menu dan cara main",
+          "size": [
+            36,
+            44
+          ]
+        },
+        {
+          "name": "Baca soal",
+          "size": [
+            24,
+            24
+          ]
+        }
+      ]
+    },
+    {
+      "type": "image-quiz",
+      "kind": "maximum",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Pertanyaan Bacalah teks panjang ini de",
+          "size": 6.9,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 4 Bacalah teks panjang ini den",
+          "size": 7.5,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 1 Bacalah teks panjang ini den",
+          "size": 7.5,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 2 Bacalah teks panjang ini den",
+          "size": 7.5,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 3 Bacalah teks panjang ini den",
+          "size": 7.5,
+          "clipped": false
+        }
+      ],
+      "smallButtons": [
+        {
+          "name": "Kembali ke Arcade",
+          "size": [
+            36,
+            44
+          ]
+        },
+        {
+          "name": "Menu dan cara main",
+          "size": [
+            36,
+            44
+          ]
+        },
+        {
+          "name": "Baca soal",
+          "size": [
+            36,
+            44
+          ]
+        }
+      ]
+    },
+    {
+      "type": "scramble",
+      "kind": "maximum",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Kata 16 Bacalah teks panjang ini denga",
+          "size": 8.7,
+          "clipped": false
+        },
+        {
+          "text": "Kata 13 Bacalah teks panjang ini denga",
+          "size": 8.7,
+          "clipped": false
+        }
+      ],
+      "smallButtons": []
+    },
+    {
+      "type": "matching",
+      "kind": "maximum",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Kiri 1 Bacalah teks panjang ini dengan",
+          "size": 13.8,
+          "clipped": false
+        },
+        {
+          "text": "Kiri 2 Bacalah teks panjang ini dengan",
+          "size": 13.8,
+          "clipped": false
+        },
+        {
+          "text": "Kanan 3 Bacalah teks panjang ini denga",
+          "size": 13.8,
+          "clipped": false
+        },
+        {
+          "text": "Kanan 6 Bacalah teks panjang ini denga",
+          "size": 13.8,
+          "clipped": false
+        }
+      ],
+      "smallButtons": []
+    },
+    {
+      "type": "fill",
+      "kind": "maximum",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Pengecoh 5 Bacalah teks panjang ini de",
+          "size": 10.4,
+          "clipped": false
+        },
+        {
+          "text": "jawaban3",
+          "size": 18,
+          "clipped": false
+        }
+      ],
+      "smallButtons": []
+    },
+    {
+      "type": "grouping",
+      "kind": "maximum",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Item 1-1 Bacalah teks panjang ini deng",
+          "size": 12.1,
+          "clipped": false
+        },
+        {
+          "text": "Kategori 1 Bacalah teks panjang ini de",
+          "size": 7.3,
+          "clipped": false
+        },
+        {
+          "text": "Kategori 2 Bacalah teks panjang ini de",
+          "size": 7.3,
+          "clipped": false
+        },
+        {
+          "text": "Kategori 3 Bacalah teks panjang ini de",
+          "size": 7.3,
+          "clipped": false
+        },
+        {
+          "text": "Kategori 4 Bacalah teks panjang ini de",
+          "size": 7.3,
+          "clipped": false
+        }
+      ],
+      "smallButtons": []
+    },
+    {
+      "type": "true-false",
+      "kind": "maximum",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Pernyataan Bacalah teks panjang ini de",
+          "size": 11.9,
+          "clipped": false
+        }
+      ],
+      "smallButtons": [
+        {
+          "name": "Kembali ke Arcade",
+          "size": [
+            36,
+            44
+          ]
+        },
+        {
+          "name": "Menu dan cara main",
+          "size": [
+            36,
+            44
+          ]
+        }
+      ]
+    },
+    {
+      "type": "audio-quiz",
+      "kind": "maximum",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Pertanyaan Bacalah teks panjang ini de",
+          "size": 6.7,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 2 Bacalah teks panjang ini den",
+          "size": 6.8,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 1 Bacalah teks panjang ini den",
+          "size": 6.9,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 4 Bacalah teks panjang ini den",
+          "size": 6.8,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 3 Bacalah teks panjang ini den",
+          "size": 6.8,
+          "clipped": false
+        }
+      ],
+      "smallButtons": [
+        {
+          "name": "Baca soal",
+          "size": [
+            84,
+            24
+          ]
+        },
+        {
+          "name": "A: Pilihan 2 Bacalah teks panjang ini dengan teliti. Bacalah teks panjang ini dengan teliti. Bacalah teks panjang ini dengan teliti. Bacalah teks panjang ini dengan teliti. Bacalah teks panjang ini denga",
+          "size": [
+            286,
+            41
+          ]
+        },
+        {
+          "name": "B: Pilihan 1 Bacalah teks panjang ini dengan teliti. Bacalah teks panjang ini dengan teliti. Bacalah teks panjang ini dengan teliti. Bacalah teks panjang ini dengan teliti. Bacalah teks panjang ini denga",
+          "size": [
+            286,
+            41
+          ]
+        },
+        {
+          "name": "C: Pilihan 4 Bacalah teks panjang ini dengan teliti. Bacalah teks panjang ini dengan teliti. Bacalah teks panjang ini dengan teliti. Bacalah teks panjang ini dengan teliti. Bacalah teks panjang ini denga",
+          "size": [
+            286,
+            41
+          ]
+        },
+        {
+          "name": "D: Pilihan 3 Bacalah teks panjang ini dengan teliti. Bacalah teks panjang ini dengan teliti. Bacalah teks panjang ini dengan teliti. Bacalah teks panjang ini dengan teliti. Bacalah teks panjang ini denga",
+          "size": [
+            286,
+            41
+          ]
+        }
+      ]
+    }
+  ],
+  "360x640": [
+    {
+      "type": "word-search",
+      "kind": "standard",
+      "boxes": [],
+      "fonts": [],
+      "smallButtons": []
+    },
+    {
+      "type": "memory",
+      "kind": "standard",
+      "boxes": [],
+      "fonts": [],
+      "smallButtons": []
+    },
+    {
+      "type": "multiple-choice",
+      "kind": "standard",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Manakah bahasa Inggris dari buku?",
+          "size": 24.8,
+          "clipped": false
+        },
+        {
+          "text": "Chair",
+          "size": 25,
+          "clipped": false
+        },
+        {
+          "text": "Door",
+          "size": 25,
+          "clipped": false
+        },
+        {
+          "text": "Book",
+          "size": 25,
+          "clipped": false
+        },
+        {
+          "text": "Table",
+          "size": 25,
+          "clipped": false
+        }
+      ],
+      "smallButtons": [
+        {
+          "name": "Kembali ke Arcade",
+          "size": [
+            36,
+            44
+          ]
+        },
+        {
+          "name": "Menu dan cara main",
+          "size": [
+            36,
+            44
+          ]
+        }
+      ]
+    },
+    {
+      "type": "image-quiz",
+      "kind": "standard",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Logo aplikasi apakah ini?",
+          "size": 26,
+          "clipped": false
+        },
+        {
+          "text": "UtiClass",
+          "size": 22,
+          "clipped": false
+        },
+        {
+          "text": "Kamera",
+          "size": 22,
+          "clipped": false
+        },
+        {
+          "text": "UtiPlay",
+          "size": 22,
+          "clipped": false
+        },
+        {
+          "text": "Kalkulator",
+          "size": 22,
+          "clipped": false
+        }
+      ],
+      "smallButtons": [
+        {
+          "name": "Kembali ke Arcade",
+          "size": [
+            36,
+            44
+          ]
+        },
+        {
+          "name": "Menu dan cara main",
+          "size": [
+            36,
+            44
+          ]
+        }
+      ]
+    },
+    {
+      "type": "scramble",
+      "kind": "standard",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "I",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "learning",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "English",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "love",
+          "size": 18,
+          "clipped": false
+        }
+      ],
+      "smallButtons": []
+    },
+    {
+      "type": "matching",
+      "kind": "standard",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Cat",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Dog",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Bird",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Kucing",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Burung",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Anjing",
+          "size": 18,
+          "clipped": false
+        }
+      ],
+      "smallButtons": []
+    },
+    {
+      "type": "fill",
+      "kind": "standard",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "go",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "house",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "eat",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "school",
+          "size": 18,
+          "clipped": false
+        }
+      ],
+      "smallButtons": []
+    },
+    {
+      "type": "grouping",
+      "kind": "standard",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Apel",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Kucing",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Anjing",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Pisang",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Hewan",
+          "size": 14,
+          "clipped": false
+        },
+        {
+          "text": "Buah",
+          "size": 14,
+          "clipped": false
+        }
+      ],
+      "smallButtons": []
+    },
+    {
+      "type": "true-false",
+      "kind": "standard",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Bumi mengelilingi Matahari.",
+          "size": 30,
+          "clipped": false
+        }
+      ],
+      "smallButtons": [
+        {
+          "name": "Kembali ke Arcade",
+          "size": [
+            36,
+            44
+          ]
+        },
+        {
+          "name": "Menu dan cara main",
+          "size": [
+            36,
+            44
+          ]
+        }
+      ]
+    },
+    {
+      "type": "audio-quiz",
+      "kind": "standard",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Berapa bunyi yang kamu dengar?",
+          "size": 21.9,
+          "clipped": false
+        },
+        {
+          "text": "Empat",
+          "size": 25,
+          "clipped": false
+        },
+        {
+          "text": "Dua",
+          "size": 25,
+          "clipped": false
+        },
+        {
+          "text": "Lima",
+          "size": 25,
+          "clipped": false
+        },
+        {
+          "text": "Tiga",
+          "size": 25,
+          "clipped": false
+        }
+      ],
+      "smallButtons": []
+    },
+    {
+      "type": "word-search",
+      "kind": "maximum",
+      "boxes": [],
+      "fonts": [],
+      "smallButtons": []
+    },
+    {
+      "type": "memory",
+      "kind": "maximum",
+      "boxes": [],
+      "fonts": [],
+      "smallButtons": []
+    },
+    {
+      "type": "multiple-choice",
+      "kind": "maximum",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Pertanyaan Bacalah teks panjang ini de",
+          "size": 12.5,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 3 Bacalah teks panjang ini den",
+          "size": 9.2,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 1 Bacalah teks panjang ini den",
+          "size": 9.2,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 4 Bacalah teks panjang ini den",
+          "size": 9.2,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 2 Bacalah teks panjang ini den",
+          "size": 9.2,
+          "clipped": false
+        }
+      ],
+      "smallButtons": [
+        {
+          "name": "Kembali ke Arcade",
+          "size": [
+            36,
+            44
+          ]
+        },
+        {
+          "name": "Menu dan cara main",
+          "size": [
+            36,
+            44
+          ]
+        },
+        {
+          "name": "Baca soal",
+          "size": [
+            24,
+            24
+          ]
+        }
+      ]
+    },
+    {
+      "type": "image-quiz",
+      "kind": "maximum",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Pertanyaan Bacalah teks panjang ini de",
+          "size": 10.6,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 3 Bacalah teks panjang ini den",
+          "size": 8.7,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 1 Bacalah teks panjang ini den",
+          "size": 8.7,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 4 Bacalah teks panjang ini den",
+          "size": 8.7,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 2 Bacalah teks panjang ini den",
+          "size": 8.7,
+          "clipped": false
+        }
+      ],
+      "smallButtons": [
+        {
+          "name": "Kembali ke Arcade",
+          "size": [
+            36,
+            44
+          ]
+        },
+        {
+          "name": "Menu dan cara main",
+          "size": [
+            36,
+            44
+          ]
+        },
+        {
+          "name": "Baca soal",
+          "size": [
+            36,
+            44
+          ]
+        }
+      ]
+    },
+    {
+      "type": "scramble",
+      "kind": "maximum",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Kata 23 Bacalah teks panjang ini denga",
+          "size": 13,
+          "clipped": false
+        },
+        {
+          "text": "Kata 6 Bacalah teks panjang ini dengan",
+          "size": 12.9,
+          "clipped": false
+        }
+      ],
+      "smallButtons": []
+    },
+    {
+      "type": "matching",
+      "kind": "maximum",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Kiri 1 Bacalah teks panjang ini dengan",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Kiri 2 Bacalah teks panjang ini dengan",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Kanan 8 Bacalah teks panjang ini denga",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Kanan 4 Bacalah teks panjang ini denga",
+          "size": 18,
+          "clipped": false
+        }
+      ],
+      "smallButtons": []
+    },
+    {
+      "type": "fill",
+      "kind": "maximum",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Pengecoh 6 Bacalah teks panjang ini de",
+          "size": 13.9,
+          "clipped": false
+        },
+        {
+          "text": "Pengecoh 7 Bacalah teks panjang ini de",
+          "size": 13.9,
+          "clipped": false
+        }
+      ],
+      "smallButtons": []
+    },
+    {
+      "type": "grouping",
+      "kind": "maximum",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Item 1-4 Bacalah teks panjang ini deng",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Kategori 1 Bacalah teks panjang ini de",
+          "size": 8.3,
+          "clipped": false
+        },
+        {
+          "text": "Kategori 2 Bacalah teks panjang ini de",
+          "size": 8.3,
+          "clipped": false
+        },
+        {
+          "text": "Kategori 3 Bacalah teks panjang ini de",
+          "size": 8.3,
+          "clipped": false
+        },
+        {
+          "text": "Kategori 4 Bacalah teks panjang ini de",
+          "size": 8.3,
+          "clipped": false
+        }
+      ],
+      "smallButtons": []
+    },
+    {
+      "type": "true-false",
+      "kind": "maximum",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Pernyataan Bacalah teks panjang ini de",
+          "size": 14,
+          "clipped": false
+        }
+      ],
+      "smallButtons": [
+        {
+          "name": "Kembali ke Arcade",
+          "size": [
+            36,
+            44
+          ]
+        },
+        {
+          "name": "Menu dan cara main",
+          "size": [
+            36,
+            44
+          ]
+        }
+      ]
+    },
+    {
+      "type": "audio-quiz",
+      "kind": "maximum",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Pertanyaan Bacalah teks panjang ini de",
+          "size": 7.4,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 1 Bacalah teks panjang ini den",
+          "size": 9.4,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 3 Bacalah teks panjang ini den",
+          "size": 9.4,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 4 Bacalah teks panjang ini den",
+          "size": 9.4,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 2 Bacalah teks panjang ini den",
+          "size": 9.4,
+          "clipped": false
+        }
+      ],
+      "smallButtons": [
+        {
+          "name": "Baca soal",
+          "size": [
+            84,
+            24
+          ]
+        }
+      ]
+    }
+  ],
+  "390x844": [
+    {
+      "type": "word-search",
+      "kind": "standard",
+      "boxes": [],
+      "fonts": [],
+      "smallButtons": []
+    },
+    {
+      "type": "memory",
+      "kind": "standard",
+      "boxes": [],
+      "fonts": [],
+      "smallButtons": []
+    },
+    {
+      "type": "multiple-choice",
+      "kind": "standard",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Manakah bahasa Inggris dari buku?",
+          "size": 29,
+          "clipped": false
+        },
+        {
+          "text": "Book",
+          "size": 25,
+          "clipped": false
+        },
+        {
+          "text": "Table",
+          "size": 25,
+          "clipped": false
+        },
+        {
+          "text": "Door",
+          "size": 25,
+          "clipped": false
+        },
+        {
+          "text": "Chair",
+          "size": 25,
+          "clipped": false
+        }
+      ],
+      "smallButtons": [
+        {
+          "name": "Kembali ke Arcade",
+          "size": [
+            36,
+            44
+          ]
+        },
+        {
+          "name": "Menu dan cara main",
+          "size": [
+            36,
+            44
+          ]
+        }
+      ]
+    },
+    {
+      "type": "image-quiz",
+      "kind": "standard",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Logo aplikasi apakah ini?",
+          "size": 26,
+          "clipped": false
+        },
+        {
+          "text": "UtiPlay",
+          "size": 22,
+          "clipped": false
+        },
+        {
+          "text": "Kamera",
+          "size": 22,
+          "clipped": false
+        },
+        {
+          "text": "Kalkulator",
+          "size": 22,
+          "clipped": false
+        },
+        {
+          "text": "UtiClass",
+          "size": 22,
+          "clipped": false
+        }
+      ],
+      "smallButtons": []
+    },
+    {
+      "type": "scramble",
+      "kind": "standard",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "love",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "I",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "learning",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "English",
+          "size": 18,
+          "clipped": false
+        }
+      ],
+      "smallButtons": []
+    },
+    {
+      "type": "matching",
+      "kind": "standard",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Cat",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Dog",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Bird",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Kucing",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Burung",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Anjing",
+          "size": 18,
+          "clipped": false
+        }
+      ],
+      "smallButtons": []
+    },
+    {
+      "type": "fill",
+      "kind": "standard",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "house",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "go",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "eat",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "school",
+          "size": 18,
+          "clipped": false
+        }
+      ],
+      "smallButtons": []
+    },
+    {
+      "type": "grouping",
+      "kind": "standard",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Pisang",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Kucing",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Apel",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Anjing",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Hewan",
+          "size": 14,
+          "clipped": false
+        },
+        {
+          "text": "Buah",
+          "size": 14,
+          "clipped": false
+        }
+      ],
+      "smallButtons": []
+    },
+    {
+      "type": "true-false",
+      "kind": "standard",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Bumi mengelilingi Matahari.",
+          "size": 30,
+          "clipped": false
+        }
+      ],
+      "smallButtons": [
+        {
+          "name": "Kembali ke Arcade",
+          "size": [
+            36,
+            44
+          ]
+        },
+        {
+          "name": "Menu dan cara main",
+          "size": [
+            36,
+            44
+          ]
+        }
+      ]
+    },
+    {
+      "type": "audio-quiz",
+      "kind": "standard",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Berapa bunyi yang kamu dengar?",
+          "size": 32,
+          "clipped": false
+        },
+        {
+          "text": "Tiga",
+          "size": 25,
+          "clipped": false
+        },
+        {
+          "text": "Dua",
+          "size": 25,
+          "clipped": false
+        },
+        {
+          "text": "Empat",
+          "size": 25,
+          "clipped": false
+        },
+        {
+          "text": "Lima",
+          "size": 25,
+          "clipped": false
+        }
+      ],
+      "smallButtons": []
+    },
+    {
+      "type": "word-search",
+      "kind": "maximum",
+      "boxes": [],
+      "fonts": [],
+      "smallButtons": []
+    },
+    {
+      "type": "memory",
+      "kind": "maximum",
+      "boxes": [],
+      "fonts": [],
+      "smallButtons": []
+    },
+    {
+      "type": "multiple-choice",
+      "kind": "maximum",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Pertanyaan Bacalah teks panjang ini de",
+          "size": 12,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 2 Bacalah teks panjang ini den",
+          "size": 12.3,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 4 Bacalah teks panjang ini den",
+          "size": 12.3,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 1 Bacalah teks panjang ini den",
+          "size": 12.3,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 3 Bacalah teks panjang ini den",
+          "size": 12.3,
+          "clipped": false
+        }
+      ],
+      "smallButtons": [
+        {
+          "name": "Kembali ke Arcade",
+          "size": [
+            36,
+            44
+          ]
+        },
+        {
+          "name": "Menu dan cara main",
+          "size": [
+            36,
+            44
+          ]
+        }
+      ]
+    },
+    {
+      "type": "image-quiz",
+      "kind": "maximum",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Pertanyaan Bacalah teks panjang ini de",
+          "size": 13.7,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 3 Bacalah teks panjang ini den",
+          "size": 9.2,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 4 Bacalah teks panjang ini den",
+          "size": 9.2,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 2 Bacalah teks panjang ini den",
+          "size": 9.2,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 1 Bacalah teks panjang ini den",
+          "size": 9.2,
+          "clipped": false
+        }
+      ],
+      "smallButtons": [
+        {
+          "name": "Baca soal",
+          "size": [
+            36,
+            44
+          ]
+        }
+      ]
+    },
+    {
+      "type": "scramble",
+      "kind": "maximum",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Kata 2 Bacalah teks panjang ini dengan",
+          "size": 14.4,
+          "clipped": false
+        },
+        {
+          "text": "Kata 5 Bacalah teks panjang ini dengan",
+          "size": 14.4,
+          "clipped": false
+        },
+        {
+          "text": "Kata 10 Bacalah teks panjang ini denga",
+          "size": 14.4,
+          "clipped": false
+        }
+      ],
+      "smallButtons": []
+    },
+    {
+      "type": "matching",
+      "kind": "maximum",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Kiri 1 Bacalah teks panjang ini dengan",
+          "size": 17.3,
+          "clipped": false
+        },
+        {
+          "text": "Kiri 2 Bacalah teks panjang ini dengan",
+          "size": 17.3,
+          "clipped": false
+        },
+        {
+          "text": "Kiri 3 Bacalah teks panjang ini dengan",
+          "size": 17.3,
+          "clipped": false
+        },
+        {
+          "text": "Kiri 4 Bacalah teks panjang ini dengan",
+          "size": 17.3,
+          "clipped": false
+        },
+        {
+          "text": "Kanan 8 Bacalah teks panjang ini denga",
+          "size": 17.3,
+          "clipped": false
+        },
+        {
+          "text": "Kanan 1 Bacalah teks panjang ini denga",
+          "size": 17.3,
+          "clipped": false
+        },
+        {
+          "text": "Kanan 7 Bacalah teks panjang ini denga",
+          "size": 17.3,
+          "clipped": false
+        },
+        {
+          "text": "Kanan 4 Bacalah teks panjang ini denga",
+          "size": 17.3,
+          "clipped": false
+        }
+      ],
+      "smallButtons": []
+    },
+    {
+      "type": "fill",
+      "kind": "maximum",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Pengecoh 4 Bacalah teks panjang ini de",
+          "size": 10.6,
+          "clipped": false
+        },
+        {
+          "text": "Pengecoh 12 Bacalah teks panjang ini d",
+          "size": 11.2,
+          "clipped": false
+        },
+        {
+          "text": "Pengecoh 9 Bacalah teks panjang ini de",
+          "size": 10.6,
+          "clipped": false
+        },
+        {
+          "text": "jawaban4",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "jawaban1",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Pengecoh 6 Bacalah teks panjang ini de",
+          "size": 10.6,
+          "clipped": false
+        }
+      ],
+      "smallButtons": []
+    },
+    {
+      "type": "grouping",
+      "kind": "maximum",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Item 4-1 Bacalah teks panjang ini deng",
+          "size": 17.8,
+          "clipped": false
+        },
+        {
+          "text": "Item 3-6 Bacalah teks panjang ini deng",
+          "size": 17.8,
+          "clipped": false
+        },
+        {
+          "text": "Item 4-3 Bacalah teks panjang ini deng",
+          "size": 17.8,
+          "clipped": false
+        },
+        {
+          "text": "Kategori 1 Bacalah teks panjang ini de",
+          "size": 9.1,
+          "clipped": false
+        },
+        {
+          "text": "Kategori 2 Bacalah teks panjang ini de",
+          "size": 9.1,
+          "clipped": false
+        },
+        {
+          "text": "Kategori 3 Bacalah teks panjang ini de",
+          "size": 9.1,
+          "clipped": false
+        },
+        {
+          "text": "Kategori 4 Bacalah teks panjang ini de",
+          "size": 9.1,
+          "clipped": false
+        }
+      ],
+      "smallButtons": []
+    },
+    {
+      "type": "true-false",
+      "kind": "maximum",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Pernyataan Bacalah teks panjang ini de",
+          "size": 18.6,
+          "clipped": false
+        }
+      ],
+      "smallButtons": [
+        {
+          "name": "Kembali ke Arcade",
+          "size": [
+            36,
+            44
+          ]
+        },
+        {
+          "name": "Menu dan cara main",
+          "size": [
+            36,
+            44
+          ]
+        }
+      ]
+    },
+    {
+      "type": "audio-quiz",
+      "kind": "maximum",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Pertanyaan Bacalah teks panjang ini de",
+          "size": 11.2,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 3 Bacalah teks panjang ini den",
+          "size": 12,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 1 Bacalah teks panjang ini den",
+          "size": 12,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 4 Bacalah teks panjang ini den",
+          "size": 12,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 2 Bacalah teks panjang ini den",
+          "size": 12,
+          "clipped": false
+        }
+      ],
+      "smallButtons": [
+        {
+          "name": "Baca soal",
+          "size": [
+            84,
+            24
+          ]
+        }
+      ]
+    }
+  ],
+  "412x915": [
+    {
+      "type": "word-search",
+      "kind": "standard",
+      "boxes": [],
+      "fonts": [],
+      "smallButtons": []
+    },
+    {
+      "type": "memory",
+      "kind": "standard",
+      "boxes": [],
+      "fonts": [],
+      "smallButtons": []
+    },
+    {
+      "type": "multiple-choice",
+      "kind": "standard",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Manakah bahasa Inggris dari buku?",
+          "size": 29,
+          "clipped": false
+        },
+        {
+          "text": "Book",
+          "size": 25,
+          "clipped": false
+        },
+        {
+          "text": "Chair",
+          "size": 25,
+          "clipped": false
+        },
+        {
+          "text": "Door",
+          "size": 25,
+          "clipped": false
+        },
+        {
+          "text": "Table",
+          "size": 25,
+          "clipped": false
+        }
+      ],
+      "smallButtons": [
+        {
+          "name": "Kembali ke Arcade",
+          "size": [
+            36,
+            44
+          ]
+        },
+        {
+          "name": "Menu dan cara main",
+          "size": [
+            36,
+            44
+          ]
+        }
+      ]
+    },
+    {
+      "type": "image-quiz",
+      "kind": "standard",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Logo aplikasi apakah ini?",
+          "size": 26,
+          "clipped": false
+        },
+        {
+          "text": "Kalkulator",
+          "size": 22,
+          "clipped": false
+        },
+        {
+          "text": "UtiClass",
+          "size": 22,
+          "clipped": false
+        },
+        {
+          "text": "UtiPlay",
+          "size": 22,
+          "clipped": false
+        },
+        {
+          "text": "Kamera",
+          "size": 22,
+          "clipped": false
+        }
+      ],
+      "smallButtons": []
+    },
+    {
+      "type": "scramble",
+      "kind": "standard",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "learning",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "love",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "English",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "I",
+          "size": 18,
+          "clipped": false
+        }
+      ],
+      "smallButtons": []
+    },
+    {
+      "type": "matching",
+      "kind": "standard",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Cat",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Dog",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Bird",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Kucing",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Burung",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Anjing",
+          "size": 18,
+          "clipped": false
+        }
+      ],
+      "smallButtons": []
+    },
+    {
+      "type": "fill",
+      "kind": "standard",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "eat",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "school",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "go",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "house",
+          "size": 18,
+          "clipped": false
+        }
+      ],
+      "smallButtons": []
+    },
+    {
+      "type": "grouping",
+      "kind": "standard",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Apel",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Anjing",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Pisang",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Kucing",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Hewan",
+          "size": 14,
+          "clipped": false
+        },
+        {
+          "text": "Buah",
+          "size": 14,
+          "clipped": false
+        }
+      ],
+      "smallButtons": []
+    },
+    {
+      "type": "true-false",
+      "kind": "standard",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Bumi mengelilingi Matahari.",
+          "size": 30,
+          "clipped": false
+        }
+      ],
+      "smallButtons": [
+        {
+          "name": "Kembali ke Arcade",
+          "size": [
+            36,
+            44
+          ]
+        },
+        {
+          "name": "Menu dan cara main",
+          "size": [
+            36,
+            44
+          ]
+        }
+      ]
+    },
+    {
+      "type": "audio-quiz",
+      "kind": "standard",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Berapa bunyi yang kamu dengar?",
+          "size": 32,
+          "clipped": false
+        },
+        {
+          "text": "Tiga",
+          "size": 25,
+          "clipped": false
+        },
+        {
+          "text": "Dua",
+          "size": 25,
+          "clipped": false
+        },
+        {
+          "text": "Empat",
+          "size": 25,
+          "clipped": false
+        },
+        {
+          "text": "Lima",
+          "size": 25,
+          "clipped": false
+        }
+      ],
+      "smallButtons": []
+    },
+    {
+      "type": "word-search",
+      "kind": "maximum",
+      "boxes": [],
+      "fonts": [],
+      "smallButtons": []
+    },
+    {
+      "type": "memory",
+      "kind": "maximum",
+      "boxes": [],
+      "fonts": [],
+      "smallButtons": []
+    },
+    {
+      "type": "multiple-choice",
+      "kind": "maximum",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Pertanyaan Bacalah teks panjang ini de",
+          "size": 13.1,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 2 Bacalah teks panjang ini den",
+          "size": 14.4,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 4 Bacalah teks panjang ini den",
+          "size": 14.4,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 3 Bacalah teks panjang ini den",
+          "size": 14.4,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 1 Bacalah teks panjang ini den",
+          "size": 14.4,
+          "clipped": false
+        }
+      ],
+      "smallButtons": [
+        {
+          "name": "Kembali ke Arcade",
+          "size": [
+            36,
+            44
+          ]
+        },
+        {
+          "name": "Menu dan cara main",
+          "size": [
+            36,
+            44
+          ]
+        }
+      ]
+    },
+    {
+      "type": "image-quiz",
+      "kind": "maximum",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Pertanyaan Bacalah teks panjang ini de",
+          "size": 15.4,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 2 Bacalah teks panjang ini den",
+          "size": 10.1,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 1 Bacalah teks panjang ini den",
+          "size": 10.1,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 3 Bacalah teks panjang ini den",
+          "size": 10.1,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 4 Bacalah teks panjang ini den",
+          "size": 10.1,
+          "clipped": false
+        }
+      ],
+      "smallButtons": [
+        {
+          "name": "Baca soal",
+          "size": [
+            36,
+            44
+          ]
+        }
+      ]
+    },
+    {
+      "type": "scramble",
+      "kind": "maximum",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Kata 9 Bacalah teks panjang ini dengan",
+          "size": 12.2,
+          "clipped": false
+        },
+        {
+          "text": "Kata 2 Bacalah teks panjang ini dengan",
+          "size": 12.2,
+          "clipped": false
+        },
+        {
+          "text": "Kata 23 Bacalah teks panjang ini denga",
+          "size": 12.2,
+          "clipped": false
+        },
+        {
+          "text": "Kata 14 Bacalah teks panjang ini denga",
+          "size": 12.2,
+          "clipped": false
+        },
+        {
+          "text": "Kata 4 Bacalah teks panjang ini dengan",
+          "size": 12.2,
+          "clipped": false
+        },
+        {
+          "text": "Kata 16 Bacalah teks panjang ini denga",
+          "size": 12.2,
+          "clipped": false
+        }
+      ],
+      "smallButtons": []
+    },
+    {
+      "type": "matching",
+      "kind": "maximum",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Kiri 1 Bacalah teks panjang ini dengan",
+          "size": 17.5,
+          "clipped": false
+        },
+        {
+          "text": "Kiri 2 Bacalah teks panjang ini dengan",
+          "size": 17.5,
+          "clipped": false
+        },
+        {
+          "text": "Kiri 3 Bacalah teks panjang ini dengan",
+          "size": 17.5,
+          "clipped": false
+        },
+        {
+          "text": "Kiri 4 Bacalah teks panjang ini dengan",
+          "size": 17.5,
+          "clipped": false
+        },
+        {
+          "text": "Kiri 5 Bacalah teks panjang ini dengan",
+          "size": 17.5,
+          "clipped": false
+        },
+        {
+          "text": "Kanan 7 Bacalah teks panjang ini denga",
+          "size": 17.3,
+          "clipped": false
+        },
+        {
+          "text": "Kanan 8 Bacalah teks panjang ini denga",
+          "size": 17.3,
+          "clipped": false
+        },
+        {
+          "text": "Kanan 1 Bacalah teks panjang ini denga",
+          "size": 17.3,
+          "clipped": false
+        },
+        {
+          "text": "Kanan 4 Bacalah teks panjang ini denga",
+          "size": 17.3,
+          "clipped": false
+        },
+        {
+          "text": "Kanan 2 Bacalah teks panjang ini denga",
+          "size": 17.3,
+          "clipped": false
+        }
+      ],
+      "smallButtons": []
+    },
+    {
+      "type": "fill",
+      "kind": "maximum",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "jawaban5",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Pengecoh 4 Bacalah teks panjang ini de",
+          "size": 11.6,
+          "clipped": false
+        },
+        {
+          "text": "jawaban2",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Pengecoh 8 Bacalah teks panjang ini de",
+          "size": 11.6,
+          "clipped": false
+        },
+        {
+          "text": "Pengecoh 9 Bacalah teks panjang ini de",
+          "size": 11.6,
+          "clipped": false
+        },
+        {
+          "text": "Pengecoh 1 Bacalah teks panjang ini de",
+          "size": 11.6,
+          "clipped": false
+        }
+      ],
+      "smallButtons": []
+    },
+    {
+      "type": "grouping",
+      "kind": "maximum",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Item 2-4 Bacalah teks panjang ini deng",
+          "size": 10.9,
+          "clipped": false
+        },
+        {
+          "text": "Item 4-5 Bacalah teks panjang ini deng",
+          "size": 10.9,
+          "clipped": false
+        },
+        {
+          "text": "Item 3-1 Bacalah teks panjang ini deng",
+          "size": 10.9,
+          "clipped": false
+        },
+        {
+          "text": "Item 1-5 Bacalah teks panjang ini deng",
+          "size": 10.9,
+          "clipped": false
+        },
+        {
+          "text": "Item 4-6 Bacalah teks panjang ini deng",
+          "size": 10.9,
+          "clipped": false
+        },
+        {
+          "text": "Item 1-4 Bacalah teks panjang ini deng",
+          "size": 10.9,
+          "clipped": false
+        },
+        {
+          "text": "Item 3-2 Bacalah teks panjang ini deng",
+          "size": 10.9,
+          "clipped": false
+        },
+        {
+          "text": "Item 2-3 Bacalah teks panjang ini deng",
+          "size": 10.9,
+          "clipped": false
+        },
+        {
+          "text": "Kategori 1 Bacalah teks panjang ini de",
+          "size": 7.4,
+          "clipped": false
+        },
+        {
+          "text": "Kategori 2 Bacalah teks panjang ini de",
+          "size": 7.4,
+          "clipped": false
+        },
+        {
+          "text": "Kategori 3 Bacalah teks panjang ini de",
+          "size": 7.4,
+          "clipped": false
+        },
+        {
+          "text": "Kategori 4 Bacalah teks panjang ini de",
+          "size": 7.4,
+          "clipped": false
+        }
+      ],
+      "smallButtons": []
+    },
+    {
+      "type": "true-false",
+      "kind": "maximum",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Pernyataan Bacalah teks panjang ini de",
+          "size": 19.9,
+          "clipped": false
+        }
+      ],
+      "smallButtons": [
+        {
+          "name": "Kembali ke Arcade",
+          "size": [
+            36,
+            44
+          ]
+        },
+        {
+          "name": "Menu dan cara main",
+          "size": [
+            36,
+            44
+          ]
+        }
+      ]
+    },
+    {
+      "type": "audio-quiz",
+      "kind": "maximum",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Pertanyaan Bacalah teks panjang ini de",
+          "size": 12.6,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 1 Bacalah teks panjang ini den",
+          "size": 13.4,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 2 Bacalah teks panjang ini den",
+          "size": 13.4,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 4 Bacalah teks panjang ini den",
+          "size": 13.4,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 3 Bacalah teks panjang ini den",
+          "size": 13.4,
+          "clipped": false
+        }
+      ],
+      "smallButtons": [
+        {
+          "name": "Baca soal",
+          "size": [
+            84,
+            24
+          ]
+        }
+      ]
+    }
+  ],
+  "568x320": [
+    {
+      "type": "word-search",
+      "kind": "standard",
+      "boxes": [],
+      "fonts": [],
+      "smallButtons": []
+    },
+    {
+      "type": "memory",
+      "kind": "standard",
+      "boxes": [],
+      "fonts": [],
+      "smallButtons": []
+    },
+    {
+      "type": "multiple-choice",
+      "kind": "standard",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Manakah bahasa Inggris dari buku?",
+          "size": 21.5,
+          "clipped": false
+        },
+        {
+          "text": "Chair",
+          "size": 22,
+          "clipped": false
+        },
+        {
+          "text": "Book",
+          "size": 22,
+          "clipped": false
+        },
+        {
+          "text": "Table",
+          "size": 22,
+          "clipped": false
+        },
+        {
+          "text": "Door",
+          "size": 22,
+          "clipped": false
+        }
+      ],
+      "smallButtons": [
+        {
+          "name": "Kembali ke Arcade",
+          "size": [
+            36,
+            44
+          ]
+        },
+        {
+          "name": "Menu dan cara main",
+          "size": [
+            36,
+            44
+          ]
+        }
+      ]
+    },
+    {
+      "type": "image-quiz",
+      "kind": "standard",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Logo aplikasi apakah ini?",
+          "size": 26,
+          "clipped": false
+        },
+        {
+          "text": "Kalkulator",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "UtiPlay",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Kamera",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "UtiClass",
+          "size": 18,
+          "clipped": false
+        }
+      ],
+      "smallButtons": [
+        {
+          "name": "A: Kalkulator",
+          "size": [
+            233,
+            42
+          ]
+        },
+        {
+          "name": "B: UtiPlay",
+          "size": [
+            233,
+            42
+          ]
+        },
+        {
+          "name": "C: Kamera",
+          "size": [
+            233,
+            42
+          ]
+        },
+        {
+          "name": "D: UtiClass",
+          "size": [
+            233,
+            42
+          ]
+        }
+      ]
+    },
+    {
+      "type": "scramble",
+      "kind": "standard",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "love",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "learning",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "English",
+          "size": 18,
+          "clipped": false
+        }
+      ],
+      "smallButtons": []
+    },
+    {
+      "type": "matching",
+      "kind": "standard",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Cat",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Dog",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Bird",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Burung",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Kucing",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Anjing",
+          "size": 18,
+          "clipped": false
+        }
+      ],
+      "smallButtons": []
+    },
+    {
+      "type": "fill",
+      "kind": "standard",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "eat",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "go",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "school",
+          "size": 18,
+          "clipped": false
+        }
+      ],
+      "smallButtons": []
+    },
+    {
+      "type": "grouping",
+      "kind": "standard",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Apel",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Anjing",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Hewan",
+          "size": 14,
+          "clipped": false
+        },
+        {
+          "text": "Buah",
+          "size": 14,
+          "clipped": false
+        }
+      ],
+      "smallButtons": []
+    },
+    {
+      "type": "true-false",
+      "kind": "standard",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Bumi mengelilingi Matahari.",
+          "size": 25,
+          "clipped": false
+        }
+      ],
+      "smallButtons": [
+        {
+          "name": "Kembali ke Arcade",
+          "size": [
+            36,
+            44
+          ]
+        },
+        {
+          "name": "Menu dan cara main",
+          "size": [
+            36,
+            44
+          ]
+        }
+      ]
+    },
+    {
+      "type": "audio-quiz",
+      "kind": "standard",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Berapa bunyi yang kamu dengar?",
+          "size": 28,
+          "clipped": false
+        },
+        {
+          "text": "Tiga",
+          "size": 22,
+          "clipped": false
+        },
+        {
+          "text": "Dua",
+          "size": 22,
+          "clipped": false
+        },
+        {
+          "text": "Empat",
+          "size": 22,
+          "clipped": false
+        },
+        {
+          "text": "Lima",
+          "size": 22,
+          "clipped": false
+        }
+      ],
+      "smallButtons": []
+    },
+    {
+      "type": "word-search",
+      "kind": "maximum",
+      "boxes": [],
+      "fonts": [],
+      "smallButtons": []
+    },
+    {
+      "type": "memory",
+      "kind": "maximum",
+      "boxes": [],
+      "fonts": [],
+      "smallButtons": []
+    },
+    {
+      "type": "multiple-choice",
+      "kind": "maximum",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Pertanyaan Bacalah teks panjang ini de",
+          "size": 9.3,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 3 Bacalah teks panjang ini den",
+          "size": 8.2,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 4 Bacalah teks panjang ini den",
+          "size": 8.2,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 1 Bacalah teks panjang ini den",
+          "size": 8.2,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 2 Bacalah teks panjang ini den",
+          "size": 8.2,
+          "clipped": false
+        }
+      ],
+      "smallButtons": [
+        {
+          "name": "Kembali ke Arcade",
+          "size": [
+            36,
+            44
+          ]
+        },
+        {
+          "name": "Menu dan cara main",
+          "size": [
+            36,
+            44
+          ]
+        }
+      ]
+    },
+    {
+      "type": "image-quiz",
+      "kind": "maximum",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Pertanyaan Bacalah teks panjang ini de",
+          "size": 9.9,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 4 Bacalah teks panjang ini den",
+          "size": 7.8,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 2 Bacalah teks panjang ini den",
+          "size": 7.8,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 1 Bacalah teks panjang ini den",
+          "size": 7.8,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 3 Bacalah teks panjang ini den",
+          "size": 7.8,
+          "clipped": false
+        }
+      ],
+      "smallButtons": [
+        {
+          "name": "Baca soal",
+          "size": [
+            36,
+            44
+          ]
+        }
+      ]
+    },
+    {
+      "type": "scramble",
+      "kind": "maximum",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Kata 7 Bacalah teks panjang ini dengan",
+          "size": 15.9,
+          "clipped": false
+        }
+      ],
+      "smallButtons": []
+    },
+    {
+      "type": "matching",
+      "kind": "maximum",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Kiri 1 Bacalah teks panjang ini dengan",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Kanan 4 Bacalah teks panjang ini denga",
+          "size": 18,
+          "clipped": false
+        }
+      ],
+      "smallButtons": []
+    },
+    {
+      "type": "fill",
+      "kind": "maximum",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "jawaban1",
+          "size": 18,
+          "clipped": false
+        }
+      ],
+      "smallButtons": []
+    },
+    {
+      "type": "grouping",
+      "kind": "maximum",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Item 2-5 Bacalah teks panjang ini deng",
+          "size": 16.3,
+          "clipped": false
+        },
+        {
+          "text": "Kategori 1 Bacalah teks panjang ini de",
+          "size": 6,
+          "clipped": true
+        },
+        {
+          "text": "Kategori 2 Bacalah teks panjang ini de",
+          "size": 6,
+          "clipped": true
+        },
+        {
+          "text": "Kategori 3 Bacalah teks panjang ini de",
+          "size": 6,
+          "clipped": true
+        },
+        {
+          "text": "Kategori 4 Bacalah teks panjang ini de",
+          "size": 6,
+          "clipped": true
+        }
+      ],
+      "smallButtons": []
+    },
+    {
+      "type": "true-false",
+      "kind": "maximum",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Pernyataan Bacalah teks panjang ini de",
+          "size": 13,
+          "clipped": false
+        }
+      ],
+      "smallButtons": [
+        {
+          "name": "Kembali ke Arcade",
+          "size": [
+            36,
+            44
+          ]
+        },
+        {
+          "name": "Menu dan cara main",
+          "size": [
+            36,
+            44
+          ]
+        },
+        {
+          "name": "Baca pernyataan",
+          "size": [
+            44,
+            28
+          ]
+        }
+      ]
+    },
+    {
+      "type": "audio-quiz",
+      "kind": "maximum",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Pertanyaan Bacalah teks panjang ini de",
+          "size": 7.7,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 2 Bacalah teks panjang ini den",
+          "size": 7.5,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 3 Bacalah teks panjang ini den",
+          "size": 7.5,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 4 Bacalah teks panjang ini den",
+          "size": 7.5,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 1 Bacalah teks panjang ini den",
+          "size": 7.5,
+          "clipped": false
+        }
+      ],
+      "smallButtons": []
+    }
+  ],
+  "844x390": [
+    {
+      "type": "word-search",
+      "kind": "standard",
+      "boxes": [],
+      "fonts": [],
+      "smallButtons": []
+    },
+    {
+      "type": "memory",
+      "kind": "standard",
+      "boxes": [],
+      "fonts": [],
+      "smallButtons": []
+    },
+    {
+      "type": "multiple-choice",
+      "kind": "standard",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Manakah bahasa Inggris dari buku?",
+          "size": 24,
+          "clipped": false
+        },
+        {
+          "text": "Door",
+          "size": 22,
+          "clipped": false
+        },
+        {
+          "text": "Book",
+          "size": 22,
+          "clipped": false
+        },
+        {
+          "text": "Chair",
+          "size": 22,
+          "clipped": false
+        },
+        {
+          "text": "Table",
+          "size": 22,
+          "clipped": false
+        }
+      ],
+      "smallButtons": [
+        {
+          "name": "Kembali ke Arcade",
+          "size": [
+            36,
+            44
+          ]
+        },
+        {
+          "name": "Menu dan cara main",
+          "size": [
+            36,
+            44
+          ]
+        }
+      ]
+    },
+    {
+      "type": "image-quiz",
+      "kind": "standard",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Logo aplikasi apakah ini?",
+          "size": 34,
+          "clipped": false
+        },
+        {
+          "text": "UtiClass",
+          "size": 28,
+          "clipped": false
+        },
+        {
+          "text": "Kamera",
+          "size": 28,
+          "clipped": false
+        },
+        {
+          "text": "UtiPlay",
+          "size": 28,
+          "clipped": false
+        },
+        {
+          "text": "Kalkulator",
+          "size": 28,
+          "clipped": false
+        }
+      ],
+      "smallButtons": []
+    },
+    {
+      "type": "scramble",
+      "kind": "standard",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "English",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "I",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "love",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "learning",
+          "size": 18,
+          "clipped": false
+        }
+      ],
+      "smallButtons": []
+    },
+    {
+      "type": "matching",
+      "kind": "standard",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Cat",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Dog",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Bird",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Anjing",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Burung",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Kucing",
+          "size": 18,
+          "clipped": false
+        }
+      ],
+      "smallButtons": []
+    },
+    {
+      "type": "fill",
+      "kind": "standard",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "school",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "eat",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "go",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "house",
+          "size": 18,
+          "clipped": false
+        }
+      ],
+      "smallButtons": []
+    },
+    {
+      "type": "grouping",
+      "kind": "standard",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Pisang",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Anjing",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Apel",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Kucing",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Hewan",
+          "size": 14,
+          "clipped": false
+        },
+        {
+          "text": "Buah",
+          "size": 14,
+          "clipped": false
+        }
+      ],
+      "smallButtons": []
+    },
+    {
+      "type": "true-false",
+      "kind": "standard",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Bumi mengelilingi Matahari.",
+          "size": 25,
+          "clipped": false
+        }
+      ],
+      "smallButtons": [
+        {
+          "name": "Kembali ke Arcade",
+          "size": [
+            36,
+            44
+          ]
+        },
+        {
+          "name": "Menu dan cara main",
+          "size": [
+            36,
+            44
+          ]
+        }
+      ]
+    },
+    {
+      "type": "audio-quiz",
+      "kind": "standard",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Berapa bunyi yang kamu dengar?",
+          "size": 32,
+          "clipped": false
+        },
+        {
+          "text": "Tiga",
+          "size": 22,
+          "clipped": false
+        },
+        {
+          "text": "Dua",
+          "size": 22,
+          "clipped": false
+        },
+        {
+          "text": "Lima",
+          "size": 22,
+          "clipped": false
+        },
+        {
+          "text": "Empat",
+          "size": 22,
+          "clipped": false
+        }
+      ],
+      "smallButtons": []
+    },
+    {
+      "type": "word-search",
+      "kind": "maximum",
+      "boxes": [],
+      "fonts": [],
+      "smallButtons": []
+    },
+    {
+      "type": "memory",
+      "kind": "maximum",
+      "boxes": [],
+      "fonts": [],
+      "smallButtons": []
+    },
+    {
+      "type": "multiple-choice",
+      "kind": "maximum",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Pertanyaan Bacalah teks panjang ini de",
+          "size": 14.4,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 3 Bacalah teks panjang ini den",
+          "size": 13.5,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 4 Bacalah teks panjang ini den",
+          "size": 13.4,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 2 Bacalah teks panjang ini den",
+          "size": 13.5,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 1 Bacalah teks panjang ini den",
+          "size": 13.5,
+          "clipped": false
+        }
+      ],
+      "smallButtons": [
+        {
+          "name": "Kembali ke Arcade",
+          "size": [
+            36,
+            44
+          ]
+        },
+        {
+          "name": "Menu dan cara main",
+          "size": [
+            36,
+            44
+          ]
+        }
+      ]
+    },
+    {
+      "type": "image-quiz",
+      "kind": "maximum",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Pertanyaan Bacalah teks panjang ini de",
+          "size": 15,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 1 Bacalah teks panjang ini den",
+          "size": 13.2,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 3 Bacalah teks panjang ini den",
+          "size": 13.2,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 4 Bacalah teks panjang ini den",
+          "size": 13.2,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 2 Bacalah teks panjang ini den",
+          "size": 13.2,
+          "clipped": false
+        }
+      ],
+      "smallButtons": [
+        {
+          "name": "Baca soal",
+          "size": [
+            36,
+            44
+          ]
+        }
+      ]
+    },
+    {
+      "type": "scramble",
+      "kind": "maximum",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Kata 3 Bacalah teks panjang ini dengan",
+          "size": 13,
+          "clipped": false
+        },
+        {
+          "text": "Kata 20 Bacalah teks panjang ini denga",
+          "size": 13,
+          "clipped": false
+        },
+        {
+          "text": "Kata 2 Bacalah teks panjang ini dengan",
+          "size": 13,
+          "clipped": false
+        },
+        {
+          "text": "Kata 22 Bacalah teks panjang ini denga",
+          "size": 13,
+          "clipped": false
+        }
+      ],
+      "smallButtons": []
+    },
+    {
+      "type": "matching",
+      "kind": "maximum",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Kiri 1 Bacalah teks panjang ini dengan",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Kiri 2 Bacalah teks panjang ini dengan",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Kanan 7 Bacalah teks panjang ini denga",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Kanan 3 Bacalah teks panjang ini denga",
+          "size": 18,
+          "clipped": false
+        }
+      ],
+      "smallButtons": []
+    },
+    {
+      "type": "fill",
+      "kind": "maximum",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "jawaban0",
+          "size": 18,
+          "clipped": false
+        },
+        {
+          "text": "Pengecoh 1 Bacalah teks panjang ini de",
+          "size": 13.9,
+          "clipped": false
+        },
+        {
+          "text": "Pengecoh 6 Bacalah teks panjang ini de",
+          "size": 13.9,
+          "clipped": false
+        },
+        {
+          "text": "Pengecoh 4 Bacalah teks panjang ini de",
+          "size": 13.9,
+          "clipped": false
+        }
+      ],
+      "smallButtons": []
+    },
+    {
+      "type": "grouping",
+      "kind": "maximum",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Item 1-5 Bacalah teks panjang ini deng",
+          "size": 15.3,
+          "clipped": false
+        },
+        {
+          "text": "Item 3-4 Bacalah teks panjang ini deng",
+          "size": 15.3,
+          "clipped": false
+        },
+        {
+          "text": "Kategori 1 Bacalah teks panjang ini de",
+          "size": 13.2,
+          "clipped": false
+        },
+        {
+          "text": "Kategori 2 Bacalah teks panjang ini de",
+          "size": 13.2,
+          "clipped": false
+        },
+        {
+          "text": "Kategori 3 Bacalah teks panjang ini de",
+          "size": 13.2,
+          "clipped": false
+        },
+        {
+          "text": "Kategori 4 Bacalah teks panjang ini de",
+          "size": 13.2,
+          "clipped": false
+        }
+      ],
+      "smallButtons": []
+    },
+    {
+      "type": "true-false",
+      "kind": "maximum",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Pernyataan Bacalah teks panjang ini de",
+          "size": 19,
+          "clipped": false
+        }
+      ],
+      "smallButtons": [
+        {
+          "name": "Kembali ke Arcade",
+          "size": [
+            36,
+            44
+          ]
+        },
+        {
+          "name": "Menu dan cara main",
+          "size": [
+            36,
+            44
+          ]
+        },
+        {
+          "name": "Baca pernyataan",
+          "size": [
+            44,
+            28
+          ]
+        }
+      ]
+    },
+    {
+      "type": "audio-quiz",
+      "kind": "maximum",
+      "boxes": [],
+      "fonts": [
+        {
+          "text": "Pertanyaan Bacalah teks panjang ini de",
+          "size": 12.5,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 3 Bacalah teks panjang ini den",
+          "size": 11.9,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 4 Bacalah teks panjang ini den",
+          "size": 11.9,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 1 Bacalah teks panjang ini den",
+          "size": 11.9,
+          "clipped": false
+        },
+        {
+          "text": "Pilihan 2 Bacalah teks panjang ini den",
+          "size": 11.9,
+          "clipped": false
+        }
+      ],
+      "smallButtons": []
+    }
+  ]
+}

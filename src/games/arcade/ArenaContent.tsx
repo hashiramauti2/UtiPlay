@@ -13,10 +13,18 @@ export function ReadMore({ title, children, label = 'Baca lengkap', trigger }: {
   return <><button type="button" className="ap-read-button" onClick={() => setOpen(true)} aria-label={label}>{trigger ?? <><Icon name="search" /><span>{label}</span></>}</button>{open && allowed && <GameDialog title={title} onClose={() => setOpen(false)}>{children}</GameDialog>}</>
 }
 
-export function TextButton({ text, children, fitText = false, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { text: string; fitText?: boolean }) {
-  const ref = useFitText(text)
-  // Choice cards already own their fitted text area and typography.
-  return <div ref={fitText ? undefined : ref} className={`ap-tile${fitText ? '' : ' ap-token-tile'}`}><button type="button" {...props}><span className="ap-tile-text"><span data-fit-text>{text}</span></span>{children}</button></div>
+export function TextButton({ text, children, fitText = false, choiceLetter, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { text: string; fitText?: boolean; choiceLetter?: string }) {
+  const [overflow, setOverflow] = useState(false)
+  const [open, setOpen] = useState(false)
+  const { allowed } = useContext(GameReadingContext)
+  const ref = useFitText(text, { minimum: 10, onOverflow: setOverflow })
+  useEffect(() => { if (!allowed) setOpen(false) }, [allowed])
+  const title = choiceLetter ? `Pilihan ${choiceLetter}` : 'Teks lengkap'
+  return <div ref={ref} className={`ap-tile${fitText ? '' : ' ap-token-tile'}${overflow ? ' ap-text-overflow' : ''}`}>
+    <button type="button" {...props} aria-hidden={overflow || props['aria-hidden']} tabIndex={overflow ? -1 : props.tabIndex}><span className="ap-tile-text"><span data-fit-text>{text}</span></span>{children}</button>
+    {overflow && <button type="button" className="ap-overflow-read" disabled={!allowed} aria-label={`Baca lengkap: ${props['aria-label'] ?? text}`} onClick={() => setOpen(true)}><Icon name="search" /><span>{choiceLetter ? `Baca ${choiceLetter}` : 'Baca lengkap'}</span></button>}
+    {open && allowed && <GameDialog title={title} onClose={() => setOpen(false)} footer={props.onClick && !props.disabled ? <button type="button" className="ui-button" onClick={(event) => { setOpen(false); props.onClick?.(event) }}>{choiceLetter ? `Pilih jawaban ${choiceLetter}` : 'Gunakan pilihan ini'}</button> : undefined}>{text}</GameDialog>}
+  </div>
 }
 
 /** Pagination changes presentation only. Keys and action indexes remain the original ones. */

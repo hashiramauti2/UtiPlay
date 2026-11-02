@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { mockUi } from './fixtures/studio'
-import { expectArcadeViewport as fit } from './fixtures/viewport'
+import { expectArcadeViewport as fit, expectArcadeFittedText } from './fixtures/viewport'
 import { SAMPLE_MIXED_PACK, validateArcadePack, type ArcadePack, type ArcadeQuestion } from '../src/games/arcade/content'
 import { createArcadeRun, totalUnits } from '../src/games/arcade/engine'
 import type { ArcadeSnapshot } from '../src/services/arcade-api'
@@ -71,10 +71,7 @@ for (const [width, height] of [[320, 568], [360, 640], [390, 844], [412, 915], [
       await expect(page.locator('.am-choice')).toHaveCount('options' in question ? question.options.length : 4)
       await expect(page.locator('.ap-pagination')).toHaveCount(0)
       expect(await page.locator('.am-quiz-image').evaluate((node) => node.clientHeight)).toBeGreaterThan(24)
-      await expect.poll(() => page.locator('.iq-challenge [data-fit-text]').evaluateAll((nodes) => nodes.flatMap((node) => {
-        const area = node.parentElement!
-        return node.scrollHeight > area.clientHeight + 1 || node.scrollWidth > area.clientWidth + 1 ? [{ size: getComputedStyle(node).fontSize, text: [node.scrollWidth, node.scrollHeight], slot: [area.clientWidth, area.clientHeight] }] : []
-      }))).toEqual([])
+      await expectArcadeFittedText(page, '.iq-challenge')
       if (question === SAMPLE_MIXED_PACK.questions[3]) {
         const cards = await page.locator('.iq-options .mc-answer-slot').evaluateAll((nodes) => nodes.map((node) => { const box = node.getBoundingClientRect(); return { x: box.x, y: box.y } }))
         if (height > 480) expect(cards[1].y).toBe(cards[0].y)
@@ -177,7 +174,8 @@ for (const [width, height] of [[320, 568], [360, 640], [390, 844], [568, 320], [
     const shortSize = await page.locator('.mc-answer-slot [data-fit-text]').first().evaluate((node) => parseFloat(getComputedStyle(node).fontSize))
     await expect(page.locator('.mc-mascot')).toBeVisible()
     expect(await page.locator('.mc-mascot').evaluate((node) => (node as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
-    const cards = await page.locator('.am-choice').evaluateAll((nodes) => nodes.map((node) => { const r = node.getBoundingClientRect(); return { x: r.x, y: r.y } }))
+    // Measure fixed slots: the pointer can hover a newly revealed button and lift it by 2px.
+    const cards = await page.locator('.mc-answer-slot').evaluateAll((nodes) => nodes.map((node) => { const r = node.getBoundingClientRect(); return { x: r.x, y: r.y } }))
     if (width <= 700 && height > 480) {
       expect(cards.every((card) => Math.abs(card.x - cards[0].x) < 1)).toBe(true)
       expect(cards[1].y).toBeGreaterThan(cards[0].y)
@@ -185,10 +183,7 @@ for (const [width, height] of [[320, 568], [360, 640], [390, 844], [568, 320], [
     if (width === 390 || width === 1366) await page.screenshot({ path: `test-results/multiple-choice-short-${width}.png` })
     await load(page, { ...base, prompt: 'Bacalah pertanyaan ini dengan teliti sebelum memilih jawaban yang sesuai. '.repeat(7).slice(0, 500), options: Array.from({ length: 4 }, (_, index) => `${index + 1}. ${'Pilihan jawaban panjang harus tetap dapat dibaca dengan jelas dan lengkap. '.repeat(3)}`.slice(0, 160)) })
     await fit(page)
-    await expect.poll(() => page.locator('.mc-challenge [data-fit-text]').evaluateAll((nodes) => nodes.map((node) => {
-      const area = node.parentElement!
-      return { fits: node.scrollHeight <= area.clientHeight + 1 && node.scrollWidth <= area.clientWidth + 1, size: parseFloat(getComputedStyle(node).fontSize), slot: [area.clientWidth, area.clientHeight], text: [node.scrollWidth, node.scrollHeight] }
-    }).filter((text) => !text.fits || text.size < 8))).toEqual([])
+    await expectArcadeFittedText(page, '.mc-challenge')
     const longSize = await page.locator('.mc-answer-slot [data-fit-text]').first().evaluate((node) => parseFloat(getComputedStyle(node).fontSize))
     expect(longSize).toBeLessThan(shortSize)
     await expect(page.locator('.am-choice')).toHaveCount(4)
@@ -208,6 +203,13 @@ test('maximum token, slot, matching and group pages remain actionable through co
     for (let i = 0; i < 30; i++) {
       const item = group.getByRole('button', { name: text, exact: true }).first()
       if (await item.count()) { await item.click(); return }
+      const read = group.getByRole('button', { name: `Baca lengkap: ${text}`, exact: true }).first()
+      if (await read.count()) {
+        await read.click()
+        await expect(page.getByRole('dialog')).toContainText(text)
+        await page.getByRole('button', { name: 'Gunakan pilihan ini', exact: true }).click()
+        return
+      }
       await group.getByRole('button', { name: `${paging}: halaman berikutnya`, exact: true }).click()
     }
     throw new Error(`Item is unreachable: ${text}`)

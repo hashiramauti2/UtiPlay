@@ -14,3 +14,19 @@
 .ap-token-tile { --fit-max: 18; }
 .arcade-play .ap-token-tile .ap-tile-text { display: flex; align-items: center; justify-content: center; flex: 1; min-width: 0; min-height: 0; height: 100%; overflow: visible; -webkit-line-clamp: unset; line-height: 1.3; }
 .ap-token-tile [data-fit-text] { display: block; width: 100%; white-space: normal; overflow-wrap: anywhere; }
+
+/* A fixed reading control replaces text that cannot fit at 10px; full text lives in the dialog. */
+.ap-tile { position: relative; }
+.arcade-play .ap-tile [data-fit-text], .arcade-play .ap-prompt.ap-fit-copy > [data-fit-text] { max-height: 100%; overflow: hidden; }
+.ap-text-overflow > button:first-child { pointer-events: none; }
+.ap-text-overflow > button:first-child > * { visibility: hidden; }
+.ap-overflow-read { position: absolute; inset: 3px; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px; min-width: 0; padding: 3px; border: 0; border-radius: 8px; background: transparent; color: #fff; font: inherit; font-size: 12px; line-height: 1.2; cursor: pointer; }
+.ap-overflow-read .ui-icon { width: 16px; height: 16px; }
+.ap-overflow-read:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+.arcade-play .ap-fit-copy { position: relative; }
+.arcade-play .ap-fit-copy.has-reading-control { padding-right: 48px; }
+.arcade-play .ap-fit-copy > [data-fit-text] { display: block; -webkit-line-clamp: unset; }
+.arcade-play .ap-fit-copy > .ap-read-button { position: absolute; top: 0; right: 0; width: 44px; padding: 4px; }
+.ap-fit-copy:not(.is-overflowing) > .ap-read-button > span { display: none; }
+.ap-fit-copy.is-overflowing > [data-fit-text] { visibility: hidden; }
+.arcade-play .ap-fit-copy.is-overflowing > .ap-read-button { inset: 0; width: 100%; height: 100%; min-height: 0; font-size: 12px; border-style: dashed; }

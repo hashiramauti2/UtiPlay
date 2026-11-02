@@ -2,12 +2,11 @@ import { useState, type CSSProperties } from 'react'
 import { Icon } from '../../ui/Icon'
 import { ReadMore } from './ArenaContent'
 import { ArcadeChoiceCard } from './ArcadeChoiceCard'
-import { useFitText } from './use-fit-text'
+import { ArcadePrompt } from './ArcadePrompt'
 import type { ArcadeRun, ChallengeCommand, ChoiceQuestion } from './engine'
 
 export function ArcadeImageQuiz({ question, run, onAction }: { question: ChoiceQuestion; run: ArcadeRun; onAction: (command: ChallengeCommand) => void }) {
   const [imageError, setImageError] = useState(false)
-  const prompt = useFitText(question.prompt)
   const order = run.orders[run.index]
   const longAnswers = question.options.some((text) => text.length > 48)
   const blur = `blur(${run.hintUsed ? 5 : 18}px)`
@@ -19,7 +18,7 @@ export function ArcadeImageQuiz({ question, run, onAction }: { question: ChoiceQ
       </>}</div>
       <button type="button" className="ui-button am-image-clue" disabled={run.hintUsed || imageError} onClick={() => onAction({ kind: 'hint' })}><Icon name="bolt" />{run.accuracyScoring ? run.hintUsed ? 'Petunjuk dipakai' : 'Buka petunjuk' : run.hintUsed ? 'Petunjuk dipakai · −50 poin' : 'Buka petunjuk · −50 poin'}</button>
     </div>
-    <div className="iq-question"><div ref={prompt} className="ap-prompt iq-prompt"><p className="am-question-prompt" data-fit-text>{question.prompt}</p></div>{question.prompt.length > 64 && <ReadMore title="Pertanyaan" label="Baca soal">{question.prompt}</ReadMore>}</div>
+    <div className="iq-question"><ArcadePrompt text={question.prompt} className="iq-prompt" /></div>
     <div role="group" aria-label="Pilihan jawaban" className="ap-choice-options mc-options iq-options">
       {order.map((index, position) => <ArcadeChoiceCard key={index} text={question.options[index]} letter={String.fromCharCode(65 + position)} position={position} eliminated={run.eliminatedChoices.includes(index)} onChoose={() => onAction({ kind: 'choice', index })} />)}
     </div>

@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from 'react'
 
 /** Fit the actual wrapped text, including loaded fonts, instead of guessing by character count. */
-export function useFitText(content: string) {
+export function useFitText(content: string, { minimum = 6, onOverflow }: { minimum?: number; onOverflow?: (overflow: boolean) => void } = {}) {
   const ref = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const area = ref.current
@@ -11,8 +11,13 @@ export function useFitText(content: string) {
     let active = true
     const fit = () => {
       if (!active || !slot.clientWidth || !slot.clientHeight) return
-      const max = parseFloat(getComputedStyle(area).getPropertyValue('--fit-max')) || 32
-      let low = 6
+      const max = Math.max(minimum, parseFloat(getComputedStyle(area).getPropertyValue('--fit-max')) || 32)
+      text.style.fontSize = `${minimum}px`
+      if (text.scrollHeight > slot.clientHeight || text.scrollWidth > slot.clientWidth) {
+        onOverflow?.(true)
+        return
+      }
+      let low = minimum
       let high = max
       // The slot has a fixed, layout-owned size; only its child changes size.
       for (let step = 0; step < 9; step++) {
@@ -23,6 +28,7 @@ export function useFitText(content: string) {
       }
       text.style.fontSize = `${Math.ceil(low * 10) / 10}px`
       if (text.scrollHeight > slot.clientHeight || text.scrollWidth > slot.clientWidth) text.style.fontSize = `${Math.floor(low * 10) / 10}px`
+      onOverflow?.(false)
     }
     const observer = new ResizeObserver(fit)
     observer.observe(area)
@@ -30,6 +36,6 @@ export function useFitText(content: string) {
     fit()
     void document.fonts.ready.then(fit)
     return () => { active = false; observer.disconnect() }
-  }, [content])
+  }, [content, minimum, onOverflow])
   return ref
 }

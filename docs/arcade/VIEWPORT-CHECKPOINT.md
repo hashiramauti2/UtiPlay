@@ -1,5 +1,13 @@
 # Checkpoint arena satu viewport
 
+## Keputusan 2 November 2026 — susut sampai 10px, input iOS minimal 16px
+
+Pengguna mempertahankan auto-fit teks Arcade dengan batas bawah 10 CSS px. Implementasi lokal pada prompt/pilihan/token/kategori menyediakan panel baca lengkap ketika teks tidak muat pada batas itu, dengan aksi memakai indeks asli dan status disabled yang tetap dihormati. Detail mengikuti jeda/phase dan menampilkan timer kompetitif. Form iOS memiliki guard font 16px yang terpisah; meta viewport/zoom manual tidak diubah. Batas karakter konten tidak diperketat. [Laporan, bukti, serta hasil validasi](MOBILE-UI-AUDIT-20261102.md) membedakan baseline audit dan perubahan ini. Produksi dan Safari/iPhone fisik belum diverifikasi.
+
+## Audit 2 November 2026 — seluruh 10 tipe pada HP
+
+[Laporan audit tampilan HP](MOBILE-UI-AUDIT-20261102.md) mencakup 120 kombinasi konten pendek/padat pada enam viewport Chrome lokal. Container yang diukur tetap muat, tetapi 23 kombinasi mempunyai teks fitted di bawah 12px. Temuan utama: pilihan kuis sangat kecil, area gambar menyusut, label kategori panjang, bank kata kurang efisien, dan beberapa target sentuh di bawah 44×44px. Ini temuan audit pada source `a1bf5e2`; implementasi game belum diubah. Lolos tes geometri terdahulu tetap tidak membuktikan keterbacaan konten panjang.
+
 ## Pembaruan 1 November 2026 — Matching sampai lima pasangan
 
 Permintaan pengguna: empat atau lima pasangan seharusnya langsung terlihat dengan kartu yang mengecil mengikuti jumlah pasangan, tanpa harus memakai panah.
@@ -108,3 +116,12 @@ Browser in-app sebelumnya tidak tersambung; bukti interaksi/screenshot berasal d
 ## Urutan coba di production
 
 Setelah deployment commit viewport terkonfirmasi, buka `/?game=arcade&view=play&demo=mixed` di laptop dan HP. Mainkan delapan tipe dengan fullscreen mati dahulu, lalu coba fullscreen/keluar fullscreen dan rotasi. Periksa papan utuh, timer, bantuan dan tombol lanjut; buka detail panjang tanpa kehilangan pilihan. Coba satu paket kompetitif serta preview Studio dengan perubahan belum disimpan. Untuk Word Pull, buka keyboard HP saat menjawab dan pastikan input/submit/clue/timer tetap terjangkau. Catat browser, ukuran area konten dan game/state jika masih terpotong.
+
+## Verifikasi sebelum push — 2 November 2026
+
+Perubahan batas font 10px, kontrol baca lengkap, dan guard input iOS diperiksa ulang sebelum publikasi source:
+
+- `npm test`: 236 tes unit lulus.
+- `npm run lint`, `npm run build`, dan `npm run test:e2e:typecheck`: lulus.
+- `npm run test:e2e -- e2e/arcade-font-floor.spec.ts`: 12/12 lulus di Chrome lokal, mencakup portrait/landscape, pilihan asli dari detail, kategori disabled, jeda latihan, dan retry command online.
+- Pengujian lokal tidak membuktikan penerimaan pada iPhone/Android fisik. Status deployment dan aset domain produksi diperiksa terpisah setelah push.

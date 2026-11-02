@@ -78,7 +78,7 @@ for (const [width, height] of [[320, 568], [360, 640], [390, 844], [412, 915], [
       await expect(page.locator('.tf-card').nth(1)).toHaveAccessibleName('Salah (False)')
       await expect.poll(() => page.locator('.tf-prompt').evaluate((area) => {
         const text = area.querySelector<HTMLElement>('[data-fit-text]')!
-        return text.scrollHeight <= area.clientHeight + 1 && text.scrollWidth <= area.clientWidth + 1 && text.textContent === area.textContent
+        return parseFloat(getComputedStyle(text).fontSize) >= 10 && text.scrollHeight <= area.clientHeight + 1 && text.scrollWidth <= area.clientWidth + 1
       })).toBe(true)
       const geometry = await page.locator('.arcade-play').evaluate((arena) => {
         const errors: string[] = []

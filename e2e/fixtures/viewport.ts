@@ -1,5 +1,18 @@
 import { expect, type Page } from '@playwright/test'
 
+/** Full text either fits at >=10px, or has an explicit reading control at that floor. */
+export async function expectArcadeFittedText(page: Page, selector = '.arcade-play') {
+  await expect.poll(() => page.locator(selector).locator('[data-fit-text]').evaluateAll(nodes => nodes.flatMap(node => {
+    const slot = node.parentElement!
+    const css = getComputedStyle(node)
+    const size = parseFloat(css.fontSize)
+    const fits = node.scrollHeight <= slot.clientHeight + 1 && node.scrollWidth <= slot.clientWidth + 1
+    const disclosure = node.closest('.ap-text-overflow,.ap-fit-copy.is-overflowing')
+    const readable = css.visibility === 'hidden' && disclosure?.querySelector('.ap-overflow-read,.ap-read-button')
+    return size < 10 || !fits && !readable ? [{ text: node.textContent, size, fits, readable: Boolean(readable) }] : []
+  }))).toEqual([])
+}
+
 export async function expectArcadeViewport(page: Page, selector = '.arcade-play') {
   await expect.poll(() => page.locator(selector).evaluate((arena) => {
     const errors: string[] = []

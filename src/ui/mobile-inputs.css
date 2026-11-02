@@ -1,0 +1,10 @@
+/* iOS focuses small form controls by zooming the page. Display-only game text has its own scale. */
+@supports (-webkit-touch-callout: none) {
+  input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='hidden'], [type='button'], [type='submit'], [type='reset']),
+  textarea,
+  select,
+  [contenteditable='true'],
+  [contenteditable='plaintext-only'] {
+    font-size: max(16px, 1em) !important;
+  }
+}
