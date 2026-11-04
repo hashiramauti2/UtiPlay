@@ -217,7 +217,7 @@ export class UtiPlayApiClient {
     await this.bootstrapSession()
     if (!this.csrfToken) {
       const response = await fetch(`${PLAY_API_BASE_URL}/sanctum/csrf-cookie`, {
-        credentials: 'include', cache: 'no-store', headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+        credentials: 'include', cache: 'no-store', headers: { Accept: 'application/json' },
       })
       if (!response.ok) throw new UtiPlayApiError(response.status, 'UtiPlay tidak dapat menyiapkan sesi aman.', 'CSRF_BOOTSTRAP_FAILED')
       this.csrfToken = readCookie('XSRF-TOKEN')
@@ -240,7 +240,7 @@ export class UtiPlayApiClient {
         cache: 'no-store',
         ...init,
         signal: init.signal || timeout.signal,
-        headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest', ...init.headers },
+        headers: { Accept: 'application/json', ...init.headers },
       })
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') {

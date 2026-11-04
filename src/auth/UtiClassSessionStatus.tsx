@@ -36,6 +36,23 @@ export function UtiClassSessionStatus({ compact = false }: { compact?: boolean }
   }, [attempt, sessionChecksEnabled])
 
   useEffect(() => {
+    if (!sessionChecksEnabled || state.status !== 'unavailable') return
+    const retry = () => {
+      if (document.visibilityState === 'hidden') return
+      setState({ status: 'loading' })
+      setAttempt(value => value + 1)
+    }
+    window.addEventListener('online', retry)
+    window.addEventListener('focus', retry)
+    document.addEventListener('visibilitychange', retry)
+    return () => {
+      window.removeEventListener('online', retry)
+      window.removeEventListener('focus', retry)
+      document.removeEventListener('visibilitychange', retry)
+    }
+  }, [sessionChecksEnabled, state.status])
+
+  useEffect(() => {
     const fitPopover = () => {
       if (menu.current?.open) menu.current.style.setProperty('--account-menu-top', `${menu.current.getBoundingClientRect().bottom + 12}px`)
     }

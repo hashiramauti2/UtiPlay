@@ -23,6 +23,16 @@ Implementasi 2 November 2026 (WITA). Pemasangan opsional memakai aplikasi web da
 - Worker baru memakai lifecycle browser biasa: **tidak ada `skipWaiting`, `clients.claim`, atau reload otomatis**. Versi baru menunggu semua tab/jendela UtiPlay lama ditutup. Selesaikan permainan/draf, tutup semua jendela UtiPlay, lalu buka kembali untuk menggunakan worker terbaru. Saat aktivasi, hanya cache publik UtiPlay versi lama yang dibersihkan; storage aplikasi dan cache pihak lain tidak dihapus.
 - Header worker/manifest dan tipe MIME disiapkan untuk Vercel dan Apache. Seluruh CSS/JS offline berasal dari file same-origin agar sesuai CSP tanpa inline script/style.
 
+## Gangguan koneksi 4 November 2026
+
+Log akses hosting mencatat `OPTIONS /api/v1/auth/session` dari Chrome dengan referer `play.utiverse.app` ditolak HTTP 403 pada **10.06.14 WITA**. Log web server juga mencatat penanganan halaman error 403 pada waktu yang sama. Ini bukti penolakan di jalur hosting, bukan bukti cache PWA menyimpan status akun: pemeriksaan browser mengonfirmasi request API tidak dilayani service worker. Rule hosting yang menolak request belum diketahui. Panel Resource Usage tidak melaporkan masalah batas sumber daya selama 24 jam terakhir; pemeriksaan ini tidak membuktikan kapasitas kelas/live.
+
+Klien API dan foto akun menghapus header `X-Requested-With` yang tidak diperlukan backend. GET sekarang cukup memakai header Accept yang diizinkan CORS tanpa preflight tambahan. Cookie, CORS origin allowlist, JSON body, dan token CSRF pada penyimpanan tetap berlaku. Status akun yang gagal dicoba lagi saat koneksi kembali atau tab aktif kembali, tanpa polling berulang dan tanpa memuat ulang permainan. Pesan halaman cadangan menjelaskan bahwa koneksi ke server bisa terganggu meskipun internet perangkat aktif.
+
+Perubahan ini mengurangi satu jalur kegagalan yang terbukti; bukan bukti seluruh gangguan sporadis sudah terselesaikan. UtiClass juga memperlihatkan fallback saat koneksi navigasi gagal, tetapi penyebab transportnya belum terbukti sama. Perubahan lokal harus dirilis dan diverifikasi terpisah di produksi.
+
+Validasi lokal perbaikan: **237 unit test dan 15 skenario PWA Chrome lulus**, termasuk pemulihan akun setelah HTTP 503, header GET tanpa preflight tambahan, cache privat, pemulihan PIN, dan lifecycle dua tab. Uji lifecycle menunggu aktivasi worker setelah tab terakhir ditutup sebelum membuka tab baru. Lint, build, typecheck aplikasi/E2E, serta diff check lulus. Tidak ada perubahan konfigurasi hosting atau deployment dalam pemeriksaan ini.
+
 ## Validasi lokal
 
 ```bash

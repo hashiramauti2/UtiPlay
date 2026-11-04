@@ -29,6 +29,7 @@ describe('UtiPlay Studio API client', () => {
     expect(fetchMock).toHaveBeenCalledWith(`${PLAY_API_BASE_URL}/api/v1/auth/session`, expect.objectContaining({
       credentials: 'include',
       cache: 'no-store',
+      headers: { Accept: 'application/json' },
     }))
   })
 

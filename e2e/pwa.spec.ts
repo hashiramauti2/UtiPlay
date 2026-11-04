@@ -21,6 +21,28 @@ async function controlled(page: Page, path = '/') {
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true)
 }
 
+test('account reads avoid custom preflight headers and recover when connectivity returns', async ({ page }) => {
+  let connected = false
+  let checks = 0
+  await page.route(`${API}/**`, route => {
+    expect(route.request().headers()['x-requested-with']).toBeUndefined()
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 403 })
+    checks++
+    return route.fulfill({
+      status: connected ? 401 : 503,
+      json: { message: connected ? 'Unauthenticated.' : 'Temporarily unavailable.' },
+      headers: { 'Access-Control-Allow-Origin': route.request().headers().origin || 'http://127.0.0.1:4175', 'Access-Control-Allow-Credentials': 'true' },
+    })
+  })
+  await page.goto('/')
+  await expect(page.getByRole('button', { name: 'Layanan akun belum tersedia', exact: true })).toBeVisible()
+  expect(checks).toBe(1)
+  connected = true
+  await page.evaluate(() => window.dispatchEvent(new Event('online')))
+  await expect(page.getByRole('link', { name: 'Masuk', exact: true })).toBeVisible()
+  expect(checks).toBe(2)
+})
+
 test('production manifest and icons meet Chrome installability checks', async ({ page, request, context }) => {
   await controlled(page)
   const response = await request.get('/manifest.webmanifest')
@@ -166,7 +188,7 @@ test('offline navigation preserves a room URL and retries it when the connection
   const destination = '/?game=live-tournament&room=pwa-reconnect-test'
   await context.setOffline(true)
   await page.goto(destination)
-  await expect(page.getByRole('heading', { name: 'Koneksi internet terputus' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Belum dapat terhubung ke UtiPlay' })).toBeVisible()
   await expect(page).toHaveURL(destination)
   expect(await page.getByRole('img', { name: 'UtiPlay' }).evaluate(image => (image as HTMLImageElement).naturalWidth)).toBe(192)
   await expect(page.getByRole('button', { name: 'Coba lagi' })).toBeInViewport()
@@ -174,17 +196,17 @@ test('offline navigation preserves a room URL and retries it when the connection
   await context.setOffline(false)
   await expect(page.getByRole('status')).toContainText('Koneksi terdeteksi')
   // A reconnect signal must not navigate automatically.
-  await expect(page.getByRole('heading', { name: 'Koneksi internet terputus' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Belum dapat terhubung ke UtiPlay' })).toBeVisible()
   await page.getByRole('button', { name: 'Coba lagi' }).click()
   await expect(page).toHaveURL(destination)
-  await expect(page.getByRole('heading', { name: 'Koneksi internet terputus' })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Belum dapat terhubung ke UtiPlay' })).toHaveCount(0)
 })
 
 test('offline PIN entrance preserves its PIN and never serves cached API or auth HTML', async ({ page, context }) => {
   await controlled(page)
   await context.setOffline(true)
   await page.goto('/join?pin=T123456')
-  await expect(page.getByRole('heading', { name: 'Koneksi internet terputus' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Belum dapat terhubung ke UtiPlay' })).toBeVisible()
   await expect(page).toHaveURL('/join?pin=T123456')
   const results = await page.evaluate(async () => {
     const paths = ['/api/v1/auth/session', '/auth/callback?code=private', '/?handoff=private']
@@ -224,13 +246,21 @@ test('a new release waits for all tabs to close and keeps the active PIN form in
     const oldCaches = await second.evaluate(() => caches.keys())
     // Distinct, valid release with its own public cache; same public files.
     workerSource = workerSource.replace(/(\$\{CACHE_PREFIX\})[a-f0-9]+/, '$1updated-release')
+    const nextWorkerReady = context.waitForEvent('serviceworker', { predicate: worker => worker.url() === origin + '/sw.js' })
     await second.evaluate(async () => (await navigator.serviceWorker.getRegistration())!.update())
+    const nextWorker = await nextWorkerReady
     await expect.poll(() => second.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.waiting?.state)).toBe('installed')
     await expect(second.getByLabel('PIN room', { exact: true })).toHaveValue('T654321')
     await expect(second.locator('html')).toHaveAttribute('data-controller-changes', '0')
     await page.close()
     expect(await second.evaluate(async () => !!(await navigator.serviceWorker.getRegistration())?.waiting)).toBe(true)
     await second.close()
+    // Closing a tab is asynchronous from the worker's perspective. Opening a
+    // fresh client before activation can keep the previous worker in use.
+    await expect.poll(() => nextWorker.evaluate(() => {
+      const registration = (globalThis as unknown as { registration: ServiceWorkerRegistration }).registration
+      return !registration.waiting && registration.active?.state === 'activated'
+    })).toBe(true)
     const fresh = await context.newPage()
     await mockAccount(fresh)
     await fresh.goto(origin)

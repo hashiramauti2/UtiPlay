@@ -14,7 +14,7 @@ export function useAccountPhoto(avatarUrl?: string | null): string | null {
 
     void fetch(`${PLAY_API_BASE_URL}${avatarUrl}`, {
       credentials: 'include', cache: 'no-store', signal: controller.signal,
-      headers: { Accept: 'image/jpeg', 'X-Requested-With': 'XMLHttpRequest' },
+      headers: { Accept: 'image/jpeg' },
     }).then(async (response) => {
       if (!response.ok || response.headers.get('Content-Type')?.split(';')[0] !== 'image/jpeg') return
       const blob = await response.blob()

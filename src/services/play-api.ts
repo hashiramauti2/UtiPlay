@@ -538,7 +538,7 @@ export class PlayApiClient {
       method: 'GET',
       credentials: 'include',
       cache: 'no-store',
-      headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+      headers: { Accept: 'application/json' },
     })
 
     if (!response.ok) {
@@ -588,7 +588,9 @@ export class PlayApiClient {
         cache: 'no-store',
         ...init,
         signal: init.signal || timeout.signal,
-        headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest', ...init.headers },
+        // Accept is enough for JSON errors. A custom header forces an OPTIONS
+        // preflight even for account reads, which the hosting can reject.
+        headers: { Accept: 'application/json', ...init.headers },
       })
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') {

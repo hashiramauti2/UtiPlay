@@ -131,7 +131,7 @@ export class PickASideApiClient {
       method: 'GET',
       credentials: 'include',
       cache: 'no-store',
-      headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+      headers: { Accept: 'application/json' },
     })
 
     if (!response.ok) {
@@ -298,7 +298,6 @@ export class PickASideApiClient {
         signal: init.signal || timeout.signal,
         headers: {
           Accept: 'application/json',
-          'X-Requested-With': 'XMLHttpRequest',
           ...init.headers,
         },
       })
