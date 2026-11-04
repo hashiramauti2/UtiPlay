@@ -47,14 +47,20 @@ export function ArcadeQuestionWorkspace({ draft, onChange, selectedId, onSelect,
   const query = search.trim().toLocaleLowerCase('id')
   const filtered = draft.questions.map((question, index) => ({ question, index })).filter(({ question }) => !query || `${question.title} ${questionSummary(question)} ${QUESTION_LABELS[question.type]}`.toLocaleLowerCase('id').includes(query))
   useEffect(() => { selectedButton.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }, [q?.id])
-  if (!q) return null
-  const change = (values: Partial<ArcadeQuestionDraft>) => update(q.id, values)
   const add = (type: QuestionType) => {
     if (busy || draft.questions.length >= 50) return
     const next = { ...newArcadeQuestion(type), title: `Tantangan ${draft.questions.length + 1}` }
     onChange({ ...draft, questions: [...draft.questions, next] })
     setSearch(''); setAdding(false); onSelect(next.id)
   }
+  if (!q) return <section className="arcade-question-empty" aria-label="Kanvas soal Arcade">
+    <Icon name="spark" />
+    <h3>Belum ada soal</h3>
+    <p>Pilih jenis permainan, lalu tulis soalmu sendiri.</p>
+    <button id="arcade-first-question" type="button" className="studio-button studio-button-primary" aria-label="Tambah soal" aria-haspopup="dialog" disabled={busy} onClick={() => setAdding(true)}><Icon name="plus" />Tambah soal</button>
+    {adding && <ArcadeQuestionPalette disabled={busy} onClose={() => setAdding(false)} onAdd={add} />}
+  </section>
+  const change = (values: Partial<ArcadeQuestionDraft>) => update(q.id, values)
   const duplicate = () => {
     if (busy || draft.questions.length >= 50) return
     const id = crypto.randomUUID()
@@ -64,7 +70,7 @@ export function ArcadeQuestionWorkspace({ draft, onChange, selectedId, onSelect,
   const properties = <fieldset className="arcade-properties-fields" disabled={busy}>
     <legend className="arcade-editor-sr-only">Pengaturan soal {selectedIndex + 1}</legend>
     <ArcadeQuestionProperties q={q} index={selectedIndex} flow={draft.flow} update={change} />
-    <div className="arcade-question-tools"><button type="button" className="studio-button" disabled={draft.questions.length >= 50} aria-label={`Gandakan soal ${selectedIndex + 1}`} onClick={duplicate}><Icon name="layers" />Gandakan soal</button><div><button type="button" className="studio-button" disabled={selectedIndex === 0} aria-label={`Naikkan soal ${selectedIndex + 1}`} onClick={() => move(selectedIndex, -1)}><Icon name="arrowLeft" />Naik</button><button type="button" className="studio-button" disabled={selectedIndex === draft.questions.length - 1} aria-label={`Turunkan soal ${selectedIndex + 1}`} onClick={() => move(selectedIndex, 1)}><Icon name="arrowRight" />Turun</button></div><button type="button" className="studio-button arcade-delete-question" disabled={draft.questions.length === 1} aria-label={`Hapus soal ${selectedIndex + 1}`} onClick={() => { setPropertiesOpen(false); void remove(q.id) }}><Icon name="close" />Hapus soal</button></div>
+    <div className="arcade-question-tools"><button type="button" className="studio-button" disabled={draft.questions.length >= 50} aria-label={`Gandakan soal ${selectedIndex + 1}`} onClick={duplicate}><Icon name="layers" />Gandakan soal</button><div><button type="button" className="studio-button" disabled={selectedIndex === 0} aria-label={`Naikkan soal ${selectedIndex + 1}`} onClick={() => move(selectedIndex, -1)}><Icon name="arrowLeft" />Naik</button><button type="button" className="studio-button" disabled={selectedIndex === draft.questions.length - 1} aria-label={`Turunkan soal ${selectedIndex + 1}`} onClick={() => move(selectedIndex, 1)}><Icon name="arrowRight" />Turun</button></div><button type="button" className="studio-button arcade-delete-question" aria-label={`Hapus soal ${selectedIndex + 1}`} onClick={() => { setPropertiesOpen(false); void remove(q.id) }}><Icon name="close" />Hapus soal</button></div>
   </fieldset>
   return <div className="arcade-question-workspace">
     <aside className="arcade-question-sidebar" aria-label="Koleksi soal Arcade">

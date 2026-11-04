@@ -1,0 +1,28 @@
+{
+  "date": "2026-11-05",
+  "timezone": "Asia/Makassar",
+  "status": "locally_verified_deployment_not_verified",
+  "base_commit": "c8251ad",
+  "unit_tests": { "passed": 248, "files": 33 },
+  "browser_tests": {
+    "browser": "Chrome",
+    "served_application": "local production build",
+    "api": "fixtures",
+    "unique_cases_passed": 79,
+    "main_run_passed": 78,
+    "targeted_rerun_passed": 1,
+    "notes": "The existing bank preview test used two outdated UI text assertions. Both assertions were updated to match the existing renderer and the targeted test passed. Earlier dev-server runs encountered startup/time-limit failures; final verification used the production bundle."
+  },
+  "checks": {
+    "lint": "passed",
+    "application_typecheck": "passed",
+    "e2e_typecheck": "passed",
+    "production_build": "passed",
+    "git_diff_check": "passed"
+  },
+  "screenshots": ["authoring-desktop.png", "authoring-phone.png", "new-package-phone.png"],
+  "limits": [
+    "Empty question collections are allowed while editing. Saving or previewing an Arcade pack requires at least one complete question.",
+    "No production account acceptance or opt-in real-API scenarios were run."
+  ]
+}

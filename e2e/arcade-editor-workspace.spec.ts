@@ -73,7 +73,7 @@ test('saving from review opens an invalid hidden question and keeps other edits'
   await page.getByRole('button', { name: 'Simpan draf latihan', exact: true }).click()
   await expect(page.getByRole('alert').filter({ hasText: 'Periksa soal 3' })).toBeVisible()
   await expect(page.getByRole('tab', { name: /^2 Soal/ })).toHaveAttribute('aria-selected', 'true')
-  await expect(page.getByLabel('Kunci jawaban soal 3', { exact: true })).toHaveValue('-1')
+  await expect(page.getByRole('radio', { checked: true })).toHaveCount(0)
   await page.getByRole('tab', { name: /^1 Informasi game/ }).click()
   await expect(page.getByLabel('Nama paket', { exact: true })).toHaveValue('Paket tetap aman')
   await page.getByLabel('Nama paket', { exact: true }).fill('')

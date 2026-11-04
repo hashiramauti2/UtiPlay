@@ -1,4 +1,5 @@
-import { deleteArcadeQuestion } from './fixtures/arcade-editor'
+import { addArcadeQuestion } from './fixtures/arcade-editor'
+import { SAMPLE_MIXED_PACK } from '../src/games/arcade/engine'
 import { readFileSync } from 'node:fs'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import type { ArcadeSnapshot } from '../src/services/arcade-api'
@@ -98,9 +99,7 @@ test.describe('Arcade with real local API and isolated test accounts', () => {
     await page.goto('/?view=studio&game=arcade&pack=new')
     await page.getByLabel('Mode permainan', { exact: true }).selectOption('learn')
     await page.getByRole('textbox', { name: 'Nama paket', exact: true }).fill('Tantangan HTTP Nyata')
-    await deleteArcadeQuestion(page, 3)
-    await deleteArcadeQuestion(page, 2)
-    await page.getByLabel('Jenis permainan soal 1', { exact: true }).selectOption('multiple-choice')
+    await addArcadeQuestion(page, SAMPLE_MIXED_PACK.questions.find(question => question.type === 'multiple-choice')!)
     await page.getByRole('button', { name: 'Simpan ke akun', exact: true }).click()
     await expect(page.getByLabel('Akses tantangan')).toBeVisible()
     await page.getByLabel('Akses tantangan').selectOption('public')
@@ -147,9 +146,7 @@ test.describe('Arcade with real local API and isolated test accounts', () => {
     await page.goto('/?view=studio&game=arcade&pack=new')
     await page.getByLabel('Mode permainan', { exact: true }).selectOption('learn')
     await page.getByRole('textbox', { name: 'Nama paket', exact: true }).fill('Batas Waktu Panel Detail')
-    await deleteArcadeQuestion(page, 3)
-    await deleteArcadeQuestion(page, 2)
-    await page.getByLabel('Jenis permainan soal 1', { exact: true }).selectOption('multiple-choice')
+    await addArcadeQuestion(page, SAMPLE_MIXED_PACK.questions.find(question => question.type === 'multiple-choice')!)
     await page.getByLabel('Waktu awal soal 1 (detik)', { exact: true }).fill('10')
     await page.getByLabel('Pertanyaan soal 1', { exact: true }).fill('Baca pertanyaan ini sambil waktu server terus berjalan. '.repeat(5))
     await page.getByRole('button', { name: 'Simpan ke akun', exact: true }).click()

@@ -46,8 +46,8 @@ export function ArcadeQuestionFields({ q, index, update, timed = true, onAudioBu
       <ArcadeSpeechEditor q={q} index={index} update={update} onBusy={onAudioBusy} />
       {field('audio', `Unggah audio soal ${n}`, <input id={`arcade-audio-${q.id}`} type="file" accept="audio/mpeg,audio/wav,audio/x-wav,audio/ogg,audio/mp4,audio/x-m4a,.mp3,.wav,.ogg,.m4a" onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ''; void uploadAudio(file) }} />, 'MP3, WAV, OGG, atau M4A maksimal 750 KB. Gunakan rekaman singkat; total paket maksimal 5 MB.')}
       {q.audioUrl === SAMPLE_AUDIO_URL && <p className="studio-pack-meta">Audio contoh: tiga nada pendek. Unggah rekamanmu untuk menggantinya.</p>}
-      {q.audioUrl !== SAMPLE_AUDIO_URL && <button type="button" className="studio-button" onClick={() => update({ audioUrl: SAMPLE_AUDIO_URL })}>Gunakan audio contoh</button>}
-      <div className="aq-editor-preview"><ArcadeAudioPlayer source={q.audioUrl} label={`Pratinjau audio soal ${n}`} /></div>
+      {q.audioUrl && <button type="button" className="studio-button" onClick={() => update({ audioUrl: '' })}>Hapus audio</button>}
+      {q.audioUrl && <div className="aq-editor-preview"><ArcadeAudioPlayer source={q.audioUrl} label={`Pratinjau audio soal ${n}`} /></div>}
       {audioError && <p className="studio-error" role="alert">{audioError}</p>}
     </>}
     {q.type === 'image-quiz' && <>
@@ -61,7 +61,7 @@ export function ArcadeQuestionFields({ q, index, update, timed = true, onAudioBu
     {(q.type === 'multiple-choice' || q.type === 'image-quiz' || q.type === 'audio-quiz') && <ArcadeChoiceFields q={q} index={index} update={update} />}
     {q.type === 'true-false' && <>
       <div className="arcade-truth-grid" role="group" aria-label={`Tandai jawaban benar soal ${n}`}>{[true, false].map((truth, i) => <button type="button" key={String(truth)} className={`arcade-answer-card arcade-answer-${i}${q.truth === truth ? ' is-correct' : ''}`} aria-pressed={q.truth === truth} onClick={() => update({ truth })}><strong>{truth ? 'Benar' : 'Salah'}</strong><span className="arcade-answer-tick"><Icon name="check" /></span><small>{q.truth === truth ? 'Jawaban benar' : 'Jadikan jawaban benar'}</small></button>)}</div>
-      {field('truth', `Kunci Benar atau Salah soal ${n}`, <select id={`arcade-truth-${q.id}`} value={String(q.truth)} onChange={(event) => update({ truth: event.target.value === 'true' })}><option value="true">Benar (True)</option><option value="false">Salah (False)</option></select>, 'Pemain memilih Benar atau Salah. Urutan kedua tombol tetap; bantuan 50:50 tidak digunakan.')}
+      <p className="studio-help">{q.truth === null ? 'Pilih kartu Benar atau Salah untuk menentukan kunci jawaban.' : 'Kartu yang dicentang adalah kunci jawaban.'}</p>
     </>}
     {q.type === 'scramble' && area('sentence', `Kalimat benar soal ${n}`, 'Tulis kalimat dalam urutan yang benar, 2–24 potongan kata. Kata-katanya akan diacak saat dimainkan.')}
     {q.type === 'fill' && <><ArcadeFillFields q={q} index={index} update={update} />{area('distractors', `Kata pengecoh soal ${n}`, 'Opsional, maksimal 12 kata. Pisahkan dengan koma atau baris baru.', false)}</>}

@@ -11,7 +11,7 @@ describe('True or False Arcade', () => {
     const input = { ...SAMPLE_MIXED_PACK, questions: [...SAMPLE_MIXED_PACK.questions, statement(answer)] }
     expect(packOf(draftOf(input))).toEqual(validateArcadePack(input))
     expect(validateArcadePack(JSON.parse(JSON.stringify(pack(answer)))).questions[0]).toEqual(statement(answer))
-    expect(newArcadeQuestion('true-false')).toMatchObject({ truth: true, prompt: 'Bumi mengelilingi Matahari.' })
+    expect(newArcadeQuestion('true-false')).toMatchObject({ truth: null, prompt: '' })
   })
   it.each([undefined, null, 0, 1, 'true', 'false'])('rejects a non-boolean key %s', (answer) => {
     expect(() => validateArcadePack({ ...pack(true), questions: [{ ...statement(true), answer }] })).toThrow('kunci Benar atau Salah')

@@ -1,4 +1,69 @@
 import type { Page } from '@playwright/test'
+import { QUESTION_LABELS, SAMPLE_ARCADE_PACK, type ArcadeQuestion } from '../../src/games/arcade/engine'
+
+export async function fillArcadeQuestion(page: Page, number: number, question: ArcadeQuestion) {
+  await openArcadeProperties(page, number)
+  await page.getByLabel(`Judul soal ${number}`, { exact: true }).fill(question.title)
+  await closeArcadeProperties(page)
+  switch (question.type) {
+    case 'word-search':
+      await page.getByLabel(`Tingkat soal ${number}`, { exact: true }).selectOption(question.difficulty)
+      await page.getByLabel(`Daftar kata soal ${number}`, { exact: true }).fill(question.words.join('\n'))
+      break
+    case 'multiple-choice': case 'image-quiz': case 'audio-quiz':
+      await page.getByLabel(`Pertanyaan soal ${number}`, { exact: true }).fill(question.prompt)
+      while (await page.locator('.arcade-answer-card').count() > question.options.length) {
+        const letter = String.fromCharCode(64 + await page.locator('.arcade-answer-card').count())
+        await page.getByRole('button', { name: `Hapus pilihan ${letter} soal ${number}`, exact: true }).click()
+      }
+      for (const [i, option] of question.options.entries()) await page.getByLabel(`Pilihan ${'ABCD'[i]} soal ${number}`, { exact: true }).fill(option)
+      await page.getByRole('radio', { name: `Jadikan pilihan ${'ABCD'[question.answer]} soal ${number} sebagai jawaban benar`, exact: true }).check()
+      if (question.type === 'image-quiz') {
+        await page.getByLabel(`URL gambar soal ${number}`, { exact: true }).fill(question.imageUrl!)
+        await page.getByLabel(`Deskripsi gambar soal ${number}`, { exact: true }).fill(question.imageAlt!)
+      }
+      if (question.type === 'audio-quiz') await page.getByLabel(`Unggah audio soal ${number}`, { exact: true }).setInputFiles('public/assets/audio/arcade/beep.mp3')
+      break
+    case 'true-false':
+      await page.getByLabel(`Pernyataan soal ${number}`, { exact: true }).fill(question.prompt)
+      await page.getByRole('group', { name: `Tandai jawaban benar soal ${number}`, exact: true }).getByRole('button', { name: question.answer ? /^Benar/ : /^Salah/ }).click()
+      break
+    case 'memory': case 'matching':
+      while (await page.getByLabel(/^Kiri pasangan \d+$/).count() < question.pairs.length) await page.getByRole('button', { name: 'Tambah pasangan', exact: true }).click()
+      for (const [i, pair] of question.pairs.entries()) {
+        await page.getByLabel(`Kiri pasangan ${i + 1}`, { exact: true }).fill(pair.left)
+        await page.getByLabel(`Kanan pasangan ${i + 1}`, { exact: true }).fill(pair.right)
+      }
+      break
+    case 'scramble':
+      await page.getByLabel(`Kalimat benar soal ${number}`, { exact: true }).fill(question.tokens.join(' '))
+      break
+    case 'fill':
+      await page.getByText('Jawaban berupa frasa', { exact: true }).click()
+      await page.getByLabel(`Kalimat rumpang soal ${number} (format teks)`, { exact: true }).fill(question.sentence)
+      await page.getByLabel(`Kata pengecoh soal ${number}`, { exact: true }).fill(question.distractors.join('\n'))
+      break
+    case 'grouping':
+      for (const [i, group] of question.groups.entries()) {
+        if (i >= 2) await page.getByRole('button', { name: 'Tambah kategori', exact: true }).click()
+        await page.getByLabel(`Nama kategori ${i + 1}`, { exact: true }).fill(group.title)
+        await page.getByLabel(`Item kategori ${i + 1}`, { exact: true }).fill(group.items.join(', '))
+      }
+  }
+}
+
+export async function addArcadeQuestion(page: Page, question: ArcadeQuestion) {
+  await page.getByRole('tab', { name: /^2 Soal/ }).click()
+  await page.getByRole('button', { name: 'Tambah soal', exact: true }).click()
+  await page.getByRole('dialog', { name: 'Tambah soal', exact: true }).getByRole('button', { name: 'Tambah soal ' + QUESTION_LABELS[question.type], exact: true }).click()
+  const number = await page.getByRole('navigation', { name: 'Daftar soal Arcade' }).getByRole('button').count()
+  await fillArcadeQuestion(page, number, question)
+}
+
+export async function createSampleArcadeQuestions(page: Page) {
+  for (const question of SAMPLE_ARCADE_PACK.questions) await addArcadeQuestion(page, question)
+  await page.getByRole('tab', { name: /^1 Informasi game/ }).click()
+}
 
 export async function openArcadeQuestion(page: Page, number: number) {
   await page.getByRole('tab', { name: /^2 Soal/ }).click()

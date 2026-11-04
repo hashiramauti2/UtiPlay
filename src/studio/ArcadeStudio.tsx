@@ -5,7 +5,7 @@ import { useUi } from '../ui/UiContext'
 import { useUnsavedChanges } from '../ui/use-unsaved-changes'
 import { ArcadeGame } from '../games/arcade/ArcadeGame'
 import { deleteArcadeDraft, loadArcadeDrafts, saveArcadeDraft } from '../games/arcade/drafts'
-import { SAMPLE_ARCADE_PACK, SAMPLE_MIXED_PACK, type ArcadePack } from '../games/arcade/engine'
+import { SAMPLE_MIXED_PACK, type ArcadePack } from '../games/arcade/engine'
 import { draftOf, packOf, type ArcadeDraft, type ArcadeQuestionDraft } from './arcade-draft'
 import { DEFAULT_ARCADE_FLOW } from '../games/arcade/content'
 import { ArcadeCloudList } from './ArcadeCloudList'
@@ -52,8 +52,7 @@ function ArcadeEditor({ owner, packId, onOpen, onExit, initialPack, navigation }
   const isNew = packId === 'new' || packId === 'new-mixed'
   const [initial] = useState(() => {
     try {
-      const template = packId === 'new-mixed' ? SAMPLE_MIXED_PACK : SAMPLE_ARCADE_PACK
-      const pack = initialPack ?? (isNew ? { ...template, flow: DEFAULT_ARCADE_FLOW, id: crypto.randomUUID(), title: 'Paket Arcade baru', questions: template.questions.map((q) => ({ ...q, id: crypto.randomUUID() })) } : loadArcadeDrafts(owner).find((pack) => pack.id === packId))
+      const pack = initialPack ?? (isNew ? { id: crypto.randomUUID(), revision: 1, title: 'Paket Arcade baru', description: packId === 'new-mixed' ? SAMPLE_MIXED_PACK.description : '', flow: DEFAULT_ARCADE_FLOW, questions: packId === 'new-mixed' ? SAMPLE_MIXED_PACK.questions.map((q) => ({ ...q, id: crypto.randomUUID() })) : [] } : loadArcadeDrafts(owner).find((pack) => pack.id === packId))
       return pack ? { draft: draftOf({ ...pack, cover: pack.cover ?? (isNew ? { preset: 'controller' } : defaultArcadeCover(pack.id)) }), error: '' } : { draft: null, error: 'Draf tidak ditemukan pada akun dan browser ini.' }
     } catch (error) { return { draft: null, error: error instanceof Error ? error.message : 'Draf belum dapat dibuka.' } }
   })
@@ -86,7 +85,7 @@ function ArcadeEditor({ owner, packId, onOpen, onExit, initialPack, navigation }
     setStep('questions')
     setSelectedId(id)
     requestAnimationFrame(() => {
-      const editor = document.getElementById('arcade-question-editor')
+      const editor = document.getElementById('arcade-question-editor') ?? document.getElementById('arcade-first-question')
       editor?.focus({ preventScroll: true })
       document.getElementById('arcade-editor-form')?.scrollIntoView({ block: 'start', behavior: 'instant' })
     })
@@ -98,6 +97,7 @@ function ArcadeEditor({ owner, packId, onOpen, onExit, initialPack, navigation }
     const apiIndex = details && Object.keys(details).map(key => /^questions\.(\d+)/.exec(key)).find(Boolean)
     const questionIndex = index ? Number(index[1]) - 1 : apiIndex ? Number(apiIndex[1]) : -1
     if (draft?.questions[questionIndex]) selectQuestion(draft.questions[questionIndex].id)
+    else if (/Tambahkan minimal satu soal/.test(message)) setStep('questions')
     else if (/Paket harus|Periksa mode|mata pelajaran|cover|deskripsi/i.test(message) || details && Object.keys(details).some(key => /^(title|subject|description|visibility|flow|cover)(\.|$)/.test(key))) setStep('information')
     setError(message)
     requestAnimationFrame(() => document.getElementById('arcade-editor-form')?.scrollIntoView({ block: 'start', behavior: 'instant' }))
@@ -149,11 +149,11 @@ function ArcadeEditor({ owner, packId, onOpen, onExit, initialPack, navigation }
     setDraft({ ...draft, questions })
   }
   const remove = async (id: string) => {
-    if (!draft || draft.questions.length <= 1 || !await confirm({ title: 'Hapus soal Arcade?', message: 'Soal ini akan dikeluarkan dari draf paket.', confirmLabel: 'Hapus soal', danger: true })) return
+    if (!draft || !await confirm({ title: 'Hapus soal Arcade?', message: 'Soal ini akan dikeluarkan dari draf paket.', confirmLabel: 'Hapus soal', danger: true })) return
     const index = draft.questions.findIndex(q => q.id === id)
     const questions = draft.questions.filter(q => q.id !== id)
     setDraft({ ...draft, questions }); setNotice('')
-    selectQuestion(questions[Math.min(index, questions.length - 1)].id)
+    selectQuestion(questions[Math.min(index, questions.length - 1)]?.id ?? '')
   }
   const openPreview = (questionId?: string) => {
     if (!draft || busy || audioBusy || coverBusy) return

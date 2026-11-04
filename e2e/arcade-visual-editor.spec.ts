@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { QUESTION_LABELS, SAMPLE_MIXED_PACK } from '../src/games/arcade/engine'
 import { mockUi } from './fixtures/studio'
-import { closeArcadeProperties, openArcadeProperties, openArcadeQuestion } from './fixtures/arcade-editor'
+import { closeArcadeProperties, fillArcadeQuestion, openArcadeProperties, openArcadeQuestion } from './fixtures/arcade-editor'
 
 const API = process.env.E2E_PLAY_API_BASE_URL || 'http://127.0.0.1:8010'
 
@@ -24,6 +24,7 @@ test('the palette adds all ten game types and restores keyboard focus on cancel'
     await openArcadeProperties(page, number)
     await expect(page.getByLabel(`Jenis permainan soal ${number}`, { exact: true })).toHaveValue(type)
     await closeArcadeProperties(page)
+    await fillArcadeQuestion(page, number, SAMPLE_MIXED_PACK.questions.find(question => question.type === type)!)
     await expect(page.getByRole('navigation', { name: 'Daftar soal Arcade' }).getByRole('button')).toHaveCount(number)
   }
   await page.getByRole('button', { name: 'Simpan draf latihan', exact: true }).click()
@@ -48,7 +49,7 @@ test('answer cards keep the key attached to the intended choice through removal 
   const expectedAnswer = await page.getByLabel('Pilihan C soal 3', { exact: true }).inputValue()
   await page.getByRole('radio', { name: 'Jadikan pilihan C soal 3 sebagai jawaban benar', exact: true }).check()
   await page.getByRole('button', { name: 'Hapus pilihan A soal 3', exact: true }).click()
-  await expect(page.getByLabel('Kunci jawaban soal 3', { exact: true })).toHaveValue('1')
+  await expect(page.getByRole('combobox', { name: 'Kunci jawaban soal 3', exact: true })).toHaveCount(0)
   await expect(page.getByRole('radio', { name: 'Jadikan pilihan B soal 3 sebagai jawaban benar', exact: true })).toBeChecked()
   await page.getByRole('button', { name: 'Simpan perubahan ke akun', exact: true }).click()
   await expect(page.getByRole('status').filter({ hasText: 'Paket tersimpan di akun.' })).toBeVisible()
@@ -58,7 +59,7 @@ test('answer cards keep the key attached to the intended choice through removal 
   expect(questions[2].options![questions[2].answer!]).toBe(expectedAnswer)
   expect(questions.filter((_, index) => index !== 2)).toEqual(pack.questions.filter((_, index) => index !== 2))
   await page.getByRole('button', { name: 'Hapus pilihan B soal 3', exact: true }).click()
-  await expect(page.getByLabel('Kunci jawaban soal 3', { exact: true })).toHaveValue('-1')
+  await expect(page.getByText('Belum ada kunci jawaban. Centang salah satu pilihan di atas.')).toBeVisible()
   await expect(page.getByRole('radio', { checked: true })).toHaveCount(0)
 })
 
@@ -89,6 +90,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1366, height: 768
     expect(await dialog.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true)
     await dialog.getByRole('button', { name: 'Tambah soal Pengelompokan / Sort Tabel', exact: true }).click()
     await expect(page.getByLabel('Nama kategori 1', { exact: true })).toBeVisible()
+    await fillArcadeQuestion(page, 11, SAMPLE_MIXED_PACK.questions.find(question => question.type === 'grouping')!)
     await page.getByRole('button', { name: 'Simpan draf latihan', exact: true }).click()
     await page.reload()
     await openArcadeQuestion(page, 3)

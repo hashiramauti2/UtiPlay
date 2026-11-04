@@ -1,4 +1,4 @@
-import { closeArcadeProperties, openArcadeProperties, openArcadeQuestion } from './fixtures/arcade-editor'
+import { addArcadeQuestion, closeArcadeProperties, openArcadeProperties, openArcadeQuestion } from './fixtures/arcade-editor'
 import { expect, test, type Page } from '@playwright/test'
 import { mockUi } from './fixtures/studio'
 import type { ArcadeSnapshot } from '../src/services/arcade-api'
@@ -8,7 +8,7 @@ async function editor(page: Page, mode: 'sprint' | 'staged' | 'learn') {
   await page.goto('/?view=studio&game=arcade&pack=new')
   await expect(page.getByLabel('Mode permainan', { exact: true })).toHaveValue('sprint', { timeout: 15_000 })
   await page.getByLabel('Mode permainan', { exact: true }).selectOption(mode)
-  for (let i = 1; i <= 3; i++) { await openArcadeQuestion(page, i); await openArcadeProperties(page, i); await page.getByLabel(`Jenis permainan soal ${i}`, { exact: true }).selectOption('true-false'); await closeArcadeProperties(page) }
+  for (let i = 1; i <= 3; i++) await addArcadeQuestion(page, { id: `truth-${i}`, type: 'true-false', title: 'Pernyataan', seconds: 30, prompt: 'Bumi mengelilingi Matahari.', answer: true })
   await openArcadeQuestion(page, 1)
   await openArcadeProperties(page, 1)
   await page.getByLabel('Pembahasan soal 1 (opsional)', { exact: true }).fill('Bumi berevolusi mengelilingi Matahari.')

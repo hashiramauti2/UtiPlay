@@ -1,6 +1,12 @@
 # Checkpoint — Bank Soal, Tournament, Misi, dan Akses
 
-Terakhir diperbarui: 2 November 2026 (WITA).
+Terakhir diperbarui: 5 November 2026 (WITA).
+
+## Pembuatan soal kosong dan kunci tunggal — 5 November 2026
+
+- Paket Arcade baru mulai tanpa contoh; Tambah soal menyediakan isian kosong untuk sepuluh jenis permainan. Soal terakhir bisa dihapus, dan pengguna bisa mulai lagi dari tampilan kosong. Contoh campuran tetap merupakan pilihan terpisah.
+- Kunci hanya dipilih pada kartu jawaban: dropdown duplikat di Arcade dan Bank Soal dihapus. Penggantian jenis Arcade tidak menyisipkan isi contoh. Simpan/pratinjau paket tetap membutuhkan minimal satu soal lengkap. Rincian audit, bukti, dan verifikasi ada pada [checkpoint editor Arcade](../arcade/VISUAL-EDITOR-CHECKPOINT.md#pembuatan-soal-kosong-dan-kunci-tunggal--5-november-2026).
+- Status verifikasi: perubahan frontend lulus pemeriksaan lokal; deployment belum diverifikasi. Tidak mengubah kontrak API, kapasitas live, atau status Misi/jadwal akses.
 
 ## PWA opsional — 2 November 2026
 

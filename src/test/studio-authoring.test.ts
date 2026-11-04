@@ -1,8 +1,24 @@
 import { describe, expect, it } from 'vitest'
-import { SAMPLE_MIXED_PACK } from '../games/arcade/engine'
+import { QUESTION_LABELS, SAMPLE_MIXED_PACK, type QuestionType } from '../games/arcade/engine'
 import { arcadeChoiceRows, draftOf, fillEditorSegments, newArcadeQuestion, packOf, removeArcadeChoice, toggleFillAnswer } from '../studio/arcade-draft'
 
 describe('Studio question authoring', () => {
+  it.each(Object.keys(QUESTION_LABELS) as QuestionType[])('starts %s with empty content and no answer key', (type) => {
+    const q = newArcadeQuestion(type)
+    expect(q).toMatchObject({ type, prompt: '', words: '', sentence: '', distractors: '', imageUrl: '', imageAlt: '', audioUrl: '', answer: -1, truth: null, pairs: '|\n|', groups: '|\n|' })
+    expect(arcadeChoiceRows(q.options)).toEqual(['', '', '', ''])
+    expect(() => packOf({ ...draftOf(SAMPLE_MIXED_PACK), questions: [q] })).toThrow('Periksa soal 1:')
+  })
+  it('allows an empty editing draft but requires a question and an explicit key to save', () => {
+    const draft = { ...draftOf(SAMPLE_MIXED_PACK), questions: [] }
+    expect(() => packOf(draft)).toThrow('Tambahkan minimal satu soal')
+    const choice = { ...newArcadeQuestion('multiple-choice'), prompt: 'Berapa 2 + 2?', options: '3\n4' }
+    expect(() => packOf({ ...draft, questions: [choice] })).toThrow('kunci jawaban')
+    expect(packOf({ ...draft, questions: [{ ...choice, answer: 1 }] }).questions[0]).toMatchObject({ answer: 1 })
+    const truth = { ...newArcadeQuestion('true-false'), prompt: 'Dua tambah dua adalah empat.' }
+    expect(() => packOf({ ...draft, questions: [truth] })).toThrow('kunci Benar atau Salah')
+    expect(packOf({ ...draft, questions: [{ ...truth, truth: false }] }).questions[0]).toMatchObject({ answer: false })
+  })
   it('keeps the same correct answer when an earlier choice is removed', () => {
     const q = { ...newArcadeQuestion('multiple-choice'), options: 'Cat\nDog\nBird', answer: 1 }
     const next = { ...q, ...removeArcadeChoice(q, 0) }
@@ -28,7 +44,7 @@ describe('Studio question authoring', () => {
     expect(restored.questions).toEqual(SAMPLE_MIXED_PACK.questions)
   })
   it('accepts 200-character choices and rejects longer text before saving', () => {
-    const q = { ...newArcadeQuestion('multiple-choice'), options: `${'A'.repeat(200)}\nJawaban lain`, answer: 0 }
+    const q = { ...newArcadeQuestion('multiple-choice'), prompt: 'Pilih jawaban yang benar.', options: `${'A'.repeat(200)}\nJawaban lain`, answer: 0 }
     const draft = { ...draftOf(SAMPLE_MIXED_PACK), questions: [q] }
     expect(packOf(draft).questions[0]).toMatchObject({ options: ['A'.repeat(200), 'Jawaban lain'] })
     expect(() => packOf({ ...draft, questions: [{ ...q, options: `${'A'.repeat(201)}\nJawaban lain` }] })).toThrow('200 karakter')

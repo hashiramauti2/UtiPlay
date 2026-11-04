@@ -26,6 +26,10 @@
 .arcade-step-navigation > span { font-size: 10px; }
 .arcade-editor .arcade-step-navigation .studio-button { min-height: 34px; padding: 6px 12px; font-size: 11px; }
 .arcade-question-workspace { display: grid; grid-template-columns: 208px minmax(0, 1fr) 270px; align-items: stretch; gap: 0; height: 100%; min-height: 0; }
+.arcade-question-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; min-height: 240px; height: 100%; padding: 24px; overflow: auto; text-align: center; color: #bbd3e9; }
+.arcade-question-empty > .ui-icon { width: 40px; height: 40px; color: #22d3ee; }
+.arcade-question-empty h3, .arcade-question-empty p { margin: 0; }
+.arcade-question-empty h3 { color: #edf7ff; }
 .arcade-question-sidebar { display: flex; flex-direction: column; position: static; min-height: 0; padding: 18px 12px 14px; border: 0; border-right: 1px solid #203b53; border-radius: 0; background: #07192c; }
 .arcade-question-list-heading { padding: 0 4px 12px; }
 .arcade-question-list-heading h3 { color: #edf7ff; font-size: 16px; }

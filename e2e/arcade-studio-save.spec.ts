@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { SAMPLE_ARCADE_PACK } from '../src/games/arcade/engine'
 import { mockUi } from './fixtures/studio'
-import { openArcadeQuestion } from './fixtures/arcade-editor'
+import { createSampleArcadeQuestions, openArcadeQuestion } from './fixtures/arcade-editor'
 
 const API = process.env.E2E_PLAY_API_BASE_URL || 'http://127.0.0.1:8010'
 const pack = { ...SAMPLE_ARCADE_PACK, id: 'save-pack', subject: 'IPA', visibility: 'unlisted', status: 'draft', published_version: null, questions_count: 3 }
@@ -52,6 +52,7 @@ test('a delayed create response does not reopen the editor after leaving Studio 
     await route.fulfill({ json: { data: { ...pack, ...route.request().postDataJSON() } } })
   })
   await page.goto('/?view=studio&game=arcade&pack=new')
+  await createSampleArcadeQuestions(page)
   await page.getByLabel('Mode permainan', { exact: true }).selectOption('learn')
   await page.getByRole('button', { name: 'Simpan ke akun', exact: true }).click()
   await expect(page.getByLabel('Nama paket', { exact: true })).toBeDisabled()

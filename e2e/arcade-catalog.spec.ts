@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { mockUi } from './fixtures/studio'
+import { createSampleArcadeQuestions } from './fixtures/arcade-editor'
 
 const API = process.env.E2E_PLAY_API_BASE_URL || 'http://127.0.0.1:8010'
 const lobby = '/?game=arcade&view=play'
@@ -174,6 +175,7 @@ test('teacher switches preset, uploads, saves and reopens a cover', async ({ pag
     await route.fulfill({ json: { data: saved } })
   })
   await page.goto('/?view=studio&game=arcade&pack=new')
+  await createSampleArcadeQuestions(page)
   await page.getByLabel('Mode permainan', { exact: true }).selectOption('learn')
   await page.getByRole('radio', { name: 'Kartu kata', exact: true }).check()
   await expect(page.getByRole('radio', { name: 'Kartu kata', exact: true })).toBeChecked()
@@ -182,7 +184,8 @@ test('teacher switches preset, uploads, saves and reopens a cover', async ({ pag
   await page.locator('.am-cover-editor').scrollIntoViewIfNeeded()
   await page.screenshot({ path: 'test-results/arcade-cover-editor-desktop.png' })
   await page.getByRole('button', { name: 'Simpan ke akun', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'Edit paket Arcade', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Simpan perubahan ke akun', exact: true })).toBeDisabled()
+  await expect(page.getByRole('status').filter({ hasText: 'Semua perubahan tersimpan di akun.' })).toBeVisible()
   expect(saved).toMatchObject({ cover: { preset: 'cards', image: expect.stringMatching(/^data:image\/webp;base64,/) } })
   await expect(page.locator('.am-cover-preview img')).toHaveAttribute('src', /^data:image\/webp;base64,/)
   await page.setViewportSize({ width: 320, height: 844 })

@@ -1,7 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { mockUi } from './fixtures/studio'
-import { openArcadeQuestion, openArcadeProperties, closeArcadeProperties } from './fixtures/arcade-editor'
+import { addArcadeQuestion, openArcadeQuestion } from './fixtures/arcade-editor'
+import { SAMPLE_AUDIO_PACK } from '../src/games/arcade/content'
 import type { ArcadeSpeechAudio, ArcadeSpeechOptions } from '../src/services/arcade-api'
 
 const API = process.env.E2E_PLAY_API_BASE_URL || 'http://127.0.0.1:8010'
@@ -19,10 +20,7 @@ const options: ArcadeSpeechOptions = {
 async function editor(page: Page) {
   await page.goto('/?view=studio&game=arcade&pack=new')
   await page.getByLabel('Mode permainan', { exact: true }).selectOption('learn')
-  await openArcadeQuestion(page, 1)
-  await openArcadeProperties(page, 1)
-  await page.getByLabel('Jenis permainan soal 1', { exact: true }).selectOption('audio-quiz')
-  await closeArcadeProperties(page)
+  await addArcadeQuestion(page, SAMPLE_AUDIO_PACK.questions[0])
   await expect(page.getByRole('region', { name: 'Buat suara soal 1', exact: true })).toBeVisible()
 }
 

@@ -29,8 +29,9 @@ describe('Tebak Audio', () => {
   it('preserves recording and key through validation and Studio drafts', () => {
     expect(packOf(draftOf(SAMPLE_AUDIO_PACK))).toEqual(validateArcadePack(SAMPLE_AUDIO_PACK))
     const draft = newArcadeQuestion('audio-quiz')
-    expect(draft).toMatchObject({ audioUrl: SAMPLE_AUDIO_URL, answer: 1, prompt: 'Berapa bunyi yang kamu dengar?' })
-    expect(packOf({ id: 'audio', revision: 1, title: 'Tebak Audio', description: '', questions: [draft] }).questions[0]).toMatchObject({ type: 'audio-quiz', audioUrl: SAMPLE_AUDIO_URL, options: ['Dua', 'Tiga', 'Empat', 'Lima'], answer: 1 })
+    expect(draft).toMatchObject({ audioUrl: '', answer: -1, prompt: '' })
+    const completed = { ...draft, prompt: 'Berapa bunyi yang kamu dengar?', options: 'Dua\nTiga', answer: 1, audioUrl: SAMPLE_AUDIO_URL }
+    expect(packOf({ id: 'audio', revision: 1, title: 'Tebak Audio', description: '', questions: [completed] }).questions[0]).toMatchObject({ type: 'audio-quiz', audioUrl: SAMPLE_AUDIO_URL, options: ['Dua', 'Tiga'], answer: 1 })
   })
   it.each([undefined, '', 'https://example.com/audio.mp3', 'javascript:alert(1)', 'data:text/html;base64,PHNjcmlwdD4=', '/assets/audio/arcade/../../private.wav'])('rejects unsafe audio %s', (audioUrl) => {
     expect(validAudioSource(audioUrl)).toBe(false)

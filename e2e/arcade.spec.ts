@@ -1,4 +1,4 @@
-import { openArcadeQuestion, deleteArcadeQuestion } from './fixtures/arcade-editor'
+import { createSampleArcadeQuestions, openArcadeQuestion, deleteArcadeQuestion } from './fixtures/arcade-editor'
 import { expect, test, type Page } from '@playwright/test'
 import { mockUi } from './fixtures/studio'
 
@@ -156,6 +156,7 @@ test('teacher edits, reorders, duplicates, saves and previews a local multi-boar
   const requests = await mockUi(page)
   await page.goto(studioUrl)
   await page.getByRole('button', { name: 'Buat paket Arcade' }).click()
+  await createSampleArcadeQuestions(page)
   await page.getByLabel('Nama paket', { exact: true }).fill('Vocabulary Sprint')
   await openArcadeQuestion(page, 1)
   await page.getByLabel('Daftar kata soal 1', { exact: true }).fill('APPLE, PEAR, GRAPE')
@@ -166,6 +167,7 @@ test('teacher edits, reorders, duplicates, saves and previews a local multi-boar
   await deleteArcadeQuestion(page, 4)
   await page.getByRole('button', { name: 'Tambah soal', exact: true }).click()
   await page.getByRole('dialog', { name: 'Tambah soal', exact: true }).getByRole('button', { name: 'Tambah soal Cari Kata', exact: true }).click()
+  await page.getByLabel('Daftar kata soal 4', { exact: true }).fill('MATA, TELINGA, HIDUNG')
   await page.getByRole('button', { name: 'Simpan draf latihan' }).click()
   await expect(page).toHaveURL(/pack=[a-z0-9-]+/)
   await page.reload()
@@ -185,6 +187,7 @@ test('teacher edits, reorders, duplicates, saves and previews a local multi-boar
 
 test('unsaved local drafts are guarded and invalid words remain editable', async ({ page }) => {
   await mockUi(page); await page.goto(`${studioUrl}&pack=new`)
+  await createSampleArcadeQuestions(page)
   await page.getByLabel('Mode permainan', { exact: true }).selectOption('learn')
   await openArcadeQuestion(page, 1)
   await page.getByLabel('Daftar kata soal 1', { exact: true }).fill('BUMI, BUMI, LAUT')
@@ -200,6 +203,7 @@ test('failed storage retains the editor and still allows a practice preview', as
   await mockUi(page)
   await page.addInitScript(() => { const save = Storage.prototype.setItem; Storage.prototype.setItem = function (key: string, value: string) { if (key.startsWith('utiplay.arcade.drafts')) throw new DOMException('Full', 'QuotaExceededError'); save.call(this, key, value) } })
   await page.goto(`${studioUrl}&pack=new`)
+  await createSampleArcadeQuestions(page)
   await page.getByLabel('Mode permainan', { exact: true }).selectOption('learn')
   await page.getByLabel('Nama paket', { exact: true }).fill('Draf tetap aman')
   await page.getByRole('button', { name: 'Simpan draf latihan' }).click()
@@ -249,6 +253,7 @@ test('a member cannot open local drafts or the authoring page', async ({ page })
 
 for (const width of [320, 390]) test(`Arcade editor remains usable at ${width}px`, async ({ page }) => {
   await mockUi(page); await page.setViewportSize({ width, height: 844 }); await page.goto(`${studioUrl}&pack=new`)
+  await createSampleArcadeQuestions(page)
   await page.getByLabel('Mode permainan', { exact: true }).selectOption('learn')
   await openArcadeQuestion(page, 1)
   await expect(page.getByLabel('Daftar kata soal 1', { exact: true })).toBeVisible()

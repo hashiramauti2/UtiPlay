@@ -14,8 +14,7 @@ export function ArcadeChoiceFields({ q, index, update }: Props) {
       <div className="arcade-answer-footer"><small>{q.answer === i ? 'Jawaban benar' : 'Pilihan jawaban'}</small><button type="button" disabled={options.length <= 2} aria-label={`Hapus pilihan ${String.fromCharCode(65 + i)} soal ${n}`} onClick={() => update(removeArcadeChoice(q, i))}><Icon name="close" /><span>Hapus</span></button></div>
     </div>)}</div>
     <button type="button" className="studio-button" disabled={options.length >= 4} onClick={() => update({ options: [...options, ''].join('\n') })}>Tambah pilihan</button>
-    <div className="studio-field"><label htmlFor={`arcade-answer-${q.id}`}>Kunci jawaban soal {n}</label><select id={`arcade-answer-${q.id}`} value={q.answer} onChange={event => update({ answer: Number(event.target.value) })}><option value={-1} disabled>Pilih kunci jawaban</option>{options.map((option, i) => <option key={i} value={i}>{String.fromCharCode(65 + i)}. {option || '(belum diisi)'}</option>)}</select></div>
-    {q.answer < 0 && <p className="studio-error" role="alert">Pilihan yang menjadi kunci dihapus. Pilih kunci jawaban kembali.</p>}
+    {q.answer < 0 && <p className="studio-help">Belum ada kunci jawaban. Centang salah satu pilihan di atas.</p>}
   </fieldset>
 }
 

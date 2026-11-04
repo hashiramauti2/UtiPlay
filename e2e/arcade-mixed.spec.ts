@@ -167,7 +167,7 @@ test('teacher can choose, save and reload all supported kinds and upload an imag
   await page.getByLabel('Pilihan B soal 1', { exact: true }).fill('4')
   await page.getByLabel('Pilihan C soal 1', { exact: true }).fill('5')
   await page.getByRole('button', { name: 'Hapus pilihan D soal 1' }).click()
-  await page.getByLabel('Kunci jawaban soal 1', { exact: true }).selectOption('1')
+  await page.getByRole('radio', { name: 'Jadikan pilihan B soal 1 sebagai jawaban benar', exact: true }).check()
   await page.getByRole('button', { name: 'Pratinjau putaran' }).click()
   await page.getByRole('button', { name: 'Mulai putaran' }).click()
   await page.getByRole('group', { name: 'Pilihan jawaban' }).getByRole('button', { name: /^[A-Z]: 4$/ }).click()

@@ -12,7 +12,7 @@ import { BankBulkEdit } from './BankBulkEdit'
 
 type Props = { owner: string; packId: string | null; canAuthor: boolean; onOpen: (id: string) => void; onExit: () => void }
 const templateButton = <a className="studio-button" href={QUESTION_TEMPLATE_URL} download>Unduh Template Excel</a>
-const freshQuestion = (): BankQuestion => ({ id: crypto.randomUUID(), type: 'multiple-choice', prompt: '', options: ['', '', '', ''], answer: 0, seconds: 20, topic: 'Umum', difficulty: 'easy', image_id: null, image_alt: '', explanation: '' })
+const freshQuestion = (): BankQuestion => ({ id: crypto.randomUUID(), type: 'multiple-choice', prompt: '', options: ['', '', '', ''], answer: -1, seconds: 20, topic: 'Umum', difficulty: 'easy', image_id: null, image_alt: '', explanation: '' })
 
 export function QuestionBankStudio(props: Props) {
   const [banks, setBanks] = useState<QuestionBankSummary[]>([])
