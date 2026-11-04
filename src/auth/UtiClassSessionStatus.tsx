@@ -97,7 +97,8 @@ export function UtiClassSessionStatus({ compact = false }: { compact?: boolean }
     </div>
   </details>
 
-  const name = state.session.name
+  const studentProfile = state.session.student_profile
+  const name = studentProfile?.name ?? state.session.name
   const profileProvider = state.session.profile_provider
   const provider = state.session.profile_provider === 'uticlass' ? 'UtiClass' : state.session.profile_provider === 'google' ? 'Google' : state.session.profile_provider === 'utiverse' ? 'Utiverse' : null
   const email = state.session.identities.find((identity) => identity.provider === profileProvider)?.email?.trim() || state.session.email?.trim()
@@ -123,9 +124,14 @@ export function UtiClassSessionStatus({ compact = false }: { compact?: boolean }
       </div>
       <div className="account-card-body">
         <div className="account-email"><Icon name="mail" /><div><small>{provider ? `Masuk dengan ${provider}` : 'Email akun'}</small><span>{email || 'Email belum tersedia'}</span></div></div>
-        {provider && <p className="account-provider-note"><Icon name="shield" />Profil mengikuti {provider}</p>}
+        {studentProfile ? <section className="account-student-profile" aria-label="Profil siswa MABA">
+          <p className="account-provider-note"><Icon name="shield" />Identitas siswa dari MABA</p>
+          <dl><div><dt>NISN</dt><dd>{studentProfile.nisn || 'Belum tersedia'}</dd></div><div><dt>Kelas</dt><dd>{studentProfile.class_name || 'Belum tersedia'}</dd></div></dl>
+          <small>Diperbarui saat masuk. Berbagi profil dikelola di MABA.</small>
+        </section> : provider && <p className="account-provider-note"><Icon name="shield" />Profil mengikuti {provider}</p>}
         <a className="account-game-link" href="/#games" onClick={() => menu.current?.removeAttribute('open')}><Icon name="game" />Jelajahi game<Icon name="arrowRight" /></a>
         <div className="account-card-actions">
+          {studentProfile && <a href="https://maba.utiverse.app/settings/connected-accounts" target="_blank" rel="noopener noreferrer"><span className="account-action-icon"><Icon name="school" /></span><span>Kelola profil siswa di MABA</span><Icon name="arrowUpRight" /></a>}
           {canAccessStudio(state.session) && <a href="/?view=studio"><span className="account-action-icon"><Icon name="studio" /></span><span>Studio saya</span><Icon name="chevronRight" /></a>}
           {settingsUrl && <a href={settingsUrl} target="_blank" rel="noopener noreferrer"><span className="account-action-icon"><Icon name="user" /></span><span>Kelola profil di {provider}</span><Icon name="arrowUpRight" /></a>}
           {profileProvider !== 'utiverse' && state.session.identities.some(identity => identity.provider === 'utiverse') && <a href="https://account.utiverse.app/account" target="_blank" rel="noopener noreferrer"><span className="account-action-icon"><Icon name="shield" /></span><span>Kelola Akun Utiverse</span><Icon name="arrowUpRight" /></a>}

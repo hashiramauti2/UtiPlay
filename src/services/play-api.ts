@@ -1,4 +1,5 @@
 export type PlaySession = {
+  student_profile?: { source: 'maba'; source_record_id: string; name: string; nisn: string | null; class_name: string | null; verified_at: string } | null
   school_student?: { id: string; name: string; class_id: string | null; class_name: string | null } | null
   id: string
   name: string

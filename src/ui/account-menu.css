@@ -72,6 +72,11 @@
 .account-card-actions .account-logout { color: #ffb8c2; border-top: 1px solid #6983a31c; border-top-left-radius: 0; border-top-right-radius: 0; margin-top: 3px; }
 .account-logout .account-action-icon { color: #ffacbc; background: #ff7c9c0a; }
 .account-logout:disabled { opacity: .6; }
+.account-student-profile { margin-block: 12px; padding: 12px; border: 1px solid #7dbbf324; border-radius: 10px; background: #030e20aa; }
+.account-student-profile .account-provider-note { margin-top: 0; margin-bottom: 10px; }
+.account-student-profile dl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin: 0 0 8px; }
+.account-student-profile dt, .account-student-profile > small { color: #a8bfd9; font-size: 11px; line-height: 1.5; }
+.account-student-profile dd { margin: 3px 0 0; overflow-wrap: anywhere; color: #edf5ff; font-size: 13px; font-weight: 700; }
 
 @media (max-width: 760px) {
   .app-header .account-signin.account-control { min-width: 60px; height: 44px; min-height: 44px; padding: 4px 0; border-radius: 10px; background: transparent; box-shadow: none; }
