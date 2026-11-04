@@ -3,7 +3,7 @@ export type PlaySession = {
   id: string
   name: string
   avatar_url?: string | null
-  profile_provider?: 'uticlass' | 'google' | null
+  profile_provider?: 'uticlass' | 'google' | 'utiverse' | null
   email: string | null
   status: string
   capabilities?: { studio: boolean }
@@ -171,6 +171,7 @@ export const PLAY_API_BASE_URL = (import.meta.env.VITE_PLAY_API_BASE_URL || 'htt
 const ACCOUNT_CHECK_TIMEOUT_MS = 15_000
 
 export function profileSettingsUrl(session: PlaySession): string | null {
+  if (session.profile_provider === 'utiverse') return 'https://account.utiverse.app/account'
   if (session.profile_provider === 'google') return 'https://myaccount.google.com/personal-info'
   if (session.profile_provider !== 'uticlass') return null
   const issuer = session.identities.find((identity) => identity.provider === 'uticlass')?.issuer
@@ -198,6 +199,10 @@ export function playLoginUrl(returnTo = `${window.location.pathname}${window.loc
 
 export function googleLoginUrl(returnTo: string): string {
   return `${PLAY_API_BASE_URL}/auth/google/redirect?return_to=${encodeURIComponent(providerLoginReturnTo(returnTo))}`
+}
+
+export function utiverseLoginUrl(returnTo: string): string {
+  return `${PLAY_API_BASE_URL}/auth/utiverse/redirect?return_to=${encodeURIComponent(providerLoginReturnTo(returnTo))}`
 }
 
 function providerLoginReturnTo(value: string): string {
@@ -281,8 +286,8 @@ export class PlayApiClient {
     this.csrfToken = null
   }
 
-  async authProviders(): Promise<{ google: boolean; uticlass: boolean }> {
-    const payload = await this.request<{ data: { google: boolean; uticlass: boolean } }>('/api/v1/auth/providers', {}, false, ACCOUNT_CHECK_TIMEOUT_MS)
+  async authProviders(): Promise<{ google: boolean; uticlass: boolean; utiverse?: boolean }> {
+    const payload = await this.request<{ data: { google: boolean; uticlass: boolean; utiverse?: boolean } }>('/api/v1/auth/providers', {}, false, ACCOUNT_CHECK_TIMEOUT_MS)
     return payload.data
   }
 

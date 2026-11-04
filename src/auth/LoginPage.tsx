@@ -1,10 +1,19 @@
 import { useEffect, useState } from 'react'
-import { googleLoginUrl, playApi, safeLoginReturnTo, utiClassLoginUrl } from '../services/play-api'
+import { googleLoginUrl, playApi, safeLoginReturnTo, utiClassLoginUrl, utiverseLoginUrl } from '../services/play-api'
 import { Brand } from '../ui/Brand'
 import { Icon } from '../ui/Icon'
 import './auth.css'
 
 const ERROR_MESSAGES: Record<string, string> = {
+  utiverse_not_configured: 'Login Utiverse belum tersedia. Silakan coba lagi nanti.',
+  utiverse_cancelled: 'Login Utiverse dibatalkan. Kamu bisa mencoba lagi.',
+  utiverse_invalid_state: 'Sesi masuk sudah kedaluwarsa. Mulai login lagi.',
+  utiverse_invalid_token: 'Identitas Utiverse belum dapat diverifikasi. Silakan masuk kembali.',
+  utiverse_unavailable: 'Utiverse belum dapat dihubungi. Silakan coba lagi nanti.',
+  utiverse_account_disabled: 'Akun UtiPlay ini dinonaktifkan. Hubungi pengelola.',
+  utiverse_identity_conflict: 'Pengaitan akun berbeda dari akun UtiPlay yang sudah ada. Hubungi pengelola agar riwayatmu tetap terjaga.',
+  utiverse_session_changed: 'Akun yang sedang masuk berubah. Keluar dari UtiPlay lalu mulai login lagi.',
+  utiverse_google_required: 'Hubungkan Google dari pengaturan Akun Utiverse, lalu coba lagi. Kamu juga bisa memilih Lanjutkan dengan Utiverse.',
   google_not_configured: 'Login Google belum tersedia. Silakan gunakan UtiClass atau coba lagi nanti.',
   google_cancelled: 'Login Google dibatalkan. Kamu bisa mencoba lagi kapan saja.',
   google_invalid_state: 'Sesi masuk sudah kedaluwarsa. Mulai login Google lagi.',
@@ -18,13 +27,17 @@ export function LoginPage({ preview = false }: { preview?: boolean }) {
   const returnTo = safeLoginReturnTo(params.get('return_to'))
   const authError = params.get('auth_error')
   const [googleAvailable, setGoogleAvailable] = useState<boolean | null>(null)
+  const [utiverseAvailable, setUtiverseAvailable] = useState(false)
   const [providerError, setProviderError] = useState(false)
 
   useEffect(() => {
     if (preview) return
     let active = true
     void playApi.authProviders().then((providers) => {
-      if (active) setGoogleAvailable(providers.google)
+      if (active) {
+        setGoogleAvailable(providers.google)
+        setUtiverseAvailable(providers.utiverse === true)
+      }
     }).catch(() => { if (active) setProviderError(true) })
     return () => { active = false }
   }, [preview])
@@ -42,7 +55,8 @@ export function LoginPage({ preview = false }: { preview?: boolean }) {
         ) : (
           <button className="auth-google" type="button" disabled><GoogleIcon />Login Google belum tersedia</button>
         )}
-        <p className="auth-note">Pertama kali di sini? Akun member UtiPlay dibuat saat kamu masuk dengan Google.</p>
+        <p className="auth-note">{utiverseAvailable ? 'Masuk dengan Google juga menghubungkan Akun Utiverse. Akun dan riwayat UtiPlay lamamu tetap dipakai.' : 'Pertama kali di sini? Akun member UtiPlay dibuat saat kamu masuk dengan Google.'}</p>
+        {utiverseAvailable && <a className="auth-school auth-utiverse" href={utiverseLoginUrl(returnTo)}><Icon name="user" />Lanjutkan dengan Utiverse</a>}
         {providerError && <div className="auth-error" role="alert">Status layanan belum dapat diperiksa. Kamu tetap bisa mencoba masuk. <button type="button" className="ui-button" onClick={() => window.location.reload()}><Icon name="refresh" />Coba lagi</button></div>}
         <div className="auth-divider"><span>Warga sekolah</span></div>
         <a className="auth-school" href={utiClassLoginUrl(returnTo)}>Lanjutkan dengan UtiClass</a>

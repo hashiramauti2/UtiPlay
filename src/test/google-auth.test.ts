@@ -1,11 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { googleLoginUrl, playLoginUrl, PlayApiClient, PLAY_API_BASE_URL, safeLoginReturnTo, utiClassLoginUrl } from '../services/play-api'
+import { googleLoginUrl, playLoginUrl, PlayApiClient, PLAY_API_BASE_URL, profileSettingsUrl, safeLoginReturnTo, utiClassLoginUrl, utiverseLoginUrl } from '../services/play-api'
 
 function jsonResponse(payload: unknown, status = 200): Response {
   return new Response(JSON.stringify(payload), { status, headers: { 'Content-Type': 'application/json' } })
 }
 
 describe('Google/member login', () => {
+  it('preserves the join PIN through Utiverse and opens linked account settings at the center', () => {
+    const url = new URL(utiverseLoginUrl('/join?pin=T123456'))
+    expect(url.pathname).toBe('/auth/utiverse/redirect')
+    expect(url.searchParams.get('return_to')).toBe('/?pin=T123456&view=join')
+    expect(profileSettingsUrl({ id: 'player', name: 'Player', status: 'active', email: null, memberships: [], profile_provider: 'utiverse',
+      identities: [{ provider: 'utiverse', issuer: 'https://id.utiverse.app', subject: 'central-id', email: null }] })).toBe('https://account.utiverse.app/account')
+  })
   beforeEach(() => {
     vi.restoreAllMocks()
     vi.unstubAllGlobals()

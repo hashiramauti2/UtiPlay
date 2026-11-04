@@ -82,7 +82,7 @@ export function UtiClassSessionStatus({ compact = false }: { compact?: boolean }
 
   const name = state.session.name
   const profileProvider = state.session.profile_provider
-  const provider = state.session.profile_provider === 'uticlass' ? 'UtiClass' : state.session.profile_provider === 'google' ? 'Google' : null
+  const provider = state.session.profile_provider === 'uticlass' ? 'UtiClass' : state.session.profile_provider === 'google' ? 'Google' : state.session.profile_provider === 'utiverse' ? 'Utiverse' : null
   const email = state.session.identities.find((identity) => identity.provider === profileProvider)?.email?.trim() || state.session.email?.trim()
   const settingsUrl = profileSettingsUrl(state.session)
   const membership = state.session.memberships.find((item) => item.status === 'active' && ['teacher', 'admin'].includes(item.role))
@@ -111,6 +111,7 @@ export function UtiClassSessionStatus({ compact = false }: { compact?: boolean }
         <div className="account-card-actions">
           {canAccessStudio(state.session) && <a href="/?view=studio"><span className="account-action-icon"><Icon name="studio" /></span><span>Studio saya</span><Icon name="chevronRight" /></a>}
           {settingsUrl && <a href={settingsUrl} target="_blank" rel="noopener noreferrer"><span className="account-action-icon"><Icon name="user" /></span><span>Kelola profil di {provider}</span><Icon name="arrowUpRight" /></a>}
+          {profileProvider !== 'utiverse' && state.session.identities.some(identity => identity.provider === 'utiverse') && <a href="https://account.utiverse.app/account" target="_blank" rel="noopener noreferrer"><span className="account-action-icon"><Icon name="shield" /></span><span>Kelola Akun Utiverse</span><Icon name="arrowUpRight" /></a>}
           <button type="button" className="account-logout" onClick={() => void logout()} disabled={loggingOut}><span className="account-action-icon"><Icon name="logOut" /></span><span>{loggingOut ? 'Keluar…' : 'Keluar'}</span></button>
         </div>
       </div>
