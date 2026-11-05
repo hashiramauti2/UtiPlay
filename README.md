@@ -72,9 +72,11 @@ E2E memakai Google Chrome yang terpasang, menjalankan Vite otomatis pada `127.0.
 
 ## Konvensi environment
 
-### Login dan daftar Google (Phase 6A)
+### Login Utiverse dan UtiClass
 
-Halaman `/?view=login` menyediakan **Lanjutkan dengan Google** untuk member publik dan **Lanjutkan dengan UtiClass** untuk akun sekolah. Login Google pertama sekaligus mendaftarkan member; berikutnya masuk ke akun yang sama. Member dapat host paket publik, sedangkan editor paket tetap tersedia sesuai role guru/admin. Logout tersedia melalui status akun; konteks tujuan permainan/PIN dipertahankan setelah login.
+Halaman `/?view=login` menyediakan dua pilihan ikon resmi yang sejajar: **Utiverse** dan **UtiClass**, dengan nama aksesibel, tooltip/fokus keyboard, serta status provider. Tombol Google langsung tidak ditampilkan; Google tersedia setelah memilih Utiverse. Logo disalin dari aset resmi repo akun pusat (favicon Utiverse dan ikon aplikasi UtiClass), total 12.951 byte. Konteks tujuan permainan/PIN tetap dipertahankan. Login publik melalui Utiverse tidak memberi akses Studio atau keanggotaan sekolah.
+
+Sebelum merilis frontend ini, integrasi Utiverse pada API harus aktif (`UTIVERSE_SSO_ENABLED=true`, client dan allowlist `google_identity` pusat sudah tersedia). Jika API menyatakan Utiverse tidak aktif, pilihan tetap tampil dalam keadaan nonaktif; kegagalan pemeriksaan status tetap menyediakan tautan untuk mencoba login. Endpoint Google lama dipertahankan di API untuk kompatibilitas/rollback, bukan sebagai pilihan tambahan di halaman login. Akun Google lama tetap dipetakan berdasarkan ID Google terverifikasi melalui pusat; ID dan riwayat lokal tidak diganti.
 
 Google Client ID/Secret hanya diisi pada environment **UtiPlay API**, bukan `VITE_*`, browser storage, atau source frontend. Production callback: `https://api-utiplay.utiverse.app/auth/google/callback`. Petunjuk lengkap ada di `C:\laragon\www\UtiPlay-API\README.md`, bagian Phase 6A. Frontend dan API perlu dirilis bersama; halaman masuk mendeteksi availability melalui `/api/v1/auth/providers`.
 
