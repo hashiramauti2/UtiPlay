@@ -1,3 +1,4 @@
+import { matchingTextLimit } from '../games/arcade/content'
 import { arcadeChoiceRows, fillEditorSegments, removeArcadeChoice, toggleFillAnswer, type ArcadeQuestionDraft } from './arcade-draft'
 import { Icon } from '../ui/Icon'
 
@@ -5,13 +6,14 @@ type Props = { q: ArcadeQuestionDraft; index: number; update: (value: Partial<Ar
 
 export function ArcadeChoiceFields({ q, index, update }: Props) {
   const options = arcadeChoiceRows(q.options)
+  const optionLimit = q.type === 'image-quiz' || q.type === 'audio-quiz' ? 60 : 80
   const n = index + 1
   return <fieldset className="studio-row-builder arcade-choice-builder"><legend>Pilihan jawaban soal {n}</legend>
     <p className="studio-help">Isi 2–4 pilihan berbeda. Tandai centang pada jawaban yang benar. Urutan pilihan diacak saat bermain.</p>
     <div className="arcade-choice-grid">{options.map((option, i) => <div className={`arcade-answer-card arcade-answer-${i}${q.answer === i ? ' is-correct' : ''}`} key={i}>
       <div className="arcade-answer-heading"><label htmlFor={`choice-${q.id}-${i}`}><span className="arcade-answer-letter">{String.fromCharCode(65 + i)}</span><span>Pilihan {String.fromCharCode(65 + i)} soal {n}</span></label><label className="arcade-answer-key" title="Tandai sebagai jawaban benar"><input type="radio" name={'arcade-key-' + q.id} aria-label={`Jadikan pilihan ${String.fromCharCode(65 + i)} soal ${n} sebagai jawaban benar`} checked={q.answer === i} onChange={() => update({ answer: i })} /><span className="arcade-answer-tick"><Icon name="check" /></span></label></div>
-      <textarea id={`choice-${q.id}-${i}`} aria-label={`Pilihan ${String.fromCharCode(65 + i)} soal ${n}`} rows={2} required maxLength={200} placeholder={'Tulis pilihan ' + String.fromCharCode(65 + i) + '…'} value={option} onChange={event => update({ options: options.map((value, j) => j === i ? event.target.value.replace(/\r?\n/g, ' ') : value).join('\n') })} />
-      <div className="arcade-answer-footer"><small>{q.answer === i ? 'Jawaban benar' : 'Pilihan jawaban'}</small><button type="button" disabled={options.length <= 2} aria-label={`Hapus pilihan ${String.fromCharCode(65 + i)} soal ${n}`} onClick={() => update(removeArcadeChoice(q, i))}><Icon name="close" /><span>Hapus</span></button></div>
+      <textarea id={`choice-${q.id}-${i}`} aria-label={`Pilihan ${String.fromCharCode(65 + i)} soal ${n}`} rows={2} required maxLength={optionLimit} placeholder={'Tulis pilihan ' + String.fromCharCode(65 + i) + '…'} value={option} onChange={event => update({ options: options.map((value, j) => j === i ? event.target.value.replace(/\r?\n/g, ' ') : value).join('\n') })} />
+      <div className="arcade-answer-footer"><small>{q.answer === i ? 'Jawaban benar' : 'Pilihan jawaban'} � {option.length}/{optionLimit} karakter</small><button type="button" disabled={options.length <= 2} aria-label={`Hapus pilihan ${String.fromCharCode(65 + i)} soal ${n}`} onClick={() => update(removeArcadeChoice(q, i))}><Icon name="close" /><span>Hapus</span></button></div>
     </div>)}</div>
     <button type="button" className="studio-button" disabled={options.length >= 4} onClick={() => update({ options: [...options, ''].join('\n') })}>Tambah pilihan</button>
     {q.answer < 0 && <p className="studio-help">Belum ada kunci jawaban. Centang salah satu pilihan di atas.</p>}
@@ -20,11 +22,12 @@ export function ArcadeChoiceFields({ q, index, update }: Props) {
 
 export function ArcadePairFields({ q, index, update }: Props) {
   const pairs = q.pairs.split(/\r?\n/).map(line => { const [left, ...right] = line.split('|'); return { left, right: right.join('|') } })
+  const limit = q.type === 'matching' ? matchingTextLimit(pairs.length) : 80
   const change = (rows: typeof pairs) => update({ pairs: rows.map(pair => `${pair.left}|${pair.right}`).join('\n') })
   return <fieldset className="studio-row-builder"><legend>Pasangan soal {index + 1}</legend>
     <p className="studio-help">Isi 2–8 pasangan. Setiap kolom harus berisi jawaban yang berbeda.</p>
     {pairs.map((pair, i) => <div className="studio-builder-row" key={i}>
-      {(['left', 'right'] as const).map(side => <div className="studio-field" key={side}><label htmlFor={`${side}-${q.id}-${i}`}>{side === 'left' ? 'Kiri' : 'Kanan'} pasangan {i + 1}</label><input id={`${side}-${q.id}-${i}`} required maxLength={80} pattern="[^|]*" title="Isi satu sisi pasangan tanpa tanda pemisah." value={pair[side]} onChange={event => change(pairs.map((value, j) => j === i ? { ...value, [side]: event.target.value } : value))} /></div>)}
+      {(['left', 'right'] as const).map(side => <div className="studio-field" key={side}><label htmlFor={`${side}-${q.id}-${i}`}>{side === 'left' ? 'Kiri' : 'Kanan'} pasangan {i + 1}</label><input id={`${side}-${q.id}-${i}`} required maxLength={limit} pattern="[^|]*" title="Isi satu sisi pasangan tanpa tanda pemisah." value={pair[side]} onChange={event => change(pairs.map((value, j) => j === i ? { ...value, [side]: event.target.value } : value))} /><small>{pair[side].length}/{limit} karakter</small>{pair[side].length > limit && <p role="alert">Ringkas sisi ini menjadi maksimal {limit} karakter.</p>}</div>)}
       <button type="button" className="studio-button" disabled={pairs.length <= 2} aria-label={`Hapus pasangan ${i + 1}`} onClick={() => change(pairs.filter((_, j) => j !== i))}>Hapus</button>
     </div>)}
     <button type="button" className="studio-button" disabled={pairs.length >= 8} onClick={() => change([...pairs, { left: '', right: '' }])}>Tambah pasangan</button>

@@ -131,3 +131,28 @@ describe('Arcade mixed rules', () => {
     expect(validImageSource('https://user:pass@example.test/a.png')).toBe(false)
   })
 })
+
+
+it('limits matching authoring by pair count while retaining legacy runtime content', () => {
+  for (const [count, limit] of [[4, 80], [6, 60], [8, 40]]) {
+    const question = { id: 'limited-match', type: 'matching' as const, title: 'Pasangkan', seconds: 60, pairs: Array.from({ length: count }, (_, i) => ({ id: String(i), left: 'L' + i, right: 'R' + i })) }
+    const pack = { id: 'matching-limits', revision: 1, title: 'Batas pasangan', description: '', questions: [question] }
+    question.pairs[0].right = 'x'.repeat(limit)
+    expect(() => packOf(draftOf(pack))).not.toThrow()
+    question.pairs[0].right += 'x'
+    expect(() => packOf(draftOf(pack))).toThrow('maksimal ' + limit)
+    question.pairs[0].right = 'x'.repeat(80)
+    expect(() => validateArcadePack(pack)).not.toThrow()
+  }
+})
+
+it('limits choice authoring without rejecting legacy runtime questions', () => {
+  const pack = { ...SAMPLE_MIXED_PACK, questions: [{ ...(question('multiple-choice') as import('../games/arcade/content').ChoiceQuestion), prompt: 'x'.repeat(240), options: ['a'.repeat(80), 'b'], answer: 0 }] }
+  expect(() => packOf(draftOf(pack))).not.toThrow()
+  pack.questions[0].options[0] += 'a'
+  expect(() => packOf(draftOf(pack))).toThrow('80 karakter')
+  pack.questions[0].options[0] = 'a'
+  pack.questions[0].prompt += 'x'
+  expect(() => packOf(draftOf(pack))).toThrow('240 karakter')
+  expect(() => validateArcadePack(pack)).not.toThrow()
+})

@@ -8,8 +8,8 @@ import { useFitText } from './use-fit-text'
 export function ArcadePrompt({ text, className, statement = false }: { text: string; className: string; statement?: boolean }) {
   const [overflow, setOverflow] = useState(false)
   const { inline } = useContext(GameReadingContext)
-  const ref = useFitText(text, { minimum: 10, onOverflow: setOverflow, enabled: !inline })
-  if (inline) return <div className={`ap-prompt ${className}`}><p className="am-question-prompt" data-fit-text>{text}</p></div>
+  const ref = useFitText(text, { minimum: 10, onOverflow: inline ? undefined : setOverflow })
+  if (inline) return <div ref={ref} className={`ap-prompt ${className}`} data-floor-copy={text} data-dense={text.length >= 400 || undefined}><p className="am-question-prompt" data-fit-text>{text}</p></div>
   const reading = overflow || text.length > (statement ? 180 : 64)
   const label = statement ? 'Baca pernyataan' : 'Baca soal'
   return <div ref={ref} className={`ap-prompt ap-fit-copy ${className}${reading ? ' has-reading-control' : ''}${overflow ? ' is-overflowing' : ''}`}>

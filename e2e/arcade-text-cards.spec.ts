@@ -44,7 +44,7 @@ async function expectReadableCards(cards: Locator) {
   await expect.poll(() => cards.locator('[data-fit-text]').evaluateAll(nodes => nodes.flatMap(node => {
     const slot = node.parentElement!
     const fontSize = parseFloat(getComputedStyle(node).fontSize)
-    return node.scrollHeight > slot.clientHeight + 1 || node.scrollWidth > slot.clientWidth + 1 || getComputedStyle(slot).webkitLineClamp !== 'none' || (node.closest('.ap-phone') ? fontSize < 10 || fontSize > 12 : fontSize < 12) ? [{ text: node.textContent, fontSize, width: slot.clientWidth, height: slot.clientHeight }] : []
+    return node.scrollHeight > slot.clientHeight + 1 || node.scrollWidth > slot.clientWidth + 1 || getComputedStyle(slot).webkitLineClamp !== 'none' || (node.closest('.ap-phone') ? fontSize < 10 : fontSize < 12) ? [{ text: node.textContent, fontSize, width: slot.clientWidth, height: slot.clientHeight }] : []
   }))).toEqual([])
   const boxes = await cards.evaluateAll(nodes => nodes.map(node => {
     const box = node.getBoundingClientRect()

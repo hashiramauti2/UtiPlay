@@ -86,3 +86,14 @@ test('online reading keeps its timer and retries the same original answer comman
   expect(commands[0].command).toEqual({ kind: 'choice', index: 0 })
   expect(commands[1]).toEqual(commands[0])
 })
+
+test('authoring limits keep all four choices on the phone without scrolling', async ({ page }) => {
+  for (const [width, height] of [[320, 568], [430, 780], [568, 320]]) for (const type of ['multiple-choice', 'image-quiz', 'audio-quiz'] as const) {
+    await page.setViewportSize({ width, height })
+    const question = { ...choices(type), prompt: long('Pertanyaan', type === 'multiple-choice' ? 240 : 120), options: Array.from({ length: 4 }, (_, i) => long('Pilihan ' + i, type === 'multiple-choice' ? 80 : 60)) }
+    await practice(page, question)
+    await expectArcadeFittedText(page)
+    await expect.poll(() => page.locator('.ap-input').evaluate(node => node.scrollHeight <= node.clientHeight + 1)).toBe(true)
+    await expect(page.locator('.mc-answer-slot').last()).toBeInViewport({ ratio: 1 })
+  }
+})

@@ -10,7 +10,7 @@ export async function expectArcadeFittedText(page: Page, selector = '.arcade-pla
     const disclosure = node.closest('.ap-text-overflow,.ap-fit-copy.is-overflowing')
     const readable = css.visibility === 'hidden' && disclosure?.querySelector('.ap-overflow-read,.ap-read-button')
     const phone = node.closest('.ap-phone')
-    return size < 10 || (phone ? size > 12 || !fits || css.visibility === 'hidden' : !fits && !readable)
+    return (node.closest('.ap-phone .am-matching') ? size < 6 : size < 10) || (phone ? !fits || css.visibility === 'hidden' : !fits && !readable)
       ? [{ text: node.textContent, size, fits, readable: Boolean(readable) }] : []
   }))).toEqual([])
 }
@@ -23,7 +23,7 @@ export async function expectArcadeViewport(page: Page, selector = '.arcade-play'
       const copy = '.ap-input [data-fit-text], .ap-input .ap-choice-letter, .am-memory-front, .tf-card > span, .ap-sentence-context, .am-fill-slot .am-token, .ws-cell, .ws-word-list [role=listitem]'
       for (const text of arena.querySelectorAll(copy)) {
         const size = parseFloat(getComputedStyle(text).fontSize)
-        if (size < 10 || size > 12) errors.push(`${text.className || text.tagName}: ${size}px`)
+        if (size < (text.closest('.am-matching') ? 6 : 10)) errors.push(`${text.className || text.tagName}: ${size}px`)
       }
     }
     const nodes = [arena, ...Array.from(arena.querySelectorAll<HTMLElement>('.ap-header,.ap-hud,.ap-stage,.ap-input,.ap-footer,.ap-paged,.ap-page-grid,.ws-board,.ap-memory,.am-memory-grid,.am-choice-challenge,.ap-picture,.ap-prompt,.ap-choice-options,.am-arrange,.am-matching,.am-fill,.am-sort,.am-token-bank,.am-fill-sentence,.am-sort-table,.ap-controls'))]

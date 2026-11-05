@@ -71,11 +71,11 @@ function MatchingChallenge({ question, run, onAction, presentation }: Props & { 
   return <div ref={ref} className="am-matching" style={{ '--pair-count': question.pairs.length } as CSSProperties}>
     <div role="group" aria-label="Sisi kiri">
       <div className="ap-selection-heading"><h3 className="ap-tile-text">{activeLeft && !inline ? question.pairs.find((pair) => pair.id === activeLeft)?.left : 'Pilih kata'}</h3>{activeLeft && !inline && <ReadMore title="Kata terpilih" label="Baca kata terpilih">{question.pairs.find((pair) => pair.id === activeLeft)?.left}</ReadMore>}</div>
-      <PagedGrid label="sisi kiri" maxColumns={1} maxRows={5} rowHeight={rowHeight} items={question.pairs.map(pair => ({ key: pair.id, content: <TextButton text={pair.left} className={`am-token${activeLeft === pair.id ? ' is-selected' : ''}${run.found.includes(pair.id) ? ' is-matched' : ''}`} disabled={run.found.includes(pair.id)} aria-pressed={activeLeft === pair.id} onClick={() => setLeft(pair.id)}>{run.found.includes(pair.id) && <Icon name="check" />}</TextButton> }))} />
+      <PagedGrid label="sisi kiri" maxColumns={1} maxRows={5} rowHeight={rowHeight} items={question.pairs.map(pair => ({ key: pair.id, content: <TextButton minimum={inline ? 6 : 10} text={pair.left} className={`am-token${activeLeft === pair.id ? ' is-selected' : ''}${run.found.includes(pair.id) ? ' is-matched' : ''}`} disabled={run.found.includes(pair.id)} aria-pressed={activeLeft === pair.id} onClick={() => setLeft(pair.id)}>{run.found.includes(pair.id) && <Icon name="check" />}</TextButton> }))} />
     </div>
     <div role="group" aria-label="Sisi kanan">
       <div className="ap-selection-heading"><h3>Pasangan</h3></div>
-      <PagedGrid label="sisi kanan" maxColumns={1} maxRows={5} rowHeight={rowHeight} items={rightOptions.map(pair => ({ key: pair.id, content: <TextButton text={pair.text} className={`am-token${pair.matched ? ' is-matched' : ''}`} disabled={pair.matched || activeLeft === null} onClick={() => { if (activeLeft) onAction({ kind: 'match', left: activeLeft, right: pair.id }); setLeft(null) }}>{pair.matched && <Icon name="check" />}</TextButton> }))} />
+      <PagedGrid label="sisi kanan" maxColumns={1} maxRows={5} rowHeight={rowHeight} items={rightOptions.map(pair => ({ key: pair.id, content: <TextButton minimum={inline ? 6 : 10} text={pair.text} className={`am-token${pair.matched ? ' is-matched' : ''}`} disabled={pair.matched || activeLeft === null} onClick={() => { if (activeLeft) onAction({ kind: 'match', left: activeLeft, right: pair.id }); setLeft(null) }}>{pair.matched && <Icon name="check" />}</TextButton> }))} />
     </div>
   </div>
 }

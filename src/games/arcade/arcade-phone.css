@@ -1,19 +1,31 @@
 /* On phones the question owns one scroll area. Keep the timer and controls in view. */
-.ap-phone { --question-font: 12px; }
-@media (max-width: 340px), (max-height: 360px) {
-  .ap-phone { --question-font: 10px; }
-}
+.ap-phone { --question-font: clamp(15px, 4vw, 19px); }
 .ap-phone .ap-stage:not(.ap-stage-word, .ap-result) { grid-template-rows: minmax(0, 1fr); }
 .ap-phone .ap-stage:not(.ap-stage-word) > .ap-input { display: block; position: relative; overflow-y: auto; overscroll-behavior: contain; }
 .arcade-play.ap-phone .ap-heading h1:not(.ws-sr-only) {
   display: block; font-size: var(--question-font); white-space: normal; overflow-wrap: anywhere;
 }
 .ap-phone .ap-input :is(.mc-challenge, .iq-challenge.has-image, .aq-challenge, .tf-challenge, .am-arrange, .am-fill, .am-sort) {
-  display: flex; flex-direction: column; container-type: normal; gap: 8px;
+  display: flex; flex-direction: column; min-height: 100%; container-type: normal; gap: 8px;
 }
-.ap-phone .ap-input .ap-prompt { width: 100%; height: auto; padding: 0; }
+/* Reserve the wrapped height at 10px, then fit visible text to the space the grid assigned. */
+.ap-phone [data-floor-copy] { position: relative; }
+.ap-phone [data-floor-copy]::before {
+  content: attr(data-floor-copy); visibility: hidden; display: block; width: 100%; flex-shrink: 0;
+  font-size: 10px; line-height: inherit; white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.ap-phone .ap-input [data-floor-copy] > [data-fit-text] {
+  position: absolute; top: 50%; left: 0; transform: translateY(-50%); width: 100%; margin: 0;
+}
+.ap-phone .ap-input [data-dense] { --fit-max: 10; }
+.ap-phone .ap-input .ap-prompt { width: 100%; height: auto; min-height: min-content; align-self: stretch; padding: 0; line-height: 1.35; font-weight: 650; }
+.ap-phone .ap-input :is(.mc-question-panel, .tf-statement-panel, .iq-question, .aq-question) { flex: 1 0 auto; }
+.ap-phone .ap-input :is(.mc-options, .tf-options) { flex: 2 0 auto; }
+.ap-phone .ap-input .tf-statement-row { align-self: stretch; }
+.ap-phone .ap-input .tf-prompt { flex: 1; }
+.ap-phone .ap-input .am-choice { align-items: center; }
 .ap-phone .ap-input .am-question-prompt {
-  display: block; font-size: var(--question-font); line-height: 1.4; overflow: visible;
+  display: block; font-size: var(--question-font); line-height: 1.35; overflow: visible;
   white-space: pre-wrap; overflow-wrap: anywhere; -webkit-line-clamp: unset; font-weight: 650;
 }
 .ap-phone .mc-long-prompt .am-question-prompt::before { content: none; }
@@ -25,12 +37,13 @@
   content: ''; position: absolute; z-index: -1; inset: 0; pointer-events: none; opacity: .12;
   background: url('/assets/mascots/arcade-reader-v1.webp') right center / contain no-repeat;
 }
-.ap-phone :is(.mc-question-copy, .tf-statement-panel, .aq-question) { display: grid; grid-template-rows: auto; gap: 4px; }
+.ap-phone :is(.mc-question-copy, .tf-statement-panel, .aq-question) { display: grid; grid-template-rows: auto minmax(min-content, 1fr); gap: 4px; }
+.ap-phone .mc-long-prompt .mc-question-copy { grid-template-rows: minmax(min-content, 1fr); }
 .ap-phone .tf-long-prompt .mc-type { position: static; }
-.ap-phone .ap-input :is(.mc-options, .tf-options) { grid-template-rows: none; grid-auto-rows: auto; gap: 6px; }
-.ap-phone .ap-input .mc-answer-slot .am-choice { min-height: 44px; padding: 5px 8px; gap: 6px; border-radius: 10px; }
-.ap-phone .ap-input .mc-answer-slot .ap-choice-letter { flex-basis: 24px; height: 24px; font-size: 12px; border-radius: 6px; }
-.ap-phone .ap-input :is(.ap-token-tile, .mc-answer-slot) .ap-tile-text { display: block; height: auto; line-height: 1.3; }
+.ap-phone .ap-input :is(.mc-options, .tf-options) { grid-template-rows: none; grid-auto-rows: minmax(min-content, 1fr); gap: 8px; }
+.ap-phone .ap-input .mc-answer-slot .am-choice { min-height: 44px; padding: 5px 10px; gap: 8px; border-radius: 13px; }
+.ap-phone .ap-input .mc-answer-slot .ap-choice-letter { flex-basis: 30px; height: 30px; font-size: 18px; border-radius: 6px; }
+.ap-phone .ap-input :is(.ap-token-tile, .mc-answer-slot) .ap-tile-text { display: flex; align-self: stretch; align-items: center; height: auto; line-height: 1.3; }
 .ap-phone .ap-input .ap-tile [data-fit-text] { font-size: var(--question-font); max-height: none; overflow: visible; }
 .ap-phone .ap-input :is(.am-token, .am-sort-target, .tf-card > span, .am-fill-sentence, .am-memory-front,
   .am-matching h3, .am-arrange h3, .am-fill h3, .am-sort h3, .am-image-clue, .ws-cell) { font-size: var(--question-font); }
@@ -41,20 +54,23 @@
 .ap-phone .aq-challenge .aq-player { padding: 6px; }
 .ap-phone .aq-challenge .aq-signal { display: none; }
 .ap-phone .ap-inline-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(94px, 100%), 1fr)); gap: 4px; }
-.ap-phone .ap-input .am-matching { height: auto; gap: 6px; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+.ap-phone .ap-input .am-matching { min-height: 0; height: 100%; gap: 6px; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
 .ap-phone .am-matching > div { grid-template-rows: auto auto; gap: 4px; }
 .ap-phone .am-matching .ap-inline-grid { grid-template-columns: minmax(0, 1fr); }
-@supports (grid-template-rows: subgrid) {
-  .ap-phone .ap-input .am-matching { grid-template-rows: auto repeat(var(--pair-count), auto); align-items: stretch; row-gap: 4px; }
-  .ap-phone .am-matching > div { grid-row: 1 / -1; grid-template-rows: subgrid; }
-  .ap-phone .am-matching .ap-inline-grid { grid-row: 2 / -1; grid-template-rows: subgrid; }
-}
+
 .ap-phone .ap-selection-heading { min-height: 20px; }
 .ap-phone .ap-input :is(.am-token, .am-sort-target) { min-height: 40px; padding: 4px 6px; border-radius: 9px; }
-.ap-phone .ap-input .am-token { font-weight: 600; }
-.ap-phone .am-matching:has(.ap-page-item:nth-child(6)) .am-token { min-height: 34px; }
-.ap-phone .ap-input :is(.am-token-bank, .am-answer-zone) { height: auto; min-height: 48px; padding: 5px; border-radius: 10px; }
-.ap-phone .ap-input .am-answer-zone > p { position: static; font-size: var(--question-font); }
+.ap-phone .ap-input .am-token { font-weight: 650; }
+.ap-phone .ap-input .ap-token-tile { --fit-max: 22; }
+.ap-phone .ap-input :is(.am-matching h3, .am-arrange h3, .am-fill h3, .am-sort h3) { font-size: 13px; }
+.ap-phone .ap-input :is(.am-token-bank, .am-answer-zone) { display: grid; align-content: stretch; height: auto; flex: 1 0 auto; min-height: 48px; padding: 5px; border-radius: 10px; }
+.ap-phone .ap-input .am-answer-zone > p { position: absolute; inset: 8px; display: grid; place-items: center; text-align: center; font-size: var(--question-font); }
+.ap-phone .ap-input .am-arrange .am-token-bank { flex-grow: 1.4; }
+.ap-phone .am-arrange .ap-inline-grid { grid-template-columns: repeat(auto-fit, minmax(min(128px, 100%), 1fr)); }
+.ap-phone .am-arrange .ap-inline-grid, .ap-phone .am-sort .ap-inline-grid { grid-auto-rows: minmax(min-content, 1fr); }
+.ap-phone .ap-input .ap-arranged-item { grid-template-rows: minmax(min-content, 1fr); }
+.ap-phone .ap-input .ap-arranged-item:has(select) { grid-template-rows: minmax(44px, 1fr) auto; }
+.ap-phone .ap-input .am-fill-sentence { align-content: center; }
 .ap-phone .ap-input :is(.ap-selection-heading h3, .ap-sentence-context, .am-fill-slot .am-token > span) {
   display: block; -webkit-line-clamp: unset; overflow: visible; overflow-wrap: anywhere;
 }
@@ -65,7 +81,7 @@
 .ap-phone .ap-input .am-sort-table { grid-template: auto / repeat(2, minmax(0, 1fr)); gap: 4px; }
 .ap-phone .ap-input .am-sort-column > .ap-tile { height: auto; }
 .ap-phone .am-sort-target > .ui-icon { display: none; }
-.ap-phone .ap-memory { grid-template-rows: auto auto; }
+.ap-phone .ap-memory { min-height: 100%; grid-template-rows: minmax(min-content, 1fr) auto; }
 .ap-phone .ap-input .am-memory-grid { height: auto; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: none; grid-auto-rows: 1fr; gap: 5px; }
 .ap-phone .am-memory-grid:not(:has(.am-memory-card:nth-child(5))) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .ap-phone .am-memory-inner { display: grid; min-height: clamp(68px, 14dvh, 126px); }
@@ -75,7 +91,7 @@
 .ap-phone .ap-targets { overflow-y: auto; }
 .ap-phone .ap-stage-word { grid-template-rows: minmax(0, 1fr) auto; }
 .ap-phone .ws-word-list .ap-inline-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.ap-phone .ws-word-list [role=listitem] { font-size: var(--question-font); min-height: 20px; }
+.ap-phone .ws-word-list [role=listitem] { font-size: 13px; min-height: 20px; }
 .ap-phone .ap-footer .ws-feedback { font-size: 12px; white-space: normal; overflow-wrap: anywhere; }
 @media (max-height: 480px) and (min-width: 500px) {
   .arcade-play.ap-phone:not(.ap-type-word-search) {
@@ -94,3 +110,56 @@
   .ap-phone .ws-word-list .ap-inline-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .ap-phone .ap-memory-long .am-memory-inner { min-height: 156px; }
+
+/* Matching always reserves one row per pair within the measured arena. */
+.ap-phone .am-matching .ap-inline-grid { min-height: 0; height: auto; grid-auto-rows: minmax(0, 1fr); }
+.ap-phone .am-matching > div { height: auto; grid-template-rows: auto minmax(0, 1fr); }
+.ap-phone .am-matching .ap-page-item, .ap-phone .am-matching .ap-tile { min-height: 0; height: 100%; }
+.ap-phone .ap-input .am-matching .am-token { min-height: 0; height: 100%; padding: 3px 5px; }
+.ap-phone .am-matching [data-floor-copy]::before { content: none; }
+.ap-phone .am-matching .ap-tile-text { min-height: 0; }
+.ap-phone .ap-stage:has(.am-matching) > .ap-input { overflow: hidden; }
+
+.ap-phone .am-matching:has(.ap-page-item:nth-child(6)) .am-token { border-width: 1px; padding: 2px 3px; }
+
+.ap-phone .ap-input .am-matching { grid-template-rows: minmax(0, 1fr); align-items: stretch; }
+.ap-phone .am-matching > div { min-height: 0; grid-template-rows: 24px minmax(0, 1fr); }
+.ap-phone .am-matching .ap-inline-grid { grid-template-rows: repeat(var(--pair-count), minmax(0, 1fr)); align-content: stretch; }
+.ap-phone .am-matching .ap-tile { display: grid; grid-template-rows: minmax(0, 1fr); }
+.ap-phone .am-matching .am-token { box-sizing: border-box; }
+.ap-phone .am-matching:has(.ap-page-item:nth-child(6)) .am-token { min-height: 0; }
+.ap-phone .ap-input .aq-options .mc-answer-slot .am-choice { min-height: 36px; }
+@media (max-height: 480px) and (min-width: 500px) {
+  .arcade-play.ap-phone .ap-input .aq-challenge { display: grid; grid-template: minmax(min-content, 1fr) 76px / minmax(0, .8fr) minmax(0, 1.2fr); height: 100%; min-height: 0; }
+  .ap-phone .aq-challenge .aq-options { grid-column: 2; grid-row: 1 / -1; }
+  .ap-phone .ap-input .iq-challenge.has-image { display: grid; grid-template: minmax(min-content, .8fr) minmax(min-content, 1.2fr) / minmax(0, .7fr) minmax(0, 1.3fr); grid-template-areas: 'picture prompt' 'picture choices'; min-height: 100%; }
+  .ap-phone .iq-challenge .ap-picture { grid-template-rows: minmax(48px, 1fr) 36px; }
+}
+
+.ap-phone .ap-input .aq-options .mc-answer-slot .am-choice { padding-block: 3px; }
+.ap-phone .ap-input .aq-options .mc-answer-slot .ap-choice-letter { height: 22px; flex-basis: 24px; font-size: 16px; }
+@media (max-height: 480px) and (min-width: 500px) {
+  .ap-phone.ap-type-multiple-choice .ap-footer .ws-feedback { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .ap-phone .ap-input .mc-answer-slot .am-choice { padding-block: 3px; }
+  .ap-phone .ap-input .mc-answer-slot .ap-choice-letter { height: 24px; flex-basis: 26px; font-size: 16px; }
+}
+@media (max-height: 480px) and (min-width: 500px) {
+  .ap-phone .mc-question-panel { padding-block: 2px; }
+}
+@media (max-height: 480px) and (min-width: 500px) {
+  .ap-phone .ap-input :is(.iq-options, .aq-options) { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; grid-auto-rows: minmax(min-content, 1fr); gap: 6px; }
+}
+@media (max-height: 480px) and (min-width: 500px) {
+  .ap-phone .ap-input .iq-challenge.has-image { height: 100%; min-height: 0; grid-template-rows: minmax(0, .4fr) minmax(0, 1fr); }
+  .ap-phone .iq-challenge .ap-picture { min-height: 0; grid-template-rows: minmax(0, 1fr) 32px; }
+  .ap-phone .ap-input :is(.iq-options, .aq-options) { min-height: 0; grid-auto-rows: minmax(0, 1fr); }
+  .ap-phone .ap-input :is(.iq-prompt, .aq-prompt, .iq-options .ap-tile-text, .aq-options .ap-tile-text) { min-height: 0; line-height: 1.15; }
+  .ap-phone .ap-input :is(.iq-prompt, .aq-prompt) .am-question-prompt { line-height: 1.15; }
+}
+@media (max-height: 480px) and (min-width: 500px) {
+  .ap-phone .ap-input :is(.iq-options, .aq-options) .mc-answer-slot .am-choice { padding: 3px 4px; gap: 4px; }
+  .ap-phone .ap-input :is(.iq-options, .aq-options) .mc-answer-slot .ap-choice-letter { height: 20px; flex-basis: 20px; font-size: 14px; }
+  .ap-phone .ap-input .iq-challenge .am-image-clue { font-size: 10px; line-height: 1.1; padding: 2px; }
+}
+
+

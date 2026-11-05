@@ -1,3 +1,4 @@
+import { matchingTextLimit } from '../games/arcade/content'
 import { validateArcadePack, type ArcadePack, type ArcadeQuestion, type Pair, type QuestionType } from '../games/arcade/engine'
 import type { Difficulty } from '../games/word-search/engine'
 import type { ArcadeCover } from '../games/arcade/covers'
@@ -44,6 +45,22 @@ export function questionDraftOf(question: ArcadeQuestion): ArcadeQuestionDraft {
 }
 export function draftOf(pack: ArcadePack): ArcadeDraft { return { ...pack, questions: pack.questions.map(questionDraftOf) } }
 export function packOf(draft: ArcadeDraft): ArcadePack {
+  for (const [index, question] of draft.questions.entries()) {
+    const promptLimit = question.type === 'image-quiz' || question.type === 'audio-quiz' ? 120 : 240
+    if (['multiple-choice', 'image-quiz', 'audio-quiz', 'true-false'].includes(question.type) && question.prompt.trim().length > promptLimit) {
+      throw new Error(`Soal ${index + 1}: pertanyaan maksimal ${promptLimit} karakter agar terbaca di HP.`)
+    }
+    const optionLimit = question.type === 'image-quiz' || question.type === 'audio-quiz' ? 60 : 80
+    if (['multiple-choice', 'image-quiz', 'audio-quiz'].includes(question.type) && question.options.split(/\r?\n/).some(option => option.trim().length > optionLimit)) {
+      throw new Error(`Soal ${index + 1}: setiap pilihan jawaban maksimal ${optionLimit} karakter.`)
+    }
+    if (question.type !== 'matching') continue
+    const pairs = question.pairs.split(/\r?\n/)
+    const limit = matchingTextLimit(pairs.length)
+    if (pairs.some(pair => pair.split('|').some(side => side.trim().length > limit))) {
+      throw new Error(`Soal ${index + 1}: ${pairs.length} pasangan maksimal ${limit} karakter per sisi. Ringkas kalimat atau kurangi jumlah pasangan.`)
+    }
+  }
   if (!draft.questions.length) throw new Error('Tambahkan minimal satu soal sebelum menyimpan atau mencoba paket.')
   return validateArcadePack({ ...draft, questions: draft.questions.map((q) => {
     const base = { id: q.id, type: q.type, title: q.title, seconds: q.seconds, stageStart: q.stageStart, stageSeconds: q.stageSeconds, explanation: q.explanation }

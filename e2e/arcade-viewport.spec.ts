@@ -181,13 +181,17 @@ for (const [width, height] of [[320, 568], [360, 640], [390, 844], [568, 320], [
       expect(cards.every((card) => Math.abs(card.x - cards[0].x) < 1)).toBe(true)
       expect(cards[1].y).toBeGreaterThan(cards[0].y)
     } else expect(cards[1].y).toBe(cards[0].y)
+    if (phone) {
+      const used = await page.locator('.mc-challenge').evaluate(node => node.getBoundingClientRect().height / node.parentElement!.clientHeight)
+      expect(used).toBeGreaterThan(.95)
+      expect(shortSize).toBeGreaterThan(18)
+    }
     if (width === 390 || width === 1366) await page.screenshot({ path: `test-results/multiple-choice-short-${width}.png` })
     await load(page, { ...base, prompt: 'Bacalah pertanyaan ini dengan teliti sebelum memilih jawaban yang sesuai. '.repeat(7).slice(0, 500), options: Array.from({ length: 4 }, (_, index) => `${index + 1}. ${'Pilihan jawaban panjang harus tetap dapat dibaca dengan jelas dan lengkap. '.repeat(3)}`.slice(0, 160)) })
     await fit(page)
     await expectArcadeFittedText(page, '.mc-challenge')
     const longSize = await page.locator('.mc-answer-slot [data-fit-text]').first().evaluate((node) => parseFloat(getComputedStyle(node).fontSize))
-    if (phone) expect(longSize).toBe(shortSize)
-    else expect(longSize).toBeLessThan(shortSize)
+    expect(longSize).toBeLessThan(shortSize)
     await expect(page.locator('.am-choice')).toHaveCount(4)
     if (width === 390 || width === 1366) await page.screenshot({ path: `test-results/multiple-choice-long-${width}.png` })
     await page.setViewportSize({ width: height, height: width })
@@ -435,5 +439,38 @@ test('twelve-letter word targets fit Arcade and standalone at every matrix size'
     await page.goto('/?game=cari-kata&view=play')
     await page.getByRole('button', { name: 'Mulai mencari', exact: true }).click()
     await test.step(`Standalone ${width}x${height}`, () => fit(page, '.solo-play'))
+  }
+})
+
+
+test('phone matching keeps eight long pairs on one screen and grows short labels', async ({ page }) => {
+  await mockUi(page)
+  const pairs = Array.from({ length: 8 }, (_, i) => ({ id: String(i), left: 'L' + i, right: 'R' + i }))
+  for (const [width, height] of [[320, 568], [430, 780], [844, 390]]) {
+    await page.setViewportSize({ width, height })
+    const question: ArcadeQuestion = { id: 'fit-matching', type: 'matching', title: 'Pasangkan kalimat', seconds: 300, pairs }
+    await load(page, question)
+    const short = await page.locator('.am-matching [data-fit-text]').first().evaluate(node => parseFloat(getComputedStyle(node).fontSize))
+    await load(page, { ...question, pairs: pairs.map(pair => ({ ...pair, left: (pair.left + ' Kalimat panjang untuk dibaca lengkap. '.repeat(3)).slice(0, 80), right: (pair.right + ' Pasangan kalimat yang harus terlihat. '.repeat(3)).slice(0, 80) })) })
+    await expect(page.locator('.am-matching .ap-tile')).toHaveCount(16)
+    await expect(page.locator('.am-matching .ap-pagination')).toHaveCount(0)
+    await expect.poll(() => page.locator('.ap-input').evaluate(node => node.scrollHeight <= node.clientHeight + 1)).toBe(true)
+    await expect.poll(() => page.locator('.am-matching [data-fit-text]').evaluateAll(nodes => nodes.every(node => node.scrollHeight <= node.parentElement!.clientHeight + 1 && node.scrollWidth <= node.parentElement!.clientWidth + 1))).toBe(true)
+    const long = await page.locator('.am-matching [data-fit-text]').first().evaluate(node => parseFloat(getComputedStyle(node).fontSize))
+    expect(long).toBeLessThan(short)
+    console.log('matching fit', width, height, { short, long })
+    await page.screenshot({ path: 'test-results/adaptive-matching-' + width + '.png' })
+  }
+})
+
+test('short matching and scramble challenges use the phone arena', async ({ page }) => {
+  await mockUi(page)
+  await page.setViewportSize({ width: 390, height: 844 })
+  for (const type of ['matching', 'scramble']) {
+    await load(page, SAMPLE_MIXED_PACK.questions.find(question => question.type === type)!)
+    const usage = await page.locator('.ap-input').evaluate(node => node.firstElementChild!.getBoundingClientRect().height / node.clientHeight)
+    expect(usage).toBeGreaterThan(.95)
+    await expect.poll(() => page.locator('.ap-input [data-fit-text]').first().evaluate(node => parseFloat(getComputedStyle(node).fontSize))).toBeGreaterThan(16)
+    await page.screenshot({ path: 'test-results/adaptive-short-' + type + '.png' })
   }
 })

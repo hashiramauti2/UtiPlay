@@ -60,6 +60,10 @@ export function instructions(q: ArcadeQuestion, flow?: ArcadeFlow | null, accura
 }
 
 function record(value: unknown): value is Record<string, unknown> { return typeof value === 'object' && value !== null && !Array.isArray(value) }
+export function matchingTextLimit(pairCount: number) {
+  return pairCount <= 4 ? 80 : pairCount <= 6 ? 60 : 40
+}
+
 function text(value: unknown, max = 160): value is string { return typeof value === 'string' && !!value.trim() && value.length <= max }
 function strings(value: unknown, min: number, max: number, length = 160): value is string[] { return Array.isArray(value) && value.length >= min && value.length <= max && value.every((entry) => text(entry, length)) }
 function unique(values: string[]): boolean { return new Set(values.map((v) => v.trim().toLocaleLowerCase())).size === values.length }
