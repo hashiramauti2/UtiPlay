@@ -31,7 +31,7 @@ export function ArcadeRecordBadge({ state: { ranking, error }, onClick }: { stat
       <strong>{champion ? champion.name : error ? 'Coba muat peringkat' : ranking ? 'Jadilah yang pertama!' : 'Memuat rekor…'}</strong>
       <PlayerClass name={champion?.class_name} />
     </span>
-    {champion && ranking && <span className="am-record-points"><strong>{champion.score.toLocaleString('id-ID')}</strong><small>POIN{tied > 1 ? ` · +${tied - 1} juara` : ''}</small>{champion.active_ms != null && <small>{formatActiveTime(champion.active_ms, needsMilliseconds(champion, ranking))} mnt:dtk</small>}</span>}
+    {champion && ranking && <span className="am-record-points"><strong>{champion.score.toLocaleString('id-ID')}</strong><small>POIN{tied > 1 ? ` · +${tied - 1} juara` : ''}</small>{champion.active_ms != null && <small title={'Waktu aktif ' + formatActiveTime(champion.active_ms, true) + ' (menit:detik,milidetik)'}>{formatActiveTime(champion.active_ms, needsMilliseconds(champion, ranking))}</small>}</span>}
     <Icon name="chevronRight" />
   </button>
 }
@@ -76,7 +76,8 @@ function Podium({ ranking }: { ranking: Ranking }) {
 function TimeBadge({ record, ranking }: { record: RankedTime; ranking: Ranking }) {
   if (record.active_ms == null) return null
   const time = formatActiveTime(record.active_ms, needsMilliseconds(record, ranking))
-  return <span className="am-time-badge" title={'Waktu aktif ' + formatActiveTime(record.active_ms, true) + ' (menit:detik,milidetik)'}>
-    <Icon name="clock" /><span><span className="am-time-value">{time}</span><small>menit:detik</small></span>
+  const description = 'Waktu aktif ' + formatActiveTime(record.active_ms, true) + ' (menit:detik,milidetik)'
+  return <span className="am-time-badge" title={description} aria-label={description} tabIndex={0}>
+    <Icon name="clock" /><span className="am-time-value">{time}</span>
   </span>
 }

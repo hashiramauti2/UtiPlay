@@ -24,6 +24,7 @@ export function ArcadeLobby({ selectedId, onStart, onPractice, onHistory }: { se
   const [initialFilters] = useState(() => readArcadeCatalogFilters(window.location.search))
   const [packs, setPacks] = useState<ArcadeCatalogPack[]>([])
   const [selected, setSelected] = useState<ArcadeCatalogPack | null>(null)
+  const [infoPack, setInfoPack] = useState<ArcadeCatalogPack | null>(null)
   const [session, setSession] = useState<PlaySession | null | undefined>(undefined)
   const [mode, setMode] = useState<ArcadeArena>(initialFilters.mode)
   const [subject, setSubject] = useState(initialFilters.subject)
@@ -130,7 +131,7 @@ export function ArcadeLobby({ selectedId, onStart, onPractice, onHistory }: { se
       </div>
     </section>
     {popup === 'ranking' && <GameDialog title="Leaderboard" onClose={() => setPopup(null)}><ArcadeLeaderboard state={ranking} title={selected.title} /></GameDialog>}
-    {popup === 'info' && <GameDialog title="Info dan cara main" onClose={() => setPopup(null)}><h3>{selected.title}</h3><p>{selected.description}</p><div className="am-tags"><span>{selected.questions_count} soal{selected.flow ? ' · ' + FLOW_LABELS[selected.flow.mode] : ''}</span>{selected.types.map((type) => <span key={type}>{QUESTION_LABELS[type]}</span>)}</div><p>{selected.flow?.mode === 'sprint' ? 'Tekan Mainkan, konfirmasi kesiapan, lalu ikuti hitung mundur 3–2–1.' : 'Tekan Mainkan untuk memulai.'} Waktu berjalan selama soal aktif, termasuk saat pindah tab atau koneksi terputus. Progres putaran tersimpan dan bisa dilanjutkan setelah memuat ulang.</p><p>{selected.flow && selected.flow.mode !== 'learn' ? `${FLOW_LABELS[selected.flow.mode]}: ${selected.flow.seconds} detik ${selected.flow.mode === 'sprint' ? 'total' : 'per babak'}. Setiap 3 soal tuntas memberi +${selected.flow.bonusSeconds} detik, maksimal +${selected.flow.bonusCapSeconds} detik. Pembahasan dibuka setelah selesai.` : 'Jawaban dan pembahasan tampil setiap selesai soal.'}</p>{selected.ruleset === ACCURACY_RULESET && <p>Ketepatan didahulukan: soal tuntas bernilai 100 poin; progres parsial pada tipe yang mendukung tetap dinilai. Skor sama diurutkan berdasarkan total waktu soal aktif hingga milidetik. Waktu persiapan dan pembahasan tidak dihitung. Jika skor dan waktu identik, rekor yang tercatat lebih dulu unggul.</p>}<p>Kejar poin tertinggi dan rebut posisi di leaderboard versi {selected.version}.</p></GameDialog>}
+    {popup === 'info' && <GameDialog title="Info dan cara main" onClose={() => setPopup(null)}><ArcadePackInfo pack={selected} /></GameDialog>}
   </ArcadeStage>
   return <div className="am-hub">
     <section className="am-hub-hero" aria-labelledby="am-hero-title">
@@ -159,7 +160,16 @@ export function ArcadeLobby({ selectedId, onStart, onPractice, onHistory }: { se
           {!packs.length && <div className="am-catalog-message am-empty-catalog"><div className="am-empty-art"><ArcadeCoverArt cover={{ preset: 'controller' }} /></div><h3>{filtered ? 'Tantangannya belum ketemu' : 'Tantangan berikutnya segera hadir!'}</h3><p>{filtered ? 'Coba arena, kata kunci, atau mata pelajaran lain.' : 'Belum ada paket yang diterbitkan. Sambil menunggu, yuk coba pemanasan!'}</p>{filtered ? <button type="button" className="ui-button am-filter-reset" onClick={() => { setMode('all'); setSubject('Semua'); setSearch(''); setQuery(''); setPage(1); setLoading(true) }}>Reset filter</button> : <button type="button" className="ui-button ui-button-primary" aria-haspopup="dialog" onClick={() => setWarmupOpen(true)}><Icon name="rocket" />Coba pemanasan</button>}</div>}
           <ul key={[mode, subject, query, page].join(':')} className="am-catalog am-arena-catalog" aria-label="Paket tantangan Arcade">{packs.map((pack, index) => <li key={pack.id} data-arcade-pack={pack.id} className={`am-challenge-card am-challenge-${coverStyle(pack.cover ?? defaultArcadeCover(pack.id)).tone}`}>
             <div className="am-challenge-art"><ArcadeCoverArt cover={pack.cover ?? defaultArcadeCover(pack.id)} /><span className="am-card-letter" aria-hidden="true">{String.fromCharCode(65 + index)}</span><button type="button" className="am-card-ranking" aria-label={`Lihat leaderboard ${pack.title}`} title={`Papan peringkat ${pack.title}`} onClick={() => choose(pack, true)}><Icon name="trophy" /></button></div>
-            <div className="am-challenge-body"><span className="am-card-subject">{pack.subject}</span><h3>{pack.title}</h3><span className={`am-mode-badge am-arena-${pack.flow?.mode ?? 'learn'}`}><Icon name={ARCADE_ARENAS.find(arena => arena.id === (pack.flow?.mode ?? 'learn'))!.icon} />{FLOW_LABELS[pack.flow?.mode ?? 'learn']}</span><span className="am-card-duration">{arenaDuration(pack.flow)}</span><p className="am-card-meta">{pack.questions_count} soal <span>·</span> {pack.types.length} jenis game</p>{pack.description && <p className="am-card-description">{pack.description}</p>}<button type="button" className="am-play-button" onClick={() => choose(pack)}><Icon name="play" />Main Sekarang</button></div>
+            <div className="am-challenge-body">
+              <span className="am-card-subject">{pack.subject}</span><h3>{pack.title}</h3>
+              <span className={`am-mode-badge am-arena-${pack.flow?.mode ?? 'learn'}`}><Icon name={ARCADE_ARENAS.find(arena => arena.id === (pack.flow?.mode ?? 'learn'))!.icon} />{FLOW_LABELS[pack.flow?.mode ?? 'learn']}</span>
+              <span className="am-card-duration">{arenaDuration(pack.flow)}</span>
+              <p className="am-card-meta">{pack.questions_count} soal <span>·</span> {pack.types.length} jenis game</p>
+              <div className="am-card-actions">
+                <button type="button" className="am-play-button" aria-label="Main Sekarang" onClick={() => choose(pack)}><Icon name="play" /><span>Main<span className="am-play-label-more"> Sekarang</span></span></button>
+                <button type="button" className="am-card-info" aria-label={`Info tantangan ${pack.title}`} title="Info dan cara main" aria-haspopup="dialog" onClick={() => { audio.controls.playClick(); setInfoPack(pack) }}><Icon name="help" /></button>
+              </div>
+            </div>
           </li>)}</ul>
           {lastPage > 1 && <nav className="am-actions am-pagination" aria-label="Halaman tantangan"><button type="button" className="ui-button" disabled={page === 1} onClick={() => { setPage((v) => v - 1); setLoading(true) }}>Sebelumnya</button><span>Halaman {page} / {lastPage}</span><button type="button" className="ui-button" disabled={page === lastPage} onClick={() => { setPage((v) => v + 1); setLoading(true) }}>Berikutnya</button></nav>}
         </>}
@@ -168,5 +178,19 @@ export function ArcadeLobby({ selectedId, onStart, onPractice, onHistory }: { se
       <section className="am-benefits" aria-label="Keseruan Arcade"><div><Icon name="trophy" /><p><strong>Kumpulkan poin</strong><span>Selesaikan tantangan dan naik peringkat.</span></p></div><div><Icon name="bolt" /><p><strong>Latih kemampuan</strong><span>Beragam soal, satu putaran penuh kejutan.</span></p></div><div><Icon name="star" /><p><strong>Bersaing dengan teman</strong><span>Siapa yang bisa merebut rekor tertinggi?</span></p></div></section>
     </div>
     {warmupOpen && <ArcadeWarmupDialog onClose={() => setWarmupOpen(false)} onPractice={(sample) => { setWarmupOpen(false); audio.controls.playClick(); onPractice(sample) }} />}
+    {infoPack && <GameDialog title="Info dan cara main" onClose={() => setInfoPack(null)}><ArcadePackInfo pack={infoPack} /></GameDialog>}
   </div>
+}
+
+function ArcadePackInfo({ pack }: { pack: ArcadeCatalogPack }) {
+  const timedFlow = pack.flow && pack.flow.mode !== 'learn' ? pack.flow : null
+  return <section className="am-pack-info">
+    <h3>{pack.title}</h3>
+    {pack.description && <p>{pack.description}</p>}
+    <div className="am-tags"><span>{pack.subject}</span><span>{pack.questions_count} soal · {FLOW_LABELS[pack.flow?.mode ?? 'learn']}</span>{pack.types.map((type) => <span key={type}>{QUESTION_LABELS[type]}</span>)}</div>
+    <p>{pack.flow?.mode === 'sprint' ? 'Tekan Mainkan, konfirmasi kesiapan, lalu ikuti hitung mundur 3–2–1.' : 'Tekan Mainkan untuk memulai.'} Waktu berjalan selama soal aktif, termasuk saat pindah tab atau koneksi terputus. Progres putaran tersimpan dan bisa dilanjutkan setelah memuat ulang.</p>
+    <p>{timedFlow ? <>{FLOW_LABELS[timedFlow.mode]}: {arenaDuration(timedFlow)}. {timedFlow.bonusSeconds > 0 && timedFlow.bonusCapSeconds > 0 ? `Setiap 3 soal tuntas memberi +${timedFlow.bonusSeconds} detik, maksimal +${timedFlow.bonusCapSeconds} detik.` : 'Tanpa bonus waktu.'} Pembahasan dibuka setelah selesai.</> : 'Jawaban dan pembahasan tampil setiap selesai soal.'}</p>
+    {pack.ruleset === ACCURACY_RULESET && <p>Ketepatan didahulukan: soal tuntas bernilai 100 poin; progres parsial pada tipe yang mendukung tetap dinilai. Skor sama diurutkan berdasarkan total waktu soal aktif hingga milidetik. Waktu persiapan dan pembahasan tidak dihitung. Jika skor dan waktu identik, rekor yang tercatat lebih dulu unggul.</p>}
+    <p>Kejar poin tertinggi dan rebut posisi di leaderboard versi {pack.version}.</p>
+  </section>
 }

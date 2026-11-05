@@ -7,7 +7,7 @@ const lobby = '/?game=arcade&view=play'
 const titles = ['Kenali Dunia Sekitarmu', 'English Quest', 'Misi Berhitung', 'Jelajah Kosakata']
 const packs = titles.map((title, index) => ({ id: `pack-${index}`, title, description: ['Kenali gambar, temukan jawaban, dan taklukkan tantangannya.', 'Satu paket seru untuk mengasah kemampuan Bahasa Inggrismu.', 'Ayo uji ketelitian dan kemampuan berhitungmu!', 'Temukan kata, ingat pasangannya, dan rebut rekormu.'][index], subject: ['Pengetahuan Umum', 'Bahasa Inggris', 'Matematika', 'Bahasa Indonesia'][index], version: 1, questions_count: [12, 8, 15, 10][index], types: ['memory', 'multiple-choice'], ruleset: 'arcade.competitive.v2' }))
 
-async function catalog(page: Page) {
+async function catalog(page: Page, packList = packs) {
   await mockUi(page, 'guest')
   await page.route(API + '/api/v1/utiplay/arcade/**', async (route) => {
     const url = new URL(route.request().url())
@@ -15,12 +15,58 @@ async function catalog(page: Page) {
     if (url.pathname.endsWith('/catalog')) {
       const search = url.searchParams.get('search')?.toLowerCase() ?? ''
       const subject = url.searchParams.get('subject')
-      const data = packs.filter((pack) => (!subject || pack.subject === subject) && pack.title.toLowerCase().includes(search))
-      await route.fulfill({ json: { data, meta: { page: 1, last_page: 1, total: data.length, subjects: packs.map((pack) => pack.subject) } } }); return
+      const data = packList.filter((pack) => (!subject || pack.subject === subject) && pack.title.toLowerCase().includes(search))
+      await route.fulfill({ json: { data, meta: { page: 1, last_page: 1, total: data.length, subjects: packList.map((pack) => pack.subject) } } }); return
     }
-    await route.fulfill({ json: { data: packs.find((pack) => url.pathname.endsWith('/' + pack.id)) } })
+    await route.fulfill({ json: { data: packList.find((pack) => url.pathname.endsWith('/' + pack.id)) } })
   })
 }
+
+for (const width of [320, 360, 390, 1440]) test(`compact cards keep full details in a focus-restoring popup at ${width}px`, async ({ page }) => {
+  const pack = { ...packs[0], title: 'Evaluasi Informatika: Microsoft Excel - Kelas IX', subject: 'Informatika', questions_count: 30,
+    description: '30 tantangan pengolahan data, Sort dan Filter, grafik, serta IF, COUNTIF, dan SUMIF. '.repeat(6),
+    ruleset: 'arcade.competitive.v6', flow: { mode: 'sprint', seconds: 900, bonusSeconds: 0, bonusCapSeconds: 0 } }
+  const other = { ...packs[1], title: 'Giving Advice: Saran Sehari-hari - Kelas IX MTs', description: '20 soal tingkat MTs tentang memberi saran. '.repeat(8) }
+  await page.setViewportSize({ width, height: 844 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await catalog(page, [pack, other])
+  const starts: string[] = []
+  page.on('request', request => { if (request.method() === 'POST') starts.push(request.url()) })
+  await page.goto(lobby)
+  const cards = page.getByRole('list', { name: 'Paket tantangan Arcade' })
+  await expect(cards.locator('li')).toHaveCount(2)
+  await cards.scrollIntoViewIfNeeded()
+  expect(await cards.evaluate(root => [root, ...root.querySelectorAll('li, button')].every(node => node.scrollWidth <= node.clientWidth + 1))).toBe(true)
+  await expect(cards.getByText(pack.description, { exact: true })).toHaveCount(0)
+  if (width <= 600) {
+    const heights = await cards.locator('li').evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().height))
+    expect(Math.max(...heights)).toBeLessThan(330)
+    expect(await cards.locator('button').evaluateAll(nodes => nodes.every(node => {
+      const box = node.getBoundingClientRect()
+      return box.width >= 44 && box.height >= 44
+    }))).toBe(true)
+  }
+  await page.screenshot({ path: `test-results/arcade-compact-cards-${width}.png` })
+  const info = cards.getByRole('button', { name: `Info tantangan ${pack.title}`, exact: true })
+  await info.click()
+  const scrollBefore = await page.locator('.am-hub-shell').evaluate(root => root.scrollTop)
+  const dialog = page.getByRole('dialog', { name: 'Info dan cara main', exact: true })
+  await expect(dialog.getByRole('heading', { name: pack.title, exact: true })).toBeVisible()
+  await expect(dialog.getByText(pack.description, { exact: true })).toBeVisible()
+  await expect(dialog.getByText('Sprint: 15 menit total.', { exact: false })).toContainText('Tanpa bonus waktu.')
+  await expect(dialog.getByRole('button', { name: 'Tutup detail' })).toBeFocused()
+  expect(await dialog.evaluate(root => root.scrollWidth <= root.clientWidth)).toBe(true)
+  expect(starts).toEqual([])
+  expect(new URL(page.url()).searchParams.has('pack')).toBe(false)
+  await page.screenshot({ path: `test-results/arcade-compact-info-${width}.png` })
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await expect(info).toBeFocused()
+  expect(await page.locator('.am-hub-shell').evaluate(root => root.scrollTop)).toBe(scrollBefore)
+  await cards.locator('.am-play-button').first().click()
+  await expect(page).toHaveURL(/pack=pack-0/)
+  await expect(page.getByRole('heading', { name: pack.title, exact: true })).toBeVisible()
+})
 
 for (const width of [1440, 768, 390, 320]) test(`published pack titles and counts remain readable at ${width}px`, async ({ page }) => {
   await page.setViewportSize({ width, height: width > 1000 ? 1100 : 844 })

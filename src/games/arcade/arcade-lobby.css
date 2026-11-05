@@ -66,11 +66,14 @@
 .am-challenge-body h3 { color: #fff; font-size: 1.3rem; font-weight: 900; line-height: 1.25; margin: 4px 0 5px; overflow-wrap: anywhere; text-shadow: 0 2px 8px #0003; }
 .am-hub .am-card-meta { font-size: .82rem; color: #fff; font-weight: 800; line-height: 1.5; }
 .am-card-meta > span { margin-inline: 3px; opacity: .6; }
-.am-hub .am-card-description { color: #fff; opacity: .9; font-size: .82rem; line-height: 1.5; margin: 7px 0 0; overflow-wrap: anywhere; }
 .am-play-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; margin-top: auto; position: relative; top: 0; border: 1px solid #ffffff3d; border-radius: 15px; padding: 12px 10px; color: #fff; background: linear-gradient(160deg, color-mix(in srgb, var(--cover-bright), white 10%), var(--cover-bright)); font: inherit; font-size: .9rem; font-weight: 900; text-shadow: 0 1px 3px #0004; box-shadow: inset 0 1px 0 #fff4, 0 5px 16px #0002; cursor: pointer; }
-.am-challenge-body .am-play-button { margin-top: 18px; }
-.am-challenge-body::after { content: ''; flex: 1; order: 1; }
-.am-challenge-body .am-play-button { order: 2; }
+.am-card-actions { display: flex; align-items: stretch; gap: 8px; width: 100%; padding-top: 14px; margin-top: auto; }
+.am-card-actions .am-play-button { flex: 1; min-width: 0; margin: 0; }
+.am-card-info { display: grid; place-items: center; flex: 0 0 44px; min-height: 44px; padding: 0; border: 1px solid #ffffff66; border-radius: 12px; color: #fff; background: #03152e66; cursor: pointer; }
+.am-card-info svg { width: 20px; height: 20px; }
+.am-card-info:hover { background: #03152eaa; }
+.am-card-info:focus-visible, .am-card-ranking:focus-visible, .am-play-button:focus-visible { outline: 3px solid #fff; outline-offset: -4px; }
+.am-pack-info { overflow-wrap: anywhere; }
 .am-play-button svg { width: 22px; height: 22px; fill: currentColor; }
 .am-play-button:hover { filter: brightness(1.12); }
 .am-play-button:active { transform: translateY(2px); }
@@ -152,21 +155,23 @@
   .am-subjects { gap: 6px; }
   .am-subjects button { min-height: 44px; padding-inline: 13px; }
   .am-catalog { gap: 12px; }
-  .am-challenge-art { height: 130px; }
-  .am-challenge-art .am-cover-sprite { width: 142px; height: 142px; top: 50%; }
-  .am-card-letter { width: 30px; height: 34px; font-size: 1.15rem; top: 10px; left: 10px; border-radius: 12px; }
-  .am-card-ranking { width: 30px; height: 30px; top: 10px; right: 9px; }
-  .am-challenge-body { padding: 10px 10px 12px; }
-  .am-challenge-body h3 { font-size: 1.1rem; }
+  .am-challenge-card { border-radius: 16px; }
+  .am-challenge-art { height: 82px; }
+  .am-challenge-art .am-cover-sprite { width: 104px; height: 104px; top: 50%; }
+  .am-card-letter { display: none; }
+  .am-card-ranking { width: 44px; height: 44px; top: 4px; right: 4px; background: #0413309c; }
+  .am-challenge-body { padding: 8px 8px 10px; }
+  .am-challenge-body h3 { font-size: 14px; line-height: 1.3; margin-block: 4px 6px; }
   .am-card-subject { font-size: .6rem; letter-spacing: .025em; }
-  .am-hub .am-card-meta, .am-hub .am-card-description { font-size: .75rem; }
-  .am-play-button { font-size: .8rem; padding-inline: 6px; gap: 5px; border-radius: 12px; }
+  .am-hub .am-card-meta { font-size: 10px; margin: 3px 0 0; }
+  .am-card-meta > span { margin-inline: 1px; }
+  .am-card-actions { padding-top: 9px; gap: 6px; }
+  .am-play-label-more { display: none; }
+  .am-play-button { min-height: 44px; font-size: 12px; padding: 8px 4px; gap: 4px; border-radius: 10px; }
   .am-play-button svg { width: 17px; height: 17px; }
 }
 @media (max-width: 359px) {
   .am-catalog { grid-template-columns: minmax(0, 1fr); }
-  .am-challenge-art { height: 160px; }
-  .am-challenge-art .am-cover-sprite { width: 190px; height: 190px; }
 }
 @media (prefers-reduced-motion: reduce) { .am-challenge-card { transition: none; } .am-challenge-card:hover { transform: none; } }
 @media (max-width: 650px) {

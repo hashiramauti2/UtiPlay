@@ -24,7 +24,6 @@
 .am-review-list p { line-height: 1.6; }
 .am-time-badge { display: inline-flex; align-items: center; justify-content: center; gap: 5px; max-width: 100%; padding: 6px 8px; border: 1px solid #6bdfff55; border-radius: 10px; background: #42c9f414; color: #a0edff; font-size: 11px; line-height: 1.3; font-weight: 700; font-variant-numeric: tabular-nums; }
 .am-time-badge svg { width: 13px; height: 13px; flex-shrink: 0; }
-.am-time-badge small { display: block; color: #a6c3d9; font-size: 8px; font-weight: 500; }
 .am-time-value { white-space: nowrap; }
 .am-player-class { display: block; max-width: 100%; overflow-wrap: anywhere; color: #b7cee6; font-size: 11px; line-height: 1.35; }
 .am-ranking .am-player-class { margin-top: 2px; }
