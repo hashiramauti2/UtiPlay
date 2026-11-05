@@ -121,6 +121,30 @@ describe('UtiPlay Studio API client', () => {
     )
   })
 
+  it('allows cached preflight permission for Arcade commands while reads and other writes stay fresh', async () => {
+    const client = new PlayApiClient()
+    const fetchMock = vi.fn().mockImplementation((url: string) => Promise.resolve(
+      url.endsWith('/sanctum/csrf-cookie') ? new Response(null, { status: 204 }) : jsonResponse({ data: {} }),
+    ))
+    vi.stubGlobal('fetch', fetchMock)
+    const action = { command_id: 'same-retry-id', sequence: 2, round: 0, action: 'challenge', command: { type: 'answer', value: true } }
+
+    await client.writeArcade('/runs/run-1/commands', action)
+    await client.writeArcade('/runs/run-1/commands', action)
+    await client.readArcade('/runs/run-1')
+    await client.writeArcade('/catalog/pack-1/runs', { request_id: 'new-run' })
+    await client.writeArcade('/packs/pack-1', { revision: 1 }, 'PUT')
+
+    const commands = fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/commands'))
+    expect(commands).toHaveLength(2)
+    for (const [, init] of commands) expect(init).toMatchObject({
+      method: 'POST', cache: 'default', credentials: 'include', body: JSON.stringify(action),
+      headers: { 'X-XSRF-TOKEN': 'csrf-test-value', 'Content-Type': 'application/json' },
+    })
+    const otherRequests = fetchMock.mock.calls.filter(([url]) => !String(url).endsWith('/commands'))
+    for (const [, init] of otherRequests) expect(init).toMatchObject({ cache: 'no-store', credentials: 'include' })
+  })
+
   it('surfaces the backend error envelope as a typed failure', async () => {
     const client = new PlayApiClient()
     vi.stubGlobal('fetch', vi.fn()

@@ -529,7 +529,10 @@ export class PlayApiClient {
   }
 
   async writeArcade<T>(path: string, body: unknown, method: 'POST' | 'PUT' = 'POST', timeoutMs = 8000): Promise<T> {
-    return this.mutate<T>('/api/v1/utiplay/arcade' + path, body, method, false, timeoutMs)
+    // Chromium bypasses the CORS preflight cache when fetch disables caching.
+    // Commands use POST, so each action still reaches the server for validation.
+    const cache = method === 'POST' && /^\/runs\/[^/]+\/commands$/.test(path) ? 'default' : 'no-store'
+    return this.mutate<T>('/api/v1/utiplay/arcade' + path, body, method, false, timeoutMs, cache)
   }
 
   private async ensureCsrf(): Promise<void> {
@@ -555,11 +558,13 @@ export class PlayApiClient {
     method: 'POST' | 'PUT' | 'PATCH' | 'DELETE',
     allowNoContent = false,
     timeoutMs = 8000,
+    cache: RequestCache = 'no-store',
   ): Promise<T> {
     await this.ensureCsrf()
 
     return this.request<T>(path, {
       method,
+      cache,
       headers: {
         'Content-Type': 'application/json',
         'X-XSRF-TOKEN': this.csrfToken ?? '',

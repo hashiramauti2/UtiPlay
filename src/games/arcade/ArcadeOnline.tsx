@@ -24,6 +24,7 @@ export function ArcadeOnline({ runId, onLobby, onStart, onHistory, reviewRequest
   const [login, setLogin] = useState(false)
   const [busy, setBusy] = useState(false)
   const [retrying, setRetrying] = useState(false)
+  const [syncFailures, setSyncFailures] = useState(0)
   const [clock, setClock] = useState({ server: 0, received: 0 })
   const [elapsed, setElapsed] = useState(0)
   const [pending, setPending] = useState<Pending | null>(null)
@@ -33,6 +34,7 @@ export function ArcadeOnline({ runId, onLobby, onStart, onHistory, reviewRequest
   const pendingRef = useRef<Pending | null>(null)
   const active = useRef(true)
   const inFlight = useRef(false)
+  const snapshotInFlight = useRef(false)
   const latest = useRef<ArcadeSnapshot | null>(null)
   const replayId = useRef(crypto.randomUUID())
   const replayStartId = useRef(crypto.randomUUID())
@@ -55,24 +57,49 @@ export function ArcadeOnline({ runId, onLobby, onStart, onHistory, reviewRequest
     const previous = latest.current
     if (!active.current || previous && (next.sequence < previous.sequence || next.sequence === previous.sequence && next.server_now < previous.server_now)) return
     latest.current = next
+    setSyncFailures(0)
     setSnapshot(next); setClock({ server: next.server_now, received: performance.now() }); setElapsed(0)
   }, [])
   const refresh = useCallback(async () => {
+    if (snapshotInFlight.current || inFlight.current) return
+    snapshotInFlight.current = true
+    const before = latest.current
     try { const next = await arcadeApi.snapshot(runId); apply(next); if (!inFlight.current && !pendingRef.current) setError('') }
     catch (problem) {
-      if (!active.current) return
+      if (!active.current || inFlight.current || latest.current !== before) return
+      setSyncFailures(failures => failures + 1)
       if (problem instanceof PlayApiError && problem.status === 401) setLogin(true)
       setError(problem instanceof Error ? problem.message : 'Progres belum tersambung. Waktu soal tetap berjalan.')
-    }
+    } finally { snapshotInFlight.current = false }
   }, [runId, apply])
   useEffect(() => {
     active.current = true
     void refresh()
-    const poll = window.setInterval(() => { if (!inFlight.current && !document.hidden) void refresh() }, 2000)
-    const visibility = () => { if (!document.hidden) void refresh() }
+    const visibility = () => {
+      if (!document.hidden && latest.current?.phase !== 'finished' && latest.current?.phase !== 'expired') void refresh()
+    }
     document.addEventListener('visibilitychange', visibility)
-    return () => { active.current = false; window.clearInterval(poll); document.removeEventListener('visibilitychange', visibility) }
+    window.addEventListener('online', visibility)
+    return () => { active.current = false; document.removeEventListener('visibilitychange', visibility); window.removeEventListener('online', visibility) }
   }, [refresh])
+  useEffect(() => {
+    if (busy || snapshot?.phase === 'finished' || snapshot?.phase === 'expired') return
+    const delay = syncFailures > 0 ? Math.min(15_000, 2000 * 2 ** Math.min(syncFailures - 1, 3)) : 15_000
+    const fallbackTimer = window.setTimeout(() => { if (!document.hidden) void refresh() }, delay)
+    let transitionTimer: number | undefined
+    if (snapshot && syncFailures === 0) {
+      const transitions = snapshot.phase === 'playing'
+        ? [snapshot.deadline, snapshot.revealUntil, snapshot.peekUntil]
+        : [snapshot.autoAdvanceAt]
+      const deadlines = transitions.filter((value): value is number => typeof value === 'number')
+      if (deadlines.length) {
+        const elapsed = performance.now() - clock.received
+        const remaining = Math.min(...deadlines) - snapshot.server_now - elapsed
+        transitionTimer = window.setTimeout(() => { void refresh() }, Math.max(30, remaining + 30))
+      }
+    }
+    return () => { window.clearTimeout(fallbackTimer); window.clearTimeout(transitionTimer) }
+  }, [snapshot, busy, syncFailures, clock.received, refresh])
   useEffect(() => {
     const timer = window.setInterval(() => setElapsed(Math.max(0, performance.now() - clock.received)), 100)
     return () => window.clearInterval(timer)
@@ -87,13 +114,6 @@ export function ArcadeOnline({ runId, onLobby, onStart, onHistory, reviewRequest
     return () => audio.controls.pause()
   }, [audio.controls])
   useEffect(() => { heading.current?.focus({ preventScroll: true }) }, [snapshot?.phase, snapshot?.index])
-  useEffect(() => {
-    if (!snapshot) return
-    const deadlines = [snapshot.revealUntil, snapshot.peekUntil, snapshot.autoAdvanceAt].filter((value): value is number => typeof value === 'number' && value > snapshot.server_now)
-    if (!deadlines.length) return
-    const timer = window.setTimeout(() => { void refresh() }, Math.max(0, Math.min(...deadlines) - snapshot.server_now) + 30)
-    return () => window.clearTimeout(timer)
-  }, [snapshot, refresh])
   useEffect(() => {
     if (!snapshot) return
     const previous = previousPower.current
