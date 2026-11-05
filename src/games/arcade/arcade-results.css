@@ -26,9 +26,10 @@
 .am-time-badge svg { width: 13px; height: 13px; flex-shrink: 0; }
 .am-time-badge small { display: block; color: #a6c3d9; font-size: 8px; font-weight: 500; }
 .am-time-value { white-space: nowrap; }
-.am-time-fraction { font-size: .8em; color: #96bdd0; font-weight: 500; }
-.am-time-unit { font-size: .85em; font-weight: 500; }
+.am-player-class { display: block; max-width: 100%; overflow-wrap: anywhere; color: #b7cee6; font-size: 11px; line-height: 1.35; }
+.am-ranking .am-player-class { margin-top: 2px; }
+.am-record-player .am-player-class { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .am-ranking .am-time-badge { display: flex; width: fit-content; margin-top: 5px; justify-content: start; font-size: 10px; padding: 4px 6px; }
 .am-personal-record .am-time-badge { justify-self: start; }
-@media (max-width: 600px) { .am-podium .am-time-badge, .am-ranking .am-time-badge { font-size: 9px; padding: 4px 5px; gap: 3px; border-radius: 7px; }.am-podium .am-time-badge svg, .am-ranking .am-time-badge svg { width: 10px; height: 10px; }.am-podium .am-time-badge small, .am-ranking .am-time-badge small { font-size: 7px; }.am-podium .am-time-fraction, .am-ranking .am-time-fraction { font-size: 7px; } }
-@media (max-width: 380px) { .am-podium .am-time-badge { font-size: 8px; padding: 3px 4px; gap: 2px; }.am-podium .am-time-badge svg { display: none; }.am-podium .am-time-fraction { font-size: 6px; } }
+@media (max-width: 600px) { .am-podium .am-time-badge, .am-ranking .am-time-badge { font-size: 11px; padding: 4px 5px; gap: 3px; border-radius: 7px; }.am-podium .am-time-badge svg, .am-ranking .am-time-badge svg { width: 10px; height: 10px; } }
+@media (max-width: 380px) { .am-podium .am-time-badge { font-size: 10px; padding: 3px 4px; }.am-podium .am-time-badge svg { display: none; } }

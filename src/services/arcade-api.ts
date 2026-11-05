@@ -24,7 +24,7 @@ export type ArcadeSnapshot = {
   wordHint?: ArcadeRun['wordHint']; peekUntil?: number | null; eliminatedChoices?: number[]
   flow?: ArcadeFlow | null; autoAdvanceAt?: number | null; bonus_ms?: number; timer_seconds?: number | null; solution?: ArcadeQuestion | null; review?: ArcadeQuestion[]
 }
-export type ArcadeLeaderboard = { version: number; ruleset: string; entries: { rank: number; name: string; score: number; active_ms?: number | null; is_me: boolean }[]; me: { rank: number; score: number; active_ms?: number | null; gap: number | null } | null }
+export type ArcadeLeaderboard = { version: number; ruleset: string; entries: { rank: number; name: string; class_name?: string | null; score: number; active_ms?: number | null; is_me: boolean }[]; me: { rank: number; score: number; active_ms?: number | null; gap: number | null } | null }
 
 export type ArcadeHistoryStatus = 'finished' | 'ongoing' | 'expired'
 export type ArcadeHistoryEntry = {

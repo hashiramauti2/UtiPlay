@@ -66,5 +66,6 @@
   .am-ready { display: grid; grid-template-columns: 1fr; max-width: 580px; text-align: center; }.am-ready > h1, .am-ready > .am-stage-caption, .am-ready > .am-stage-eyebrow { justify-self: center; }.am-ready > .am-finish-actions { justify-content: center; }
 }
 @media (max-width: 640px) and (max-height: 700px) and (min-height: 501px) { .am-finish { gap: 7px; }.am-finish-emblem { width: 42px; height: 42px; }.am-finish-emblem svg { width: 26px; height: 26px; }.am-personal-badge { padding: 6px 8px; } }
+@media (max-width: 640px) and (max-height: 600px) { .am-finish:not(.am-ready) > .am-finish-emblem { display: none; } }
 @media (max-height: 500px) { .am-finish-actions > .am-stage-secondary { gap: 5px; padding-inline: 6px; font-size: 11px; }.am-finish-actions > .am-stage-secondary svg { flex-basis: 14px; width: 14px; height: 14px; } }
 @media (prefers-reduced-motion: reduce) { .am-launch, .am-finish, .am-launch-art .am-cover-art { animation: none; }.am-launch-play, .am-stage-secondary { transition: none; } }

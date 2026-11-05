@@ -6,8 +6,9 @@ const API = process.env.E2E_PLAY_API_BASE_URL || 'http://127.0.0.1:8010'
 const resultUrl = '/?game=arcade&view=play&run=result-run'
 const question = { id: 'planet', type: 'multiple-choice' as const, title: 'Planet kita', prompt: 'Planet tempat kita tinggal?', options: ['Bumi', 'Mars'], answer: 0, seconds: 30 }
 const longName = 'Nama Pemain Sangat Panjang yang Harus Tetap Terbaca Seluruhnya'
+const longClass = 'IX Rombel Program Bahasa dan Ilmu Pengetahuan'
 const entries: ArcadeLeaderboard['entries'] = [
-  { rank: 1, name: longName, score: 1200, is_me: false },
+  { rank: 1, name: longName, class_name: longClass, score: 1200, is_me: false },
   { rank: 2, name: 'Pemain Kedua', score: 1100, is_me: false },
   { rank: 3, name: 'Guru dengan Nama Lengkap', score: 1000, is_me: true },
 ]
@@ -78,6 +79,8 @@ for (const [width, height] of [[320, 568], [390, 844], [1440, 900], [1920, 880],
     const podium = page.getByRole('list', { name: 'Podium tiga pemain teratas' })
     await expect(podium.getByRole('listitem')).toHaveCount(3)
     await expect(podium.getByText(longName, { exact: true })).toBeVisible()
+    await expect(podium.getByText('Kelas ' + longClass, { exact: true })).toBeVisible()
+    await expect(page.getByRole('list', { name: 'Peringkat pemain' }).getByText('Kelas ' + longClass, { exact: true })).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     await expect(page.getByRole('list', { name: 'Peringkat pemain' }).getByRole('listitem')).toHaveCount(3)
     await page.screenshot({ path: `test-results/arcade-ranking-popup-${width}.png` })

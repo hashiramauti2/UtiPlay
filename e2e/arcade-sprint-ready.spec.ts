@@ -6,9 +6,10 @@ const url = '/?game=arcade&view=play&pack=sprint-ready'
 const flow = { mode: 'sprint', seconds: 180, bonusSeconds: 10, bonusCapSeconds: 60 }
 const pack = { id: 'sprint-ready', title: 'Sprint Sumpah Pemuda', subject: 'Sejarah', description: '', version: 2, questions_count: 20, types: ['multiple-choice'], ruleset: 'arcade.competitive.v6', flow }
 const entries = [
-  { rank: 1, name: 'WULANDARI KURUNE', score: 2000, active_ms: 95327, is_me: false },
-  { rank: 2, name: 'Hasir Y Uti', score: 2000, active_ms: 95328, is_me: true },
-  { rank: 3, name: 'FERDI MAKUTA', score: 2000, active_ms: 112456, is_me: false },
+  { rank: 1, name: 'WULANDARI KURUNE', class_name: 'IX A', score: 2000, active_ms: 95327, is_me: false },
+  { rank: 2, name: 'Hasir Y Uti', class_name: 'Kelas IX B', score: 2000, active_ms: 95328, is_me: true },
+  { rank: 3, name: 'FERDI MAKUTA', score: 2000, active_ms: 605681, is_me: false },
+  { rank: 4, name: 'Pemain keempat', class_name: null, score: 1900, active_ms: 605123, is_me: false },
 ]
 
 async function setup(page: Page, failStart = false) {
@@ -37,16 +38,15 @@ for (const [width, height] of [[320, 568], [390, 844], [1440, 900], [568, 320]])
   await page.getByRole('button', { name: 'Leaderboard', exact: true }).click()
   const podium = page.getByRole('list', { name: 'Podium tiga pemain teratas' })
   await expect(podium.locator('.am-time-badge')).toHaveCount(3)
-  await expect(podium).toContainText('95,327 detik')
-  await expect(podium).toContainText('95,328 detik')
-  await expect(podium).toContainText('112,456 detik')
+  await expect(podium.locator('.am-time-value')).toHaveText(['1:35,327', '1:35,328', '10:05'])
+  await expect(podium.locator('.am-player-class')).toHaveText(['Kelas IX A', 'Kelas IX B'])
+  const rows = page.getByRole('list', { name: 'Peringkat pemain' })
+  await expect(rows.locator('.am-time-value')).toHaveText(['1:35,327', '1:35,328', '10:05', '10:05'])
+  await expect(rows.locator('.am-player-class')).toHaveText(['Kelas IX A', 'Kelas IX B'])
+  await expect(page.locator('.am-personal-record .am-time-value')).toHaveText('1:35,328')
   await expect(page.locator('.am-personal-record')).not.toContainText('Rekormu berada di peringkat teratas!')
   await expect.poll(() => podium.evaluate(root => root.scrollWidth <= root.clientWidth)).toBe(true)
   await expect.poll(() => podium.locator('li').evaluateAll(cards => cards.every(card => card.scrollWidth <= card.clientWidth))).toBe(true)
-  if (width <= 600) {
-    const size = await podium.locator('.am-time-fraction').first().evaluate(node => parseFloat(getComputedStyle(node).fontSize))
-    expect(size).toBeLessThanOrEqual(7)
-  }
   await page.screenshot({ path: `test-results/arcade-time-podium-${width}.png` })
   await page.getByRole('button', { name: 'Tutup detail' }).click()
   await page.getByRole('button', { name: 'Mainkan', exact: true }).click()
