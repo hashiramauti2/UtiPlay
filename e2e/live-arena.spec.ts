@@ -159,31 +159,6 @@ test.describe('Live Quiz through the isolated real API', () => {
     await expect(page.getByText('Jawaban diterima. Menunggu guru membuka pembahasan.', { exact: true })).toBeVisible()
   })
 
-  for (const [mode, label] of [['live-quiz', 'Live Quiz'], ['battle-royale', 'Battle Royale'], ['boss-raid', 'Boss Raid']] as const) for (const role of ['host', 'participant'] as const) for (const [width, height] of [[320, 568], [568, 320]]) test(`long questions and six choices fit ${mode} ${role} at ${width}x${height}`, async ({ page }) => {
-    await page.setViewportSize({ width, height })
-    await connect(page, role === 'host' ? 'teacher' : 'student1')
-    const text = 'Kalimat panjang untuk memastikan soal dan pilihan tetap bisa dibaca secara lengkap. '
-    const snapshot: LiveSnapshot = {
-      id: 'layout-fixture', pin: 'L123456', mode, ruleset: mode + '.v1', title: 'Materi panjang', role,
-      status: 'active', round_phase: 'answering', round: 0, count: 1, sequence: 1, server_now: Date.now(), deadline: Date.now() + 60000, remaining_ms: null, capacity: 30,
-      participants: [{ id: 'one', name: 'Peserta dengan nama yang panjang', score: 0, rank: mode === 'boss-raid' ? undefined : 1, answered: false, is_me: role === 'participant', lives: 3, eliminated: false, contribution: 0 }], answered_count: 0,
-      class_state: mode === 'live-quiz' ? null : { settled_round: -1, target: mode === 'boss-raid' ? 1 : null, damage: 0 },
-      me: role === 'host' ? null : { id: 'one', answered: false, choice: null, result: null },
-      question: { title: 'Panjang', prompt: text.repeat(6), type: 'multiple-choice', seconds: 60, options: Array.from({ length: 6 }, (_, index) => `Pilihan ${index + 1}: ` + text.repeat(2)) },
-    }
-    await page.route(API + '/api/v1/utiplay/rooms/layout-fixture/snapshot*', route => route.fulfill({ json: { data: snapshot } }))
-    await page.goto('/?game=live-arena&room=layout-fixture')
-    const arena = page.getByRole('region', { name: 'Arena ' + label, exact: true })
-    await expect(page.getByRole('group', { name: 'Pilihan jawaban', exact: true }).getByRole('button')).toHaveCount(6)
-    await expect.poll(() => arena.evaluate(root => root.scrollWidth <= root.clientWidth + 1 && root.scrollHeight <= root.clientHeight + 1 && Array.from(root.querySelectorAll('.live-options button')).every(button => button.scrollHeight <= button.clientHeight + 1))).toBe(true)
-    await page.getByRole('button', { name: 'Baca soal lengkap', exact: true }).click()
-    const detail = page.getByRole('dialog', { name: 'Soal dan pembahasan', exact: true })
-    await expect(detail).toContainText(snapshot.question!.prompt)
-    await expect(detail.getByRole('listitem')).toHaveCount(6)
-    await page.getByRole('button', { name: 'Tutup detail', exact: true }).click()
-    await expect(page.getByRole('group', { name: 'Pilihan jawaban', exact: true }).getByRole('button')).toHaveCount(6)
-  })
-
   test('thirty simultaneous HTTP participants receive consistent scores and private reports', async ({ request }) => {
     test.setTimeout(90000)
     const room = await create(request)
@@ -208,4 +183,35 @@ test.describe('Live Quiz through the isolated real API', () => {
     expect((await results.json()).data.records).toHaveLength(1)
     console.log('Live 30 participant local HTTP evidence:', JSON.stringify({ join_and_countdown_ms: began - joinedAt, answer_batch_ms: Date.now() - began, p95_answer_ms: durations.sort((a, b) => a - b)[28], errors: 0, database: 'isolated SQLite', server: 'local PHP development server' }))
   })
+})
+
+for (const [mode, label] of [['live-quiz', 'Live Quiz'], ['battle-royale', 'Battle Royale'], ['boss-raid', 'Boss Raid']] as const) for (const role of ['host', 'participant'] as const) for (const [width, height] of [[320, 568], [568, 320]]) test(`long questions and six choices fit ${mode} ${role} at ${width}x${height}`, async ({ page }) => {
+  await page.setViewportSize({ width, height })
+  await mockUi(page)
+  const text = 'Kalimat panjang untuk memastikan soal dan pilihan tetap bisa dibaca secara lengkap. '
+  const snapshot: LiveSnapshot = {
+    id: 'layout-fixture', pin: 'L123456', mode, ruleset: mode + '.v1', title: 'Materi panjang', role,
+    status: 'active', round_phase: 'answering', round: 0, count: 1, sequence: 1, server_now: Date.now(), deadline: Date.now() + 60000, remaining_ms: null, capacity: 30,
+    participants: [{ id: 'one', name: 'Peserta dengan nama yang panjang', score: 0, rank: mode === 'boss-raid' ? undefined : 1, answered: false, is_me: role === 'participant', lives: 3, eliminated: false, contribution: 0 }], answered_count: 0,
+    class_state: mode === 'live-quiz' ? null : { settled_round: -1, target: mode === 'boss-raid' ? 1 : null, damage: 0 },
+    me: role === 'host' ? null : { id: 'one', answered: false, choice: null, result: null },
+    question: { title: 'Panjang', prompt: text.repeat(6), type: 'multiple-choice', seconds: 60, options: Array.from({ length: 6 }, (_, index) => `Pilihan ${index + 1}: ` + text.repeat(2)) },
+  }
+  await page.route(API + '/api/v1/utiplay/rooms/layout-fixture/snapshot*', route => route.fulfill({ json: { data: snapshot } }))
+  await page.goto('/?game=live-arena&room=layout-fixture')
+  const arena = page.getByRole('region', { name: 'Arena ' + label, exact: true })
+  await expect(page.getByRole('group', { name: 'Pilihan jawaban', exact: true }).getByRole('button')).toHaveCount(6)
+  await expect.poll(() => arena.evaluate(root => root.scrollWidth <= root.clientWidth + 1 && root.scrollHeight <= root.clientHeight + 1 && Array.from(root.querySelectorAll('.live-options button')).every(button => button.scrollHeight <= button.clientHeight + 1))).toBe(true)
+  if (role === 'participant') {
+    await expect(page.locator('.live-question h1')).toHaveText(snapshot.question!.prompt)
+    await expect(page.locator('.live-question h1')).toHaveCSS('font-size', '12px')
+    await expect(page.getByRole('button', { name: 'Baca soal lengkap' })).toHaveCount(0)
+  } else {
+    await page.getByRole('button', { name: 'Baca soal lengkap', exact: true }).click()
+    const detail = page.getByRole('dialog', { name: 'Soal dan pembahasan', exact: true })
+    await expect(detail).toContainText(snapshot.question!.prompt)
+    await expect(detail.getByRole('listitem')).toHaveCount(6)
+    await page.getByRole('button', { name: 'Tutup detail', exact: true }).click()
+  }
+  await expect(page.getByRole('group', { name: 'Pilihan jawaban', exact: true }).getByRole('button')).toHaveCount(6)
 })

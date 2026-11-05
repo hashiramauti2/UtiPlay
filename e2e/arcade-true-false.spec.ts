@@ -94,7 +94,10 @@ for (const [width, height] of [[320, 568], [360, 640], [390, 844], [412, 915], [
       await page.clock.runFor(50)
       expect(await page.evaluate(() => scrollY)).toBe(0)
       if (width === 390 || width === 1366) await page.screenshot({ path: `test-results/arcade-true-false-${kind}-${width}.png`, animations: 'disabled' })
-      if (kind === 'long') {
+      if (width <= 700 || height <= 480) {
+        await expect(page.locator('.tf-prompt')).toHaveText(prompt)
+        await expect(page.locator('.tf-prompt .ap-read-button')).toHaveCount(0)
+      } else if (kind === 'long') {
         await page.getByRole('button', { name: 'Baca pernyataan', exact: true }).click()
         await expect(page.getByRole('dialog')).toContainText(prompt)
         await page.getByRole('button', { name: 'Tutup detail', exact: true }).click()

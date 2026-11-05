@@ -201,3 +201,15 @@
   .live-hero:not(.live-hero-compact) .arcade-motion-toggle { top: 12px; bottom: auto; }
   .live-hero:not(.live-hero-compact) h1 { font-size: var(--lobby-title-size); }
 }
+
+.live-phone .live-stage { align-content: start; grid-template-rows: auto; overflow-y: auto; gap: 8px; }
+.live-phone .live-question { justify-content: start; gap: 6px; }
+.live-phone .live-prompt-fit { flex: none; }
+.live-phone .live-question img { max-height: 19dvh; }
+.live-phone .live-question h1, .live-phone .live-choice-label strong { font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.4; }
+.live-phone .live-options { align-content: start; grid-auto-rows: auto; gap: 6px; }
+.live-phone .live-options button { min-height: 44px; padding: 5px; }
+.live-phone .live-choice-label { overflow: visible; -webkit-line-clamp: unset; }
+.live-phone .live-options { min-height: max-content; }
+.live-phone .live-options button { height: auto; }
+.live-phone .live-choice-label { flex: none; }

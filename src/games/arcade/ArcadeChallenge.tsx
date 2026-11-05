@@ -1,5 +1,6 @@
-import { useState, type CSSProperties, type DragEvent } from 'react'
+import { useContext, useState, type CSSProperties, type DragEvent } from 'react'
 import { Icon } from '../../ui/Icon'
+import { GameReadingContext } from '../shared/game-reading-context'
 import { ArcadeBoard } from './ArcadeBoard'
 import { ArcadeMultipleChoice } from './ArcadeMultipleChoice'
 import { ArcadeImageQuiz } from './ArcadeImageQuiz'
@@ -36,6 +37,7 @@ export function ArcadeChallenge({ run, onAction, presentation, now = Date.now() 
 }
 
 function MemoryChallenge({ run, onAction, peeking }: Props & { peeking: boolean }) {
+  const { inline } = useContext(GameReadingContext)
   const [ref, size] = useElementSize<HTMLDivElement>()
   const deck = run.decks[run.index]
   let columns = 2
@@ -48,14 +50,15 @@ function MemoryChallenge({ run, onAction, peeking }: Props & { peeking: boolean 
   const square = Math.sqrt(deck.length)
   if (Number.isInteger(square) && size.width <= size.height * 1.1) columns = square
   const exposed = deck.map((card, index) => ({ card, index })).filter(({ card, index }) => (run.found.includes(card.pairId) || run.opened.includes(index) || peeking) && card.text)
-  return <div className="ap-memory"><div ref={ref} className="am-memory-grid" style={{ '--memory-columns': columns, '--memory-rows': Math.ceil(deck.length / columns) } as CSSProperties} role="group" aria-label="Kartu Memory">{deck.map((card, index) => {
+  return <div className={`ap-memory${deck.some(card => (card.text?.length ?? 0) > 40) ? ' ap-memory-long' : ''}`}><div ref={ref} className="am-memory-grid" style={{ '--memory-columns': columns, '--memory-rows': Math.ceil(deck.length / columns) } as CSSProperties} role="group" aria-label="Kartu Memory">{deck.map((card, index) => {
     const matched = run.found.includes(card.pairId)
     const open = matched || run.opened.includes(index) || peeking
     return <button type="button" key={index} className={`am-memory-card${open ? ' is-open' : ''}${matched ? ' is-matched' : ''}${peeking && !matched ? ' is-peeking' : ''}`} disabled={matched || peeking || run.opened.length >= 2} aria-pressed={open} aria-label={open ? `Kartu ${index + 1}: ${card.text}` : `Kartu ${index + 1}, tertutup`} onClick={() => onAction({ kind: 'flip', index })}><span className="am-memory-inner" aria-hidden="true"><span className="am-memory-back"><Icon name="game" /><small>UTIPLAY</small></span><span className="am-memory-front"><span className="ap-tile-text">{open ? card.text : null}</span>{matched && <Icon name="check" />}</span></span></button>
-  })}</div><div className="ap-memory-details">{exposed.length ? <ReadMore title="Kartu terbuka" label="Baca kartu terbuka">{exposed.map(({ card, index }) => 'Kartu ' + (index + 1) + ': ' + card.text).join('\n')}</ReadMore> : <span>Balik dua kartu untuk mencari pasangan.</span>}</div></div>
+  })}</div><div className="ap-memory-details">{!inline && exposed.length ? <ReadMore title="Kartu terbuka" label="Baca kartu terbuka">{exposed.map(({ card, index }) => 'Kartu ' + (index + 1) + ': ' + card.text).join('\n')}</ReadMore> : <span>Balik dua kartu untuk mencari pasangan.</span>}</div></div>
 }
 
 function MatchingChallenge({ question, run, onAction, presentation }: Props & { question: PairQuestion }) {
+  const { inline } = useContext(GameReadingContext)
   const [ref, size] = useElementSize<HTMLDivElement>()
   const [left, setLeft] = useState<string | null>(null)
   const activeLeft = left && !run.found.includes(left) ? left : null
@@ -65,9 +68,9 @@ function MatchingChallenge({ question, run, onAction, presentation }: Props & { 
   const longText = question.pairs.some(pair => pair.left.length > 40) || rightOptions.some(pair => pair.text.length > 40)
   // Let ordinary pairs share the available height; reserve taller rows for long text on narrow screens.
   const rowHeight = longText && size.width < 700 ? 104 : 44
-  return <div ref={ref} className="am-matching">
+  return <div ref={ref} className="am-matching" style={{ '--pair-count': question.pairs.length } as CSSProperties}>
     <div role="group" aria-label="Sisi kiri">
-      <div className="ap-selection-heading"><h3 className="ap-tile-text">{activeLeft ? question.pairs.find((pair) => pair.id === activeLeft)?.left : 'Pilih kata'}</h3>{activeLeft && <ReadMore title="Kata terpilih" label="Baca kata terpilih">{question.pairs.find((pair) => pair.id === activeLeft)?.left}</ReadMore>}</div>
+      <div className="ap-selection-heading"><h3 className="ap-tile-text">{activeLeft && !inline ? question.pairs.find((pair) => pair.id === activeLeft)?.left : 'Pilih kata'}</h3>{activeLeft && !inline && <ReadMore title="Kata terpilih" label="Baca kata terpilih">{question.pairs.find((pair) => pair.id === activeLeft)?.left}</ReadMore>}</div>
       <PagedGrid label="sisi kiri" maxColumns={1} maxRows={5} rowHeight={rowHeight} items={question.pairs.map(pair => ({ key: pair.id, content: <TextButton text={pair.left} className={`am-token${activeLeft === pair.id ? ' is-selected' : ''}${run.found.includes(pair.id) ? ' is-matched' : ''}`} disabled={run.found.includes(pair.id)} aria-pressed={activeLeft === pair.id} onClick={() => setLeft(pair.id)}>{run.found.includes(pair.id) && <Icon name="check" />}</TextButton> }))} />
     </div>
     <div role="group" aria-label="Sisi kanan">
@@ -101,7 +104,8 @@ function FillChallenge({ question, run, onAction, presentation }: Props & { ques
   const [active, setActive] = useState(0)
   const { parts, answers } = fillParts(question.sentence)
   const bank = presentation?.fillBank ?? [...answers, ...question.distractors]
-  const dense = question.sentence.length > 180 || answers.length > 3
+  const { inline } = useContext(GameReadingContext)
+  const dense = !inline && (question.sentence.length > 180 || answers.length > 3)
   const visibleSentence = parts.map((part, index) => index % 2 === 0 ? part : run.fill[(index - 1) / 2] === null ? ` [Isian ${(index + 1) / 2}] ` : bank[run.fill[(index - 1) / 2]!]).join('')
   const put = (slot: number, index: number | null) => {
     const values = run.fill.map((value, i) => i === slot ? index : value)
@@ -115,14 +119,15 @@ function FillChallenge({ question, run, onAction, presentation }: Props & { ques
     if (dense && slot !== active) return null
     const value = run.fill[slot]
     return <span key={index} className="am-fill-slot"><button type="button" className={`am-token${active === slot ? ' is-selected' : ''}`} aria-label={`Isian ${slot + 1}${value === null ? ', kosong' : `: ${bank[value]}`}`} aria-pressed={active === slot} onClick={() => setActive(slot)} onDragOver={(event) => event.preventDefault()} onDrop={(event) => { const value = dropped(event, question.id); if (typeof value === 'number') put(slot, value) }}><span>{value === null ? `(${slot + 1}) …` : bank[value]}</span></button>{value !== null && <button type="button" className="ws-icon-button" aria-label={`Kosongkan isian ${slot + 1}`} onClick={() => { put(slot, null); setActive(slot) }}><Icon name="close" /></button>}</span>
-  })}</div><div className="ap-slot-nav">{dense && <><button type="button" className="ws-icon-button" aria-label="Isian sebelumnya" disabled={active === 0} onClick={() => setActive(active - 1)}><Icon name="arrowLeft" /></button><span>Isian {active + 1}/{answers.length}</span><button type="button" className="ws-icon-button" aria-label="Isian berikutnya" disabled={active + 1 === answers.length} onClick={() => setActive(active + 1)}><Icon name="arrowRight" /></button></>}<ReadMore title="Kalimat lengkap" label="Baca kalimat">{visibleSentence}</ReadMore></div></div><h3>Bank kata</h3><div className="am-token-bank" role="group" aria-label="Bank kata isian"><PagedGrid label="bank kata isian" minWidth={110} rowHeight={bank.some(text => text.length > 40) ? 104 : 60} items={run.orders[run.index].map((index) => ({ key: index, content: <TextButton text={bank[index]} className="am-token" disabled={run.fill.includes(index)} draggable={!run.fill.includes(index)} onDragStart={(event) => drag(event, question.id, index)} onClick={() => put(active, index)} /> }))} /></div></div>
+  })}</div>{!inline && <div className="ap-slot-nav">{dense && <><button type="button" className="ws-icon-button" aria-label="Isian sebelumnya" disabled={active === 0} onClick={() => setActive(active - 1)}><Icon name="arrowLeft" /></button><span>Isian {active + 1}/{answers.length}</span><button type="button" className="ws-icon-button" aria-label="Isian berikutnya" disabled={active + 1 === answers.length} onClick={() => setActive(active + 1)}><Icon name="arrowRight" /></button></>}<ReadMore title="Kalimat lengkap" label="Baca kalimat">{visibleSentence}</ReadMore></div>}</div><h3>Bank kata</h3><div className="am-token-bank" role="group" aria-label="Bank kata isian"><PagedGrid label="bank kata isian" minWidth={110} rowHeight={bank.some(text => text.length > 40) ? 104 : 60} items={run.orders[run.index].map((index) => ({ key: index, content: <TextButton text={bank[index]} className="am-token" disabled={run.fill.includes(index)} draggable={!run.fill.includes(index)} onDragStart={(event) => drag(event, question.id, index)} onClick={() => put(active, index)} /> }))} /></div></div>
 }
 
 function GroupingChallenge({ question, run, onAction, presentation }: Props & { question: GroupQuestion }) {
   const [selected, setSelected] = useState<string | null>(null)
+  const { inline } = useContext(GameReadingContext)
   const items = presentation?.groupItems ?? groupItems(question)
   const place = (item: string, group: string) => { onAction({ kind: 'group', item, group }); setSelected(null) }
-  return <div className="am-sort"><div className="ap-selection-heading"><h3 className="ap-tile-text">{selected ? items.find((item) => item.id === selected)?.text : 'Item yang akan dikelompokkan'}</h3>{selected && <ReadMore title="Item terpilih" label="Baca item terpilih">{items.find((item) => item.id === selected)?.text}</ReadMore>}</div><div className="am-token-bank" role="group" aria-label="Bank item"><PagedGrid sideControls="wide" label="bank item" minWidth={110} rowHeight={items.some(item => item.text.length > 40) ? 104 : 60} items={run.orders[run.index].map((index) => items[index]).filter((item) => !run.found.includes(item.id)).map((item) => ({ key: item.id, content: <TextButton text={item.text} className={`am-token${selected === item.id ? ' is-selected' : ''}`} aria-pressed={selected === item.id} draggable onDragStart={(event) => { drag(event, question.id, item.id); setSelected(item.id) }} onClick={() => setSelected(item.id)} /> }))} /></div>
+  return <div className="am-sort"><div className="ap-selection-heading"><h3 className="ap-tile-text">{selected ? items.find((item) => item.id === selected)?.text : 'Item yang akan dikelompokkan'}</h3>{selected && !inline && <ReadMore title="Item terpilih" label="Baca item terpilih">{items.find((item) => item.id === selected)?.text}</ReadMore>}</div><div className="am-token-bank" role="group" aria-label="Bank item"><PagedGrid sideControls="wide" label="bank item" minWidth={110} rowHeight={items.some(item => item.text.length > 40) ? 104 : 60} items={run.orders[run.index].map((index) => items[index]).filter((item) => !run.found.includes(item.id)).map((item) => ({ key: item.id, content: <TextButton text={item.text} className={`am-token${selected === item.id ? ' is-selected' : ''}`} aria-pressed={selected === item.id} draggable onDragStart={(event) => { drag(event, question.id, item.id); setSelected(item.id) }} onClick={() => setSelected(item.id)} /> }))} /></div>
     <div className="am-sort-table" style={{ '--group-count': question.groups.length } as CSSProperties} role="group" aria-label="Tabel pengelompokan">{question.groups.map((group) => {
       const found = items.filter((item) => item.groupId === group.id && run.found.includes(item.id))
       return <section className="am-sort-column" key={group.id} aria-label={`Kategori ${group.title}`} onDragOver={(event) => event.preventDefault()} onDrop={(event) => { const value = dropped(event, question.id); if (typeof value === 'string') place(value, group.id) }}><h3><span className="ap-tile-text">{group.title}</span><span className="ap-group-count"><ReadMore title={group.title} label={`Lihat isi kategori ${group.title}`} trigger={found.length}>{found.length ? found.map((item) => item.text).join('\n') : 'Belum ada item.'}</ReadMore></span></h3><TextButton text={group.title} className="am-sort-target" aria-label={`Taruh di ${group.title}`} disabled={selected === null} onClick={() => { if (selected !== null) place(selected, group.id) }}><Icon name="arrowRight" /></TextButton><span className="ws-sr-only">{found.map((item) => item.text).join(", ")}</span></section>

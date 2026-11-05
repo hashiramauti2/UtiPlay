@@ -123,3 +123,8 @@
   .tor-projection .tor-player-grid strong { font-size: 14px; }
   .tor-projection .tor-player-grid article > small { max-width: 48px; }
 }
+
+@media (max-width: 700px), (max-width: 960px) and (max-height: 500px) {
+  .tor-playing .tor-question h2, .tor-playing .tor-choice, .tor-playing .tor-choice span { font-size: 12px; }
+  .tor-playing .tor-choice { min-height: 44px; padding: 6px 8px; }
+}

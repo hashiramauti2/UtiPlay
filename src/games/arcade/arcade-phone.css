@@ -1,0 +1,96 @@
+/* On phones the question owns one scroll area. Keep the timer and controls in view. */
+.ap-phone { --question-font: 12px; }
+@media (max-width: 340px), (max-height: 360px) {
+  .ap-phone { --question-font: 10px; }
+}
+.ap-phone .ap-stage:not(.ap-stage-word, .ap-result) { grid-template-rows: minmax(0, 1fr); }
+.ap-phone .ap-stage:not(.ap-stage-word) > .ap-input { display: block; position: relative; overflow-y: auto; overscroll-behavior: contain; }
+.arcade-play.ap-phone .ap-heading h1:not(.ws-sr-only) {
+  display: block; font-size: var(--question-font); white-space: normal; overflow-wrap: anywhere;
+}
+.ap-phone .ap-input :is(.mc-challenge, .iq-challenge.has-image, .aq-challenge, .tf-challenge, .am-arrange, .am-fill, .am-sort) {
+  display: flex; flex-direction: column; container-type: normal; gap: 8px;
+}
+.ap-phone .ap-input .ap-prompt { width: 100%; height: auto; padding: 0; }
+.ap-phone .ap-input .am-question-prompt {
+  display: block; font-size: var(--question-font); line-height: 1.4; overflow: visible;
+  white-space: pre-wrap; overflow-wrap: anywhere; -webkit-line-clamp: unset; font-weight: 650;
+}
+.ap-phone .mc-long-prompt .am-question-prompt::before { content: none; }
+.ap-phone :is(.mc-question-panel, .tf-statement-panel) {
+  isolation: isolate; position: relative; min-height: 50px; padding: 6px;
+}
+.ap-phone :is(.mc-mascot, .tf-mascot) { display: none; }
+.ap-phone :is(.mc-question-panel, .tf-statement-panel)::before {
+  content: ''; position: absolute; z-index: -1; inset: 0; pointer-events: none; opacity: .12;
+  background: url('/assets/mascots/arcade-reader-v1.webp') right center / contain no-repeat;
+}
+.ap-phone :is(.mc-question-copy, .tf-statement-panel, .aq-question) { display: grid; grid-template-rows: auto; gap: 4px; }
+.ap-phone .tf-long-prompt .mc-type { position: static; }
+.ap-phone .ap-input :is(.mc-options, .tf-options) { grid-template-rows: none; grid-auto-rows: auto; gap: 6px; }
+.ap-phone .ap-input .mc-answer-slot .am-choice { min-height: 44px; padding: 5px 8px; gap: 6px; border-radius: 10px; }
+.ap-phone .ap-input .mc-answer-slot .ap-choice-letter { flex-basis: 24px; height: 24px; font-size: 12px; border-radius: 6px; }
+.ap-phone .ap-input :is(.ap-token-tile, .mc-answer-slot) .ap-tile-text { display: block; height: auto; line-height: 1.3; }
+.ap-phone .ap-input .ap-tile [data-fit-text] { font-size: var(--question-font); max-height: none; overflow: visible; }
+.ap-phone .ap-input :is(.am-token, .am-sort-target, .tf-card > span, .am-fill-sentence, .am-memory-front,
+  .am-matching h3, .am-arrange h3, .am-fill h3, .am-sort h3, .am-image-clue, .ws-cell) { font-size: var(--question-font); }
+.ap-phone .tf-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ap-phone .tf-card { padding: 6px; border-radius: 10px; gap: 8px; }
+.ap-phone .tf-card > .ui-icon { width: 24px; height: 24px; }
+.ap-phone .iq-challenge .ap-picture { grid-template: clamp(68px, 17dvh, 148px) 36px / minmax(0, 1fr); gap: 4px; }
+.ap-phone .aq-challenge .aq-player { padding: 6px; }
+.ap-phone .aq-challenge .aq-signal { display: none; }
+.ap-phone .ap-inline-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(94px, 100%), 1fr)); gap: 4px; }
+.ap-phone .ap-input .am-matching { height: auto; gap: 6px; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+.ap-phone .am-matching > div { grid-template-rows: auto auto; gap: 4px; }
+.ap-phone .am-matching .ap-inline-grid { grid-template-columns: minmax(0, 1fr); }
+@supports (grid-template-rows: subgrid) {
+  .ap-phone .ap-input .am-matching { grid-template-rows: auto repeat(var(--pair-count), auto); align-items: stretch; row-gap: 4px; }
+  .ap-phone .am-matching > div { grid-row: 1 / -1; grid-template-rows: subgrid; }
+  .ap-phone .am-matching .ap-inline-grid { grid-row: 2 / -1; grid-template-rows: subgrid; }
+}
+.ap-phone .ap-selection-heading { min-height: 20px; }
+.ap-phone .ap-input :is(.am-token, .am-sort-target) { min-height: 40px; padding: 4px 6px; border-radius: 9px; }
+.ap-phone .ap-input .am-token { font-weight: 600; }
+.ap-phone .am-matching:has(.ap-page-item:nth-child(6)) .am-token { min-height: 34px; }
+.ap-phone .ap-input :is(.am-token-bank, .am-answer-zone) { height: auto; min-height: 48px; padding: 5px; border-radius: 10px; }
+.ap-phone .ap-input .am-answer-zone > p { position: static; font-size: var(--question-font); }
+.ap-phone .ap-input :is(.ap-selection-heading h3, .ap-sentence-context, .am-fill-slot .am-token > span) {
+  display: block; -webkit-line-clamp: unset; overflow: visible; overflow-wrap: anywhere;
+}
+.ap-phone .ap-input .am-fill-sentence { display: block; padding: 6px; text-align: left; line-height: 1.5; }
+.ap-phone .ap-input .ap-sentence-context { display: inline; white-space: pre-wrap; }
+.ap-phone .am-fill-slot { vertical-align: middle; margin: 2px; }
+.ap-phone .ap-sentence-area { grid-template-rows: auto; }
+.ap-phone .ap-input .am-sort-table { grid-template: auto / repeat(2, minmax(0, 1fr)); gap: 4px; }
+.ap-phone .ap-input .am-sort-column > .ap-tile { height: auto; }
+.ap-phone .am-sort-target > .ui-icon { display: none; }
+.ap-phone .ap-memory { grid-template-rows: auto auto; }
+.ap-phone .ap-input .am-memory-grid { height: auto; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: none; grid-auto-rows: 1fr; gap: 5px; }
+.ap-phone .am-memory-grid:not(:has(.am-memory-card:nth-child(5))) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ap-phone .am-memory-inner { display: grid; min-height: clamp(68px, 14dvh, 126px); }
+.ap-phone .ap-input :is(.am-memory-back, .am-memory-front) { grid-area: 1 / 1; position: relative; padding: 4px; overflow: visible; }
+.ap-phone .am-memory-front > .ap-tile-text { display: block; overflow: visible; -webkit-line-clamp: unset; }
+.ap-phone .am-memory-card.is-matched .am-memory-front svg { width: 12px; height: 12px; }
+.ap-phone .ap-targets { overflow-y: auto; }
+.ap-phone .ap-stage-word { grid-template-rows: minmax(0, 1fr) auto; }
+.ap-phone .ws-word-list .ap-inline-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ap-phone .ws-word-list [role=listitem] { font-size: var(--question-font); min-height: 20px; }
+.ap-phone .ap-footer .ws-feedback { font-size: 12px; white-space: normal; overflow-wrap: anywhere; }
+@media (max-height: 480px) and (min-width: 500px) {
+  .arcade-play.ap-phone:not(.ap-type-word-search) {
+    grid-template: 'header hud' auto 'stage stage' minmax(0, 1fr) 'footer footer' auto / minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .ap-phone:not(.ap-type-word-search) .ap-header { flex-wrap: nowrap; }
+  .ap-phone:not(.ap-type-word-search) .ap-heading { order: 0; flex: 1; }
+  .ap-phone .ap-header .mc-score { order: 0; width: auto; }
+  .ap-phone:not(.ap-type-word-search) .ap-footer { display: flex; align-items: center; gap: 6px; }
+  .ap-phone:not(.ap-type-word-search) .ap-footer > :first-child { flex: 1; }
+  .ap-phone:not(.ap-type-word-search) .ap-controls { display: flex; align-items: center; }
+  .ap-phone:not(.ap-type-word-search) .ap-controls .am-power-counts { font-size: 10px; }
+  .ap-phone:not(.ap-type-word-search) .ap-controls .am-power-button { width: auto; }
+}
+@media (orientation: landscape) {
+  .ap-phone .ws-word-list .ap-inline-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.ap-phone .ap-memory-long .am-memory-inner { min-height: 156px; }

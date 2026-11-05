@@ -1,12 +1,12 @@
 import { useLayoutEffect, useRef } from 'react'
 
 /** Fit the actual wrapped text, including loaded fonts, instead of guessing by character count. */
-export function useFitText(content: string, { minimum = 6, onOverflow }: { minimum?: number; onOverflow?: (overflow: boolean) => void } = {}) {
+export function useFitText(content: string, { minimum = 6, onOverflow, enabled = true }: { minimum?: number; onOverflow?: (overflow: boolean) => void; enabled?: boolean } = {}) {
   const ref = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const area = ref.current
     const text = area?.querySelector<HTMLElement>('[data-fit-text]')
-    if (!area || !text) return
+    if (!enabled || !area || !text) return
     const slot = text.parentElement?.classList.contains('ap-tile-text') ? text.parentElement : area
     let active = true
     const fit = () => {
@@ -35,7 +35,7 @@ export function useFitText(content: string, { minimum = 6, onOverflow }: { minim
     if (slot !== area) observer.observe(slot)
     fit()
     void document.fonts.ready.then(fit)
-    return () => { active = false; observer.disconnect() }
-  }, [content, minimum, onOverflow])
+    return () => { active = false; observer.disconnect(); text.style.removeProperty('font-size') }
+  }, [content, minimum, onOverflow, enabled])
   return ref
 }

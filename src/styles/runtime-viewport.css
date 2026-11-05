@@ -55,3 +55,7 @@
   .host-view.arena-live .clue-text { font-size: 16px; }
   .host-view.arena-live .arena-message { font-size: 12px; }
 }
+
+@media (max-width: 700px), (max-width: 960px) and (max-height: 500px) {
+  .controller-view:has(.answer-form) .controller-prompt p { font-size: 12px; overflow-wrap: anywhere; }
+}

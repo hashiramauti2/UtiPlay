@@ -363,3 +363,10 @@
 .ts-report-score { text-align:right; flex-shrink:0; }
 .ts-report-score b { font-size:17px; color:#38bdf8; display:block; }
 .ts-report-score small { font-size:10px; color:#94a3b8; }
+
+@media (max-width: 700px), (max-width: 960px) and (max-height: 500px) {
+  .ts-question.ts-device-question { height: auto; max-height: none; gap: 8px; }
+  .ts-question.ts-device-question .ts-prompt { flex: none; padding: 6px 0; }
+  .ts-question.ts-device-question :is(.ts-prompt h1, .ts-answer strong, .ts-answer-letter) { font-size: 12px; line-height: 1.4; }
+  .ts-question.ts-device-question .ts-answer { min-height: 44px; padding: 6px 8px; gap: 6px; }
+}

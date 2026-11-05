@@ -5,6 +5,7 @@ import { useUi } from '../../ui/UiContext'
 import { GameViewport } from '../shared/GameViewport'
 import { GameDialog } from '../shared/GameDialog'
 import { useGameFullscreen } from '../shared/use-game-fullscreen'
+import { usePhoneLayout } from '../shared/use-phone-layout'
 import { GameReadingContext } from '../shared/game-reading-context'
 import { formatTime } from '../word-search/engine'
 import { ArcadeChallenge } from './ArcadeChallenge'
@@ -18,6 +19,7 @@ import './multiple-choice.css'
 import './image-quiz.css'
 import './true-false.css'
 import './audio-quiz.css'
+import './arcade-phone.css'
 
 type Props = {
   run: ArcadeRun; now: number; remaining: number; score: number; index: number; count: number
@@ -31,6 +33,7 @@ type Props = {
 
 export function ArcadePlayLayout({ run, now, remaining, score, index, count, competitive = false, powerEnabled = true, blocked = false, feedback, network, presentation, onAction, onPause, onResume, onExit, exitLabel, result, resultAction, modeLabel, confirmExit = true }: Props) {
   const [menuAt, setMenuAt] = useState<{ question: string; result: boolean } | null>(null)
+  const inline = usePhoneLayout()
   const audio = useArcadeAudio()
   const fullscreen = useGameFullscreen()
   const { confirm } = useUi()
@@ -48,7 +51,7 @@ export function ArcadePlayLayout({ run, now, remaining, score, index, count, com
     if (confirmExit && competitive && !result && !await confirm({ title: 'Kembali ke lobby?', message: 'Progres tersimpan. Waktu soal tetap berjalan saat kamu meninggalkan putaran.', confirmLabel: 'Kembali ke lobby', cancelLabel: 'Lanjut bermain' })) return
     onExit()
   }
-  return <GameViewport className={`arcade-play ap-type-${q.type}${q.type === 'true-false' ? ' ap-type-multiple-choice' : ''}${result ? ' ap-result-mode' : ''}`} label="Arena Arcade">
+  return <GameViewport className={`arcade-play${inline ? ' ap-phone' : ''} ap-type-${q.type}${q.type === 'true-false' ? ' ap-type-multiple-choice' : ''}${result ? ' ap-result-mode' : ''}`} label="Arena Arcade">
     <header className="ap-header">
       <button type="button" className="ws-icon-button" aria-label={exitLabel} onClick={() => { void exit() }}><Icon name="arrowLeft" /></button>
       <Brand variant={multipleChoice ? 'landscape' : 'mark'} className="ap-brand" linked={false} />
@@ -64,8 +67,10 @@ export function ArcadePlayLayout({ run, now, remaining, score, index, count, com
       <div className="ap-time-track" aria-hidden="true"><span style={{ width: `${Math.min(100, remaining / ((run.budgetSeconds ?? (run.pack.flow && run.pack.flow.mode !== 'learn' ? q.stageSeconds ?? run.pack.flow.seconds : q.seconds)) * 1000) * 100)}%` }} /></div>
     </div>
     {result ? <section ref={resultStage} className="ap-stage ap-result arcade-scrollbar">{result}</section> : <section className={`ap-stage${q.type === 'word-search' ? ' ap-stage-word' : ''}`} aria-label={`Tantangan ${QUESTION_LABELS[q.type]}`}>
-      <fieldset className="ap-input" disabled={blocked || paused || remaining <= 0} aria-busy={blocked} inert={paused} aria-hidden={paused || undefined}>
-        <GameReadingContext.Provider value={{ allowed: !paused && !blocked && remaining > 0, clock: competitive ? `Waktu tetap berjalan · ${formatTime(Math.ceil(remaining / 1000) * 1000)}` : '' }}><ArcadeChallenge key={q.id} run={run} now={now} presentation={presentation} onAction={onAction} /></GameReadingContext.Provider>
+      <fieldset key={q.id} className="ap-input" disabled={blocked || paused || remaining <= 0} aria-busy={blocked} inert={paused} aria-hidden={paused || undefined}>
+        <GameReadingContext.Provider value={{ inline, allowed: !paused && !blocked && remaining > 0, clock: competitive ? `Waktu tetap berjalan · ${formatTime(Math.ceil(remaining / 1000) * 1000)}` : '' }}>
+          <ArcadeChallenge run={run} now={now} presentation={presentation} onAction={onAction} />
+        </GameReadingContext.Provider>
       </fieldset>
       {q.type === 'word-search' && <aside className="ap-targets" inert={paused} aria-hidden={paused || undefined}><h2>Kata incaranmu</h2><div className="ws-word-list" role="list" aria-label="Daftar kata"><PagedGrid sideControls="wide" label="daftar kata" minWidth={q.words.some((word) => word.length > 8) ? 160 : 88} rowHeight={30} maxColumns={3} items={q.words.map((word) => ({ key: word, content: <div role="listitem" className={run.found.includes(word) ? 'is-found' : ''}><span>{word}</span><Icon name={run.found.includes(word) ? 'check' : 'search'} /><span className="ws-sr-only">{run.found.includes(word) ? 'Ditemukan' : 'Belum ditemukan'}</span></div> }))} /></div></aside>}
       {paused && <div className="ap-pause"><Icon name="pause" /><h2>Tarik napas sebentar.</h2><p>Latihan dijeda. Waktu dan progresmu tetap aman.</p><button type="button" className="ui-button ui-button-primary" onClick={() => { audio.controls.start(); onResume?.() }}>Lanjut bermain</button></div>}

@@ -160,7 +160,7 @@ test.describe('Arcade with real local API and isolated test accounts', () => {
       await connect(player, 'first')
       await player.goto(url)
       await player.getByRole('button', { name: 'Mainkan', exact: true }).click()
-      await player.getByRole('button', { name: 'Baca soal', exact: true }).click()
+      await player.getByRole('button', { name: 'Menu dan cara main', exact: true }).click()
       await expect(player.getByRole('dialog')).toContainText('Waktu tetap berjalan')
       await expect(player.getByRole('heading', { name: 'Waktu habis. Terus berjuang!' })).toBeVisible({ timeout: 20_000 })
       await expect(player.getByRole('dialog')).toHaveCount(0)

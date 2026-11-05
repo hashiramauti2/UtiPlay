@@ -1,3 +1,3 @@
 import { createContext } from 'react'
 
-export const GameReadingContext = createContext({ allowed: true, clock: '' })
+export const GameReadingContext = createContext({ allowed: true, clock: '', inline: false })

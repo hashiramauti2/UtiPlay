@@ -117,7 +117,12 @@ test('ranked audio fetches its protected blob once and retries a failed fetch wi
   await expect(clip).toHaveAttribute('src', /^blob:/)
   await expect.poll(() => clip.evaluate((node: HTMLAudioElement) => node.readyState)).toBeGreaterThan(0)
   const loadedRequests = requests
-  await expect.poll(() => snapshots).toBeGreaterThanOrEqual(3)
+  // Refresh the same question while its audio is mounted.
+  for (const event of ['online', 'visibilitychange']) {
+    const before = snapshots
+    await page.evaluate(name => (name === 'online' ? window : document).dispatchEvent(new Event(name)), event)
+    await expect.poll(() => snapshots).toBeGreaterThan(before)
+  }
   expect(requests).toBe(loadedRequests)
   await expect(page).toHaveURL(new RegExp('run=' + id))
 })

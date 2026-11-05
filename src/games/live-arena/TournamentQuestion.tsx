@@ -87,7 +87,7 @@ export function TournamentQuestion({ snapshot: s, remaining, busy, connected, an
   }
 
   return (
-    <section className={'ts-question' + (reveal ? ' is-revealed' : '') + (q.prompt.length > 140 || q.options.join('').length > 260 ? ' is-dense' : '')}>
+    <section className={'ts-question' + (participant && !deviceButtons ? ' ts-device-question' : '') + (reveal ? ' is-revealed' : '') + (q.prompt.length > 140 || q.options.join('').length > 260 ? ' is-dense' : '')}>
       <div className="ts-question-heading">
         <span className="ts-kicker">{s.kind === 'tie' ? 'PEMECAH SERI · ' : ''}SOAL {number} / {total}</span>
 

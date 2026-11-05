@@ -48,6 +48,23 @@ test('host setup sends the configured hundred-player limit and question-reading 
   expect(sent).toMatchObject({ capacity: 100, roster_limit: 100, presentation: { display_mode: 'projector', reading_seconds: 5 } })
 })
 
+test('device questions show the full prompt and choices at 12px on a phone', async ({ page }) => {
+  await mockUi(page)
+  await page.setViewportSize({ width: 320, height: 568 })
+  const prompt = 'Baca kalimat ini dan pilih jawaban yang sesuai. '.repeat(10).trim()
+  const state: TournamentSnapshot = {
+    ...lobby('phone-question', 1), role: 'participant', status: 'active', phase: 'answering', count: 1,
+    presentation: { display_mode: 'devices' }, deadline: Date.now() + 60000,
+    me: { id: 'student-0', name: 'Siswa', class_name: 'VII', ready: true, answered: false, choice: null, can_answer: true },
+    question: { id: 'q1', type: 'multiple-choice', prompt, options: ['A', 'B', 'C', 'D'], seconds: 60, difficulty: 'easy', topic: '', image_url: null },
+  }
+  await page.route(API + '/api/v1/utiplay/tournaments/phone-question/snapshot', route => route.fulfill({ json: { data: state } }))
+  await page.goto('/?game=live-tournament&room=phone-question')
+  await expect(page.locator('.ts-prompt h1')).toHaveText(prompt)
+  await expect(page.locator('.ts-prompt h1')).toHaveCSS('font-size', '12px')
+  await expect(page.locator('.ts-answer strong').last()).toHaveCSS('font-size', '12px')
+})
+
 async function connect(page: Page, host = false) {
   await page.route(API + '/**', route => route.continue({ url: route.request().url().replace(API, fixture!.api), headers: { ...route.request().headers(), ...(host ? { Authorization: 'Bearer ' + fixture!.teacher_token } : {}) } }))
 }

@@ -30,10 +30,11 @@ async function speechMock(page: Page, mode: 'available' | 'unsupported' | 'denie
     Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { cancel() {}, getVoices: () => [], speak(utterance: { onend?: () => void }) { setTimeout(() => utterance.onend?.(), 10) } } })
   }, { mode })
 }
-async function fixture(page: Page, options: { kind?: LabKind; guest?: boolean; speech?: 'available' | 'unsupported' | 'denied'; failAnswer?: boolean; finished?: boolean; audioClip?: boolean; audioUrl?: string; packs?: LabCatalog[]; continuing?: LabRun | null } = {}) {
+async function fixture(page: Page, options: { kind?: LabKind; guest?: boolean; speech?: 'available' | 'unsupported' | 'denied'; failAnswer?: boolean; finished?: boolean; audioClip?: boolean; audioUrl?: string; packs?: LabCatalog[]; continuing?: LabRun | null; readingText?: string } = {}) {
   await mockUi(page, options.guest ? 'guest' : 'teacher')
   await speechMock(page, options.speech)
   let run = sample(options.kind)
+  if (options.readingText) { run.task!.prompt = options.readingText; run.task!.text = options.readingText }
   if (options.audioClip) run.task!.audio_url = '/assets/language-lab/english-4.mp3'
   if (options.audioUrl) run.task!.audio_url = options.audioUrl
   const commands: { command_id: string; action: string; source: LabSource; answer: string; sequence: number }[] = []
@@ -74,6 +75,18 @@ async function fixture(page: Page, options: { kind?: LabKind; guest?: boolean; s
   })
   return { commands }
 }
+
+test('long speaking instructions and reading text wrap on the phone', async ({ page }) => {
+  const text = 'Read the full sentence and say it clearly. '.repeat(10).trim()
+  await page.setViewportSize({ width: 320, height: 568 })
+  await fixture(page, { readingText: text })
+  await page.goto('/?game=language-lab&run=lab-run')
+  for (const selector of ['.ll-task-intro h1', '.ll-target']) {
+    await expect(page.locator(selector)).toHaveText(text)
+    await expect(page.locator(selector)).toHaveCSS('font-size', '12px')
+  }
+  await expect(page.getByRole('button', { name: /Buka instruksi lengkap|Buka teks bacaan/ })).toHaveCount(0)
+})
 
 for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }, { width: 320, height: 568 }]) {
   test('speaking fits one viewport and saves a microphone transcript ' + viewport.width, async ({ page }) => {

@@ -308,3 +308,9 @@
  .ll-link { min-height:28px; }
  .ll-save-note { font-size:10px; }
 }
+
+.ll-exercise.ll-phone { overflow-y: auto; justify-content: safe center; align-content: safe center; }
+.ll-phone :is(.ll-task-intro h1, .ll-target, .ll-help-text, .ll-transcript, .ll-choices .ll-button, .ll-order .ll-button) {
+  font-size: 12px; line-height: 1.4; overflow-wrap: anywhere;
+}
+.ll-phone .ll-choices .ll-button { min-height: 44px; padding: 6px; }

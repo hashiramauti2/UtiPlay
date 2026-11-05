@@ -4,6 +4,7 @@ import { Icon } from '../../ui/Icon'
 import { canAccessStudio } from '../../auth/studio-access'
 import { playApi, playLoginUrl, PlayApiError, type PlaySession } from '../../services/play-api'
 import { labApi, labError, LAB_LABELS, LAB_DIFFICULTIES, type LabAttempt, type LabCatalog, type LabCatalogPage, type LabPage, type LabRun, type LabSource, type LabSummary } from '../../services/language-lab-api'
+import { usePhoneLayout } from '../shared/use-phone-layout'
 import { GameViewport } from '../shared/GameViewport'
 import { GameDialog } from '../shared/GameDialog'
 import { HeroAtmosphere } from '../../landing/HeroAtmosphere'
@@ -184,6 +185,7 @@ function LabSession({ id, onExit, onCatalog }: { id: string; onExit: () => void;
 }
 
 function LabExercise({ run, busy, onAnswer, onNext }: { run: LabRun; busy: boolean; onAnswer: (answer: string, source: LabSource) => void; onNext: () => void }) {
+  const inline = usePhoneLayout()
   const task = run.task!
   const speech = useLabSpeech()
   const speaking = task.kind.startsWith('speak-')
@@ -200,12 +202,12 @@ function LabExercise({ run, busy, onAnswer, onNext }: { run: LabRun; busy: boole
   const value = task.kind === 'listen-order' ? ordered.map(i => task.words[i]).join(' ') : speaking && !typing ? speech.transcript : answer
   const source: LabSource = speaking ? (typing ? 'typing' : 'microphone') : help ? 'reading' : task.kind === 'listen-choice' ? 'choice' : task.kind === 'listen-order' ? 'order' : 'typing'
   const submit = () => { speech.stopAudio(); onAnswer(value, source) }
-  return <section className="ll-exercise"><div className="ll-task-intro"><p className="ll-kicker">{LAB_LABELS[task.kind]}</p><h1>{task.prompt.length > 180 ? 'Ikuti petunjuk latihan ini.' : task.prompt}</h1>
-    {task.prompt.length > 180 && <button className="ll-button" onClick={() => setContext(true)}>Buka instruksi lengkap</button>}
-    {task.text && (task.text.length > 90 ? <button className="ll-button" onClick={() => setReading(true)}>Buka teks bacaan</button> : <p className="ll-target" lang="en">{task.text}</p>)}
+  return <section className={inline ? "ll-exercise ll-phone" : "ll-exercise"}><div className="ll-task-intro"><p className="ll-kicker">{LAB_LABELS[task.kind]}</p><h1>{!inline && task.prompt.length > 180 ? 'Ikuti petunjuk latihan ini.' : task.prompt}</h1>
+    {!inline && task.prompt.length > 180 && <button className="ll-button" onClick={() => setContext(true)}>Buka instruksi lengkap</button>}
+    {task.text && (!inline && task.text.length > 90 ? <button className="ll-button" onClick={() => setReading(true)}>Buka teks bacaan</button> : <p className="ll-target" lang="en">{task.text}</p>)}
     {task.speech_text && <div className="ll-actions"><button className="ll-button ll-audio" disabled={speech.listening || busy} onClick={() => speech.playing ? speech.stopAudio() : speech.speak(task.speech_text, false, task.audio_url)}><Icon name={speech.playing ? 'pause' : 'play'} />{speech.playing ? 'Hentikan contoh' : 'Dengarkan contoh'}</button><button className="ll-button" disabled={speech.listening || busy} onClick={() => speech.speak(task.speech_text, true, task.audio_url)}>Lebih lambat</button>
       {!task.text && !speaking && <button className="ll-link" onClick={() => setHelp(true)}>Teks bantuan</button>}</div>}
-    {help && <p className="ll-help-text" lang="en">{task.speech_text.length > 90 ? <button className="ll-button" onClick={() => setReading(true)}>Buka teks bantuan</button> : task.speech_text}<small>Dicatat sebagai latihan dengan teks bantuan.</small></p>}
+    {help && <p className="ll-help-text" lang="en">{!inline && task.speech_text.length > 90 ? <button className="ll-button" onClick={() => setReading(true)}>Buka teks bantuan</button> : task.speech_text}<small>Dicatat sebagai latihan dengan teks bantuan.</small></p>}
     {speaking && <p className="ll-muted ll-speech-note">Ucapkan dalam bahasa Inggris. Periksa hasil deteksi sebelum mengirim. Skor mengukur kecocokan kata, belum pelafalan.</p>}
   </div><div className="ll-answer-area">
     {speaking && !typing ? <div className="ll-speaking"><button className={'ll-mic' + (speech.listening ? ' ll-recording' : '')} disabled={!canAnswer || !speech.supported} onClick={() => speech.listening ? speech.stop() : speech.start()}><Icon name="mic" /><span>{speech.listening ? 'Selesai bicara' : 'Mulai bicara'}</span></button>

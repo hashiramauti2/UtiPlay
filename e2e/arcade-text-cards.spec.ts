@@ -44,15 +44,15 @@ async function expectReadableCards(cards: Locator) {
   await expect.poll(() => cards.locator('[data-fit-text]').evaluateAll(nodes => nodes.flatMap(node => {
     const slot = node.parentElement!
     const fontSize = parseFloat(getComputedStyle(node).fontSize)
-    return node.scrollHeight > slot.clientHeight + 1 || node.scrollWidth > slot.clientWidth + 1 || getComputedStyle(slot).webkitLineClamp !== 'none' || fontSize < 12 ? [{ text: node.textContent, fontSize, width: slot.clientWidth, height: slot.clientHeight }] : []
+    return node.scrollHeight > slot.clientHeight + 1 || node.scrollWidth > slot.clientWidth + 1 || getComputedStyle(slot).webkitLineClamp !== 'none' || (node.closest('.ap-phone') ? fontSize < 10 || fontSize > 12 : fontSize < 12) ? [{ text: node.textContent, fontSize, width: slot.clientWidth, height: slot.clientHeight }] : []
   }))).toEqual([])
   const boxes = await cards.evaluateAll(nodes => nodes.map(node => {
     const box = node.getBoundingClientRect()
-    return { width: box.width, height: box.height }
+    return { width: box.width, height: box.height, phone: !!node.closest('.ap-phone') }
   }))
   for (const box of boxes) {
     expect(Math.abs(box.width - boxes[0].width)).toBeLessThan(1)
-    expect(Math.abs(box.height - boxes[0].height)).toBeLessThan(1)
+    if (!box.phone) expect(Math.abs(box.height - boxes[0].height)).toBeLessThan(1)
   }
 }
 
@@ -140,6 +140,13 @@ test('existing matching questions keep all pairs accessible in pages of at most 
   await expect(left.locator('.ap-tile')).toHaveCount(3)
   for (const pair of question.pairs.slice(5)) await expect(left.getByRole('button', { name: pair.left, exact: true })).toBeVisible()
   await expectArcadeViewport(page)
+  await page.setViewportSize({ width: 320, height: 568 })
+  await expect(page.locator('.am-matching .ap-pagination')).toHaveCount(0)
+  await expect(left.locator('.ap-tile')).toHaveCount(8)
+  const right = page.getByRole('group', { name: 'Sisi kanan' }).locator('.ap-tile')
+  await expect(right).toHaveCount(8)
+  await expect(right.last()).toBeInViewport({ ratio: 1 })
+  await page.screenshot({ path: 'test-results/matching-eight-phone.png', animations: 'disabled' })
 })
 
 for (const mode of ['practice', 'online'] as const) for (const count of [4, 5]) for (const [width, height] of [[320, 568], [390, 844], [1280, 600], [1366, 650], [1920, 880]]) {

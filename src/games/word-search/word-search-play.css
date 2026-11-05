@@ -61,3 +61,14 @@
 .solo-play .ws-round-heading > div:first-of-type { flex: 1; min-width: 0; }
 @media (max-width: 700px) { .solo-play .solo-brand { display: none; } }
 @media (max-height: 480px) and (min-width: 500px) { .solo-play .solo-brand { display: none; } .solo-play .ws-round-heading > div:first-of-type { display: none; } }
+
+@media (max-width: 700px), (max-width: 960px) and (max-height: 500px) {
+  .solo-play .ws-cell { font-size: 12px; }
+  .solo-play .ws-word-list { overflow-y: auto; }
+  .solo-play .ap-inline-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(68px, 1fr)); gap: 3px; }
+  .solo-play .ws-word-list [role=listitem] { min-height: 20px; overflow-wrap: anywhere; }
+}
+@media (max-width: 700px) and (min-height: 481px) {
+  .solo-play .ws-round-layout { grid-template-rows: minmax(0, 1fr) auto; }
+  .solo-play .ws-word-panel { grid-template-rows: auto 44px; }
+}

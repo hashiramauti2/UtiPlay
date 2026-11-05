@@ -151,9 +151,7 @@ test('help pauses practice, fullscreen fallback preserves the board, resize canc
 test('four long choices remain fully readable and submit the original answer index', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 }); await mockUi(page)
   await load(page, maximum[2])
-  await page.getByRole('button', { name: 'Baca soal', exact: true }).click()
-  await expect(page.getByRole('dialog')).toContainText((maximum[2] as { prompt: string }).prompt)
-  await page.getByRole('button', { name: 'Tutup detail' }).click()
+  await expect(page.locator('.am-question-prompt')).toHaveText((maximum[2] as { prompt: string }).prompt)
   await expect(page.locator('.am-choice')).toHaveCount(4)
   await expect(page.getByRole('button', { name: 'pilihan jawaban: halaman berikutnya', exact: true })).toHaveCount(0)
   await expect(page.locator('.ap-inspect')).toHaveCount(0)
@@ -172,8 +170,11 @@ for (const [width, height] of [[320, 568], [360, 640], [390, 844], [568, 320], [
     await load(page, base)
     await fit(page)
     const shortSize = await page.locator('.mc-answer-slot [data-fit-text]').first().evaluate((node) => parseFloat(getComputedStyle(node).fontSize))
-    await expect(page.locator('.mc-mascot')).toBeVisible()
-    expect(await page.locator('.mc-mascot').evaluate((node) => (node as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
+    const phone = width <= 700 || height <= 480
+    if (phone) {
+      await expect(page.locator('.mc-mascot')).toBeHidden()
+      expect(await page.locator('.mc-question-panel').evaluate(node => getComputedStyle(node, '::before').backgroundImage)).toContain('arcade-reader')
+    } else await expect(page.locator('.mc-mascot')).toBeVisible()
     // Measure fixed slots: the pointer can hover a newly revealed button and lift it by 2px.
     const cards = await page.locator('.mc-answer-slot').evaluateAll((nodes) => nodes.map((node) => { const r = node.getBoundingClientRect(); return { x: r.x, y: r.y } }))
     if (width <= 700 && height > 480) {
@@ -185,7 +186,8 @@ for (const [width, height] of [[320, 568], [360, 640], [390, 844], [568, 320], [
     await fit(page)
     await expectArcadeFittedText(page, '.mc-challenge')
     const longSize = await page.locator('.mc-answer-slot [data-fit-text]').first().evaluate((node) => parseFloat(getComputedStyle(node).fontSize))
-    expect(longSize).toBeLessThan(shortSize)
+    if (phone) expect(longSize).toBe(shortSize)
+    else expect(longSize).toBeLessThan(shortSize)
     await expect(page.locator('.am-choice')).toHaveCount(4)
     if (width === 390 || width === 1366) await page.screenshot({ path: `test-results/multiple-choice-long-${width}.png` })
     await page.setViewportSize({ width: height, height: width })
@@ -272,8 +274,7 @@ test('Memory retains positions on flip and resize and hides details while paused
   await cards.nth(0).click()
   await expect.poll(layout).toEqual(before)
   const label = await cards.nth(0).getAttribute('aria-label')
-  await page.getByRole('button', { name: 'Baca kartu terbuka', exact: true }).click()
-  await expect(page.getByRole('dialog')).toContainText(label!)
+  await expect(cards.nth(0).locator('.am-memory-front')).toContainText(label!.split(': ')[1])
   await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, value: true }); document.dispatchEvent(new Event('visibilitychange')) })
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, value: false }); document.dispatchEvent(new Event('visibilitychange')) })
@@ -324,9 +325,7 @@ test('competitive details show a live timer, reconcile timeout, and retain retry
   })
   await page.goto('/?game=arcade&view=play&run=online-viewport')
   await fit(page)
-  await page.getByRole('button', { name: 'Baca soal', exact: true }).click()
-  await expect(page.getByRole('dialog')).toContainText('Waktu tetap berjalan')
-  await page.getByRole('button', { name: 'Tutup detail' }).click()
+  await expect(page.locator('.am-question-prompt')).toHaveText((q as { prompt: string }).prompt)
   expect(ids).toEqual([])
   await page.locator('.am-choice').first().click()
   await expect(page.getByRole('button', { name: 'Kirim ulang tindakan', exact: true })).toBeVisible()
@@ -363,6 +362,7 @@ test('expired login keeps the login link reachable without replaying an answer',
 for (const overlay of ['Baca soal', 'Menu dan cara main']) {
   test(`server timeout closes ${overlay} and exposes the next action`, async ({ page }) => {
     await mockUi(page); await page.setViewportSize({ width: 320, height: 568 })
+    if (overlay === 'Baca soal') await page.setViewportSize({ width: 1024, height: 768 })
     let snapshot = onlineSnapshot(maximum[2])
     await page.route('**/api/v1/utiplay/arcade/runs/online-viewport', (route) => route.fulfill({ json: { data: snapshot } }))
     await page.goto('/?game=arcade&view=play&run=online-viewport')
