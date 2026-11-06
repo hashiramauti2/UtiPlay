@@ -202,8 +202,9 @@ export function googleLoginUrl(returnTo: string): string {
   return `${PLAY_API_BASE_URL}/auth/google/redirect?return_to=${encodeURIComponent(providerLoginReturnTo(returnTo))}`
 }
 
-export function utiverseLoginUrl(returnTo: string): string {
-  return `${PLAY_API_BASE_URL}/auth/utiverse/redirect?return_to=${encodeURIComponent(providerLoginReturnTo(returnTo))}`
+export function utiverseLoginUrl(returnTo: string, mode?: 'silent'): string {
+  const destination = encodeURIComponent(providerLoginReturnTo(returnTo))
+  return `${PLAY_API_BASE_URL}/auth/utiverse/redirect?return_to=${destination}${mode === 'silent' ? '&mode=silent' : ''}`
 }
 
 function providerLoginReturnTo(value: string): string {
@@ -287,8 +288,8 @@ export class PlayApiClient {
     this.csrfToken = null
   }
 
-  async authProviders(): Promise<{ google: boolean; uticlass: boolean; utiverse?: boolean }> {
-    const payload = await this.request<{ data: { google: boolean; uticlass: boolean; utiverse?: boolean } }>('/api/v1/auth/providers', {}, false, ACCOUNT_CHECK_TIMEOUT_MS)
+  async authProviders(): Promise<{ google: boolean; uticlass: boolean; utiverse?: boolean; utiverse_probe?: string | null }> {
+    const payload = await this.request<{ data: { google: boolean; uticlass: boolean; utiverse?: boolean; utiverse_probe?: string | null } }>('/api/v1/auth/providers', {}, false, ACCOUNT_CHECK_TIMEOUT_MS)
     return payload.data
   }
 

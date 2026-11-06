@@ -206,6 +206,33 @@ test('guest can choose Utiverse registration or UtiClass from landing', async ({
   await expect(page.getByRole('link', { name: 'Lanjutkan dengan Google' })).toHaveCount(0)
 })
 
+for (const launch of ['homepage', 'account portal'] as const) {
+  test(`Utiverse opens a player session from the ${launch} without another click`, async ({ page }) => {
+    const { state } = await mockAuth(page)
+    const frontend = 'http://127.0.0.1:5174'
+    const probe = 'https://id.utiverse.test/sso/ready'
+    const cors = { 'Access-Control-Allow-Origin': frontend, 'Access-Control-Allow-Credentials': 'true' }
+    let probeCount = 0
+    await page.route(`${API}/api/v1/auth/providers`, (route) =>
+      route.fulfill({ headers: cors, json: { data: { google: true, uticlass: true, utiverse: true, utiverse_probe: probe } } }),
+    )
+    await page.route(probe, (route) => {
+      probeCount++
+      return route.fulfill({ headers: cors, json: { ready: true } })
+    })
+    await page.route(`${API}/auth/utiverse/redirect?**`, (route) => {
+      expect(new URL(route.request().url()).searchParams.get('mode')).toBe(launch === 'homepage' ? 'silent' : null)
+      state.authenticated = true
+      return route.fulfill({ status: 302, headers: { Location: `${frontend}/auth/callback?return_to=%2F` } })
+    })
+
+    await page.goto(launch === 'homepage' ? '/' : '/?sso=1')
+    await expect(page.getByRole('button', { name: 'Menu akun Public Player', exact: true })).toBeVisible()
+    await expect(page).toHaveURL(`${frontend}/`)
+    expect(probeCount).toBe(launch === 'homepage' ? 1 : 0)
+  })
+}
+
 for (const [width, height] of [[320, 568], [390, 844], [844, 390], [1280, 720], [1920, 880]]) {
   test(`icon login stays side by side and fits at ${width}x${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height })

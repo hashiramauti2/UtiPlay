@@ -4,6 +4,7 @@ import { AppHeader } from '../ui/AppHeader'
 import { Brand } from '../ui/Brand'
 import { Icon, type IconName } from '../ui/Icon'
 import { StudioLink } from '../auth/StudioLink'
+import { useUtiverseSignIn } from '../auth/useUtiverseSignIn'
 import { HeroAtmosphere } from './HeroAtmosphere'
 import './landing.css'
 import { InstallApp } from '../pwa/InstallApp'
@@ -33,6 +34,7 @@ function ModeCard({ mode }: { mode: typeof modes[number] }) {
 }
 
 export function LandingPage({ unknownGame }: { unknownGame: string | null }) {
+  useUtiverseSignIn()
   const [headerScrolled, setHeaderScrolled] = useState(false)
 
   return <div className={`arcade-shell arcade-scrollbar${headerScrolled ? ' arcade-is-scrolled' : ''}`} onScroll={(event) => setHeaderScrolled(event.currentTarget.scrollTop > 16)}>
