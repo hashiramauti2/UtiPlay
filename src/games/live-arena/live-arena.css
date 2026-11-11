@@ -213,7 +213,21 @@
 .live-phone .live-options { min-height: max-content; }
 .live-phone .live-options button { height: auto; }
 .live-phone .live-choice-label { flex: none; }
-/* Match Arcade's phone reading size; long copy wraps in the scrollable stage. */
-.live-phone.live-battle { --question-font: clamp(15px, 4vw, 19px); }
-.live-phone.live-battle .live-question h1,
-.live-phone.live-battle .live-choice-label strong { font-size: var(--question-font); line-height: 1.35; }
+/* Like Arcade, share the available height between the prompt and answers, then fit
+   the full text inside each slot. Reserve readable wrapping before allowing scroll. */
+.live-phone.live-battle .live-stage { display: flex; flex-direction: column; align-items: stretch; }
+.live-phone.live-battle .live-question { flex: 1 0 auto; }
+.live-phone.live-battle .live-prompt-fit { --fit-max: 29; flex: 1 0 auto; }
+.live-phone.live-battle .live-options { flex: 2 0 auto; align-content: stretch; grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(min-content, 1fr); }
+.live-phone.live-battle .live-choice-slot { --fit-max: 25; }
+.live-phone.live-battle .live-options button { height: 100%; min-height: 44px; padding: 8px 10px; }
+.live-phone.live-battle .live-choice-label { flex: 1 0 auto; }
+.live-phone.live-battle [data-floor-copy] { position: relative; line-height: 1.35; }
+.live-phone.live-battle [data-floor-copy]::before {
+  content: attr(data-floor-copy); visibility: hidden; display: block; width: 100%; flex-shrink: 0;
+  font-size: 15px; line-height: inherit; white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.live-phone.live-battle [data-floor-copy] > [data-fit-text] {
+  display: block; position: absolute; top: 50%; left: 0; transform: translateY(-50%); width: 100%;
+  margin: 0; line-height: inherit; white-space: pre-wrap; overflow-wrap: anywhere;
+}

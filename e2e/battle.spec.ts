@@ -79,11 +79,11 @@ for (const kind of ['private', 'queue'] as const) test(`Battle ${kind} lobby sho
   await page.screenshot({ path: `test-results/battle-lobby-${kind}.png`, fullPage: true })
 })
 
-for (const [width, height] of [[320, 568], [390, 844], [568, 320]]) test(`Battle phone reading matches Arcade at ${width}x${height}`, async ({ page }) => {
+for (const [width, height] of [[320, 568], [390, 844], [568, 320]]) for (const longCopy of [false, true]) test(`Battle phone reading matches Arcade at ${width}x${height}, long=${longCopy}`, async ({ page }) => {
   await page.setViewportSize({ width, height })
   await mockUi(page)
-  const prompt = 'Bacalah soal berikut dengan teliti sebelum menjawab. '.repeat(6)
-  const options = Array.from({ length: 4 }, (_, i) => `Pilihan ${i + 1}: ` + 'Jawaban panjang tetap harus terbaca seluruhnya. '.repeat(3))
+  const prompt = longCopy ? 'Bacalah soal berikut dengan teliti sebelum menjawab. '.repeat(6) : 'Umat Islam diwajibkan berpuasa sebulan penuh pada bulan?'
+  const options = longCopy ? Array.from({ length: 4 }, (_, i) => `Pilihan ${i + 1}: ` + 'Jawaban panjang tetap harus terbaca seluruhnya. '.repeat(3)) : ['Ramadhan', 'Syawal', 'Muharram', 'Dzulhijjah']
   let submitted: unknown
   const room: LiveSnapshot = {
     id: 'reading-room', pin: 'B123456', mode: 'battle-private', ruleset: 'battle-private.v1', title: 'Tes keterbacaan',
@@ -102,9 +102,11 @@ for (const [width, height] of [[320, 568], [390, 844], [568, 320]]) test(`Battle
   await expect(page.locator('.live-question h1')).toHaveText(prompt.trim())
   const text = page.locator('.live-question h1, .live-choice-label strong')
   await expect(text).toHaveCount(5)
-  const expected = Math.min(19, Math.max(15, width * .04))
   for (const node of await text.all()) {
-    expect(await node.evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeCloseTo(expected, 1)
+    const font = await node.evaluate(el => parseFloat(getComputedStyle(el).fontSize))
+    expect(font).toBeGreaterThanOrEqual(15)
+    expect(font).toBeLessThanOrEqual(29)
+    if (!longCopy && height > width) expect(font).toBeGreaterThanOrEqual(width >= 390 ? 24 : 19)
     expect(await node.evaluate(el => el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1)).toBe(true)
   }
   const arena = page.getByRole('region', { name: 'Arena Battle', exact: true })
@@ -116,7 +118,24 @@ for (const [width, height] of [[320, 568], [390, 844], [568, 320]]) test(`Battle
   await last.click()
   await expect.poll(() => submitted).toMatchObject({ round: 0, choice: 3 })
   await expect(page.getByRole('button', { name: 'Menyerah', exact: true })).toBeInViewport()
-  await page.screenshot({ path: `test-results/battle-reading-${width}.png` })
+  await page.screenshot({ path: `test-results/battle-reading-${width}-${longCopy}.png` })
+  if (!longCopy && width === 390) {
+    room.round_phase = 'revealed'
+    room.question!.answer = 0
+    await page.reload()
+    await expect(page.getByText('Jawaban benar', { exact: true })).toBeVisible()
+    await expect(page.locator('.live-options button').last()).toBeInViewport()
+    await page.screenshot({ path: 'test-results/battle-reading-revealed.png' })
+    room.round_phase = 'answering'
+    room.question = { ...room.question!, type: 'image-quiz', imageUrl: '/assets/brand/pwa-192.png', imageAlt: 'Gambar soal' }
+    await page.reload()
+    await expect(page.getByRole('img', { name: 'Gambar soal', exact: true })).toBeVisible()
+    await expect(page.locator('.live-options button').last()).toBeInViewport()
+    room.question = { title: 'Benar salah', type: 'true-false', prompt, seconds: 300 }
+    await page.reload()
+    await page.getByRole('button', { name: 'Benar', exact: true }).click()
+    await expect.poll(() => submitted).toMatchObject({ round: 0, choice: true })
+  }
 })
 
 test.describe('Battle with the isolated API', () => {

@@ -150,7 +150,8 @@ function LiveRoom({ id, onEnter }: { id: string; onEnter: (room: LiveSnapshot) =
   const rematchCommand = useRef(crypto.randomUUID())
   const phone = usePhoneLayout()
   const inline = phone && snapshot?.role === 'participant'
-  const promptFit = useFitText(snapshot?.question?.prompt ?? '', { enabled: !inline })
+  const fitPhone = inline && battle
+  const promptFit = useFitText(snapshot?.question?.prompt ?? '', { enabled: !inline || fitPhone, minimum: fitPhone ? 15 : 6 })
   const terminal = !!snapshot && ['finished', 'cancelled', 'expired'].includes(snapshot.status)
   useEffect(() => { const timer = setInterval(() => setNow(Date.now()), 200); return () => clearInterval(timer) }, [])
   const joinUrl = snapshot && !automatic ? window.location.origin + roomJoinPath(snapshot.pin) : ''
@@ -215,8 +216,8 @@ function LiveRoom({ id, onEnter }: { id: string; onEnter: (room: LiveSnapshot) =
     <ClassroomStatus snapshot={snapshot} />
     <main className="live-stage">
       {snapshot.status === 'countdown' ? <div className="live-countdown"><p>Bersiap untuk bermain</p><h1>{Math.ceil(remaining / 1000)}</h1></div> : question && <>
-        <section className="live-question"><div ref={promptFit} className="live-prompt-fit"><h1 data-fit-text>{!inline && question.prompt.length > 180 ? question.prompt.slice(0, 180) + '…' : question.prompt}</h1></div>{!inline && (question.prompt.length > 180 || question.type === 'image-quiz' || choices.some(option => option.label.length > 80)) && <button className="ui-button" onClick={() => setDialog('question')}>Baca soal lengkap</button>}{question.imageUrl && <img src={liveImageUrl(question.imageUrl)} alt={question.imageAlt ?? 'Gambar soal'} />}</section>
-        <div className="live-options" role="group" aria-label="Pilihan jawaban">{choices.map((option, index) => <LiveChoiceButton inline={inline} key={index} label={(question.type === 'true-false' ? '' : String.fromCharCode(65 + index) + '. ') + option.label} selected={snapshot.me?.choice === option.value && snapshot.me.answered === true} correct={revealed && question.answer === option.value} disabled={host || disabled || remaining <= 0 && !revealed || snapshot.status !== 'active' || snapshot.round_phase !== 'answering' || snapshot.me?.answered === true} onChoose={() => choose(option.value)} />)}</div>
+        <section className="live-question"><div ref={promptFit} className="live-prompt-fit" data-floor-copy={fitPhone ? question.prompt : undefined}><h1 data-fit-text>{!inline && question.prompt.length > 180 ? question.prompt.slice(0, 180) + '…' : question.prompt}</h1></div>{!inline && (question.prompt.length > 180 || question.type === 'image-quiz' || choices.some(option => option.label.length > 80)) && <button className="ui-button" onClick={() => setDialog('question')}>Baca soal lengkap</button>}{question.imageUrl && <img src={liveImageUrl(question.imageUrl)} alt={question.imageAlt ?? 'Gambar soal'} />}</section>
+        <div className="live-options" role="group" aria-label="Pilihan jawaban">{choices.map((option, index) => <LiveChoiceButton inline={inline} fitPhone={fitPhone} key={index} label={(question.type === 'true-false' ? '' : String.fromCharCode(65 + index) + '. ') + option.label} selected={snapshot.me?.choice === option.value && snapshot.me.answered === true} correct={revealed && question.answer === option.value} disabled={host || disabled || remaining <= 0 && !revealed || snapshot.status !== 'active' || snapshot.round_phase !== 'answering' || snapshot.me?.answered === true} onChoose={() => choose(option.value)} />)}</div>
       </>}
     </main>
     <footer className="live-controls">{message}{fullscreen.error && <p role="alert">{fullscreen.error}</p>}<p role="status">{snapshot.status === 'paused' ? 'Guru menjeda ronde. Jawaban belum dapat dikirim.' : revealed ? snapshot.me?.result ? boss ? snapshot.me.result.correct ? 'Benar! Kontribusimu tercatat untuk kelas.' : 'Belum tepat. Mari lanjut bersama.' : `${snapshot.me.result.correct ? 'Benar!' : 'Belum tepat.'} +${snapshot.me.result.practice ? snapshot.me.result.practice_points : snapshot.me.result.points} poin${snapshot.me.result.practice ? ' latihan' : ''}` : battle ? 'Pembahasan otomatis. Ronde berikutnya segera dimulai.' : 'Pembahasan dibuka oleh guru.' : snapshot.round_phase === 'locked' ? 'Jawaban terkunci. Menunggu pembahasan guru.' : snapshot.me?.answered ? battle ? 'Jawaban diterima. Menunggu lawan menjawab atau waktu habis.' : 'Jawaban diterima. Menunggu guru membuka pembahasan.' : host ? 'Pantau jumlah jawaban, lalu kunci saat semua siap.' : 'Sekali menjawab, pilihanmu terkunci sampai pembahasan.'}</p>
@@ -229,9 +230,9 @@ function LiveRoom({ id, onEnter }: { id: string; onEnter: (room: LiveSnapshot) =
   </GameViewport>
 }
 
-function LiveChoiceButton({ inline, label, selected, correct, disabled, onChoose }: { inline: boolean; label: string; selected: boolean; correct: boolean; disabled: boolean; onChoose: () => void }) {
-  const fit = useFitText(label, { enabled: !inline })
-  return <div ref={fit} className="live-choice-slot"><button className={`${selected ? 'is-selected' : ''}${correct ? ' is-correct' : ''}`} disabled={disabled} onClick={onChoose}><span className="ap-tile-text live-choice-label"><strong data-fit-text>{label}</strong></span>{correct && <small>Jawaban benar</small>}</button></div>
+function LiveChoiceButton({ inline, fitPhone, label, selected, correct, disabled, onChoose }: { inline: boolean; fitPhone: boolean; label: string; selected: boolean; correct: boolean; disabled: boolean; onChoose: () => void }) {
+  const fit = useFitText(label, { enabled: !inline || fitPhone, minimum: fitPhone ? 15 : 6 })
+  return <div ref={fit} className="live-choice-slot"><button className={`${selected ? 'is-selected' : ''}${correct ? ' is-correct' : ''}`} disabled={disabled} onClick={onChoose}><span className="ap-tile-text live-choice-label" data-floor-copy={fitPhone ? label : undefined}><strong data-fit-text>{label}</strong></span>{correct && <small>Jawaban benar</small>}</button></div>
 }
 
 function ParticipantList({ snapshot }: { snapshot: LiveSnapshot }) {
