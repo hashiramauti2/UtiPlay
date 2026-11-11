@@ -209,7 +209,7 @@ function LiveRoom({ id, onEnter }: { id: string; onEnter: (room: LiveSnapshot) =
   const remaining = snapshot.status === 'paused' ? snapshot.remaining_ms ?? 0 : Math.max(0, (snapshot.deadline ?? room.serverNow(now)) - room.serverNow(now))
   const revealed = snapshot.round_phase === 'revealed'
   const choices: { value: LiveChoice; label: string }[] = question?.type === 'true-false' ? [{ value: true, label: 'Benar' }, { value: false, label: 'Salah' }] : question?.options?.map((label, index) => ({ value: index, label })) ?? []
-  return <GameViewport className={inline ? 'live-active live-phone' : 'live-active'} label={"Arena " + label}>
+  return <GameViewport className={`live-active${inline ? ' live-phone' : ''}${battle ? ' live-battle' : ''}`} label={"Arena " + label}>
     <header className="live-active-header"><Brand variant="landscape" linked={false} /><span>{label} · {host ? 'Host' : battle ? 'Pemain' : 'Peserta'}</span><button className="ui-button live-fullscreen" aria-label={fullscreen.active ? 'Keluar layar penuh' : 'Layar penuh'} aria-pressed={fullscreen.active} disabled={fullscreen.pending} onClick={() => { void fullscreen.toggle() }}><Icon name={fullscreen.active ? 'minimize' : 'fullscreen'} /></button></header>
     <div className="live-hud"><span>Soal {snapshot.round + 1}/{snapshot.count}</span><button className="ui-button" onClick={() => setDialog('participants')}>Peserta · {snapshot.answered_count}/{snapshot.participants.length}</button><strong aria-label="Sisa waktu">{snapshot.status === 'paused' ? 'Jeda' : snapshot.deadline ? Math.ceil(remaining / 1000) + ' dtk' : 'Terkunci'}</strong></div>
     <ClassroomStatus snapshot={snapshot} />

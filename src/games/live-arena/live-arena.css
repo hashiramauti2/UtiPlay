@@ -213,3 +213,7 @@
 .live-phone .live-options { min-height: max-content; }
 .live-phone .live-options button { height: auto; }
 .live-phone .live-choice-label { flex: none; }
+/* Match Arcade's phone reading size; long copy wraps in the scrollable stage. */
+.live-phone.live-battle { --question-font: clamp(15px, 4vw, 19px); }
+.live-phone.live-battle .live-question h1,
+.live-phone.live-battle .live-choice-label strong { font-size: var(--question-font); line-height: 1.35; }

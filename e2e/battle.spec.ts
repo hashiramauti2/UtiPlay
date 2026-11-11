@@ -76,6 +76,46 @@ for (const kind of ['private', 'queue'] as const) test(`Battle ${kind} lobby sho
   await page.screenshot({ path: `test-results/battle-lobby-${kind}.png`, fullPage: true })
 })
 
+for (const [width, height] of [[320, 568], [390, 844], [568, 320]]) test(`Battle phone reading matches Arcade at ${width}x${height}`, async ({ page }) => {
+  await page.setViewportSize({ width, height })
+  await mockUi(page)
+  const prompt = 'Bacalah soal berikut dengan teliti sebelum menjawab. '.repeat(6)
+  const options = Array.from({ length: 4 }, (_, i) => `Pilihan ${i + 1}: ` + 'Jawaban panjang tetap harus terbaca seluruhnya. '.repeat(3))
+  let submitted: unknown
+  const room: LiveSnapshot = {
+    id: 'reading-room', pin: 'B123456', mode: 'battle-private', ruleset: 'battle-private.v1', title: 'Tes keterbacaan',
+    role: 'participant', status: 'active', round_phase: 'answering', round: 0, count: 3, sequence: 1,
+    server_now: Date.now(), deadline: Date.now() + 300_000, remaining_ms: 300_000, capacity: 2, answered_count: 0,
+    question: { title: 'Soal panjang', type: 'multiple-choice', prompt, options, seconds: 300 },
+    me: { id: 'player1', answered: false, choice: null, result: null },
+    participants: ['player1', 'player2'].map(id => ({ id, name: id, score: 0, answered: false, is_me: id === 'player1' })),
+  }
+  await page.route(API + '/api/v1/utiplay/rooms/reading-room/**', route => {
+    if (route.request().url().endsWith('/realtime')) return route.fulfill({ status: 503, json: { message: 'Polling only' } })
+    if (route.request().url().endsWith('/answers')) submitted = route.request().postDataJSON()
+    return route.fulfill({ json: { data: room } })
+  })
+  await page.goto('/?game=battle&room=reading-room')
+  await expect(page.locator('.live-question h1')).toHaveText(prompt.trim())
+  const text = page.locator('.live-question h1, .live-choice-label strong')
+  await expect(text).toHaveCount(5)
+  const expected = Math.min(19, Math.max(15, width * .04))
+  for (const node of await text.all()) {
+    expect(await node.evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeCloseTo(expected, 1)
+    expect(await node.evaluate(el => el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1)).toBe(true)
+  }
+  const arena = page.getByRole('region', { name: 'Arena Battle', exact: true })
+  expect(await arena.evaluate(el => el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1)).toBe(true)
+  const last = page.locator('.live-options button').last()
+  await last.scrollIntoViewIfNeeded()
+  // A long option can exceed the landscape stage height; it must remain scrollable and clickable.
+  await expect(last).toBeInViewport()
+  await last.click()
+  await expect.poll(() => submitted).toMatchObject({ round: 0, choice: 3 })
+  await expect(page.getByRole('button', { name: 'Menyerah', exact: true })).toBeInViewport()
+  await page.screenshot({ path: `test-results/battle-reading-${width}.png` })
+})
+
 test.describe('Battle with the isolated API', () => {
   test.skip(!fixture, 'Requires LIVE_API_FIXTURE and isolated API.')
   test('simultaneous join requests consume exactly one rival slot', async ({ request }) => {
