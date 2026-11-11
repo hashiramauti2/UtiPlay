@@ -5,6 +5,7 @@ import { Icon } from '../../ui/Icon'
 import { ArcadeCoverArt } from './ArcadeCoverArt'
 import { FLOW_LABELS, type ArcadeFlow } from './content'
 import './arcade-history.css'
+import { ArcadeTrainingTarget } from './ArcadeTrainingTarget'
 
 type Filters = { page: number; mode: '' | ArcadeFlow['mode']; status: '' | ArcadeHistoryStatus; search: string }
 const STATUS_LABELS = { finished: 'Selesai', ongoing: 'Belum selesai', expired: 'Kedaluwarsa' }
@@ -78,6 +79,7 @@ export function ArcadeHistory({ onBack, onOpen }: { onBack: () => void; onOpen: 
           <dl className="am-history-metrics"><div><dt>{entry.status === 'finished' ? 'Skor putaran' : 'Skor sementara'}</dt><dd>{entry.score.toLocaleString('id-ID')} <small>poin</small></dd></div><div><dt>Soal tuntas</dt><dd>{entry.completed_questions}<small> / {entry.questions_count}</small></dd></div></dl>
           <div className="am-history-progress"><progress value={entry.settled_questions} max={Math.max(1, entry.questions_count)} aria-label={`Progres putaran ${entry.title}`} /><span>{entry.settled_questions}/{entry.questions_count} soal tercatat</span></div>
           <p className="am-history-breakdown">{entry.incorrect_questions} belum tepat · {entry.timed_out_questions} waktu habis · {Math.max(0, entry.questions_count - entry.settled_questions)} belum dikerjakan</p>
+          {entry.status === 'finished' && <ArcadeTrainingTarget completed={entry.completed_questions} total={entry.questions_count} compact />}
           <button type="button" className="am-history-open" onClick={() => onOpen(entry.id, entry.status === 'finished')}><Icon name={entry.status === 'ongoing' ? 'play' : 'grid'} />{entry.status === 'finished' ? 'Lihat hasil & pembahasan' : entry.status === 'ongoing' ? 'Lanjutkan putaran' : 'Lihat hasil sementara'}<Icon name="arrowRight" /></button>{entry.status === 'finished' && <p className="am-history-revisit">Jawabanmu · Kunci & pembahasan · Poin per soal</p>}
         </article>
       </li>)}</ol>}

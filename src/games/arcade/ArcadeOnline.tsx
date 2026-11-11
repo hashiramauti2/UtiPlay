@@ -8,6 +8,7 @@ import { ArcadeLeaderboard, ArcadeRecordBadge } from './ArcadeLeaderboard'
 import { useArcadeRanking } from './use-arcade-ranking'
 import { AnswerReview, ArcadeReview } from './ArcadeReview'
 import { ArcadeHistoryButton } from './ArcadeHistoryButton'
+import { ArcadeTargetHint, ArcadeTrainingTarget } from './ArcadeTrainingTarget'
 import { FLOW_LABELS } from './content'
 import { ArcadeStage } from './ArcadeStage'
 import { ArcadeSprintReady } from './ArcadeSprintReady'
@@ -210,6 +211,7 @@ export function ArcadeOnline({ runId, onLobby, onStart, onHistory, reviewRequest
         <div className="am-finish-emblem" aria-hidden="true"><Icon name="game" /></div>
         <span className="am-stage-eyebrow">Putaran siap · {snapshot.count} soal</span>
         <h1 ref={heading} tabIndex={-1}>{snapshot.title}</h1>
+        <ArcadeTargetHint total={snapshot.count} />
         <p className="am-stage-caption">{snapshot.flow?.mode === 'sprint' ? 'Konfirmasi kesiapanmu. Timer dimulai setelah hitung mundur 3–2–1.' : 'Timer dimulai setelah kamu menekan mulai.'}</p>
         {snapshot.ruleset === ACCURACY_RULESET && <p className="am-stage-caption">Ketepatan menentukan poin. Skor sama? Waktu aktif tercepat hingga milidetik menentukan peringkat.</p>}
         <div className="am-finish-actions"><button type="button" className="am-launch-play" disabled={busy || !!pending} onClick={() => snapshot.flow?.mode === 'sprint' ? setSprintReady(true) : command('start')}><Icon name="play" />Mulai putaran</button><button type="button" className="am-stage-secondary" onClick={() => setPopup('info')}><Icon name="help" />Cara main</button></div>
@@ -225,6 +227,7 @@ export function ArcadeOnline({ runId, onLobby, onStart, onHistory, reviewRequest
         </div>
         {snapshot.active_ms != null && <span className="am-time-badge" title={'Waktu aktif ' + formatActiveTime(snapshot.active_ms, true) + ' (menit:detik,milidetik)'} aria-label={'Waktu aktif ' + formatActiveTime(snapshot.active_ms, true) + ' (menit:detik,milidetik)'} tabIndex={0}><Icon name="clock" />{formatActiveTime(snapshot.active_ms)}</span>}
         {snapshot.phase === 'finished' && <ArcadeRecordBadge state={ranking} onClick={() => setPopup('ranking')} />}
+        {snapshot.phase === 'finished' && <ArcadeTrainingTarget completed={snapshot.results.filter(result => result.status === 'complete').length} total={snapshot.count} />}
         <div className="am-finish-actions"><button type="button" className="am-launch-play" disabled={retrying} onClick={() => { void replay() }}><Icon name="refresh" />{retrying ? 'Menyiapkan…' : 'Main lagi, kejar rekor'}</button>{snapshot.phase === 'finished' && <button type="button" className="am-stage-secondary" onClick={() => setPopup('ranking')} aria-haspopup="dialog"><Icon name="trophy" />Leaderboard</button>}<button type="button" className="am-stage-secondary am-review-button" onClick={() => setPopup('details')} aria-label="Lihat pembahasan" title="Lihat pembahasan" aria-haspopup="dialog"><Icon name="grid" />Lihat pembahasan</button></div>
       </>}
       <ArcadeHistoryButton onClick={onHistory} />

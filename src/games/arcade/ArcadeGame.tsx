@@ -13,6 +13,7 @@ import { GameDialog } from '../shared/GameDialog'
 import { sharedArcadeTime, FLOW_LABELS } from './engine'
 import { ArcadeOnline } from './ArcadeOnline'
 import { ArcadeHistory } from './ArcadeHistory'
+import { ArcadeTrainingTarget } from './ArcadeTrainingTarget'
 import { ArcadePlayLayout } from './ArcadePlayLayout'
 import { GameViewport } from '../shared/GameViewport'
 import { usePracticeNavigation } from './use-practice-navigation'
@@ -194,7 +195,8 @@ function ArcadeSession({ pack, onExit, onReplay, onChooseSample }: { pack: Arcad
   const result = <>
     <div className="am-topline"><span className="am-practice"><Icon name="game" />Latihan Arcade</span><div className="am-actions"><button type="button" className="ui-button" disabled={audio.unavailable} aria-pressed={!audio.muted && !audio.unavailable} onClick={audio.toggle}><Icon name={audio.muted ? 'volumeOff' : 'volume'} />{audio.unavailable ? 'Suara tidak tersedia' : audio.muted ? 'Suara mati' : 'Suara aktif'}</button>{onExit ? <button type="button" className="ui-button" onClick={() => { void exitPreview() }}>{exitLabel}</button> : <a className="ui-button" href="/?game=arcade&view=play"><Icon name="arrowLeft" />{exitLabel}</a>}</div></div>
     {run.phase === 'finished' ? <section className="am-card am-summary">
-      <span className="am-emblem"><Icon name="spark" /></span><span className="ws-eyebrow">Putaran tuntas</span><h1 ref={heading} tabIndex={-1}>Perjuanganmu bernilai!</h1><p>{pack.title} · {run.results.length} soal</p><strong className="am-final-score">{totalScore}<small>POIN LATIHAN</small></strong>
+      <span className="am-emblem"><Icon name="spark" /></span><span className="ws-eyebrow">Putaran selesai</span><h1 ref={heading} tabIndex={-1}>Perjuanganmu bernilai!</h1><p>{pack.title} · {run.results.length} soal</p><strong className="am-final-score">{totalScore}<small>POIN LATIHAN</small></strong>
+      <ArcadeTrainingTarget completed={run.results.filter(result => result.status === 'complete').length} total={pack.questions.length} />
       <button type="button" className="ui-button" onClick={() => setReviewOpen(true)}>Lihat pembahasan</button>{reviewOpen && <GameDialog title="Pembahasan putaran" onClose={() => setReviewOpen(false)}><ArcadeReview questions={pack.questions} results={run.results} /></GameDialog>}<p className="am-result-power">{run.powerUpsUsed} power-up dipakai · {run.charges} charge tersisa</p><ol className="am-round-list" aria-label="Hasil setiap soal">{run.results.map((item, index) => <li key={item.questionId}><span className="am-number">{index + 1}</span><div><strong>{item.title}</strong><p>{QUESTION_LABELS[pack.questions[index].type]} · {item.status === 'complete' ? 'Tuntas' : item.status === 'incorrect' ? 'Belum tepat' : 'Waktu habis'} · {item.found}/{item.total} {unitLabel(pack.questions[index])}{item.powerUpsUsed ? ` · ${item.powerUpsUsed} bantuan` : ''}</p></div><strong>+{item.score}</strong></li>)}</ol>
       <div className="am-actions"><button type="button" className="ui-button ui-button-primary" onClick={onReplay}><Icon name="refresh" />Main lagi</button>{onExit && <button type="button" className="ui-button" onClick={onExit}>Kembali ke editor</button>}</div>
     </section> : null}

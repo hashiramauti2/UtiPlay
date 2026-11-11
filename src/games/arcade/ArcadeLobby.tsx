@@ -18,6 +18,7 @@ import { ArcadeArenaPicker } from './ArcadeArenaPicker'
 import { ArcadeWarmupDialog } from './ArcadeWarmupDialog'
 import { ACCURACY_RULESET } from './ranking-time'
 import { ArcadeHistoryButton } from './ArcadeHistoryButton'
+import { ArcadeTargetHint } from './ArcadeTrainingTarget'
 import { ARCADE_ARENAS, arenaDuration, readArcadeCatalogFilters, type ArcadeArena } from './arena'
 
 export function ArcadeLobby({ selectedId, onStart, onPractice, onHistory }: { selectedId?: string | null; onStart: (id: string) => void; onPractice: (sample: ArcadePracticeSample) => void; onHistory: () => void }) {
@@ -119,6 +120,7 @@ export function ArcadeLobby({ selectedId, onStart, onPractice, onHistory }: { se
       <div className="am-launch-copy">
         <span className="am-stage-eyebrow">{selected.subject} <span>·</span> {selected.questions_count} soal{selected.flow ? ' · ' + FLOW_LABELS[selected.flow.mode] : ''}</span>
         <h1 ref={detailHeading} tabIndex={-1}>{selected.title}</h1>
+        <ArcadeTargetHint total={selected.questions_count} />
         <ArcadeRecordBadge state={ranking} onClick={() => setPopup('ranking')} />
         {selected.ruleset === ACCURACY_RULESET && <p className="am-stage-caption">Ketepatan menentukan poin. Jika skor sama, waktu aktif tercepat hingga milidetik menentukan peringkat.</p>}
         <div className="am-launch-actions">
@@ -187,6 +189,7 @@ function ArcadePackInfo({ pack }: { pack: ArcadeCatalogPack }) {
   return <section className="am-pack-info">
     <h3>{pack.title}</h3>
     {pack.description && <p>{pack.description}</p>}
+    <ArcadeTargetHint total={pack.questions_count} />
     <div className="am-tags"><span>{pack.subject}</span><span>{pack.questions_count} soal · {FLOW_LABELS[pack.flow?.mode ?? 'learn']}</span>{pack.types.map((type) => <span key={type}>{QUESTION_LABELS[type]}</span>)}</div>
     <p>{pack.flow?.mode === 'sprint' ? 'Tekan Mainkan, konfirmasi kesiapan, lalu ikuti hitung mundur 3–2–1.' : 'Tekan Mainkan untuk memulai.'} Waktu berjalan selama soal aktif, termasuk saat pindah tab atau koneksi terputus. Progres putaran tersimpan dan bisa dilanjutkan setelah memuat ulang.</p>
     <p>{timedFlow ? <>{FLOW_LABELS[timedFlow.mode]}: {arenaDuration(timedFlow)}. {timedFlow.bonusSeconds > 0 && timedFlow.bonusCapSeconds > 0 ? `Setiap 3 soal tuntas memberi +${timedFlow.bonusSeconds} detik, maksimal +${timedFlow.bonusCapSeconds} detik.` : 'Tanpa bonus waktu.'} Pembahasan dibuka setelah selesai.</> : 'Jawaban dan pembahasan tampil setiap selesai soal.'}</p>

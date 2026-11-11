@@ -13,7 +13,7 @@ const entries: ArcadeLeaderboard['entries'] = [
   { rank: 3, name: 'Guru dengan Nama Lengkap', score: 1000, is_me: true },
 ]
 
-async function mockResult(page: Page, options: { newTop?: boolean; muted?: boolean; title?: string; phase?: 'round-result' | 'finished' | 'expired'; ranking?: ArcadeLeaderboard; rankingFails?: boolean } = {}) {
+async function mockResult(page: Page, options: { newTop?: boolean; muted?: boolean; title?: string; phase?: 'round-result' | 'finished' | 'expired'; ranking?: ArcadeLeaderboard; rankingFails?: boolean; total?: number; completed?: number } = {}) {
   await mockUi(page)
   await page.addInitScript(({ muted }) => {
     localStorage.setItem('utiplay.sound-muted', String(muted))
@@ -34,6 +34,10 @@ async function mockResult(page: Page, options: { newTop?: boolean; muted?: boole
     streak: 0, charges: 0, powerUpsUsed: 0, roundPowerUpsUsed: 0,
     record: { previous_top_score: options.newTop ? 350 : 1200, previous_best_score: 1000, new_top_score: options.newTop ?? false, new_personal_best: options.newTop ?? false },
   }
+  if (options.total !== undefined) {
+    snapshot.count = options.total
+    snapshot.results = Array.from({ length: options.total }, (_, index) => ({ ...snapshot.results[0], questionId: 'q-' + index, status: index < (options.completed ?? 0) ? 'complete' : 'timeout', score: index < (options.completed ?? 0) ? 400 : 50 }))
+  }
   const ranking = options.ranking ?? { version: 2, ruleset: snapshot.ruleset, entries, me: { rank: 3, score: 1000, gap: 100 } }
   await page.route(API + '/api/v1/utiplay/arcade/**', async route => {
     if (route.request().url().includes('/leaderboard')) {
@@ -45,8 +49,33 @@ async function mockResult(page: Page, options: { newTop?: boolean; muted?: boole
   })
 }
 
+test('training target counts completed questions separately from points and partial credit', async ({ page }) => {
+  await mockResult(page, { total: 20, completed: 14 })
+  await page.goto(resultUrl)
+  const target = page.getByRole('group', { name: 'Target latihan', exact: true })
+  await expect(target).toContainText('Terus berlatih')
+  await expect(target).toContainText('14/20 soal tuntas · 70%')
+  await expect(target).toContainText('target 16/20 · 80%')
+  await expect(target).toContainText('putaran berikutnya')
+  await expect(target).toContainText('hasil antarputaran tidak dijumlahkan')
+  await expect(target.getByRole('progressbar')).toHaveAttribute('value', '14')
+})
+
+test('training target is achieved at 80 percent in a finished run', async ({ page }) => {
+  await mockResult(page, { total: 20, completed: 16 })
+  await page.goto(resultUrl)
+  await expect(page.getByRole('group', { name: 'Target latihan', exact: true })).toContainText('Target latihan tercapai!')
+})
+
+test('expired runs do not receive a completed training target', async ({ page }) => {
+  await mockResult(page, { phase: 'expired' })
+  await page.goto(resultUrl)
+  await expect(page.getByRole('heading', { name: 'Mulai tantangan baru, yuk.' })).toBeVisible()
+  await expect(page.getByRole('group', { name: 'Target latihan', exact: true })).toHaveCount(0)
+})
+
 for (const [width, height] of [[320, 568], [390, 844], [1440, 900], [1920, 880], [1536, 704], [568, 320]]) {
-  test(`finished challenge keeps score and actions in one viewport at ${width}px`, async ({ page }) => {
+  test(`finished challenge keeps score, target and actions reachable at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     await mockResult(page, { newTop: true, title: 'Misi Spreadsheet: IF, COUNTIF, dan SUMIF' })
     await page.goto(resultUrl)
@@ -56,7 +85,12 @@ for (const [width, height] of [[320, 568], [390, 844], [1440, 900], [1920, 880],
     await expect(metrics).toContainText('Rekor 1.000 poin')
     await expect(page.getByRole('list', { name: 'Podium tiga pemain teratas' })).toHaveCount(0)
     await expect(page.getByRole('list', { name: 'Hasil setiap soal' })).toHaveCount(0)
-    await expect.poll(() => page.locator('.am-stage-content').evaluate(root => Array.from(root.querySelectorAll('h1, button, .am-finish-score, .am-record-badge')).filter(node => getComputedStyle(node).display !== 'none').every(node => { const box = node.getBoundingClientRect(); return box.top >= 0 && box.left >= 0 && box.bottom <= innerHeight + 1 && box.right <= innerWidth + 1 }))).toBe(true)
+    // The result can scroll on short screens; every section and action must remain reachable.
+    for (const selector of ['h1', '.am-finish-score', '.am-training-target', '.am-finish-actions']) {
+      const section = page.locator('.am-stage-content').locator(selector)
+      await section.scrollIntoViewIfNeeded()
+      await expect.poll(() => section.evaluate(node => { const box = node.getBoundingClientRect(); return box.top >= 0 && box.left >= 0 && box.bottom <= innerHeight + 1 && box.right <= innerWidth + 1 })).toBe(true)
+    }
     await expect.poll(() => page.locator('.am-finish-actions').evaluate(root => Array.from(root.querySelectorAll('button')).every(button => {
       const box = button.getBoundingClientRect()
       const icon = button.querySelector('svg')?.getBoundingClientRect()

@@ -7,6 +7,7 @@ import { ArcadeCoverArt } from './ArcadeCoverArt'
 import { coverStyle, defaultArcadeCover } from './covers'
 import { ARCADE_PRACTICE_PACKS, FLOW_LABELS, QUESTION_LABELS, practicePackLabel, totalUnits, unitLabel, type ArcadePack } from './content'
 import './arcade-practice.css'
+import { ArcadeTargetHint } from './ArcadeTrainingTarget'
 
 export function ArcadePracticeIntro({ pack, onStart, onBack, backLabel, onChooseSample }: {
   pack: ArcadePack; onStart: () => void; onBack: () => void; backLabel: string; onChooseSample?: (pack: ArcadePack) => void
@@ -25,6 +26,7 @@ export function ArcadePracticeIntro({ pack, onStart, onBack, backLabel, onChoose
       <div className="am-launch-copy">
         <span className="am-stage-eyebrow">Latihan <span>·</span> {kinds} jenis <span>·</span> {pack.questions.length} soal</span>
         <h1>{pack.title}</h1>
+        <ArcadeTargetHint total={pack.questions.length} />
         {pack.description && <p className="am-practice-description">{pack.description}</p>}
         <div className="am-launch-actions">
           <button type="button" className="am-launch-play" onClick={() => pack.flow?.mode === 'sprint' ? setSprintReady(true) : onStart()}><Icon name="play" />Mulai putaran</button>
