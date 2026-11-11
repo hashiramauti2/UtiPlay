@@ -19,8 +19,11 @@ async function call(request: APIRequestContext, role: string, path: string, data
 test('guest Battle link preserves the PIN for login', async ({ page }) => {
   await mockUi(page, 'guest')
   await page.goto('/?game=battle&pin=B123456')
-  await expect(page.getByRole('heading', { name: 'Masuk untuk bergabung', exact: true })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Masuk ke akun', exact: true })).toHaveAttribute('href', /B123456/)
+  await expect(page).toHaveURL('http://127.0.0.1:5174/join?pin=B123456')
+  await expect(page.getByLabel('PIN room', { exact: true })).toHaveValue('B123456')
+  await page.getByRole('button', { name: 'Masuk & gabung Battle', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Masuk atau daftar', exact: true })).toBeVisible()
+  expect(new URL(page.url()).searchParams.get('return_to')).toBe('/join?pin=B123456')
 })
 
 for (const width of [320, 1280]) test(`Battle guide explains room choices and supports keyboard at ${width}px`, async ({ page }) => {
