@@ -48,7 +48,7 @@ test('host setup sends the configured hundred-player limit and question-reading 
   expect(sent).toMatchObject({ capacity: 100, roster_limit: 100, presentation: { display_mode: 'projector', reading_seconds: 5 } })
 })
 
-test('device questions show the full prompt and choices at 12px on a phone', async ({ page }) => {
+test('device questions preserve complete readable copy on a phone', async ({ page }) => {
   await mockUi(page)
   await page.setViewportSize({ width: 320, height: 568 })
   const prompt = 'Baca kalimat ini dan pilih jawaban yang sesuai. '.repeat(10).trim()
@@ -61,8 +61,12 @@ test('device questions show the full prompt and choices at 12px on a phone', asy
   await page.route(API + '/api/v1/utiplay/tournaments/phone-question/snapshot', route => route.fulfill({ json: { data: state } }))
   await page.goto('/?game=live-tournament&room=phone-question')
   await expect(page.locator('.ts-prompt h1')).toHaveText(prompt)
-  await expect(page.locator('.ts-prompt h1')).toHaveCSS('font-size', '12px')
-  await expect(page.locator('.ts-answer strong').last()).toHaveCSS('font-size', '12px')
+  for (const text of await page.locator('.ts-prompt h1, .ts-answer strong').all()) {
+    expect(await text.evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(15)
+  }
+  const last = page.getByRole('button', { name: 'Pilih D', exact: true })
+  await last.scrollIntoViewIfNeeded()
+  await expect(last).toBeInViewport()
 })
 
 async function connect(page: Page, host = false) {

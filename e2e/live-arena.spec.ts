@@ -204,7 +204,9 @@ for (const [mode, label] of [['live-quiz', 'Live Quiz'], ['battle-royale', 'Batt
   await expect.poll(() => arena.evaluate(root => root.scrollWidth <= root.clientWidth + 1 && root.scrollHeight <= root.clientHeight + 1 && Array.from(root.querySelectorAll('.live-options button')).every(button => button.scrollHeight <= button.clientHeight + 1))).toBe(true)
   if (role === 'participant') {
     await expect(page.locator('.live-question h1')).toHaveText(snapshot.question!.prompt)
-    await expect(page.locator('.live-question h1')).toHaveCSS('font-size', '12px')
+    for (const text of await page.locator('.live-question h1, .live-choice-label strong').all()) {
+      expect(await text.evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(15)
+    }
     await expect(page.getByRole('button', { name: 'Baca soal lengkap' })).toHaveCount(0)
   } else {
     await page.getByRole('button', { name: 'Baca soal lengkap', exact: true }).click()

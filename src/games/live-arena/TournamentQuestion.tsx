@@ -1,8 +1,18 @@
 import { useEffect, useRef } from 'react'
 import { competitionMedia, type TournamentSnapshot } from '../../services/tournament-api'
+import { useFitText } from '../arcade/use-fit-text'
+import { usePhoneLayout } from '../shared/use-phone-layout'
 import './tournament-stage.css'
 
 type Props = { snapshot: TournamentSnapshot; remaining: number; busy: boolean; connected: boolean; answer: (choice: number) => Promise<void> }
+
+/** Phone copy reserves readable wrapping; the LCD fits complete copy in fixed slots. */
+function TournamentText({ text, prompt = false, readable = false }: { text: string; prompt?: boolean; readable?: boolean }) {
+  const ref = useFitText(text, { minimum: readable ? 15 : 8 })
+  return <div ref={ref} className={prompt ? 'ts-text-fit ts-prompt-fit' : 'ts-text-fit ts-option-fit'} data-floor-copy={readable ? text : undefined}>
+    {prompt ? <h1 data-fit-text>{text}</h1> : <strong data-fit-text>{text}</strong>}
+  </div>
+}
 
 function playSound(type: 'click' | 'correct' | 'wrong') {
   try {
@@ -60,6 +70,8 @@ export function TournamentQuestion({ snapshot: s, remaining, busy, connected, an
   const q = s.question, reveal = s.reveal
   const participant = s.role === 'participant'
   const deviceButtons = participant && s.presentation?.display_mode === 'projector'
+  const phone = usePhoneLayout()
+  const readable = phone && participant && !deviceButtons
   const mayAnswer = connected && !busy && s.status === 'active' && s.phase === 'answering' && remaining > 0 && !s.me?.answered && s.me?.can_answer
   const number = s.kind === 'tie' ? s.index + 1 : (s.round - 1) * s.questions_per_round + s.index + 1
   const total = s.kind === 'tie' ? s.count : s.presentation?.total_questions ?? s.count
@@ -148,7 +160,7 @@ export function TournamentQuestion({ snapshot: s, remaining, busy, connected, an
         </div>
       ) : (
         <div className={'ts-prompt' + (q.image_url ? ' has-image' : '')}>
-          <h1>{q.prompt}</h1>
+          <TournamentText text={q.prompt} prompt readable={readable} />
           {q.image_url && <img src={competitionMedia(q.image_url)} alt={q.image_alt || 'Ilustrasi pertanyaan'} />}
         </div>
       )}
@@ -181,7 +193,7 @@ export function TournamentQuestion({ snapshot: s, remaining, busy, connected, an
         </div>
       )}
 
-      {(!deviceButtons || !s.me?.answered) && (
+      {q.options.length > 0 && (!deviceButtons || !s.me?.answered) && (
         <div className="ts-answers" role="group" aria-label="Pilihan jawaban">
           {q.options.map((option, i) => {
             const isSelected = s.me?.choice === i
@@ -202,8 +214,8 @@ export function TournamentQuestion({ snapshot: s, remaining, busy, connected, an
                 aria-pressed={isSelected}
                 onClick={() => { handleAnswer(i) }}
               >
-                <span className="ts-answer-letter">{shapes[i]} {'ABCD'[i]}</span>
-                {!deviceButtons && <strong>{option}</strong>}
+                <span className="ts-answer-letter"><span aria-hidden="true">{shapes[i]}</span>{'ABCD'[i]}</span>
+                {!deviceButtons && <TournamentText text={option} readable={readable} />}
                 {isCorrectReveal && <span className="ts-choice-check">✓</span>}
                 {isWrongDimmed && <span className="ts-choice-cross">✕</span>}
               </button>
@@ -216,8 +228,8 @@ export function TournamentQuestion({ snapshot: s, remaining, busy, connected, an
                   (isWrongDimmed ? ' is-dimmed' : '')
                 }
               >
-                <span className="ts-answer-letter">{shapes[i]} {'ABCD'[i]}</span>
-                <strong>{option}</strong>
+                <span className="ts-answer-letter"><span aria-hidden="true">{shapes[i]}</span>{'ABCD'[i]}</span>
+                <TournamentText text={option} />
                 {isCorrectReveal && <span className="ts-choice-check">✓ Jawaban Benar</span>}
                 {isWrongDimmed && <span className="ts-choice-cross">✕</span>}
               </div>
@@ -232,10 +244,7 @@ export function TournamentQuestion({ snapshot: s, remaining, busy, connected, an
             {reveal.void ? (
               <strong>Soal dibatalkan dari penilaian.</strong>
             ) : (
-              <>
-                <strong>Kunci: {'ABCD'[reveal.answer]}</strong>
-                {reveal.explanation && <span>— {reveal.explanation}</span>}
-              </>
+              <TournamentText text={`Kunci: ${'ABCD'[reveal.answer]}${!deviceButtons && reveal.explanation ? ' — ' + reveal.explanation : ''}`} readable={readable} />
             )}
           </div>
           <small>{reveal.blank} tidak menjawab · {reveal.total} peserta</small>

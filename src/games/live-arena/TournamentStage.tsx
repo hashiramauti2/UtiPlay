@@ -106,7 +106,8 @@ export function TournamentStage({ snapshot: s, results, remaining, busy, connect
   }).sort((a, b) => b.wrong - a.wrong)
   const hardest = hardestQuestions[0]
 
-  return <div className={'ts-stage' + (deviceButtons ? ' ts-controller' : '') + (done ? ' ts-finished' : '') + (done && finishedView === 'podium' ? ' ts-podium-screen' : '')}>
+  const questionScreen = !!s.question && !done && !(s.phase === 'revealed' && showScoreboard)
+  return <div className={'ts-stage' + (questionScreen ? ' ts-question-screen' : '') + (participant && !deviceButtons ? ' ts-device-screen' : '') + (deviceButtons ? ' ts-controller' : '') + (done ? ' ts-finished' : '') + (done && finishedView === 'podium' ? ' ts-podium-screen' : '')}>
     <header className="ts-topbar">
       <Brand linked={false} className="ts-brand" />
       <div className="ts-session-title">

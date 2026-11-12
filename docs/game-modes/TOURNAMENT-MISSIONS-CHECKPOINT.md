@@ -1,6 +1,16 @@
 # Checkpoint — Bank Soal, Tournament, Misi, dan Akses
 
-Terakhir diperbarui: 5 November 2026 (WITA).
+Terakhir diperbarui: 12 November 2026 (WITA).
+
+## Keterbacaan Live Arena dan Tournament — 12 November 2026
+
+- Live Quiz, Battle Royale, dan Boss Raid sekarang memakai penyesuaian teks HP yang sama dengan battle: soal sampai 29 px, jawaban sampai 25 px, batas bawah 15 px, serta pembagian tinggi layar antara soal dan pilihan. Teks panjang tetap utuh melalui gulir di area soal.
+- Tournament tanpa LCD memakai penyesuaian serupa, satu kolom jawaban pada HP, dan header ringkas selama soal. Ruang untuk teks panjang menghitung ketebalan font yang sama dengan tulisan tampak, termasuk pembahasan, sehingga teks tidak menimpa pilihan.
+- Panggung soal host/proyektor menggunakan 100dvh (100vh sebagai fallback). Soal, gambar, pilihan, statistik, pembahasan dan kontrol mendapat bagian layar tetap; teks menyesuaikan ukuran tanpa menggulir panggung LCD. Saat fase membaca belum ada pilihan, ruang seluruhnya tersedia untuk soal. Lobby dan hasil tetap memiliki layout tersendiri.
+- HP mode LCD tetap menjadi controller A–D; simbol/huruf berada di dalam tombol, termasuk landscape pendek. Setelah menjawab, controller menampilkan status terkunci dan hasil; pembahasan lengkap berada pada LCD.
+- Verifikasi lokal: 70 skenario Chrome terarah tercakup. Run gabungan menghasilkan 66 lulus dan empat kegagalan pembahasan HP; setelah perhitungan ketebalan teks diperbaiki, seluruh enam skenario Tournament HP dan satu regresi terkait diulang dan lulus (7/7). Jadi seluruh 70 skenario terarah telah lulus pada pemeriksaan terakhir masing-masing. Tes baru ada di [live-question-layout.spec.ts](../../e2e/live-question-layout.spec.ts), meliputi HP 360×780, 390×844 dan 568×320 serta LCD 1366×768 dan 1920×1080; soal pendek/panjang/bergambar, benar–salah, membaca, jeda, reveal dan pengiriman jawaban. Tes memakai API sintetis, bukan room produksi.
+- Build, lint dan typecheck aplikasi/E2E lulus. Suite unit keseluruhan: 252 lulus, satu kegagalan yang sudah ada di `studio-authoring.test.ts` karena harapan batas pilihan Arcade 200 karakter bertentangan dengan validasi 80 pada source HEAD; file editor Arcade tersebut tidak diubah dalam pekerjaan ini.
+- Status: perbaikan frontend telah diperiksa lokal dan disiapkan untuk rilis. Deployment produksi dan pengujian pada HP/proyektor fisik belum diverifikasi. Tidak mengubah kontrak API atau gate kapasitas live/Misi/jadwal akses.
 
 ## Pembuatan soal kosong dan kunci tunggal — 5 November 2026
 

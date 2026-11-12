@@ -150,7 +150,7 @@ function LiveRoom({ id, onEnter }: { id: string; onEnter: (room: LiveSnapshot) =
   const rematchCommand = useRef(crypto.randomUUID())
   const phone = usePhoneLayout()
   const inline = phone && snapshot?.role === 'participant'
-  const fitPhone = inline && battle
+  const fitPhone = inline
   const promptFit = useFitText(snapshot?.question?.prompt ?? '', { enabled: !inline || fitPhone, minimum: fitPhone ? 15 : 6 })
   const terminal = !!snapshot && ['finished', 'cancelled', 'expired'].includes(snapshot.status)
   useEffect(() => { const timer = setInterval(() => setNow(Date.now()), 200); return () => clearInterval(timer) }, [])
