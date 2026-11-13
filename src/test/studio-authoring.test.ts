@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { QUESTION_LABELS, SAMPLE_MIXED_PACK, type QuestionType } from '../games/arcade/engine'
+import { QUESTION_LABELS, SAMPLE_MIXED_PACK, validateArcadePack, type QuestionType } from '../games/arcade/engine'
+import { SAMPLE_AUDIO_URL } from '../games/arcade/audio-source'
 import { arcadeChoiceRows, draftOf, fillEditorSegments, newArcadeQuestion, packOf, removeArcadeChoice, toggleFillAnswer } from '../studio/arcade-draft'
 
 describe('Studio question authoring', () => {
@@ -43,10 +44,21 @@ describe('Studio question authoring', () => {
     const restored = packOf(draftOf(SAMPLE_MIXED_PACK))
     expect(restored.questions).toEqual(SAMPLE_MIXED_PACK.questions)
   })
-  it('accepts 200-character choices and rejects longer text before saving', () => {
-    const q = { ...newArcadeQuestion('multiple-choice'), prompt: 'Pilih jawaban yang benar.', options: `${'A'.repeat(200)}\nJawaban lain`, answer: 0 }
+  it.each([
+    ['multiple-choice', 80],
+    ['image-quiz', 60],
+    ['audio-quiz', 60],
+  ] as const)('accepts the %s choice boundary of %i characters and rejects longer text before saving', (type, limit) => {
+    const q = { ...newArcadeQuestion(type), prompt: 'Pilih jawaban yang benar.', options: `${'A'.repeat(limit)}\nJawaban lain`, answer: 0,
+      imageUrl: '/assets/brand/utiplay-icon.png', imageAlt: 'Logo UtiPlay', audioUrl: SAMPLE_AUDIO_URL }
     const draft = { ...draftOf(SAMPLE_MIXED_PACK), questions: [q] }
-    expect(packOf(draft).questions[0]).toMatchObject({ options: ['A'.repeat(200), 'Jawaban lain'] })
-    expect(() => packOf({ ...draft, questions: [{ ...q, options: `${'A'.repeat(201)}\nJawaban lain` }] })).toThrow('200 karakter')
+    expect(packOf(draft).questions[0]).toMatchObject({ options: ['A'.repeat(limit), 'Jawaban lain'] })
+    expect(() => packOf({ ...draft, questions: [{ ...q, options: `${'A'.repeat(limit + 1)}\nJawaban lain` }] })).toThrow(`maksimal ${limit} karakter`)
+  })
+  it('keeps legacy 200-character choices readable without truncating saved content', () => {
+    const pack = { ...SAMPLE_MIXED_PACK, questions: [{ id: 'legacy-choice', type: 'multiple-choice', title: 'Pilihan lama', seconds: 30,
+      prompt: 'Pilih jawaban yang benar.', options: ['A'.repeat(200), 'Jawaban lain'], answer: 0 }] }
+    expect(validateArcadePack(pack).questions[0]).toMatchObject({ options: ['A'.repeat(200), 'Jawaban lain'] })
+    expect(draftOf(validateArcadePack(pack)).questions[0].options).toBe(`${'A'.repeat(200)}\nJawaban lain`)
   })
 })

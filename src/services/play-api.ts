@@ -202,9 +202,9 @@ export function googleLoginUrl(returnTo: string): string {
   return `${PLAY_API_BASE_URL}/auth/google/redirect?return_to=${encodeURIComponent(providerLoginReturnTo(returnTo))}`
 }
 
-export function utiverseLoginUrl(returnTo: string, mode?: 'silent'): string {
+export function utiverseLoginUrl(returnTo: string, mode?: 'silent', expectedSubject?: string): string {
   const destination = encodeURIComponent(providerLoginReturnTo(returnTo))
-  return `${PLAY_API_BASE_URL}/auth/utiverse/redirect?return_to=${destination}${mode === 'silent' ? '&mode=silent' : ''}`
+  return `${PLAY_API_BASE_URL}/auth/utiverse/redirect?return_to=${destination}${mode === 'silent' ? '&mode=silent' : ''}${expectedSubject ? `&expected_subject=${encodeURIComponent(expectedSubject)}` : ''}`
 }
 
 function providerLoginReturnTo(value: string): string {

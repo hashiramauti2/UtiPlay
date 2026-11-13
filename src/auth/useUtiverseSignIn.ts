@@ -1,20 +1,29 @@
 import { useEffect, useRef } from 'react'
 import { playApi, utiverseLoginUrl } from '../services/play-api'
 
-async function launchUrl(): Promise<string | null> {
+export async function utiverseLaunchUrl(): Promise<string | null> {
   const page = new URL(window.location.href)
   if (page.pathname !== '/' || window.top !== window.self) return null
 
   const launch = page.searchParams.get('sso') === '1'
+  const subjectHint = page.searchParams.get('sso_subject')
+  const expectedSubject = launch && subjectHint && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(subjectHint) ? subjectHint : undefined
   if (launch) {
     page.searchParams.delete('sso')
+    page.searchParams.delete('sso_subject')
     window.history.replaceState(window.history.state, '', page)
   }
-  if (await playApi.session()) return null
+  const session = await playApi.session()
+  if (session) {
+    if (expectedSubject && !session.identities.some(identity => identity.provider === 'utiverse' && identity.issuer === 'https://id.utiverse.app' && identity.subject === expectedSubject)) {
+      return `/?view=login&auth_error=utiverse_session_changed&sso_subject=${encodeURIComponent(expectedSubject)}`
+    }
+    return null
+  }
 
   const providers = await playApi.authProviders()
   const destination = page.pathname + page.search
-  if (launch) return providers.utiverse ? utiverseLoginUrl(destination) : null
+  if (launch) return providers.utiverse ? utiverseLoginUrl(destination, undefined, expectedSubject) : null
   if (!providers.utiverse_probe) return null
 
   const response = await fetch(providers.utiverse_probe, {
@@ -33,7 +42,7 @@ export function useUtiverseSignIn() {
 
   useEffect(() => {
     let active = true
-    attempt.current ??= launchUrl()
+    attempt.current ??= utiverseLaunchUrl()
     void attempt.current.then((url) => {
       if (active && url) window.location.replace(url)
     }).catch(() => {

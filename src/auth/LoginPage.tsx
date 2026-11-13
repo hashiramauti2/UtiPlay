@@ -13,6 +13,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   utiverse_account_disabled: 'Akun UtiPlay ini dinonaktifkan. Hubungi pengelola.',
   utiverse_identity_conflict: 'Pengaitan akun berbeda dari akun UtiPlay yang sudah ada. Hubungi pengelola agar riwayatmu tetap terjaga.',
   utiverse_session_changed: 'Akun yang sedang masuk berubah. Keluar dari UtiPlay lalu mulai login lagi.',
+  utiverse_account_mismatch: 'Akun Utiverse yang sedang masuk berbeda dari akun MABA. Periksa akun Utiverse, lalu buka UtiPlay kembali dari MABA.',
   utiverse_google_required: 'Hubungkan Google dari pengaturan Akun Utiverse, lalu coba lagi. Kamu juga bisa memilih Lanjutkan dengan Utiverse.',
   google_not_configured: 'Login Google belum tersedia. Silakan gunakan UtiClass atau coba lagi nanti.',
   google_cancelled: 'Login Google dibatalkan. Kamu bisa mencoba lagi kapan saja.',
@@ -28,6 +29,19 @@ export function LoginPage({ preview = false }: { preview?: boolean }) {
   const authError = params.get('auth_error')
   const [providers, setProviders] = useState<{ utiverse: boolean; uticlass: boolean } | null>(null)
   const [providerError, setProviderError] = useState(false)
+  const [switching, setSwitching] = useState(false)
+  const expectedSubject = params.get('sso_subject')
+
+  async function switchAccount() {
+    setSwitching(true)
+    try {
+      await playApi.logout()
+      window.location.replace(`/?sso=1${expectedSubject ? `&sso_subject=${encodeURIComponent(expectedSubject)}` : ''}`)
+    } catch {
+      setSwitching(false)
+      setProviderError(true)
+    }
+  }
 
   useEffect(() => {
     if (preview) return
@@ -48,6 +62,8 @@ export function LoginPage({ preview = false }: { preview?: boolean }) {
         <h1 id="auth-title">Masuk atau daftar</h1>
         <p className="auth-intro">Pilih akun untuk melanjutkan permainanmu.</p>
         {authError && <p className="auth-error" role="alert">{ERROR_MESSAGES[authError] || 'Masuk belum berhasil. Silakan coba lagi.'}</p>}
+        {authError === 'utiverse_account_mismatch' && <a className="ui-button" href="https://account.utiverse.app/account?tab=security" target="_blank" rel="noopener noreferrer">Periksa Akun Utiverse</a>}
+        {authError === 'utiverse_session_changed' && expectedSubject && <button type="button" className="ui-button" disabled={switching} onClick={() => void switchAccount()}>{switching ? 'Menyiapkan akun…' : 'Keluar dari UtiPlay dan lanjutkan akun MABA'}</button>}
         <div className="auth-providers" role="group" aria-label="Pilih akun untuk masuk">
           <ProviderChoice name="Utiverse" icon="utiverse-icon.png" href={utiverseLoginUrl(returnTo)} available={providers?.utiverse !== false} />
           <ProviderChoice name="UtiClass" icon="uticlass-icon.webp" href={utiClassLoginUrl(returnTo)} available={providers?.uticlass !== false} />

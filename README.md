@@ -74,6 +74,8 @@ E2E memakai Google Chrome yang terpasang, menjalankan Vite otomatis pada `127.0.
 
 ### Login Utiverse dan UtiClass
 
+Tautan UtiPlay dari MABA dapat membawa `sso=1&sso_subject=<UUID pusat>` setelah jembatan MABA → Utiverse membuat sesi pusat yang benar. Frontend menghapus penanda dari URL kembali dan meneruskan subject yang diminta ke API. Sesi pemain yang berbeda memerlukan logout eksplisit; subject hanya batas pencocokan, dan autentikasi tetap melalui token OIDC. Rilis API dengan validasi `expected_subject` sebelum mengaktifkan jembatan. Google opsional dan akses Studio tidak berubah. Panduan aktivasi berada di backend pusat `docs/SSO-DEPLOYMENT.md`.
+
 Halaman `/?view=login` menyediakan dua pilihan ikon resmi yang sejajar: **Utiverse** dan **UtiClass**, dengan nama aksesibel, tooltip/fokus keyboard, serta status provider. Tombol Google langsung tidak ditampilkan; Google tersedia setelah memilih Utiverse. Logo disalin dari aset resmi repo akun pusat (favicon Utiverse dan ikon aplikasi UtiClass), total 12.951 byte. Konteks tujuan permainan/PIN tetap dipertahankan. Login publik melalui Utiverse tidak memberi akses Studio atau keanggotaan sekolah.
 
 Sebelum merilis frontend ini, integrasi Utiverse pada API harus aktif (`UTIVERSE_SSO_ENABLED=true`, client dan allowlist `google_identity` pusat sudah tersedia). Jika API menyatakan Utiverse tidak aktif, pilihan tetap tampil dalam keadaan nonaktif; kegagalan pemeriksaan status tetap menyediakan tautan untuk mencoba login. Endpoint Google lama dipertahankan di API untuk kompatibilitas/rollback, bukan sebagai pilihan tambahan di halaman login. Akun Google lama tetap dipetakan berdasarkan ID Google terverifikasi melalui pusat; ID dan riwayat lokal tidak diganti.
