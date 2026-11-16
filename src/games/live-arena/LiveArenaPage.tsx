@@ -18,6 +18,7 @@ import { RacePlayer } from './RacePlayer'
 import { BattlePublicLobby } from './BattlePublicLobby'
 import { BattleGuide } from './BattleGuide'
 import { RoomPinForm } from './RoomPinForm'
+import { LiveArenaModePicker } from './LiveArenaModePicker'
 import { roomJoinPath } from '../../services/room-links'
 import { ClassroomRules, ClassroomStatus, ClassroomOutcome } from './ClassroomStatus'
 import { LiveHero, LiveResultBanner, LiveRulebook } from './LiveVisuals'
@@ -99,22 +100,164 @@ function LiveSetup({ session, battle, joinOnly, onEnter }: { session: PlaySessio
     finally { setBusy(false) }
   }
   return <>
-    {battle && !joinOnly && <BattlePublicLobby onEnter={onEnter} />}
+    {battle && !joinOnly && (
+      <>
+        <div className="battle-party-tip">
+          <Icon name="spark" />
+          <span>Mau main beramai-ramai (3–5 teman atau sekelas)? Gunakan mode multiplayer di <a href="/?game=live-arena&view=host">Live Arena (Arcade Race / Battle Royale) →</a></span>
+        </div>
+        <BattlePublicLobby onEnter={onEnter} />
+      </>
+    )}
     <div className={`live-setup-grid${joinOnly ? ' live-join-only' : ''}`}>
-      <section className="live-panel live-join-panel"><h2><Icon name="game" />Masuk dengan PIN</h2>
+      <section className="live-panel live-join-panel">
+        <div className="live-panel-pill live-pill-student">
+          <Icon name="users" />
+          <span>{battle ? 'GABUNG DUEL' : 'UNTUK SISWA / PESERTA'}</span>
+        </div>
+        <h2><Icon name="game" />Masuk dengan PIN</h2>
+        <p className="live-panel-desc">{battle ? 'Masukkan PIN Battle dari lawanmu untuk langsung memulai duel 1 lawan 1.' : 'Punya 6 angka PIN dari guru atau teman? Masukkan di sini untuk langsung bergabung ke room.'}</p>
         <RoomPinForm initialPin={new URLSearchParams(window.location.search).get('pin') ?? ''} busy={busy} defaultMode={joinOnly ? 'room' : battle ? 'Battle' : 'Live Arena'} onJoin={pin => { void submit('join', pin) }} />
         <p className="live-muted">Cari lawan otomatis dipasangkan oleh sistem melalui halaman Battle, tanpa PIN. Duel Rasi memakai QR atau tautan controller dari host.</p>
       </section>
-      {!joinOnly && (battle || canAccessStudio(session)) && <section className="live-panel live-host-panel"><h2><Icon name={battle ? 'bolt' : 'monitor'} />{battle ? 'Buat tantangan' : 'Host Live Arena'}</h2><p>Pilih paket terbit milikmu atau paket publik. Paket private tetap private.</p>
-        {!battle && <><label htmlFor="live-mode">Mode sesi</label><select id="live-mode" value={mode} disabled={busy} onChange={event => { setLoading(true); setMode(event.target.value as typeof mode) }}><option value="live-quiz">Live Quiz · Guru memandu tiap soal</option><option value="arcade-race">Arcade Race · Siswa maju sendiri</option><option value="battle-royale">Battle Royale · Tiga nyawa</option><option value="boss-raid">Boss Raid · Kerja sama kelas</option></select></>}
-        {loading ? <p role="status">Memuat paket…</p> : <form onSubmit={event => { event.preventDefault(); void submit('create') }}>
-          <label htmlFor="live-pack">Paket soal</label><select id="live-pack" value={selected} onChange={event => setSelected(event.target.value)} disabled={busy}><option value="">Pilih paket</option>{packs.map(item => <option key={item.id} value={item.id} disabled={!item.compatible}>{item.title} · {item.count} soal · {item.visibility}{!item.compatible ? ' · Belum kompatibel' : ''}</option>)}</select>
-          {!packs.length && <p>Belum ada paket terbit. Siapkan Pilihan Ganda, Benar/Salah, atau Tebak Gambar di <a href="/?view=studio&game=arcade">Studio Arcade</a>.</p>}
-          {pack && !pack.compatible && <p role="alert">Paket ini memiliki tipe yang belum didukung: {pack.unsupported.join(', ')}. Semua soal harus kompatibel; tidak ada soal yang dilewati.</p>}
-          {!battle && <><label htmlFor="live-capacity">Batas peserta</label><input id="live-capacity" type="number" min={1} max={30} value={capacity} disabled={busy} onChange={event => setCapacity(Number(event.target.value))} required /></>}
-          {!battle && mode === 'arcade-race' && <><label htmlFor="race-duration">Batas akhir sesi (detik)</label><input id="race-duration" type="number" min={60} max={3600} value={raceSeconds} disabled={busy} onChange={event => setRaceSeconds(Number(event.target.value))} required /><p>Semua peserta mulai bersama lalu maju sendiri. Tanpa jeda individual. Timer per soal dan bonus puzzle berlaku; sesi berakhir paling lambat pada batas ini.</p></>}
-          <button className="ui-button ui-button-primary" type="submit" disabled={busy || !pack?.compatible}>{busy ? 'Menyiapkan…' : battle ? 'Buat Battle private' : 'Buat room private'}</button>
-          <button className="ui-button" type="button" disabled={busy} onClick={() => { setLoading(true); setAttempt(v => v + 1) }}>Muat ulang paket</button>
+      {!joinOnly && (battle || canAccessStudio(session)) && <section className="live-panel live-host-panel">
+        <div className="live-panel-pill live-pill-teacher">
+          <Icon name={battle ? 'bolt' : 'crown'} />
+          <span>{battle ? 'TANTANGAN 1 VS 1' : 'UNTUK GURU / PEMBUAT ROOM'}</span>
+        </div>
+        <h2><Icon name={battle ? 'bolt' : 'monitor'} />{battle ? 'Buat tantangan' : 'Host Live Arena'}</h2>
+        <p className="live-panel-desc">{battle ? 'Pilih paket soal untuk membuat room duel private dan bagikan PIN ke lawan.' : 'Pilih gaya bermain, paket materi, dan jumlah peserta untuk membuka arena baru.'}</p>
+        {!battle && (
+          <LiveArenaModePicker
+            value={mode}
+            disabled={busy}
+            onChange={newMode => {
+              setLoading(true)
+              setMode(newMode)
+            }}
+          />
+        )}
+        {loading ? <p role="status" className="live-loading-status"><Icon name="refresh" />Memuat paket soal…</p> : <form onSubmit={event => { event.preventDefault(); void submit('create') }}>
+          <div className="live-field-group">
+            <label htmlFor="live-pack">Paket soal</label>
+            <select id="live-pack" value={selected} onChange={event => setSelected(event.target.value)} disabled={busy}><option value="">Pilih paket</option>{packs.map(item => <option key={item.id} value={item.id} disabled={!item.compatible}>{item.title} · {item.count} soal · {item.visibility}{!item.compatible ? ' · Belum kompatibel' : ''}</option>)}</select>
+          </div>
+          {!packs.length && <p className="live-empty-pack-hint">Belum ada paket terbit. Siapkan Pilihan Ganda, Benar/Salah, atau Tebak Gambar di <a href="/?view=studio&game=arcade">Studio Arcade</a>.</p>}
+          {pack && !pack.compatible && <p role="alert" className="live-error">Paket ini memiliki tipe yang belum didukung: {pack.unsupported.join(', ')}. Semua soal harus kompatibel; tidak ada soal yang dilewati.</p>}
+          {!battle && (
+            <div className="live-field-group live-capacity-box">
+              <div className="live-capacity-header">
+                <label htmlFor="live-capacity">
+                  <strong>Batas peserta</strong> <span className="live-capacity-badge">({capacity} siswa)</span>
+                </label>
+                <span className="live-capacity-subhint">1 s.d. 30 pemain</span>
+              </div>
+              <div className="live-capacity-chips" role="group" aria-label="Pilihan cepat kapasitas">
+                <button
+                  type="button"
+                  className={`live-chip${capacity === 5 ? ' is-active' : ''}`}
+                  onClick={() => setCapacity(5)}
+                  disabled={busy}
+                >
+                  <Icon name="users" /> 5 Siswa (Party Kecil)
+                </button>
+                <button
+                  type="button"
+                  className={`live-chip${capacity === 10 ? ' is-active' : ''}`}
+                  onClick={() => setCapacity(10)}
+                  disabled={busy}
+                >
+                  <Icon name="users" /> 10 Siswa (Kelompok)
+                </button>
+                <button
+                  type="button"
+                  className={`live-chip${capacity === 30 ? ' is-active' : ''}`}
+                  onClick={() => setCapacity(30)}
+                  disabled={busy}
+                >
+                  <Icon name="users" /> 30 Siswa (Satu Kelas)
+                </button>
+              </div>
+              <div className="live-capacity-input-row">
+                <input
+                  id="live-capacity"
+                  type="number"
+                  min={1}
+                  max={30}
+                  value={capacity}
+                  disabled={busy}
+                  onChange={event => setCapacity(Number(event.target.value))}
+                  required
+                />
+                <span className="live-input-unit">siswa</span>
+              </div>
+              <p className="live-field-help">Pilih tombol cepat di atas (misal 5 siswa untuk tanding kelompok/party), atau ketik angka kapasitas yang diinginkan.</p>
+            </div>
+          )}
+          {!battle && mode === 'arcade-race' && (
+            <div className="live-field-group live-race-duration-box">
+              <div className="live-capacity-header">
+                <label htmlFor="race-duration">
+                  <strong>Batas akhir sesi (detik)</strong> <span className="live-capacity-badge">({Math.round(raceSeconds / 60)} menit)</span>
+                </label>
+              </div>
+              <div className="live-capacity-chips" role="group" aria-label="Pilihan cepat durasi">
+                <button
+                  type="button"
+                  className={`live-chip${raceSeconds === 300 ? ' is-active' : ''}`}
+                  onClick={() => setRaceSeconds(300)}
+                  disabled={busy}
+                >
+                  5 Menit
+                </button>
+                <button
+                  type="button"
+                   className={`live-chip${raceSeconds === 600 ? ' is-active' : ''}`}
+                  onClick={() => setRaceSeconds(600)}
+                  disabled={busy}
+                >
+                  10 Menit
+                </button>
+                <button
+                  type="button"
+                  className={`live-chip${raceSeconds === 900 ? ' is-active' : ''}`}
+                  onClick={() => setRaceSeconds(900)}
+                  disabled={busy}
+                >
+                  15 Menit (Bawaan)
+                </button>
+                <button
+                  type="button"
+                  className={`live-chip${raceSeconds === 1200 ? ' is-active' : ''}`}
+                  onClick={() => setRaceSeconds(1200)}
+                  disabled={busy}
+                >
+                  20 Menit
+                </button>
+              </div>
+              <input
+                id="race-duration"
+                type="number"
+                min={60}
+                max={3600}
+                value={raceSeconds}
+                disabled={busy}
+                onChange={event => setRaceSeconds(Number(event.target.value))}
+                required
+              />
+              <p className="live-field-help">Semua peserta mulai bersama lalu maju sendiri. Tanpa jeda individual. Timer per soal dan bonus puzzle berlaku; sesi berakhir paling lambat pada batas ini.</p>
+            </div>
+          )}
+          <div className="live-form-actions">
+            <button className="ui-button ui-button-primary live-create-btn" type="submit" disabled={busy || !pack?.compatible}>
+              <Icon name={battle ? 'bolt' : 'rocket'} />
+              {busy ? 'Menyiapkan…' : battle ? 'Buat Battle private' : 'Buat room private'}
+            </button>
+            <button className="ui-button live-reload-btn" type="button" disabled={busy} onClick={() => { setLoading(true); setAttempt(v => v + 1) }}>
+              <Icon name="refresh" />
+              Muat ulang paket
+            </button>
+          </div>
         </form>}
       </section>}
     </div>
