@@ -223,41 +223,99 @@ export class UtiPlayApiClient {
       this.csrfToken = readCookie('XSRF-TOKEN')
     }
 
-    return this.request<T>(path, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': this.csrfToken ?? '' },
-      body: JSON.stringify(body),
-    })
+    try {
+      return await this.request<T>(path, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': this.csrfToken ?? '' },
+        body: JSON.stringify(body),
+      }, false, 8000, 2)
+    } catch (error) {
+      if (error instanceof UtiPlayApiError && error.status === 419) {
+        this.csrfToken = null
+        const response = await fetch(`${PLAY_API_BASE_URL}/sanctum/csrf-cookie`, {
+          credentials: 'include', cache: 'no-store', headers: { Accept: 'application/json' },
+        })
+        if (response.ok) {
+          this.csrfToken = readCookie('XSRF-TOKEN')
+          return await this.request<T>(path, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': this.csrfToken ?? '' },
+            body: JSON.stringify(body),
+          }, false, 8000, 1)
+        }
+      }
+      throw error
+    }
   }
 
-  private async request<T>(path: string, init: RequestInit = {}, allowNoContent = false): Promise<T> {
-    const timeout = new AbortController()
-    const timeoutId = setTimeout(() => timeout.abort(), 8000)
-    let response: Response
-    try {
-      response = await fetch(`${API_BASE_URL}${path}`, {
-        credentials: 'include',
-        cache: 'no-store',
-        ...init,
-        signal: init.signal || timeout.signal,
-        headers: { Accept: 'application/json', ...init.headers },
-      })
-    } catch (error) {
-      if (error instanceof DOMException && error.name === 'AbortError') {
-        throw new UtiPlayApiError(0, 'Koneksi lambat. UtiPlay akan mencoba lagi.', 'UTIPLAY_NETWORK_TIMEOUT')
+  private async request<T>(
+    path: string,
+    init: RequestInit = {},
+    allowNoContent = false,
+    timeoutMs = 8000,
+    retries = 0,
+  ): Promise<T> {
+    let attempt = 0
+    let lastError: unknown
+
+    while (attempt <= retries) {
+      if (attempt > 0) {
+        const delay = attempt * 1000 + 150
+        await new Promise((resolve) => setTimeout(resolve, delay))
       }
-      throw new UtiPlayApiError(0, 'Backend UtiPlay tidak dapat dijangkau. Periksa koneksi lalu coba lagi.', 'UTIPLAY_NETWORK_ERROR')
-    } finally {
+
+      const timeout = new AbortController()
+      const timeoutId = setTimeout(() => timeout.abort(), timeoutMs)
+      let response: Response
+
+      try {
+        response = await fetch(`${API_BASE_URL}${path}`, {
+          credentials: 'include',
+          cache: 'no-store',
+          ...init,
+          signal: init.signal || timeout.signal,
+          headers: { Accept: 'application/json', ...init.headers },
+        })
+      } catch (error) {
+        clearTimeout(timeoutId)
+
+        if (init.signal && init.signal.aborted) {
+          throw error
+        }
+
+        lastError = error
+        attempt++
+        if (attempt > retries) {
+          break
+        }
+        continue
+      }
+
       clearTimeout(timeoutId)
-    }
-    if (allowNoContent && response.status === 204) return null as T
-    const payload = await response.json().catch(() => ({})) as { message?: string; code?: string; error?: { message?: string; code?: string } }
 
-    if (!response.ok) {
-      throw new UtiPlayApiError(response.status, payload.error?.message || payload.message || 'UtiPlay tidak dapat memproses request.', payload.error?.code || payload.code)
+      if (allowNoContent && response.status === 204) return null as T
+
+      if ([502, 503, 504].includes(response.status) && attempt < retries) {
+        attempt++
+        continue
+      }
+
+      const payload = await response.json().catch(() => ({})) as { message?: string; code?: string; error?: { message?: string; code?: string } }
+
+      if (!response.ok) {
+        throw new UtiPlayApiError(response.status, payload.error?.message || payload.message || 'UtiPlay tidak dapat memproses request.', payload.error?.code || payload.code)
+      }
+
+      return payload as T
     }
 
-    return payload as T
+    if (lastError instanceof DOMException && lastError.name === 'AbortError') {
+      throw new UtiPlayApiError(0, 'Koneksi lambat. UtiPlay akan mencoba lagi.', 'UTIPLAY_NETWORK_TIMEOUT')
+    }
+    if (lastError instanceof UtiPlayApiError) {
+      throw lastError
+    }
+    throw new UtiPlayApiError(0, 'Backend UtiPlay tidak dapat dijangkau. Periksa koneksi lalu coba lagi.', 'UTIPLAY_NETWORK_ERROR')
   }
 }
 

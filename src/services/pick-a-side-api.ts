@@ -123,8 +123,8 @@ function readCookie(name: string): string | null {
 export class PickASideApiClient {
   private csrfToken: string | null = null
 
-  async getCsrfToken(): Promise<string> {
-    if (this.csrfToken) return this.csrfToken
+  async getCsrfToken(force = false): Promise<string> {
+    if (this.csrfToken && !force) return this.csrfToken
     if (typeof document === 'undefined') return ''
 
     const response = await fetch(`${PLAY_API_BASE_URL}/sanctum/csrf-cookie`, {
@@ -275,62 +275,117 @@ export class PickASideApiClient {
 
   private async mutate<T>(path: string, body: unknown): Promise<T> {
     const csrf = await this.getCsrfToken()
-    return this.request<T>(path, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-XSRF-TOKEN': csrf,
-      },
-      body: JSON.stringify(body),
-    })
+    try {
+      return await this.request<T>(path, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-XSRF-TOKEN': csrf,
+        },
+        body: JSON.stringify(body),
+      }, false, 15000, 2)
+    } catch (error) {
+      if (error instanceof PlayApiError && error.status === 419) {
+        this.csrfToken = null
+        const freshCsrf = await this.getCsrfToken(true)
+        return await this.request<T>(path, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-XSRF-TOKEN': freshCsrf,
+          },
+          body: JSON.stringify(body),
+        }, false, 15000, 1)
+      }
+      throw error
+    }
   }
 
-  private async request<T>(path: string, init: RequestInit = {}, allowNoContent = false): Promise<T> {
-    const timeout = new AbortController()
-    const timeoutId = setTimeout(() => timeout.abort(), 8000)
-    let response: Response
+  private async request<T>(
+    path: string,
+    init: RequestInit = {},
+    allowNoContent = false,
+    timeoutMs = 15000,
+    retries = 2,
+  ): Promise<T> {
+    let attempt = 0
+    let lastError: unknown
 
-    try {
-      response = await fetch(`${PLAY_API_BASE_URL}/api/v1${path}`, {
-        credentials: 'include',
-        cache: 'no-store',
-        ...init,
-        signal: init.signal || timeout.signal,
-        headers: {
-          Accept: 'application/json',
-          ...init.headers,
-        },
-      })
-    } catch (error) {
-      if (error instanceof DOMException && error.name === 'AbortError') {
-        throw new PlayApiError(0, 'Koneksi lambat. UtiPlay akan mencoba lagi.', 'UTIPLAY_NETWORK_TIMEOUT')
+    while (attempt <= retries) {
+      if (attempt > 0) {
+        const delay = attempt * 1000 + 150
+        await new Promise((resolve) => setTimeout(resolve, delay))
       }
-      throw new PlayApiError(0, 'Backend UtiPlay tidak dapat dijangkau. Periksa koneksi lalu coba lagi.', 'UTIPLAY_NETWORK_ERROR')
-    } finally {
-      clearTimeout(timeoutId)
+
+      const timeout = new AbortController()
+      const timeoutId = setTimeout(() => timeout.abort(), timeoutMs)
+
+      try {
+        const response = await fetch(`${PLAY_API_BASE_URL}/api/v1${path}`, {
+          credentials: 'include',
+          cache: 'no-store',
+          ...init,
+          signal: init.signal || timeout.signal,
+          headers: {
+            Accept: 'application/json',
+            ...init.headers,
+          },
+        })
+
+        clearTimeout(timeoutId)
+
+        if (allowNoContent && response.status === 204) {
+          return null as T
+        }
+
+        if ([502, 503, 504].includes(response.status) && attempt < retries) {
+          attempt++
+          continue
+        }
+
+        const payload = (await response.json().catch(() => ({}))) as {
+          message?: string
+          code?: string
+          errors?: Record<string, string[]>
+          current_sequence?: number
+          error?: { code?: string; message?: string; details?: Record<string, string[]> }
+        }
+
+        if (!response.ok) {
+          const details = payload.error?.details ?? payload.errors
+          const message = payload.error?.message
+            || payload.message
+            || (details ? Object.values(details).flat().join(' ') : 'Request gagal.')
+          throw new PlayApiError(response.status, message, payload.error?.code ?? payload.code, details)
+        }
+
+        return payload as T
+      } catch (error) {
+        clearTimeout(timeoutId)
+
+        if (error instanceof PlayApiError && error.status >= 400 && error.status < 500) {
+          throw error
+        }
+
+        if (init.signal && init.signal.aborted) {
+          throw error
+        }
+
+        lastError = error
+        attempt++
+        if (attempt > retries) {
+          break
+        }
+      }
     }
 
-    if (allowNoContent && response.status === 204) {
-      return null as T
+    if (lastError instanceof DOMException && lastError.name === 'AbortError') {
+      throw new PlayApiError(0, 'Koneksi lambat. UtiPlay akan mencoba lagi.', 'UTIPLAY_NETWORK_TIMEOUT')
     }
-
-    const payload = (await response.json().catch(() => ({}))) as {
-      message?: string
-      code?: string
-      errors?: Record<string, string[]>
-      current_sequence?: number
-      error?: { code?: string; message?: string; details?: Record<string, string[]> }
+    if (lastError instanceof PlayApiError) {
+      throw lastError
     }
-
-    if (!response.ok) {
-      const details = payload.error?.details ?? payload.errors
-      const message = payload.error?.message
-        || payload.message
-        || (details ? Object.values(details).flat().join(' ') : 'Request gagal.')
-      throw new PlayApiError(response.status, message, payload.error?.code ?? payload.code, details)
-    }
-
-    return payload as T
+    throw new PlayApiError(0, 'Backend UtiPlay tidak dapat dijangkau. Periksa koneksi lalu coba lagi.', 'UTIPLAY_NETWORK_ERROR')
   }
 }
 
