@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 
 type Scene = 'lobby' | 'play' | 'silent'
-type Cue = 'correct' | 'wrong' | 'click' | 'start' | 'beep' | 'win' | 'power-up' | 'streak-fire' | 'epic-rank'
+type Cue = 'correct' | 'wrong' | 'click' | 'start' | 'beep' | 'win' | 'power-up' | 'streak-fire' | 'epic-rank' | 'blaze'
 const key = 'utiplay.sound-muted'
 function readMuted() { try { return localStorage.getItem(key) === 'true' } catch { return false } }
 export function useAudioEngine(initialScene: Scene = 'lobby') {
@@ -97,7 +97,7 @@ export function useAudioEngine(initialScene: Scene = 'lobby') {
     playFound: () => cue('correct'), playFinish: () => cue('win'), playWrong: () => cue('wrong'),
     playClick: () => cue('click'), playStart: () => cue('start'), playBeep: () => cue('beep'),
     playPowerUp: () => cue('power-up'), playStreak: () => cue('streak-fire'),
-    playRecord: () => cue('epic-rank'),
+    playRecord: () => cue('epic-rank'), playBlast: () => cue('blaze'),
   }), [music, unlock, cue])
   return { muted, unlocked, unavailable, toggle, controls }
 }
