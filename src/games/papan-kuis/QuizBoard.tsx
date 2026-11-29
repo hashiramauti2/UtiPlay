@@ -6,6 +6,8 @@ export const TEAM_THEMES = [
   { name: 'Biru', hex: '#0284c7', edge: '#075985', soft: '#e0f2fe', ink: '#ffffff', text: '#0369a1' },
   { name: 'Amber', hex: '#f59e0b', edge: '#b45309', soft: '#fef3c7', ink: '#451a03', text: '#b45309' },
   { name: 'Ungu', hex: '#7c3aed', edge: '#5b21b6', soft: '#ede9fe', ink: '#ffffff', text: '#6d28d9' },
+  { name: 'Oranye', hex: '#ea580c', edge: '#9a3412', soft: '#ffedd5', ink: '#ffffff', text: '#c2410c' },
+  { name: 'Teal', hex: '#0d9488', edge: '#115e59', soft: '#ccfbf1', ink: '#ffffff', text: '#0f766e' },
 ] as const
 
 export const TEAM_COLORS = TEAM_THEMES.map(theme => theme.hex)
@@ -50,7 +52,19 @@ export function MysteryEmblem({ className = '' }: { className?: string }) {
   </svg>
 }
 
-export function QuizBoard({ match }: { match: Match }) {
+export function QuizBoard({
+  match,
+  onTileClick,
+  canPickTile = false,
+  normalPointsOverride,
+  bombTotalOverride,
+}: {
+  match: Match
+  onTileClick?: (tileIndex: number) => void
+  canPickTile?: boolean
+  normalPointsOverride?: number
+  bombTotalOverride?: number
+}) {
   const { phase, roundStage, tiles } = match
   const { size, risk } = match.config
   const columns = computeColumns(size)
@@ -74,7 +88,8 @@ export function QuizBoard({ match }: { match: Match }) {
     Math.max(0, Math.floor((clock - drawing.startedAt) / drawing.stepMs)),
   )]
   const remaining = size - tiles.filter(tile => tile.outcome).length
-  const bombTotal = tiles.filter(tile => tile.kind === 'bomb').length
+  const bombTotal = bombTotalOverride ?? tiles.filter(tile => tile.kind === 'bomb').length
+  const normalCorrect = normalPointsOverride ?? POINTS.normal.correct
 
   const stagePill = roundStage === 'sudden-death'
     ? 'Sudden Death'
@@ -107,6 +122,7 @@ export function QuizBoard({ match }: { match: Match }) {
         const revealed = Boolean(opened || outcome)
         const isBomb = revealed && tile?.kind === 'bomb'
         const teamTheme = outcome ? TEAM_THEMES[outcome.team % TEAM_THEMES.length] : null
+        const clickable = Boolean(onTileClick && canPickTile && !revealed)
 
         const faceFill = !revealed
           ? isCurrent ? '#ffed91' : palette.face
@@ -121,7 +137,23 @@ export function QuizBoard({ match }: { match: Match }) {
         return <g
           key={index}
           transform={`translate(${x} ${y})`}
-          className={isCurrent ? 'pk-tile pk-tile-current' : 'pk-tile'}
+          className={[
+            'pk-tile',
+            isCurrent ? 'pk-tile-current' : '',
+            clickable ? 'pk-tile-clickable' : '',
+          ].filter(Boolean).join(' ')}
+          role={clickable ? 'button' : undefined}
+          tabIndex={clickable ? 0 : undefined}
+          aria-label={clickable ? `Pilih petak ${String(index + 1).padStart(2, '0')}` : undefined}
+          onClick={clickable ? () => onTileClick?.(index) : undefined}
+          onKeyDown={clickable ? (event) => {
+            if (event.repeat) return
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault()
+              event.stopPropagation()
+              onTileClick?.(index)
+            }
+          } : undefined}
         >
           <rect x="0" y="5" width="106" height={tileHeight} rx="14" fill={edgeFill} opacity={revealed ? 0.38 : 1} />
           <rect
@@ -202,7 +234,7 @@ export function QuizBoard({ match }: { match: Match }) {
     <div className="pk-board-status" data-round={roundStage}>
       <span>{stagePill}</span>
       <strong>{remaining}/{size} petak tersisa</strong>
-      <span>Soal biasa {scoreDelta(POINTS.normal.correct)}</span>
+      <span>Soal biasa {scoreDelta(normalCorrect)}</span>
     </div>
   </>
 }

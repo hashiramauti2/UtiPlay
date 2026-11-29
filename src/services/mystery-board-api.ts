@@ -140,6 +140,7 @@ export type MysteryBoardTurnRecord = {
   round: number
   picker_team: number
   answering_team: number
+  thrown_from?: number | null
   player_name: string | null
   player_id: string | null
   tile_id: number | null

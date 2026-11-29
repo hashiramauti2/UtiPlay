@@ -363,6 +363,20 @@ async function setupMysteryBoardMock(
         m.standings[ansTeam].score = m.scores[ansTeam]
         m.phase = 'result'
         m.remaining_ms = null
+      } else if (cmd.action === 'next_round') {
+        m.active_tile_id = null
+        m.active_answering_team = null
+        m.active_was_bomb = false
+        m.active_bomb_thrown = false
+        m.active_question = null
+        m.current_turn_index = (m.current_turn_index + 1) % m.teams.length
+        m.phase = 'pick'
+      } else if (cmd.action === 'pause') {
+        m.status = 'paused'
+      } else if (cmd.action === 'resume') {
+        m.status = 'active'
+      } else if (cmd.action === 'finish_ceremony') {
+        m.phase = 'finished'
       } else if (cmd.action === 'end') {
         m.status = 'finished'
         m.phase = 'finished'
@@ -462,8 +476,12 @@ test('guru UtiClass memilih Bank Soal, menyusun kelompok bersih tanpa tercampur 
   const firstCard = page.locator('.pk-session-card').first()
   await firstCard.getByRole('button', { name: 'Mainkan' }).click()
 
-  await expect(page.getByRole('button', { name: 'Acak Petak' })).toBeVisible()
-  await page.locator('.pk-server-tile').first().click()
+  await expect(page.getByRole('button', { name: 'Acak Petak', exact: true })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Skor tim' })).toBeVisible()
+  const lihatPapan = page.getByRole('button', { name: 'Lihat papan' })
+  if (await lihatPapan.count()) await lihatPapan.click()
+  await expect(page.getByRole('img', { name: /Papan \d+ petak/ })).toBeVisible()
+  await page.locator('.pk-tile-clickable').first().click()
 
   await expect(page.getByRole('heading', { name: 'Pertanyaan online 1?' })).toBeVisible()
   await expect(page.getByAltText('Ilustrasi segitiga uji')).toBeVisible()
@@ -472,12 +490,15 @@ test('guru UtiClass memilih Bank Soal, menyusun kelompok bersih tanpa tercampur 
   await page.getByRole('button', { name: /Opsi A 1/ }).click()
   await page.getByRole('button', { name: 'Kirim jawaban' }).click()
 
-  await expect(page.getByText('JAWABAN BENAR!')).toBeVisible()
-  await expect(page.getByText('Pembahasan singkat soal 1.')).toBeVisible()
+  const resultCard = page.getByRole('status').filter({ hasText: 'Jawaban benar!' })
+  await expect(resultCard).toBeVisible()
+  await expect(resultCard).toContainText('Pembahasan singkat soal 1.')
+  await resultCard.getByRole('button', { name: 'Lanjut' }).click()
+  await expect(page.getByRole('region', { name: 'Jejak petak' })).toBeVisible()
 
   page.once('dialog', (dialog) => dialog.accept())
   await page.getByRole('button', { name: 'Akhiri' }).click()
-  await expect(page.locator('.pk-finish-reason')).toBeVisible()
+  await expect(page.locator('.pk-recap .pk-finish-reason')).toBeVisible()
   await page.getByRole('button', { name: 'Lihat Rekap & Unduh CSV' }).click()
 
   await expect(page.getByRole('heading', { name: 'Rekap Per Perwakilan Siswa' })).toBeVisible()
@@ -639,7 +660,16 @@ test('podium menampilkan sisa waktu putaran penentu Sudden Death (8 vs 5 dtk) se
 
   await page.getByRole('button', { name: 'Buka Papan' }).click()
 
-  const finishCard = page.locator('.pk-server-finish-card')
+  const ceremony = page.getByRole('dialog', { name: /Peringkat|Juara|Membuka klasemen/ })
+  await expect(ceremony).toBeVisible()
+  const skipCeremony = ceremony.getByRole('button', { name: 'Lewati Animasi' })
+  if (await skipCeremony.count()) await skipCeremony.click()
+  await expect(ceremony.getByRole('list', { name: 'Peringkat juara' })).toContainText('8,0 dtk')
+  await expect(ceremony.getByRole('list', { name: 'Peringkat juara' })).toContainText('5,0 dtk')
+  await expect(ceremony.getByRole('list', { name: 'Peringkat juara' })).not.toContainText('15,0 dtk')
+  await ceremony.getByRole('button', { name: 'Lanjut ke Rekap & Papan' }).click()
+
+  const finishCard = page.locator('.pk-recap')
   await expect(finishCard.locator('.pk-finish-reason')).toContainText('8,0 dtk vs 5,0 dtk')
   await expect(finishCard.locator('.pk-recap-list')).toContainText('SD 8,0 dtk')
   await expect(finishCard.locator('.pk-recap-list')).toContainText('SD 5,0 dtk')
@@ -709,4 +739,229 @@ test('hub Mystery Board berada dalam .pk-stage dengan warna teks gelap kontras, 
   await expect(page.locator('.pk-stage .pk-form-shell')).toBeVisible()
   const inputColor = await page.locator('#mb-title').evaluate((el) => getComputedStyle(el).color)
   expect(inputColor).toBe('rgb(44, 36, 73)')
+})
+
+test('papan Sesi Kelas mengikuti konfigurasi 24 petak dan mendukung Acak Petak, Jeda/Lanjutkan, serta tombol Lanjut', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 })
+  const teams = ['Merah', 'Biru', 'Amber', 'Ungu'].map((name, index) => ({
+    index,
+    name: `Tim ${name}`,
+    members: [{ name: `${name} 1` }, { name: `${name} 2` }],
+  }))
+  const seeded24: MockMatch = {
+    id: '01MBMATCH24TILES0000000001',
+    title: 'Kuis 24 Petak',
+    class_name: 'VIII C',
+    classroom_id: 'cls-8a',
+    source_type: 'bank',
+    bank: { id: '01BANKPRIVAT00000000000001', title: 'Bank Privat Guru 8A', subject: 'Matematika', version: 2 },
+    status: 'active',
+    phase: 'pick',
+    sequence: 2,
+    server_now: Date.now(),
+    deadline_ms: null,
+    remaining_ms: null,
+    round: 1,
+    config: {
+      team_count: 4,
+      tiles_per_team: 6,
+      rounds: 1,
+      risk: 'medium',
+      bombs_per_team: 1,
+      points_per_question: 150,
+      wrong_penalty: 25,
+      seconds_per_question: 20,
+      timing_mode: 'question',
+      prefer_hard_bombs: true,
+      topic_filter: null,
+    },
+    stakes: {
+      normal_correct: 150,
+      normal_miss: -25,
+      bomb_keep_correct: 225,
+      bomb_thrown_correct: 150,
+      bomb_miss: -75,
+    },
+    teams,
+    scores: [0, 0, 0, 0],
+    throws_left: [0, 0, 0, 0],
+    correct_time_ms: [0, 0, 0, 0],
+    sd_correct_time_ms: [0, 0, 0, 0],
+    sd_cycle_time_ms: [0, 0, 0, 0],
+    current_turn_index: 0,
+    active_tile_id: null,
+    active_answering_team: null,
+    active_was_bomb: false,
+    active_bomb_thrown: false,
+    active_player_name: null,
+    reserve_remaining: 4,
+    round2_bomb_count: 0,
+    sd_tied_teams: [],
+    sd_cycle_queue: [],
+    sd_cycle_cursor: 0,
+    tie_resolution: null,
+    bomb_difficulty: { requested_hard: 4, hard_assigned: 4, fallback_assigned: 0 },
+    tiles: Array.from({ length: 24 }, (_, idx) => ({
+      id: idx + 1,
+      number: idx + 1,
+      round: 1,
+      opened: false,
+      owner_team: null,
+      thrown_to_team: null,
+      kind: null,
+      points_delta: null,
+    })),
+    active_question: null,
+    last_result: null,
+    history: [],
+    standings: teams.map((team, index) => ({
+      index,
+      team,
+      score: 0,
+      correct_time_ms: 0,
+      sd_time_ms: 0,
+      sd_cycle_time_ms: 0,
+      rank: 1,
+      wins_by: 'score',
+    })),
+    started_at: '2026-11-29T10:00:00Z',
+    finished_at: null,
+    created_at: '2026-11-29T10:00:00Z',
+    updated_at: '2026-11-29T10:00:00Z',
+    expires_at: '2026-12-13T10:00:00Z',
+  }
+
+  await setupMysteryBoardMock(page, 'teacher', { seedMatches: [seeded24] })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/?game=mystery-board')
+  await page.getByRole('button', { name: 'Lanjutkan' }).click()
+
+  await expect(page.getByRole('img', { name: 'Papan 24 petak, 24 belum dijawab' })).toBeVisible()
+  await expect(page.locator('.pk-tile')).toHaveCount(24)
+  await expect(page.getByText('Soal biasa +150')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Jeda' }).click()
+  await expect(page.getByRole('heading', { name: 'Timer berhenti sementara' })).toBeVisible()
+  await page.getByRole('button', { name: 'Lanjutkan Permainan' }).click()
+  await expect(page.getByRole('heading', { name: 'Timer berhenti sementara' })).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Acak Petak', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Pertanyaan online 1?' })).toBeVisible()
+  await page.getByRole('button', { name: /Opsi A 1/ }).click()
+  await page.getByRole('button', { name: 'Kirim jawaban' }).click()
+
+  const resultCard = page.getByRole('status').filter({ hasText: 'Jawaban benar!' })
+  await expect(resultCard).toContainText('+150')
+  await resultCard.getByRole('button', { name: 'Lanjut' }).click()
+  await expect(page.getByRole('img', { name: 'Papan 24 petak, 23 belum dijawab' })).toBeVisible()
+})
+
+test('menekan Spasi saat fokus berada di petak hanya mengirim tepat satu perintah draw untuk petak tersebut', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  const teams = ['Merah', 'Biru'].map((name, index) => ({
+    index,
+    name: `Tim ${name}`,
+    members: [{ name: `${name} 1` }],
+  }))
+  const seeded: MockMatch = {
+    id: '01MBMATCHKEYBOARD000000001',
+    title: 'Uji Spasi Petak',
+    class_name: 'VIII D',
+    classroom_id: 'cls-8a',
+    source_type: 'bank',
+    bank: { id: '01BANKPRIVAT00000000000001', title: 'Bank Privat Guru 8A', subject: 'Matematika', version: 2 },
+    status: 'active',
+    phase: 'pick',
+    sequence: 2,
+    server_now: Date.now(),
+    deadline_ms: null,
+    remaining_ms: null,
+    round: 1,
+    config: {
+      team_count: 2,
+      tiles_per_team: 3,
+      rounds: 1,
+      risk: 'easy',
+      bombs_per_team: 0,
+      points_per_question: 100,
+      wrong_penalty: 0,
+      seconds_per_question: 20,
+      timing_mode: 'question',
+      prefer_hard_bombs: false,
+      topic_filter: null,
+    },
+    stakes: { normal_correct: 100, normal_miss: 0, bomb_keep_correct: 150, bomb_thrown_correct: 100, bomb_miss: -50 },
+    teams,
+    scores: [0, 0],
+    throws_left: [0, 0],
+    correct_time_ms: [0, 0],
+    sd_correct_time_ms: [0, 0],
+    sd_cycle_time_ms: [0, 0],
+    current_turn_index: 0,
+    active_tile_id: null,
+    active_answering_team: null,
+    active_was_bomb: false,
+    active_bomb_thrown: false,
+    active_player_name: null,
+    reserve_remaining: 2,
+    round2_bomb_count: 0,
+    sd_tied_teams: [],
+    sd_cycle_queue: [],
+    sd_cycle_cursor: 0,
+    tie_resolution: null,
+    bomb_difficulty: { requested_hard: 0, hard_assigned: 0, fallback_assigned: 0 },
+    tiles: Array.from({ length: 6 }, (_, idx) => ({
+      id: idx + 1,
+      number: idx + 1,
+      round: 1,
+      opened: false,
+      owner_team: null,
+      thrown_to_team: null,
+      kind: null,
+      points_delta: null,
+    })),
+    active_question: null,
+    last_result: null,
+    history: [],
+    standings: teams.map((team, index) => ({
+      index,
+      team,
+      score: 0,
+      correct_time_ms: 0,
+      sd_time_ms: 0,
+      sd_cycle_time_ms: 0,
+      rank: 1,
+      wins_by: 'score',
+    })),
+    started_at: '2026-11-29T10:00:00Z',
+    finished_at: null,
+    created_at: '2026-11-29T10:00:00Z',
+    updated_at: '2026-11-29T10:00:00Z',
+    expires_at: '2026-12-13T10:00:00Z',
+  }
+
+  const drawCommands: Array<{ action: string; tile_id?: number }> = []
+  await setupMysteryBoardMock(page, 'teacher', { seedMatches: [seeded] })
+  page.on('request', (req) => {
+    if (req.method() === 'POST' && req.url().endsWith(`/matches/${seeded.id}/commands`)) {
+      const body = req.postDataJSON() as { action: string; tile_id?: number }
+      if (body.action === 'draw') drawCommands.push(body)
+    }
+  })
+
+  await page.goto('/?game=mystery-board')
+  await page.getByRole('button', { name: 'Lanjutkan' }).click()
+  await page.getByRole('button', { name: 'Lihat papan' }).click()
+
+  const tileTwo = page.getByRole('button', { name: 'Pilih petak 02' })
+  await tileTwo.focus()
+  await expect(tileTwo).toBeFocused()
+  await page.keyboard.press('Space')
+
+  await expect(page.getByRole('heading', { name: 'Pertanyaan online 1?' })).toBeVisible()
+  await page.waitForTimeout(900)
+
+  expect(drawCommands).toHaveLength(1)
+  expect(drawCommands[0]?.tile_id).toBe(2)
+  await expect(page.getByRole('button', { name: 'Mengundi petak…' })).toHaveCount(0)
 })

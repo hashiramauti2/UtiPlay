@@ -5,11 +5,16 @@ export const TURN_OPTIONS = [3, 4, 5] as const
 export const ROUND_OPTIONS = [1, 2] as const
 export const QUESTION_SECONDS = 20
 
+const GRID_COLUMNS: Record<number, number> = {
+  4: 2, 6: 3, 8: 4, 9: 3, 10: 5, 12: 4, 15: 5, 16: 4,
+  18: 6, 20: 5, 24: 6, 25: 5, 28: 7, 30: 6, 32: 8, 35: 7,
+  36: 6, 40: 8, 42: 7, 48: 8,
+}
+
 export function computeColumns(size: number): number {
+  if (size <= 3) return Math.max(2, size)
+  if (GRID_COLUMNS[size]) return GRID_COLUMNS[size]
   if (size >= 50) return 10
-  if (size === 30 || size === 24 || size === 18) return 6
-  if (size === 20 || size === 15 || size === 10) return 5
-  if (size === 16 || size === 12 || size === 8) return 4
   return Math.max(3, Math.ceil(Math.sqrt(size)))
 }
 
@@ -150,6 +155,12 @@ export function scoreDelta(value: number): string {
 
 export function formatRemainingSeconds(ms: number): string {
   return `${(Math.max(0, ms) / 1000).toFixed(1).replace('.', ',')} dtk`
+}
+
+export function isInteractiveKeyboardTarget(event: KeyboardEvent): boolean {
+  if (event.defaultPrevented) return true
+  return event.target instanceof Element
+    && Boolean(event.target.closest('input, textarea, select, button, a[href], summary, [role="button"], [role="link"], [contenteditable="true"]'))
 }
 
 export function summarizeQuestionPool(
@@ -347,6 +358,9 @@ export function getTurn(match: Match) {
     const sd = match.suddenDeath
     const teamIndex = sd.teams[sd.cursor % sd.teams.length]
     const team = match.config.teams[teamIndex]
+    if (!team || team.players.length === 0) {
+      return { team: team ?? { name: `Tim ${teamIndex + 1}`, players: [] }, teamIndex, round: sd.cycle, player: team?.name ?? `Tim ${teamIndex + 1}`, playerIndex: 0 }
+    }
     const cursor = match.playerCursors[teamIndex] ?? 0
     const player = team.players[cursor % team.players.length]
     return { team, teamIndex, round: sd.cycle, player, playerIndex: cursor % team.players.length }
@@ -355,6 +369,9 @@ export function getTurn(match: Match) {
   const teamIndex = match.turn % teamCount
   const round = Math.floor(match.turn / teamCount) + 1
   const team = match.config.teams[teamIndex]
+  if (!team || team.players.length === 0) {
+    return { team: team ?? { name: `Tim ${teamIndex + 1}`, players: [] }, teamIndex, round, player: team?.name ?? `Tim ${teamIndex + 1}`, playerIndex: 0 }
+  }
   const cursor = match.playerCursors[teamIndex] ?? 0
   const playerIndex = cursor % team.players.length
   const player = team.players[playerIndex]
@@ -363,6 +380,9 @@ export function getTurn(match: Match) {
 
 export function getTeamPlayer(match: Match, teamIndex: number): { player: string; playerIndex: number; total: number } {
   const team = match.config.teams[teamIndex]
+  if (!team || team.players.length === 0) {
+    return { player: team?.name ?? `Tim ${teamIndex + 1}`, playerIndex: 0, total: 0 }
+  }
   const cursor = match.playerCursors[teamIndex] ?? 0
   const playerIndex = cursor % team.players.length
   return { player: team.players[playerIndex], playerIndex, total: team.players.length }

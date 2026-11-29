@@ -8,17 +8,16 @@ import { useGameFullscreen } from '../shared/use-game-fullscreen'
 import { useReducedMotion } from '../shared/use-reduced-motion'
 import { MysteryBoardHub } from './MysteryBoardHub'
 import { MysteryBoardServerStage } from './MysteryBoardServerStage'
-import { BombSymbol, MysteryEmblem, QuizBoard, TEAM_THEMES } from './QuizBoard'
+import { QuizBoard, TEAM_THEMES } from './QuizBoard'
 import {
-  AnswerCheck, BoardCountdown, BombChoiceCard, BombMascot, FinishPanel, RoundBreakPanel, SuddenDeathIntroPanel, TileReveal,
-  TurnCallout, TurnResult, VictoryCeremony,
+  AnswerCheck, BoardCountdown, BombChoiceCard, FinishPanel, QuestionPanel, RoundBreakPanel, ScorePanel,
+  SuddenDeathIntroPanel, TileReveal, TurnCallout, TurnControls, TurnResult, VictoryCeremony,
 } from './TurnPresentation'
 import {
-  advanceMatch, computeBombCount, createMatch, drawTile, getQuestionSeconds, getStandings,
-  getTeamPlayer, getTurn, openSuddenDeathQuestion, POINTS, QUESTION_SECONDS, resolveBombChoice,
-  RISK_LABEL, ROUND_OPTIONS, scoreDelta, startRoundTwo, startSuddenDeath, submitAnswer,
-  summarizeQuestionPool, TURN_OPTIONS, type Match, type MatchConfig, type Risk, type RoundCount,
-  type Tile,
+  advanceMatch, computeBombCount, createMatch, drawTile, getTeamPlayer, isInteractiveKeyboardTarget,
+  openSuddenDeathQuestion, QUESTION_SECONDS, resolveBombChoice, RISK_LABEL, ROUND_OPTIONS,
+  startRoundTwo, startSuddenDeath, submitAnswer, summarizeQuestionPool, TURN_OPTIONS, type Match,
+  type MatchConfig, type Risk, type RoundCount, type Tile,
 } from './engine'
 import { demoQuestions } from './demo-questions'
 import {
@@ -29,19 +28,6 @@ import { useQuizBoardAudio } from './use-quiz-board-audio'
 import './quiz-board.css'
 
 const STORAGE_KEY = 'utiplay.mystery-board.demo.v3'
-
-const TURN_ACTION = {
-  waiting: 'Acak Petak',
-  draw: 'Mengundi petak…',
-  reveal: 'Membuka petak…',
-  'bomb-choice': 'Pilih Kerjakan / Lempar…',
-  question: 'Menjawab soal…',
-  checking: 'Jawaban dikunci',
-  result: 'Hasil giliran',
-  'round-break': 'Jeda antar-babak',
-  'sudden-death-intro': 'Sudden Death siap',
-  finished: 'Permainan selesai',
-} as const
 
 const DEFAULT_TEAMS = [
   { name: 'Aurora', players: 'Alya, Faris, Hafiz' },
@@ -416,324 +402,6 @@ function SetupDialog({
   </div>
 }
 
-const CHOICE_STYLES = [
-  { ink: '#763264', soft: '#fae3f0', edge: '#c384ab' },
-  { ink: '#13615a', soft: '#dff3e9', edge: '#72ae9c' },
-  { ink: '#55418e', soft: '#ebe3ff', edge: '#a48bd4' },
-  { ink: '#7e501c', soft: '#fff0cd', edge: '#c5a05d' },
-] as const
-
-function QuestionPanel({
-  tile,
-  tileIndex,
-  until,
-  onSubmit,
-  player,
-  teamName,
-  teamIndex,
-  thrownFromName,
-  isSuddenDeath,
-}: {
-  tile: Tile
-  tileIndex: number
-  until: number
-  onSubmit: (choice: number) => void
-  player: string
-  teamName: string
-  teamIndex: number
-  thrownFromName: string | null
-  isSuddenDeath: boolean
-}) {
-  const [choice, setChoice] = useState<number | null>(null)
-  const [now, setNow] = useState(Date.now)
-  const title = useRef<HTMLHeadingElement>(null)
-  const remaining = Math.max(0, until - now)
-  const seconds = Math.ceil(remaining / 1000)
-  const questionDurationMs = getQuestionSeconds(tile.question) * 1000
-  const bomb = tile.kind === 'bomb'
-  const theme = TEAM_THEMES[teamIndex % TEAM_THEMES.length]
-  const points = bomb ? (thrownFromName ? POINTS.bombThrown : POINTS.bomb) : POINTS.normal
-
-  useEffect(() => {
-    title.current?.focus()
-    const id = window.setInterval(() => setNow(Date.now()), 100)
-    return () => window.clearInterval(id)
-  }, [])
-
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.target instanceof HTMLElement && event.target.closest('input, textarea, select')) return
-      const upper = event.key.toUpperCase()
-      const letterIndex = 'ABCD'.indexOf(upper)
-      const digitIndex = '1234'.indexOf(upper)
-      const picked = letterIndex >= 0 ? letterIndex : digitIndex
-      if (picked >= 0 && tile.question.choices[picked]) {
-        setChoice(picked)
-      }
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [tile.question.choices])
-
-  const tileLabel = isSuddenDeath
-    ? 'Soal Sudden Death'
-    : `${bomb ? 'Petak bom' : 'Petak biasa'} ${String(tileIndex + 1).padStart(2, '0')}`
-
-  return <form
-    className={`pk-question${bomb ? ' pk-question-bomb' : ''}${isSuddenDeath ? ' pk-question-sd' : ''}`}
-    aria-labelledby="pk-question"
-    onSubmit={event => {
-      event.preventDefault()
-      if (choice !== null) onSubmit(choice)
-    }}
-  >
-    <div className="pk-question-top">
-      <div className="pk-question-team" style={{ '--team-color': theme.hex } as CSSProperties}>
-        <p><strong>{player}</strong><span>Tim {teamName}</span></p>
-      </div>
-      <div className={`pk-question-clock${seconds <= 5 ? ' pk-clock-low' : ''}`}>
-        <span><Icon name="clock" /> <b>{seconds}</b> detik</span>
-        <progress className="pk-timebar" max={questionDurationMs} value={remaining} aria-label="Waktu menjawab" />
-      </div>
-    </div>
-
-    <div className="pk-question-body">
-      <div className="pk-question-box">
-        <div className="pk-question-type">
-          {bomb ? <svg viewBox="-35 -39 71 71" aria-hidden="true"><BombSymbol /></svg> : <MysteryEmblem />}
-          <div>
-            <b>{tileLabel}</b>
-            <span>{scoreDelta(points.correct)} benar{bomb ? ` · ${scoreDelta(points.miss)} salah/habis` : ''}</span>
-          </div>
-        </div>
-        {thrownFromName && <span className="pk-thrown-pill">💣 Lemparan dari {thrownFromName}!</span>}
-        <div className="pk-question-prompt">
-          <h3 id="pk-question" ref={title} tabIndex={-1}>{tile.question.prompt}</h3>
-          {bomb && <BombMascot />}
-        </div>
-      </div>
-      <div className="pk-answers" role="group" aria-label="Pilihan jawaban">
-        {tile.question.choices.map((answer, index) => {
-          const style = CHOICE_STYLES[index % CHOICE_STYLES.length]
-          return <button
-            className="pk-choice"
-            type="button"
-            key={index}
-            aria-pressed={choice === index}
-            style={{
-              '--choice-ink': style.ink,
-              '--choice-soft': style.soft,
-              '--choice-edge': style.edge,
-            } as CSSProperties}
-            onClick={() => setChoice(index)}
-          >
-            <span>{'ABCD'[index]}</span>
-            <b>{answer}</b>
-            <Icon name="check" />
-          </button>
-        })}
-      </div>
-    </div>
-
-    <div className="pk-question-actions">
-      <p>Pilih dengan tombol <kbd>A</kbd>–<kbd>D</kbd></p>
-      <button className="pk-btn pk-btn-lime" type="submit" disabled={choice === null || seconds === 0}>
-        <Icon name="check" /> Kirim jawaban
-      </button>
-    </div>
-  </form>
-}
-
-function DrawWidget({ match }: { match: Match }) {
-  const { phase } = match
-  const [tickClock, setTickClock] = useState(0)
-  const drawing = phase.kind === 'draw' ? phase : null
-
-  useEffect(() => {
-    if (!drawing) return
-    const id = window.setInterval(() => setTickClock(Date.now()), 40)
-    return () => window.clearInterval(id)
-  }, [drawing])
-
-  if (match.roundStage === 'sudden-death') {
-    return <div className="pk-capsule pk-capsule-sd">
-      <div className="pk-capsule-die">⚡</div>
-      <div className="pk-capsule-meta">
-        <b>Sudden Death</b>
-        <span>Benar +100 · Penentu seri</span>
-      </div>
-    </div>
-  }
-
-  if (drawing) {
-    const shown = drawing.path[Math.min(
-      drawing.path.length - 1,
-      Math.max(0, Math.floor((tickClock - drawing.startedAt) / drawing.stepMs)),
-    )]
-    return <div className="pk-capsule pk-capsule-spinning" aria-hidden="true">
-      <div className="pk-capsule-die">
-        <span>{String((shown ?? 0) + 1).padStart(2, '0')}</span>
-      </div>
-      <div className="pk-capsule-meta">
-        <b>Mengundi petak…</b>
-        <span>Menunggu sorotan berhenti</span>
-      </div>
-    </div>
-  }
-
-  if ('tile' in phase && phase.tile >= 0) {
-    const tile = match.tiles[phase.tile]
-    const bomb = tile?.kind === 'bomb'
-    return <div className={`pk-capsule ${bomb ? 'pk-capsule-bomb' : 'pk-capsule-open'}`}>
-      <div className="pk-capsule-die">
-        <span>{String(phase.tile + 1).padStart(2, '0')}</span>
-      </div>
-      <div className="pk-capsule-meta">
-        <b>{bomb ? 'Petak Bom!' : 'Petak Biasa'}</b>
-        <span>{bomb ? 'Kerjakan +150/−50 · Lempar +100/−50' : 'Benar +100 poin'}</span>
-      </div>
-    </div>
-  }
-
-  return <div className="pk-capsule">
-    <div className="pk-capsule-die pk-capsule-idle">
-      <span>?</span>
-    </div>
-    <div className="pk-capsule-meta">
-      <b>{match.roundStage === 2 ? 'Babak 2 · Bom Misteri' : 'Babak 1 · Sapu Bersih'}</b>
-      <span>{match.config.risk === 'medium' ? 'Waspada petak bom!' : 'Semua petak aman (+100)'}</span>
-    </div>
-  </div>
-}
-
-function TurnControls({
-  match,
-  onDraw,
-  onOpenSuddenDeath,
-  drawDisabled,
-  calloutOpen,
-}: {
-  match: Match
-  onDraw: () => void
-  onOpenSuddenDeath: () => void
-  drawDisabled: boolean
-  calloutOpen: boolean
-}) {
-  const { team, teamIndex, round, player, playerIndex } = getTurn(match)
-  const { phase } = match
-  const drawButton = useRef<HTMLButtonElement>(null)
-  const waiting = phase.kind === 'waiting' && !drawDisabled && !calloutOpen
-  const isSuddenDeath = match.roundStage === 'sudden-death'
-  const theme = TEAM_THEMES[teamIndex % TEAM_THEMES.length]
-
-  useEffect(() => {
-    if (waiting) drawButton.current?.focus({ preventScroll: true })
-  }, [waiting])
-
-  if (phase.kind === 'finished' || phase.kind === 'round-break' || phase.kind === 'sudden-death-intro') return null
-
-  return <section className="pk-turn" aria-label="Giliran">
-    <div className="pk-turn-team">
-      <div className="pk-round">
-        {isSuddenDeath ? `Sudden Death · Putaran ${round}` : `Putaran ${round} dari ${match.config.turns}`}
-      </div>
-      <div className="pk-turn-badge" style={{ background: theme.hex, color: theme.ink }}>
-        {team.name}
-      </div>
-    </div>
-    <div className="pk-turn-name" aria-live="polite">
-      <span className="pk-responder-kicker">Penjawab</span>
-      <h2>{player}</h2>
-      <span>Anggota {playerIndex + 1} dari {team.players.length}</span>
-    </div>
-
-    <DrawWidget match={match} />
-
-    <div className="pk-turn-action">
-      <button
-        className="pk-btn pk-btn-lime pk-draw"
-        type="button"
-        ref={drawButton}
-        disabled={!waiting}
-        onClick={isSuddenDeath ? onOpenSuddenDeath : onDraw}
-      >
-        <Icon name={isSuddenDeath ? 'bolt' : 'spark'} />
-        {phase.kind === 'waiting'
-          ? (isSuddenDeath ? 'Buka Soal Penentu' : TURN_ACTION.waiting)
-          : TURN_ACTION[phase.kind]}
-      </button>
-      <p className="pk-side-hint">Tekan <kbd>Spasi</kbd> untuk mulai</p>
-    </div>
-  </section>
-}
-
-function ScorePanel({ match }: { match: Match }) {
-  const { teamIndex } = getTurn(match)
-  const { phase, history } = match
-  const standings = getStandings(match)
-  const showActiveTeam = phase.kind !== 'finished' && phase.kind !== 'round-break' && phase.kind !== 'sudden-death-intro'
-
-  return <aside className="pk-side">
-    <section className="pk-panel pk-scores" aria-labelledby="pk-score-heading">
-      <div className="pk-panel-label-row">
-        <h2 id="pk-score-heading"><Icon name="trophy" /> Skor tim</h2>
-        <span>{match.roundStage === 2 ? 'Kartu lempar' : `${match.config.teams.length} tim`}</span>
-      </div>
-      <ol>
-        {standings.map((entry) => {
-          const entryTheme = TEAM_THEMES[entry.index % TEAM_THEMES.length]
-          const active = entry.index === teamIndex && showActiveTeam
-          const throwsRemaining = match.throwsLeft[entry.index] ?? 0
-          return <li
-            key={entry.index}
-            className={active ? 'pk-score-active' : ''}
-            style={{ '--team-color': entryTheme.hex, '--team-soft': entryTheme.soft, '--team-ink': entryTheme.text } as CSSProperties}
-          >
-            <div className="pk-score-row">
-              <span className="pk-score-team">{entry.team.name}</span>
-              <span className="pk-score-rank" aria-label={`Peringkat ${entry.rank}`}>#{entry.rank}</span>
-            </div>
-            <div className="pk-score-points">
-              <strong>{entry.score < 0 ? scoreDelta(entry.score) : entry.score}</strong> <small>poin</small>
-            </div>
-            {match.roundStage === 2 && (
-              <span className={`pk-throw-chip ${throwsRemaining > 0 ? 'has-throw' : ''}`} title="Jatah lempar bom">
-                💣 {throwsRemaining}×
-              </span>
-            )}
-          </li>
-        })}
-      </ol>
-    </section>
-
-    {history.length > 0 && (
-      <section className="pk-panel pk-history" aria-labelledby="pk-history-heading">
-        <div className="pk-panel-label-row">
-          <h2 id="pk-history-heading">Jejak petak</h2>
-          <span>{history.length} selesai</span>
-        </div>
-        <ul>
-          {history.slice(0, 4).map((entry, idx) => {
-            const entryTheme = TEAM_THEMES[entry.team % TEAM_THEMES.length]
-            const good = entry.outcome === 'correct'
-            const tag = entry.roundStage === 'sudden-death' ? '⚡SD' : `#${String(entry.tile + 1).padStart(2, '0')}`
-            return <li key={`${entry.roundStage}-${entry.turn}-${entry.tile}-${idx}`}>
-              <span className="pk-history-tile" style={{ background: entryTheme.soft, color: entryTheme.text }}>{tag}</span>
-              <span className="pk-history-who">
-                {entry.player}
-                {entry.thrownFrom !== null && <em> (oper)</em>}
-              </span>
-              <span className={`pk-history-badge ${good ? 'is-good' : 'is-miss'}`}>
-                {entry.tileKind === 'bomb' ? '💣 ' : ''}{scoreDelta(entry.delta)}
-              </span>
-            </li>
-          })}
-        </ul>
-      </section>
-    )}
-  </aside>
-}
-
 export function QuizBoardPage() {
   const queryParams = useMemo(() => new URLSearchParams(window.location.search), [])
   const bankParam = queryParams.get('bank')
@@ -955,7 +623,7 @@ export function QuizBoardPage() {
         setCalloutKey(null)
         return
       }
-      if (event.target instanceof HTMLElement && event.target.closest('input, textarea, select, button, [contenteditable="true"]')) return
+      if (isInteractiveKeyboardTarget(event) || event.repeat) return
       if (match.phase.kind === 'waiting' && event.key === ' ') {
         event.preventDefault()
         if (match.roundStage === 'sudden-death') handleOpenSuddenDeath()
