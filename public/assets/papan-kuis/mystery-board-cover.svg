@@ -1,0 +1,156 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 344" width="640" height="344" fill="none">
+  <defs>
+    <linearGradient id="mb-bg" x1="0" y1="0" x2="640" y2="344" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#07152c" />
+      <stop offset="52%" stop-color="#161b4b" />
+      <stop offset="100%" stop-color="#2b124d" />
+    </linearGradient>
+    <radialGradient id="mb-glow-cyan" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(190 190) rotate(90) scale(170 210)">
+      <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.34" />
+      <stop offset="100%" stop-color="#22d3ee" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="mb-glow-gold" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(455 170) rotate(90) scale(155 190)">
+      <stop offset="0%" stop-color="#facc15" stop-opacity="0.35" />
+      <stop offset="100%" stop-color="#facc15" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="mb-glow-bomb" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(490 245) rotate(90) scale(95 110)">
+      <stop offset="0%" stop-color="#fb7185" stop-opacity="0.4" />
+      <stop offset="100%" stop-color="#fb7185" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="mb-frame" x1="255" y1="74" x2="585" y2="310" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1e3a6d" />
+      <stop offset="100%" stop-color="#0b1836" />
+    </linearGradient>
+    <linearGradient id="mb-gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fef08a" />
+      <stop offset="100%" stop-color="#f59e0b" />
+    </linearGradient>
+    <linearGradient id="mb-robot-body" x1="115" y1="120" x2="225" y2="275" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="100%" stop-color="#cbd5e1" />
+    </linearGradient>
+  </defs>
+
+  <rect width="640" height="344" fill="url(#mb-bg)" />
+  <rect width="640" height="344" fill="url(#mb-glow-cyan)" />
+  <rect width="640" height="344" fill="url(#mb-glow-gold)" />
+  <rect width="640" height="344" fill="url(#mb-glow-bomb)" />
+
+  <!-- Subtle arcade perspective grid -->
+  <g stroke="#38bdf8" stroke-opacity="0.12" stroke-width="1.5">
+    <path d="M0 296H640M0 256H640M0 218H640" />
+    <path d="M70 344 170 218M190 344 255 218M320 344 345 218M450 344 435 218M580 344 525 218" />
+  </g>
+
+  <!-- Floating mystery question cards -->
+  <g transform="translate(268 42) rotate(-11)">
+    <rect x="0" y="3" width="46" height="54" rx="11" fill="#4c1d95" />
+    <rect width="46" height="54" rx="11" fill="#ddd6fe" stroke="#ffffff" stroke-width="2.5" />
+    <text x="23" y="37" text-anchor="middle" font-family="system-ui, sans-serif" font-size="28" font-weight="900" fill="#5b21b6">?</text>
+  </g>
+  <g transform="translate(556 54) rotate(13)">
+    <rect x="0" y="3" width="42" height="50" rx="10" fill="#b45309" />
+    <rect width="42" height="50" rx="10" fill="#fef08a" stroke="#ffffff" stroke-width="2.5" />
+    <text x="21" y="34" text-anchor="middle" font-family="system-ui, sans-serif" font-size="24" font-weight="900" fill="#92400e">?</text>
+  </g>
+
+  <!-- Mystery Board console -->
+  <g transform="translate(254 88) rotate(-3)">
+    <!-- Board outer depth & frame -->
+    <rect x="0" y="10" width="332" height="218" rx="24" fill="#040b1c" opacity="0.7" />
+    <rect x="0" y="0" width="332" height="218" rx="24" fill="url(#mb-frame)" stroke="#38bdf8" stroke-opacity="0.55" stroke-width="3" />
+    <rect x="10" y="10" width="312" height="198" rx="18" fill="#09152f" stroke="#1e3a5f" stroke-width="2" />
+
+    <!-- Row 1: Closed Tile 01 -->
+    <g transform="translate(22 22)">
+      <rect y="5" width="88" height="78" rx="14" fill="#0284c7" />
+      <rect width="88" height="78" rx="14" fill="#bae6fd" stroke="#ffffff" stroke-width="2.5" />
+      <path d="M12 10h16" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity="0.85" />
+      <text x="44" y="51" text-anchor="middle" font-family="system-ui, sans-serif" font-size="28" font-weight="900" fill="#0c4a6e">01</text>
+    </g>
+
+    <!-- Row 1: Popped Open Jackpot/Star Tile 02 -->
+    <g transform="translate(122 14)">
+      <rect y="6" width="88" height="86" rx="15" fill="#b45309" />
+      <rect width="88" height="86" rx="15" fill="url(#mb-gold)" stroke="#ffffff" stroke-width="3" />
+      <path d="M44 14 50 28 65 30 54 40 57 55 44 48 31 55 34 40 23 30 38 28Z" fill="#ffffff" stroke="#b45309" stroke-width="2" stroke-linejoin="round" />
+      <rect x="19" y="61" width="50" height="16" rx="8" fill="#78350f" />
+      <text x="44" y="73" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="900" fill="#fef08a">+100</text>
+    </g>
+
+    <!-- Row 1: Closed Tile 03 -->
+    <g transform="translate(222 22)">
+      <rect y="5" width="88" height="78" rx="14" fill="#6d28d9" />
+      <rect width="88" height="78" rx="14" fill="#e9d5ff" stroke="#ffffff" stroke-width="2.5" />
+      <path d="M12 10h16" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity="0.85" />
+      <text x="44" y="51" text-anchor="middle" font-family="system-ui, sans-serif" font-size="28" font-weight="900" fill="#4c1d95">03</text>
+    </g>
+
+    <!-- Row 2: Closed Tile 04 -->
+    <g transform="translate(22 114)">
+      <rect y="5" width="88" height="78" rx="14" fill="#059669" />
+      <rect width="88" height="78" rx="14" fill="#bbf7d0" stroke="#ffffff" stroke-width="2.5" />
+      <path d="M12 10h16" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity="0.85" />
+      <text x="44" y="51" text-anchor="middle" font-family="system-ui, sans-serif" font-size="28" font-weight="900" fill="#064e3b">04</text>
+    </g>
+
+    <!-- Row 2: Closed Tile 05 -->
+    <g transform="translate(122 114)">
+      <rect y="5" width="88" height="78" rx="14" fill="#db2777" />
+      <rect width="88" height="78" rx="14" fill="#fbcfe8" stroke="#ffffff" stroke-width="2.5" />
+      <path d="M12 10h16" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity="0.85" />
+      <text x="44" y="51" text-anchor="middle" font-family="system-ui, sans-serif" font-size="28" font-weight="900" fill="#831843">05</text>
+    </g>
+
+    <!-- Row 2: Revealed Bomb Tile 06 -->
+    <g transform="translate(222 112)">
+      <rect y="6" width="88" height="80" rx="15" fill="#9f1239" />
+      <rect width="88" height="80" rx="15" fill="#fff1f2" stroke="#fb7185" stroke-width="3" />
+      <g transform="translate(44 41) scale(0.76)">
+        <path d="M6-14c0-11 4-17 15-18" fill="none" stroke="#f59e0b" stroke-width="4.5" stroke-linecap="round" />
+        <path d="M23-34l2.5 5.2 5.8 1-4.6 3.3 1 5.7-4.8-3.7-4.8 3.1 1-5.8-4.1-3.9 5.8.8Z" fill="#fde047" stroke="#ea580c" stroke-width="1.6" />
+        <path d="M-2-23h12a3 3 0 0 1 3 3v7H-5v-7a3 3 0 0 1 3-3Z" fill="#64748b" stroke="#0f172a" stroke-width="2.2" />
+        <circle cy="3" r="22" fill="#1e293b" stroke="#0f172a" stroke-width="2.5" />
+        <ellipse cx="-8" cy="-6" rx="7" ry="4" transform="rotate(-28 -8 -6)" fill="#64748b" />
+        <circle cx="-13" cy="10" r="2.2" fill="#475569" />
+      </g>
+      <rect x="19" y="59" width="50" height="16" rx="8" fill="#be123c" />
+      <text x="44" y="71" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" font-weight="900" fill="#ffffff">+150</text>
+    </g>
+  </g>
+
+  <!-- Friendly UtiPlay host mascot on the left -->
+  <g transform="translate(64 106) scale(0.9)">
+    <!-- Shadow -->
+    <ellipse cx="96" cy="216" rx="58" ry="12" fill="#020617" opacity="0.45" />
+    <!-- Antenna -->
+    <path d="M96 34V14" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" />
+    <circle cx="96" cy="12" r="10" fill="#a3e635" stroke="#ffffff" stroke-width="2.5" />
+    <!-- Headsets -->
+    <rect x="26" y="70" width="18" height="36" rx="9" fill="#06b6d4" stroke="#ffffff" stroke-width="2.5" />
+    <rect x="148" y="70" width="18" height="36" rx="9" fill="#06b6d4" stroke="#ffffff" stroke-width="2.5" />
+    <!-- Torso -->
+    <rect x="54" y="138" width="84" height="62" rx="24" fill="url(#mb-robot-body)" stroke="#ffffff" stroke-width="3" />
+    <rect x="76" y="158" width="40" height="22" rx="11" fill="#0f172a" />
+    <path d="M84 169h24" stroke="#22d3ee" stroke-width="4" stroke-linecap="round" />
+    <!-- Arms -->
+    <path d="M56 154c-18 6-26 20-18 32 6 9 18 5 22-4" fill="url(#mb-robot-body)" stroke="#ffffff" stroke-width="3" stroke-linecap="round" />
+    <path d="M138 156c20-12 38-20 50-16 8 3 9 15 0 21-10 6-24 6-38 8" fill="url(#mb-robot-body)" stroke="#ffffff" stroke-width="3" stroke-linecap="round" />
+    <!-- Head -->
+    <rect x="38" y="34" width="116" height="106" rx="42" fill="url(#mb-robot-body)" stroke="#ffffff" stroke-width="3" />
+    <path d="M74 36h44c0 8-9 12-22 12s-22-4-22-12Z" fill="#22d3ee" />
+    <!-- Visor -->
+    <rect x="52" y="56" width="88" height="64" rx="26" fill="#0b132b" stroke="#1e293b" stroke-width="3" />
+    <!-- Happy eyes + smile -->
+    <path d="M70 84c4-9 14-9 18 0" stroke="#bef264" stroke-width="6" stroke-linecap="round" />
+    <path d="M104 84c4-9 14-9 18 0" stroke="#bef264" stroke-width="6" stroke-linecap="round" />
+    <path d="M85 100c5 8 17 8 22 0" stroke="#38bdf8" stroke-width="5" stroke-linecap="round" />
+  </g>
+
+  <!-- Sparkle accents -->
+  <g fill="#fef08a">
+    <path d="m240 120 3 9 9 3-9 3-3 9-3-9-9-3 9-3Z" />
+    <path d="m384 44 2.5 7 7 2.5-7 2.5-2.5 7-2.5-7-7-2.5 7-2.5Z" fill="#67e8f9" />
+    <path d="m594 176 2.5 7 7 2.5-7 2.5-2.5 7-2.5-7-7-2.5 7-2.5Z" />
+  </g>
+</svg>

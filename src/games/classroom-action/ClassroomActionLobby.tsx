@@ -9,11 +9,47 @@ import './classroom-action.css'
 
 const games = gameRegistry.filter(game => game.mode === 'classroom-action')
 
+type CardPresentation = {
+  cover: string
+  badgeClass: string
+  badgeIcon: 'run' | 'users' | 'bolt'
+  badgeLabel: string
+  cardClass: string
+  studioGame: string
+}
+
+const CARD_STYLE: Record<string, CardPresentation> = {
+  'pick-a-side-camera-quiz': {
+    cover: 'pick-a-side',
+    badgeClass: 'arcade-category-green',
+    badgeIcon: 'run',
+    badgeLabel: 'Gerak bersama',
+    cardClass: 'ca-game-movement',
+    studioGame: 'pick-a-side',
+  },
+  'mystery-board': {
+    cover: 'mystery-board',
+    badgeClass: 'arcade-category-purple',
+    badgeIcon: 'bolt',
+    badgeLabel: 'Rebut poin',
+    cardClass: 'ca-game-mystery',
+    studioGame: 'question-bank',
+  },
+  'duel-rasi-word-pull': {
+    cover: 'word-pull',
+    badgeClass: 'arcade-category-blue',
+    badgeIcon: 'users',
+    badgeLabel: 'Duel tim',
+    cardClass: 'ca-game-team',
+    studioGame: 'word-pull',
+  },
+}
+
 function ClassroomGameCard({ game }: { game: GameDefinition }) {
-  const movement = game.capabilities.includes('camera')
-  return <article className={`ca-game-card ca-game-${movement ? 'movement' : 'team'}`} aria-labelledby={`ca-${game.slug}`}>
-    <div className={`arcade-card-art arcade-cover-${movement ? 'pick-a-side' : 'word-pull'}`} aria-hidden="true">
-      <span className={`arcade-category arcade-category-${movement ? 'green' : 'blue'}`}><Icon name={movement ? 'run' : 'users'} />{movement ? 'Gerak bersama' : 'Duel tim'}</span>
+  const style = CARD_STYLE[game.slug] ?? CARD_STYLE['duel-rasi-word-pull']
+  return <article className={`ca-game-card ${style.cardClass}`} aria-labelledby={`ca-${game.slug}`}>
+    <div className={`arcade-card-art arcade-cover-${style.cover}`} aria-hidden="true">
+      <span className={`arcade-category ${style.badgeClass}`}><Icon name={style.badgeIcon} />{style.badgeLabel}</span>
     </div>
     <div className="ca-game-body">
       <div className="ca-game-meta"><span><Icon name="users" />{game.presentation.players}</span><span><Icon name="clock" />{game.presentation.duration}</span></div>
@@ -22,7 +58,7 @@ function ClassroomGameCard({ game }: { game: GameDefinition }) {
       <p className="ca-game-device"><Icon name="monitor" /><span><span className="arcade-sr-only">Perangkat: </span>{game.presentation.device}</span></p>
       <div className="ca-game-actions">
         <a className="ca-play" href={game.launchPath} aria-label={`Mainkan ${game.displayName}`}><Icon name="play" />Mainkan</a>
-        <StudioLink className="ca-studio" href={`/?view=studio&game=${movement ? 'pick-a-side' : 'word-pull'}`}><Icon name="studio" />Buka Studio</StudioLink>
+        <StudioLink className="ca-studio" href={`/?view=studio&game=${style.studioGame}`}><Icon name="studio" />Buka Studio</StudioLink>
       </div>
     </div>
   </article>

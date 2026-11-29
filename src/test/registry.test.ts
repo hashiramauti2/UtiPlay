@@ -31,6 +31,22 @@ describe('game registry', () => {
     })
   })
 
+  it('registers Mystery Board inside Classroom Action with lazy loader', async () => {
+    const game = getGame('mystery-board')
+
+    expect(game).toBe(gameRegistry[2])
+    expect(game?.mode).toBe('classroom-action')
+    expect(game?.protocolVersion).toBe('mystery-board.v1')
+    expect(game?.capabilities).toEqual(['host', 'audio', 'fullscreen'])
+    expect(game?.launchPath).toBe('?game=mystery-board')
+    expect(game?.presentation).toMatchObject({
+      category: 'Kuis tim & strategi',
+      players: '2–4 tim',
+      theme: 'mystery-board',
+    })
+    await expect(game?.load()).resolves.toMatchObject({ mysteryBoardGame: { slug: 'mystery-board' } })
+  })
+
   it('keeps the game module behind a lazy loader', async () => {
     await expect(gameRegistry[0].load()).resolves.toMatchObject({ wordPullGame: { slug: 'duel-rasi-word-pull' } })
     await expect(gameRegistry[1].load()).resolves.toMatchObject({ pickASideGame: { slug: 'pick-a-side-camera-quiz' } })

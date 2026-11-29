@@ -24,6 +24,8 @@
 .ca-game-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
 .ca-game-card { --ca-accent: #29dcf5; min-width: 0; display: flex; flex-direction: column; overflow: hidden; border: 1px solid #205271; border-radius: 20px; background: linear-gradient(145deg, #0b213a, #06152a); box-shadow: 0 10px 32px #0002; }
 .ca-game-movement { --ca-accent: #94f5b5; border-color: #28595d; }
+.ca-game-mystery { --ca-accent: #fcd34d; border-color: #5b3b8c; }
+.arcade-cover-mystery-board { background-image: url('/assets/papan-kuis/mystery-board-cover.svg'); background-size: cover; background-position: center; }
 .ca-game-card > .arcade-card-art { flex: 0 0 auto; height: 146px; aspect-ratio: auto; }
 .ca-game-card .arcade-category { top: 12px; left: 12px; min-width: 0; padding: 4px 10px; gap: 5px; font-size: 10px; }
 .ca-game-card .arcade-category .ui-icon { width: 14px; height: 14px; }

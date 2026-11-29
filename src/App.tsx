@@ -19,6 +19,7 @@ const ArcadeGame = lazy(() => import('./games/arcade/ArcadeGame').then((module) 
 const LanguageLabPage = lazy(() => import('./games/language-lab/LanguageLabPage').then((module) => ({ default: module.LanguageLabPage })))
 const LiveArenaPage = lazy(() => import('./games/live-arena/LiveArenaPage').then((module) => ({ default: module.LiveArenaPage })))
 const TournamentPage = lazy(() => import('./games/live-arena/TournamentPage').then((module) => ({ default: module.TournamentPage })))
+const QuizBoardPage = lazy(() => import('./games/papan-kuis/QuizBoardPage').then((module) => ({ default: module.QuizBoardPage })))
 const ClassroomActionLobby = lazy(() => import('./games/classroom-action/ClassroomActionLobby').then((module) => ({ default: module.ClassroomActionLobby })))
 const JoinPage = lazy(() => import('./landing/JoinPage').then((module) => ({ default: module.JoinPage })))
 
@@ -72,6 +73,10 @@ function App() {
 
   if (gameSlug === 'cari-kata') {
     return <Suspense fallback={<PageLoading />}><WordSearchGame /></Suspense>
+  }
+
+  if (gameSlug === 'mystery-board' || gameSlug === 'papan-kuis-kejutan') {
+    return <Suspense fallback={<PageLoading />}><QuizBoardPage /></Suspense>
   }
 
   if (gameSlug === 'live-arena' || gameSlug === 'battle' || view === 'join') {

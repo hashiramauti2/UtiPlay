@@ -7,7 +7,7 @@ export type GamePresentation = {
   duration: string
   players: string
   device: string
-  theme: 'duel-rasi' | 'pick-a-side' | 'word-search' | 'arcade' | 'live-arena'
+  theme: 'duel-rasi' | 'pick-a-side' | 'mystery-board' | 'word-search' | 'arcade' | 'live-arena'
 }
 
 export type GameDefinition = {
@@ -61,6 +61,25 @@ export const gameRegistry: readonly GameDefinition[] = [
       theme: 'pick-a-side',
     },
     load: () => import('./pick-a-side/game-definition'),
+  },
+  {
+    slug: 'mystery-board',
+    mode: 'classroom-action',
+    version: '1.0.0',
+    displayName: 'Mystery Board',
+    description: 'Undi petak, taklukkan bom, dan rebut poin tim dari satu layar proyektor.',
+    launchPath: '?game=mystery-board',
+    capabilities: ['host', 'audio', 'fullscreen'],
+    protocolVersion: 'mystery-board.v1',
+    presentation: {
+      category: 'Kuis tim & strategi',
+      badge: 'Rebut poin',
+      duration: '10–20 menit',
+      players: '2–4 tim',
+      device: 'Satu layar proyektor',
+      theme: 'mystery-board',
+    },
+    load: () => import('./papan-kuis/game-definition'),
   },
   {
     slug: 'cari-kata',

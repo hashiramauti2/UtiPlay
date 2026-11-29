@@ -537,6 +537,22 @@ export class PlayApiClient {
     return this.mutate<T>('/api/v1/utiplay/arcade' + path, body, method, false, timeoutMs, cache)
   }
 
+  async readMysteryBoard<T>(path: string): Promise<T> {
+    return this.request<T>('/api/v1/utiplay/mystery-board' + path)
+  }
+
+  async writeMysteryBoard<T>(path: string, body: unknown = {}, method: 'POST' | 'PUT' | 'DELETE' = 'POST'): Promise<T> {
+    return this.mutate<T>('/api/v1/utiplay/mystery-board' + path, body, method, method === 'DELETE')
+  }
+
+  async readDirectory<T>(path: string): Promise<T> {
+    return this.request<T>('/api/v1/utiplay/directory' + path)
+  }
+
+  async writeDirectory<T>(path: string, body: unknown = {}): Promise<T> {
+    return this.mutate<T>('/api/v1/utiplay/directory' + path, body, 'POST')
+  }
+
   private async ensureCsrf(force = false): Promise<void> {
     if (this.csrfToken && !force) return
 

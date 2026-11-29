@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { BankQuestion } from '../services/tournament-api'
 
-export type BankDraft = { title: string; subject: string; questions: BankQuestion[]; requiresLogin: boolean; selected: string }
+export type BankDraft = { title: string; subject: string; questions: BankQuestion[]; requiresLogin: boolean; visibility?: 'private' | 'public'; selected: string }
 type Recovery = { version: 1; baseRevision: number; savedAt: number; writer: string; data: BankDraft }
 const MAX_BYTES = 3_000_000
 const MAX_AGE = 14 * 86400_000
@@ -13,7 +13,7 @@ export function readBankRecovery(raw: string | null, now = Date.now()): Recovery
   try {
     const r = JSON.parse(raw), d = r.data
     if (r.version !== 1 || !Number.isInteger(r.baseRevision) || r.baseRevision < 0 || !Number.isFinite(r.savedAt) || r.savedAt > now + 60_000 || now - r.savedAt > MAX_AGE || !shortText(r.writer, 100)) return null
-    if (!d || !shortText(d.title, 120) || !shortText(d.subject, 64) || !shortText(d.selected, 100) || typeof d.requiresLogin !== 'boolean' || !Array.isArray(d.questions) || d.questions.length > 500) return null
+    if (!d || !shortText(d.title, 120) || !shortText(d.subject, 64) || !shortText(d.selected, 100) || typeof d.requiresLogin !== 'boolean' || (d.visibility !== undefined && d.visibility !== 'private' && d.visibility !== 'public') || !Array.isArray(d.questions) || d.questions.length > 500) return null
     if (!d.questions.every((q: BankQuestion) => q && shortText(q.id, 100) && ['multiple-choice', 'true-false'].includes(q.type) && shortText(q.prompt, 500) && Array.isArray(q.options) && q.options.length <= 4 && q.options.every(v => shortText(v, 200)) && Number.isInteger(q.answer) && Number.isFinite(q.seconds) && shortText(q.topic, 64) && ['easy', 'medium', 'hard'].includes(q.difficulty) && (q.image_id == null || shortText(q.image_id, 26)) && (q.image_alt == null || shortText(q.image_alt, 160)) && (q.explanation == null || shortText(q.explanation, 1000)))) return null
     if (new Set(d.questions.map((q: BankQuestion) => q.id)).size !== d.questions.length) return null
     return r as Recovery

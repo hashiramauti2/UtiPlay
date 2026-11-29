@@ -7,7 +7,8 @@ export function competitionError(error: unknown): string {
 export const QUESTION_TEMPLATE_URL = '/templates/template-impor-soal-utiplay-v1.xlsx'
 
 export type BankQuestion = { id: string; type: 'multiple-choice' | 'true-false'; prompt: string; options: string[]; answer: number; seconds: number; topic: string; difficulty: 'easy' | 'medium' | 'hard'; image_id?: string | null; image_alt?: string; explanation?: string }
-export type QuestionBankSummary = { id: string; title: string; subject: string; revision: number; published_version: number | null; questions_count: number; requires_login?: boolean; published_requires_login?: boolean }
+export type QuestionBankVisibility = 'private' | 'public'
+export type QuestionBankSummary = { id: string; title: string; subject: string; revision: number; published_version: number | null; questions_count: number; requires_login?: boolean; published_requires_login?: boolean; visibility?: QuestionBankVisibility; published_visibility?: QuestionBankVisibility }
 export type QuestionBank = QuestionBankSummary & { questions: BankQuestion[] }
 export type TournamentRoster = { name: string; class_name: string; code: string }
 export type BankCycleStatus = { version: number; number: number; total: number; remaining: number }
@@ -44,7 +45,7 @@ export const competitionApi = {
     return playApi.readCompetition<Data<{ events: TournamentReportSummary[]; next_before: number | null }>>('/tournaments/reports?' + params).then(value => value.data)
   },
   bank: (id: string) => playApi.readCompetition<Data<QuestionBank>>('/question-banks/' + segment(id)).then(v => v.data),
-  save: (id: string | null, body: { title: string; subject: string; revision?: number; request_id: string; questions: BankQuestion[]; requires_login?: boolean }) => playApi.writeCompetition<Data<QuestionBank>>('/question-banks' + (id ? '/' + segment(id) : ''), body, id ? 'PUT' : 'POST').then(v => v.data),
+  save: (id: string | null, body: { title: string; subject: string; revision?: number; request_id: string; questions: BankQuestion[]; requires_login?: boolean; visibility?: QuestionBankVisibility }) => playApi.writeCompetition<Data<QuestionBank>>('/question-banks' + (id ? '/' + segment(id) : ''), body, id ? 'PUT' : 'POST').then(v => v.data),
   publish: (bank: QuestionBank) => playApi.writeCompetition<Data<QuestionBank>>('/question-banks/' + segment(bank.id) + '/publish', { revision: bank.revision, reviewed: true }).then(v => v.data),
   upload: (file: File, requestId: string) => { const form = new FormData(); form.set('image', file); form.set('request_id', requestId); return playApi.writeCompetition<Data<{ id: string; bytes: number }>>('/question-banks/assets', form).then(v => v.data) },
   events: () => playApi.readCompetition<Data<{ id: string; title: string; pin: string; status: string }[]>>('/tournaments').then(v => v.data),
