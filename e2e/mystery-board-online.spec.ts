@@ -982,3 +982,81 @@ test('menekan Spasi saat fokus berada di petak hanya mengirim tepat satu perinta
   expect(drawCommands[0]?.tile_id).toBe(2)
   await expect(page.getByRole('button', { name: 'Mengundi petak…' })).toHaveCount(0)
 })
+
+test('formulir sesi Mystery Board menjaga nama anggota panjang, dropdown kelas, dan input manual tetap di dalam kartu tanpa melewati batas di desktop maupun ponsel', async ({ page }) => {
+  await setupMysteryBoardMock(page, 'teacher')
+  await page.route(`${API}/api/v1/utiplay/directory/classes/cls-8a/students`, async (route) => {
+    await route.fulfill({
+      json: {
+        data: {
+          classroom: { id: 'cls-8a', name: 'VIII A', level: '8', year_name: '2026/2027' },
+          students: [
+            { id: 'stu-1', name: 'MOHAMAD RADITYANSAH PUTRA YUSUF', nis: '101', nisn: '001', gender: 'L' },
+            { id: 'stu-2', name: 'SALSABILA THALIB', nis: '102', nisn: '002', gender: 'P' },
+            { id: 'stu-3', name: 'MOHAMMAD RADITYA DUNGGIO', nis: '103', nisn: '003', gender: 'L' },
+            { id: 'stu-4', name: 'ALYA FITRIYANTI PAKAYA', nis: '104', nisn: '004', gender: 'P' },
+            { id: 'stu-5', name: 'SISWA_SANGAT_PANJANG_TANPA_SPASI_12345678901234567890', nis: '105', nisn: '005', gender: 'L' },
+          ],
+        },
+      },
+    })
+  })
+
+  await page.goto('/?game=mystery-board')
+  await page.getByRole('button', { name: '+ Buat Permainan', exact: true }).click()
+
+  await page.getByLabel('Jumlah tim').selectOption('4')
+  await page.getByLabel('Anggota dari Direktori Sekolah (Utiverse)').selectOption('cls-8a')
+  await page.getByRole('button', { name: 'Bagi acak sisa siswa' }).click()
+
+  // Sisakan satu siswa di dropdown agar .pk-member-picker ikut diuji bersama nama manual panjang
+  await page.locator('.pk-member-chips button').first().click()
+  const manualInput = page.getByLabel('Tambah anggota manual ke Tim Merah')
+  await manualInput.fill('PESERTA_MANUAL_EKSTREM_TANPA_SPASI_ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890')
+  await manualInput.press('Enter')
+
+  for (const vp of [
+    { width: 1366, height: 768 },
+    { width: 1280, height: 720 },
+    { width: 1024, height: 768 },
+    { width: 390, height: 844 },
+  ]) {
+    await page.setViewportSize(vp)
+    const audit = await page.evaluate(() => {
+      const stage = document.querySelector('.pk-stage')
+      const overflows: string[] = []
+      const clippedPlaceholders: string[] = []
+      const canvas = document.createElement('canvas')
+      const ctx = canvas.getContext('2d')
+      document.querySelectorAll('.pk-form-shell input[placeholder]').forEach((el) => {
+        if (!(el instanceof HTMLInputElement) || !ctx) return
+        const cs = getComputedStyle(el)
+        ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`
+        const textWidth = ctx.measureText(el.placeholder).width
+        const innerWidth = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)
+        if (textWidth > innerWidth + 1) {
+          clippedPlaceholders.push(`${el.id || el.getAttribute('aria-label')}: ${Math.round(textWidth)} > ${Math.round(innerWidth)}`)
+        }
+      })
+      document.querySelectorAll('.pk-form-card, .pk-team-edit-card').forEach((card, cardIdx) => {
+        const cr = card.getBoundingClientRect()
+        card.querySelectorAll('header, input, select, button, ul, li, span, .pk-manual-member-add, .pk-directory-bar, .pk-directory-select').forEach((el) => {
+          const er = el.getBoundingClientRect()
+          if (er.width === 0) return
+          if (er.right > cr.right + 1 || er.left < cr.left - 1) {
+            overflows.push(`${card.className}#${cardIdx} -> ${el.tagName}.${el.className} (${Math.round(er.right - cr.right)}px)`)
+          }
+        })
+      })
+      return {
+        stageOverflow: stage ? stage.scrollWidth - stage.clientWidth : -1,
+        overflows,
+        clippedPlaceholders,
+      }
+    })
+
+    expect(audit.stageOverflow).toBeLessThanOrEqual(0)
+    expect(audit.overflows).toEqual([])
+    expect(audit.clippedPlaceholders).toEqual([])
+  }
+})

@@ -490,7 +490,7 @@ export function MysteryBoardSessionForm({
                 maxLength={80}
                 value={className}
                 onChange={(e) => setClassName(e.target.value)}
-                placeholder="Mis. VIII A atau Komunitas Sains"
+                placeholder="Mis. VIII A / Umum"
               />
             </div>
 
