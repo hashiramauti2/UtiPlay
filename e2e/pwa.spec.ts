@@ -274,3 +274,50 @@ test('a new release waits for all tabs to close and keeps the active PIN form in
     await new Promise<void>((done, reject) => server.close(error => error ? reject(error) : done()))
   }
 })
+
+test('transient navigation failure retries once and avoids flashing the offline page', async ({ page }) => {
+  const dist = resolve('dist')
+  const types: Record<string, string> = { js: 'text/javascript', css: 'text/css', html: 'text/html', webmanifest: 'application/manifest+json', png: 'image/png', woff2: 'font/woff2' }
+  let navigationAttempts = 0
+  let dropNextNavigation = false
+  const server = createServer(async (request, response) => {
+    const reqUrl = new URL(request.url!, 'http://localhost')
+    const pathname = reqUrl.pathname
+    if (pathname === '/sw.js') {
+      response.writeHead(200, { 'Content-Type': 'text/javascript', 'Cache-Control': 'no-store' })
+      response.end(await readFile(resolve(dist, 'sw.js')))
+      return
+    }
+    if (pathname === '/' && reqUrl.searchParams.get('game') === 'mystery-board') {
+      navigationAttempts += 1
+      if (dropNextNavigation && navigationAttempts === 1) {
+        request.socket.destroy()
+        return
+      }
+    }
+    const file = resolve(dist, '.' + decodeURIComponent(pathname))
+    if (!file.startsWith(dist + sep) && file !== dist) { response.writeHead(403); response.end(); return }
+    try {
+      const data = await readFile(file)
+      response.setHeader('Content-Type', types[file.split('.').pop()!] || 'application/octet-stream')
+      response.end(data)
+    } catch {
+      response.setHeader('Content-Type', 'text/html')
+      response.end(await readFile(resolve(dist, 'index.html')))
+    }
+  })
+  await new Promise<void>(done => server.listen(0, '127.0.0.1', done))
+  const address = server.address() as { port: number }
+  const origin = `http://127.0.0.1:${address.port}`
+  try {
+    await controlled(page, origin + '/')
+    dropNextNavigation = true
+    navigationAttempts = 0
+    await page.goto(origin + '/?game=mystery-board')
+    await expect(page.getByRole('heading', { name: 'Mystery Board' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Belum dapat terhubung ke UtiPlay' })).toHaveCount(0)
+    expect(navigationAttempts).toBe(2)
+  } finally {
+    await new Promise<void>((done, reject) => server.close(error => error ? reject(error) : done()))
+  }
+})

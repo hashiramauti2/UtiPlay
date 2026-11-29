@@ -1,9 +1,26 @@
-/* global self, caches, fetch, URL, Response */
+/* global self, caches, fetch, URL, Response, setTimeout */
 const CACHE_PREFIX = 'utiplay-public-'
 const CACHE_NAME = `${CACHE_PREFIX}__PWA_VERSION__`
 const PRECACHE = /* __PWA_PRECACHE__ */ []
 const BUILD_ASSETS = /* __PWA_ASSETS__ */ []
 const PUBLIC_FILES = new Set([...PRECACHE, ...BUILD_ASSETS])
+const RETRY_DELAY_MS = 350
+
+async function fetchWithTransientRetry(request) {
+  const retryRequest = request.clone()
+  try {
+    const response = await fetch(request)
+    if (response.status >= 502 && response.status <= 504 && self.navigator?.onLine !== false) {
+      await new Promise(resolve => setTimeout(resolve, RETRY_DELAY_MS))
+      return await fetch(retryRequest)
+    }
+    return response
+  } catch (error) {
+    if (self.navigator?.onLine === false) throw error
+    await new Promise(resolve => setTimeout(resolve, RETRY_DELAY_MS))
+    return fetch(retryRequest)
+  }
+}
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(PRECACHE)))
@@ -27,7 +44,7 @@ self.addEventListener('fetch', event => {
       const cache = await caches.open(CACHE_NAME)
       const cached = await cache.match(request)
       if (cached) return cached
-      const response = await fetch(request)
+      const response = await fetchWithTransientRetry(request)
       if (response.ok && response.type === 'basic') {
         // A full cache must never prevent a successfully downloaded asset from loading.
         event.waitUntil(cache.put(request, response.clone()).catch(() => {}))
@@ -37,11 +54,11 @@ self.addEventListener('fetch', event => {
     return
   }
 
-  // Every app URL goes to the network. On failure preserve the exact URL so retry
-  // returns to the same PIN/room. Auth callbacks and non-app URLs never get fallback HTML.
+  // Every app URL goes to the network (with 1 brief retry on transient drops). On failure preserve
+  // the exact URL so retry returns to the same PIN/room. Auth callbacks/handoff never get fallback HTML.
   const isApp = url.pathname === '/' || /^\/join\/?$/.test(url.pathname)
   if (request.mode === 'navigate' && isApp && !url.searchParams.has('handoff')) {
-    event.respondWith(fetch(request).catch(async () =>
+    event.respondWith(fetchWithTransientRetry(request).catch(async () =>
       (await caches.open(CACHE_NAME)).match('/offline.html').then(response => response ?? Response.error()),
     ))
   }
