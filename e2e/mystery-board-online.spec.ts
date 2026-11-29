@@ -651,3 +651,62 @@ test('podium menampilkan sisa waktu putaran penentu Sudden Death (8 vs 5 dtk) se
   await expect(reportTable).toContainText('15,0 dtk')
   await expect(reportTable).toContainText('12,0 dtk')
 })
+
+test('hub Mystery Board berada dalam .pk-stage dengan warna teks gelap kontras, latar terang penuh, dan bebas garis bawah tombol tautan', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await setupMysteryBoardMock(page, 'teacher')
+  await page.goto('/?game=mystery-board')
+
+  const stage = page.locator('.pk-stage')
+  await expect(stage.locator('.pk-hub-shell')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Belum ada sesi tersimpan' })).toBeVisible()
+
+  const styles = await page.evaluate(() => {
+    const stageEl = document.querySelector('.pk-stage')
+    const h1 = document.querySelector('.pk-hub-header h1')
+    const desc = document.querySelector('.pk-hub-desc')
+    const inactiveChip = document.querySelector('.pk-chip-btn:not(.is-active)')
+    const emptyH2 = document.querySelector('.pk-hub-empty-card h2')
+    const emptyP = document.querySelector('.pk-hub-empty-card p')
+    const outlineNav = document.querySelector('.pk-hub-navrow a.pk-btn-outline')
+    const limeBtn = document.querySelector('.pk-hub-top-actions .pk-btn-lime')
+
+    const cs = (el: Element | null) => (el ? getComputedStyle(el) : null)
+    return {
+      stageWidth: stageEl?.getBoundingClientRect().width ?? 0,
+      stageOverflowY: cs(stageEl)?.overflowY,
+      stageBg: cs(stageEl)?.backgroundColor,
+      h1Color: cs(h1)?.color,
+      descColor: cs(desc)?.color,
+      chipColor: cs(inactiveChip)?.color,
+      chipBg: cs(inactiveChip)?.backgroundColor,
+      emptyH2Color: cs(emptyH2)?.color,
+      emptyPColor: cs(emptyP)?.color,
+      outlineColor: cs(outlineNav)?.color,
+      outlineBg: cs(outlineNav)?.backgroundColor,
+      outlineDecoration: cs(outlineNav)?.textDecorationLine,
+      limeBg: cs(limeBtn)?.backgroundColor,
+      limeColor: cs(limeBtn)?.color,
+    }
+  })
+
+  expect(styles.stageWidth).toBe(1440)
+  expect(styles.stageOverflowY).toBe('auto')
+  expect(styles.stageBg).toBe('rgb(255, 244, 223)')
+  expect(styles.h1Color).toBe('rgb(44, 36, 73)')
+  expect(styles.descColor).toBe('rgb(94, 80, 108)')
+  expect(styles.chipColor).toBe('rgb(44, 36, 73)')
+  expect(styles.chipBg).toBe('rgb(255, 255, 255)')
+  expect(styles.emptyH2Color).toBe('rgb(44, 36, 73)')
+  expect(styles.emptyPColor).toBe('rgb(94, 80, 108)')
+  expect(styles.outlineColor).toBe('rgb(44, 36, 73)')
+  expect(styles.outlineBg).toBe('rgb(255, 250, 245)')
+  expect(styles.outlineDecoration).toBe('none')
+  expect(styles.limeBg).toBe('rgb(211, 251, 112)')
+  expect(styles.limeColor).toBe('rgb(32, 43, 17)')
+
+  await page.getByRole('button', { name: '+ Buat Permainan', exact: true }).click()
+  await expect(page.locator('.pk-stage .pk-form-shell')).toBeVisible()
+  const inputColor = await page.locator('#mb-title').evaluate((el) => getComputedStyle(el).color)
+  expect(inputColor).toBe('rgb(44, 36, 73)')
+})

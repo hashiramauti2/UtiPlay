@@ -203,8 +203,9 @@ export function MysteryBoardServerStage({ initialSnapshot, onExitToHub }: Props)
       : []
 
   return (
-    <div ref={stageRef} className="pk-stage pk-server-stage">
-      {/* Top Bar */}
+    <div ref={stageRef} className="pk-stage arcade-scrollbar">
+      <div className="pk-server-stage">
+        {/* Top Bar */}
       <header className="pk-stage-topbar">
         <div className="pk-stage-title-group">
           <button type="button" className="pk-btn pk-btn-outline" onClick={onExitToHub}>
@@ -652,7 +653,8 @@ export function MysteryBoardServerStage({ initialSnapshot, onExitToHub }: Props)
         )}
       </main>
 
-      {showReport && <MysteryBoardReportModal matchId={match.id} onClose={() => setShowReport(false)} />}
+        {showReport && <MysteryBoardReportModal matchId={match.id} onClose={() => setShowReport(false)} />}
+      </div>
     </div>
   )
 }
