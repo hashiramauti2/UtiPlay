@@ -468,18 +468,24 @@ test('guru UtiClass memilih Bank Soal, menyusun kelompok bersih tanpa tercampur 
   await expect(page.getByText('Gita Kelas 8B')).toBeVisible()
 
   await page.getByRole('button', { name: 'Simpan Sesi' }).click()
-  await expect(page.getByRole('heading', { name: '8B · Latihan Aljabar Online' })).toBeVisible()
+  await expect(page.locator('.pk-intro-hero h1')).toContainText('8B · Latihan Aljabar Online')
+  await expect(page.locator('.pk-intro-brand')).toContainText('VIII B')
+  await expect(page.locator('.pk-session-card h3', { hasText: '8B · Latihan Aljabar Online' })).toBeVisible()
 
   await page.getByRole('button', { name: 'Duplikat' }).click()
-  await expect(page.getByRole('heading', { name: '8B · Latihan Aljabar Online (salinan)' })).toBeVisible()
+  await expect(page.locator('.pk-session-card h3', { hasText: '8B · Latihan Aljabar Online (salinan)' })).toBeVisible()
 
-  const firstCard = page.locator('.pk-session-card').first()
-  await firstCard.getByRole('button', { name: 'Mainkan' }).click()
+  await page.getByRole('button', { name: 'Tampilkan 8B · Latihan Aljabar Online (salinan) di sampul' }).click()
+  await expect(page.locator('.pk-intro-hero h1')).toContainText('8B · Latihan Aljabar Online (salinan)')
+  await page.locator('.pk-intro-actions').getByRole('button', { name: 'Mulai permainan' }).click()
+  const skipCountdown = page.getByRole('button', { name: 'Lewati hitung mundur' })
+  await expect(skipCountdown).toBeVisible()
+  await skipCountdown.click()
 
   await expect(page.getByRole('button', { name: 'Acak Petak', exact: true })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Skor tim' })).toBeVisible()
   const lihatPapan = page.getByRole('button', { name: 'Lihat papan' })
-  if (await lihatPapan.count()) await lihatPapan.click()
+  if (await lihatPapan.isVisible().catch(() => false)) await lihatPapan.click()
   await expect(page.getByRole('img', { name: /Papan \d+ petak/ })).toBeVisible()
   await page.locator('.pk-tile-clickable').first().click()
 
@@ -517,7 +523,7 @@ test('member publik hanya melihat Bank Soal publik dan mengisi kelompok manual t
   await setupMysteryBoardMock(page, 'member')
   await page.goto('/?game=mystery-board')
 
-  await expect(page.getByText(/Mode Member Utiverse/)).toBeVisible()
+  await expect(page.locator('.pk-intro-brand')).toContainText(/Mode Member Utiverse/)
   await expect(page.getByRole('link', { name: 'Kelola Bank Soal' })).toHaveCount(0)
 
   await page.getByRole('button', { name: '+ Buat Permainan', exact: true }).click()
@@ -532,7 +538,8 @@ test('member publik hanya melihat Bank Soal publik dan mengisi kelompok manual t
 
   await page.getByLabel('Nama sesi permainan').fill('Sesi Komunitas Sains')
   await page.getByRole('button', { name: 'Simpan Sesi' }).click()
-  await expect(page.getByRole('heading', { name: 'Sesi Komunitas Sains' })).toBeVisible()
+  await expect(page.locator('.pk-intro-hero h1')).toContainText('Sesi Komunitas Sains')
+  await expect(page.locator('.pk-session-card h3', { hasText: 'Sesi Komunitas Sains' })).toBeVisible()
 })
 
 test('podium menampilkan sisa waktu putaran penentu Sudden Death (8 vs 5 dtk) sementara rekap menyimpan akumulasi (15 vs 12 dtk)', async ({ page }) => {
@@ -658,7 +665,7 @@ test('podium menampilkan sisa waktu putaran penentu Sudden Death (8 vs 5 dtk) se
   await setupMysteryBoardMock(page, 'teacher', { seedMatches: [seededMatch] })
   await page.goto('/?game=mystery-board')
 
-  await page.getByRole('button', { name: 'Buka Papan' }).click()
+  await page.getByRole('button', { name: 'Buka Papan & Rekap' }).click()
 
   const ceremony = page.getByRole('dialog', { name: /Peringkat|Juara|Membuka klasemen/ })
   await expect(ceremony).toBeVisible()
@@ -682,39 +689,47 @@ test('podium menampilkan sisa waktu putaran penentu Sudden Death (8 vs 5 dtk) se
   await expect(reportTable).toContainText('12,0 dtk')
 })
 
-test('hub Mystery Board berada dalam .pk-stage dengan warna teks gelap kontras, latar terang penuh, dan bebas garis bawah tombol tautan', async ({ page }) => {
+test('sampul dan daftar sesi Mystery Board satu pintu berada dalam .pk-stage dengan warna teks gelap kontras, latar terang penuh, dan bebas garis bawah tombol tautan', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await setupMysteryBoardMock(page, 'teacher')
   await page.goto('/?game=mystery-board')
 
   const stage = page.locator('.pk-stage')
+  await expect(stage.locator('.pk-intro-hero')).toBeVisible()
+  await expect(stage.locator('.pk-cover-mascot')).toBeVisible()
   await expect(stage.locator('.pk-hub-shell')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Sesi Kelas & Bank Soal' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Demo Cepat (Tanpa Simpan)' })).toHaveCount(0)
   await expect(page.getByRole('heading', { name: 'Belum ada sesi tersimpan' })).toBeVisible()
 
   const styles = await page.evaluate(() => {
     const stageEl = document.querySelector('.pk-stage')
-    const h1 = document.querySelector('.pk-hub-header h1')
+    const heroH1 = document.querySelector('.pk-intro-hero h1')
+    const drawerHeading = document.querySelector('.pk-hub-header h2')
     const desc = document.querySelector('.pk-hub-desc')
     const inactiveChip = document.querySelector('.pk-chip-btn:not(.is-active)')
     const emptyH2 = document.querySelector('.pk-hub-empty-card h2')
     const emptyP = document.querySelector('.pk-hub-empty-card p')
-    const outlineNav = document.querySelector('.pk-hub-navrow a.pk-btn-outline')
-    const limeBtn = document.querySelector('.pk-hub-top-actions .pk-btn-lime')
+    const topNav = document.querySelector('.pk-intro-topbar a.pk-pill-btn')
+    const bankNav = document.querySelector('.pk-hub-top-actions a.pk-btn-soft')
+    const limeBtn = document.querySelector('.pk-intro-actions .pk-btn-lime')
 
     const cs = (el: Element | null) => (el ? getComputedStyle(el) : null)
     return {
       stageWidth: stageEl?.getBoundingClientRect().width ?? 0,
       stageOverflowY: cs(stageEl)?.overflowY,
       stageBg: cs(stageEl)?.backgroundColor,
-      h1Color: cs(h1)?.color,
+      heroH1Color: cs(heroH1)?.color,
+      h2Color: cs(drawerHeading)?.color,
       descColor: cs(desc)?.color,
       chipColor: cs(inactiveChip)?.color,
       chipBg: cs(inactiveChip)?.backgroundColor,
       emptyH2Color: cs(emptyH2)?.color,
       emptyPColor: cs(emptyP)?.color,
-      outlineColor: cs(outlineNav)?.color,
-      outlineBg: cs(outlineNav)?.backgroundColor,
-      outlineDecoration: cs(outlineNav)?.textDecorationLine,
+      topNavColor: cs(topNav)?.color,
+      topNavBg: cs(topNav)?.backgroundColor,
+      topNavDecoration: cs(topNav)?.textDecorationLine,
+      bankNavDecoration: cs(bankNav)?.textDecorationLine,
       limeBg: cs(limeBtn)?.backgroundColor,
       limeColor: cs(limeBtn)?.color,
     }
@@ -723,15 +738,17 @@ test('hub Mystery Board berada dalam .pk-stage dengan warna teks gelap kontras, 
   expect(styles.stageWidth).toBe(1440)
   expect(styles.stageOverflowY).toBe('auto')
   expect(styles.stageBg).toBe('rgb(255, 244, 223)')
-  expect(styles.h1Color).toBe('rgb(44, 36, 73)')
+  expect(styles.heroH1Color).toBe('rgb(44, 36, 73)')
+  expect(styles.h2Color).toBe('rgb(44, 36, 73)')
   expect(styles.descColor).toBe('rgb(94, 80, 108)')
   expect(styles.chipColor).toBe('rgb(44, 36, 73)')
   expect(styles.chipBg).toBe('rgb(255, 255, 255)')
   expect(styles.emptyH2Color).toBe('rgb(44, 36, 73)')
   expect(styles.emptyPColor).toBe('rgb(94, 80, 108)')
-  expect(styles.outlineColor).toBe('rgb(44, 36, 73)')
-  expect(styles.outlineBg).toBe('rgb(255, 250, 245)')
-  expect(styles.outlineDecoration).toBe('none')
+  expect(styles.topNavColor).toBe('rgb(44, 36, 73)')
+  expect(styles.topNavBg).toBe('rgb(255, 250, 245)')
+  expect(styles.topNavDecoration).toBe('none')
+  expect(styles.bankNavDecoration).toBe('none')
   expect(styles.limeBg).toBe('rgb(211, 251, 112)')
   expect(styles.limeColor).toBe('rgb(32, 43, 17)')
 
@@ -834,7 +851,7 @@ test('papan Sesi Kelas mengikuti konfigurasi 24 petak dan mendukung Acak Petak, 
   await setupMysteryBoardMock(page, 'teacher', { seedMatches: [seeded24] })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/?game=mystery-board')
-  await page.getByRole('button', { name: 'Lanjutkan' }).click()
+  await page.getByRole('button', { name: 'Lanjutkan permainan' }).click()
 
   await expect(page.getByRole('img', { name: 'Papan 24 petak, 24 belum dijawab' })).toBeVisible()
   await expect(page.locator('.pk-tile')).toHaveCount(24)
@@ -950,7 +967,7 @@ test('menekan Spasi saat fokus berada di petak hanya mengirim tepat satu perinta
   })
 
   await page.goto('/?game=mystery-board')
-  await page.getByRole('button', { name: 'Lanjutkan' }).click()
+  await page.getByRole('button', { name: 'Lanjutkan permainan' }).click()
   await page.getByRole('button', { name: 'Lihat papan' }).click()
 
   const tileTwo = page.getByRole('button', { name: 'Pilih petak 02' })

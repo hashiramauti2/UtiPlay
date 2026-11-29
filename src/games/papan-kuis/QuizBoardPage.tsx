@@ -6,6 +6,7 @@ import { Icon } from '../../ui/Icon'
 import { fireArcadeConfetti } from '../arcade/arcade-fx'
 import { useGameFullscreen } from '../shared/use-game-fullscreen'
 import { useReducedMotion } from '../shared/use-reduced-motion'
+import { MysteryBoardCover } from './MysteryBoardCover'
 import { MysteryBoardHub } from './MysteryBoardHub'
 import { MysteryBoardServerStage } from './MysteryBoardServerStage'
 import { QuizBoard, TEAM_THEMES } from './QuizBoard'
@@ -406,13 +407,12 @@ export function QuizBoardPage() {
   const queryParams = useMemo(() => new URLSearchParams(window.location.search), [])
   const bankParam = queryParams.get('bank')
   const matchParam = queryParams.get('match')
-  const modeParam = queryParams.get('mode')
 
   const [session, setSession] = useState<PlaySession | null>(null)
-  const [activeServerMatch, setActiveServerMatch] = useState<MysteryBoardSnapshot | null>(null)
-  const [workspaceMode, setWorkspaceMode] = useState<'demo' | 'hub'>(() =>
-    bankParam || matchParam || modeParam === 'sessions' ? 'hub' : 'demo',
-  )
+  const [activeServerMatch, setActiveServerMatch] = useState<{
+    snapshot: MysteryBoardSnapshot
+    countdown: boolean
+  } | null>(null)
 
   const [match, setMatch] = useState(restoreMatch)
   const [draft, setDraft] = useState<DraftConfig>(() => initialDraft(match?.config ?? null))
@@ -435,9 +435,6 @@ export function QuizBoardPage() {
       .then((userSession) => {
         if (!active || !userSession) return
         setSession(userSession)
-        if (!restoreMatch() && modeParam !== 'demo') {
-          setWorkspaceMode('hub')
-        }
       })
       .catch(() => {
         // Guests and offline browsers continue in instant demo mode.
@@ -445,7 +442,7 @@ export function QuizBoardPage() {
     return () => {
       active = false
     }
-  }, [modeParam])
+  }, [])
 
   const fullscreen = useGameFullscreen()
   const reducedMotion = useReducedMotion()
@@ -493,7 +490,7 @@ export function QuizBoardPage() {
 
   // Background music per scene — switches immediately to tense 'question-bomb' whenever a Bomb tile is active.
   useEffect(() => {
-    if (!audioUnlocked) return
+    if (!audioUnlocked || activeServerMatch) return
     if (!match) {
       controls.music('intro')
       return
@@ -517,7 +514,7 @@ export function QuizBoardPage() {
       return
     }
     controls.music('board')
-  }, [audioUnlocked, match, activeTile, ceremonyDismissedFor, ceremonyChampionFor, controls])
+  }, [audioUnlocked, activeServerMatch, match, activeTile, ceremonyDismissedFor, ceremonyChampionFor, controls])
 
   // Countdown sequence (3 -> 2 -> 1 -> MULAI!).
   useEffect(() => {
@@ -668,153 +665,108 @@ export function QuizBoardPage() {
   if (activeServerMatch) {
     return (
       <MysteryBoardServerStage
-        initialSnapshot={activeServerMatch}
+        initialSnapshot={activeServerMatch.snapshot}
+        startWithCountdown={activeServerMatch.countdown}
         onExitToHub={() => setActiveServerMatch(null)}
       />
     )
   }
 
-  if (session && !match && workspaceMode === 'hub') {
-    return (
+  const introTopbar = (
+    <>
+      <header className="pk-intro-topbar">
+        <a className="pk-pill-btn" href="/?game=classroom-action">
+          <Icon name="arrowLeft" /> Classroom Action
+        </a>
+        <div className="pk-tools">
+          <button
+            type="button"
+            className="pk-icon-btn"
+            aria-label={soundLabel}
+            aria-pressed={!audio.muted}
+            title={soundLabel}
+            onClick={audio.toggle}
+          >
+            <Icon name={audio.muted ? 'volumeOff' : 'volume'} />
+          </button>
+          <button
+            type="button"
+            className="pk-icon-btn"
+            aria-label={fullscreen.active ? 'Keluar dari layar penuh' : 'Layar penuh'}
+            title={fullscreen.active ? 'Keluar dari layar penuh' : 'Layar penuh'}
+            disabled={fullscreen.pending}
+            onClick={() => void fullscreen.toggle()}
+          >
+            <Icon name={fullscreen.active ? 'minimize' : 'fullscreen'} />
+          </button>
+        </div>
+      </header>
+      {fullscreen.error && <p className="pk-stage-alert" role="status">{fullscreen.error}</p>}
+    </>
+  )
+
+  return <div className="pk-stage arcade-scrollbar" onPointerDown={unlockAudio}>
+    {!match && session && (
       <MysteryBoardHub
         isTeacher={canAccessStudio(session)}
         userName={session.name}
         preselectedBankId={bankParam}
         initialMatchId={matchParam}
-        onOpenMatch={setActiveServerMatch}
-        onSwitchToDemo={() => setWorkspaceMode('demo')}
+        demoPreview={{
+          teams: activeConfig.teams,
+          size: activeConfig.size,
+          risk: draft.risk,
+          rounds: draft.rounds,
+          preferHardBombs: draft.preferHardBombs,
+          bomb1Count: bomb1Preview,
+          bomb2Count: bomb2Preview,
+        }}
+        onOpenMatch={(snapshot, options) => {
+          unlockAudio()
+          setActiveServerMatch({ snapshot, countdown: Boolean(options?.countdown) })
+        }}
+        onStartDemo={() => startNewMatch(draft)}
+        onOpenDemoSetup={() => setShowSetup(true)}
+        topTools={introTopbar}
       />
-    )
-  }
+    )}
 
-  return <div className="pk-stage arcade-scrollbar" onPointerDown={unlockAudio}>
-    {!match && (
+    {!match && !session && (
       <div className="pk-intro">
-        <header className="pk-intro-topbar">
-          <a className="pk-pill-btn" href="/?game=classroom-action">
-            <Icon name="arrowLeft" /> Classroom Action
-          </a>
-          <div className="pk-tools">
-            <button
-              type="button"
-              className="pk-icon-btn"
-              aria-label={soundLabel}
-              aria-pressed={!audio.muted}
-              title={soundLabel}
-              onClick={audio.toggle}
-            >
-              <Icon name={audio.muted ? 'volumeOff' : 'volume'} />
-            </button>
-            <button
-              type="button"
-              className="pk-icon-btn"
-              aria-label={fullscreen.active ? 'Keluar dari layar penuh' : 'Layar penuh'}
-              title={fullscreen.active ? 'Keluar dari layar penuh' : 'Layar penuh'}
-              disabled={fullscreen.pending}
-              onClick={() => void fullscreen.toggle()}
-            >
-              <Icon name={fullscreen.active ? 'minimize' : 'fullscreen'} />
-            </button>
-          </div>
-        </header>
+        {introTopbar}
 
         <main className="pk-intro-content">
-          <div className="pk-intro-hero">
-            <div className="pk-intro-copy">
-              <p className="pk-intro-brand">UtiPlay</p>
-              <h1>Mystery <span>Board</span></h1>
-              <p className="pk-intro-description">Undi petak, taklukkan bom, dan kumpulkan poin untuk timmu.</p>
-            </div>
-
-            <div className="pk-cover-art">
-              <div className="pk-cover-decor" aria-hidden="true">
-                <span className="pk-cover-shadow" />
-                <span className="pk-cover-tile pk-cover-tile-question">?</span>
-                <span className="pk-cover-tile pk-cover-tile-spark"><Icon name="star" /></span>
-                <span className="pk-cover-tile pk-cover-tile-bolt"><Icon name="bolt" /></span>
-                <Icon name="spark" className="pk-cover-glint pk-cover-glint-start" />
-                <Icon name="spark" className="pk-cover-glint pk-cover-glint-end" />
-              </div>
-              <img
-                className="pk-cover-mascot"
-                src="/assets/papan-kuis/papan-kuis-maskot-lompat.webp"
-                alt="Maskot robot UtiPlay melompat sambil membawa petak kejutan"
-                fetchPriority="high"
-              />
-            </div>
-
-            <div className="pk-intro-actions">
-              <button
-                type="button"
-                className="pk-btn pk-btn-lime pk-btn-hero"
-                onClick={() => startNewMatch(draft)}
-              >
-                <Icon name="play" /> Mulai permainan
-              </button>
-              <button
-                type="button"
-                className="pk-btn pk-btn-outline"
-                onClick={() => setShowSetup(true)}
-              >
-                <Icon name="settings" /> Atur Tim, Siswa &amp; Petak
-              </button>
-              {session && (
+          <MysteryBoardCover
+            eyebrow="UtiPlay"
+            title="Mystery Board"
+            description="Undi petak, taklukkan bom, dan kumpulkan poin untuk timmu."
+            teams={activeConfig.teams.map(team => ({ name: team.name, memberCount: team.players.length }))}
+            rounds={draft.rounds}
+            risk={draft.risk}
+            tilesPerRound={activeConfig.size}
+            normalPoints={100}
+            bomb1Count={bomb1Preview}
+            bomb2Count={bomb2Preview}
+            preferHardBombs={draft.preferHardBombs}
+            actions={
+              <>
                 <button
                   type="button"
-                  className="pk-btn pk-btn-soft"
-                  onClick={() => setWorkspaceMode('hub')}
+                  className="pk-btn pk-btn-lime pk-btn-hero"
+                  onClick={() => startNewMatch(draft)}
                 >
-                  <Icon name="trophy" /> Sesi Kelas &amp; Bank Soal
+                  <Icon name="play" /> Mulai permainan
                 </button>
-              )}
-            </div>
-          </div>
-
-          <div className="pk-intro-details">
-            <section className="pk-intro-roster" aria-labelledby="pk-intro-roster-title">
-              <h2 id="pk-intro-roster-title">{activeConfig.teams.length} tim bermain</h2>
-              <div className="pk-intro-teams" aria-label="Daftar tim">
-                {activeConfig.teams.map((team, index) => {
-                  const theme = TEAM_THEMES[index % TEAM_THEMES.length]
-                  return <span key={index} className="pk-intro-team-chip" style={{ '--team-color': theme.hex, '--team-soft': theme.soft } as CSSProperties}>
-                    <span className="pk-team-dot" aria-hidden="true" />
-                    <span>{team.name} <small>· {team.players.length} siswa</small></span>
-                  </span>
-                })}
-              </div>
-            </section>
-
-            <section className="pk-intro-format" aria-labelledby="pk-intro-format-title">
-              <h2 id="pk-intro-format-title">{draft.rounds} babak · {activeConfig.size} petak{draft.rounds === 2 ? ' per babak' : ''}</h2>
-              <div className="pk-intro-rounds">
-                <div className="pk-intro-round-card">
-                  <Icon name="grid" />
-                  <div>
-                    <b>Babak 1 · Sapu Bersih</b>
-                    <span>
-                      {draft.risk === 'medium'
-                        ? `${bomb1Preview} bom dibagi rata (${bomb1Preview / activeConfig.teams.length}/tim)${draft.preferHardBombs ? ' · soal Sulit' : ''}`
-                        : 'Semua petak soal biasa (+100)'}
-                    </span>
-                  </div>
-                </div>
-                {draft.rounds === 2 && (
-                  <div className="pk-intro-round-card is-mystery">
-                    <Icon name="bolt" />
-                    <div>
-                      <b>Babak 2 · Bom Misteri</b>
-                      <span>
-                        {draft.risk === 'medium'
-                          ? `${bomb2Preview} bom tersembunyi · Kerjakan atau Lempar (1×)`
-                          : 'Babak penentu habis petak'}
-                      </span>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </section>
-          </div>
-          {fullscreen.error && <p className="pk-stage-alert" role="status">{fullscreen.error}</p>}
+                <button
+                  type="button"
+                  className="pk-btn pk-btn-outline"
+                  onClick={() => setShowSetup(true)}
+                >
+                  <Icon name="settings" /> Atur Tim, Siswa &amp; Petak
+                </button>
+              </>
+            }
+          />
         </main>
       </div>
     )}

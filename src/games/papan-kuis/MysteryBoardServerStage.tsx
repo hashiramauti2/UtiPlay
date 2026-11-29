@@ -13,13 +13,14 @@ import { MysteryBoardReportModal } from './MysteryBoardReportModal'
 import { QuizBoard } from './QuizBoard'
 import { adaptServerSnapshot, type ServerSpinOverlay } from './server-adapter'
 import {
-  AnswerCheck, BombChoiceCard, FinishPanel, PausedOverlay, QuestionPanel, RoundBreakPanel,
+  AnswerCheck, BoardCountdown, BombChoiceCard, FinishPanel, PausedOverlay, QuestionPanel, RoundBreakPanel,
   ScorePanel, SuddenDeathIntroPanel, TurnCallout, TurnControls, TurnResult, VictoryCeremony,
 } from './TurnPresentation'
 import { useQuizBoardAudio } from './use-quiz-board-audio'
 
 type Props = {
   initialSnapshot: MysteryBoardSnapshot
+  startWithCountdown?: boolean
   onExitToHub: () => void
 }
 
@@ -35,8 +36,17 @@ type CommandAction =
   | 'finish_ceremony'
   | 'end'
 
-export function MysteryBoardServerStage({ initialSnapshot, onExitToHub }: Props) {
+export function MysteryBoardServerStage({ initialSnapshot, startWithCountdown = false, onExitToHub }: Props) {
+  const fullscreen = useGameFullscreen()
+  const reducedMotion = useReducedMotion()
+  const { muted, toggle: toggleSound, controls } = useQuizBoardAudio()
+
   const [match, setMatch] = useState<MysteryBoardSnapshot>(initialSnapshot)
+  const [countdown, setCountdown] = useState<number | null>(() => (
+    startWithCountdown && !reducedMotion && initialSnapshot.status === 'active' && initialSnapshot.phase === 'pick'
+      ? 3
+      : null
+  ))
   const [selectedChoice, setSelectedChoice] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
   const [pendingAction, setPendingAction] = useState<CommandAction | null>(null)
@@ -59,10 +69,6 @@ export function MysteryBoardServerStage({ initialSnapshot, onExitToHub }: Props)
 
   const [syncedAtMs, setSyncedAtMs] = useState(() => Date.now())
   const [nowMs, setNowMs] = useState(() => Date.now())
-
-  const fullscreen = useGameFullscreen()
-  const reducedMotion = useReducedMotion()
-  const { muted, toggle: toggleSound, controls } = useQuizBoardAudio()
 
   const unlockAudio = useCallback(() => {
     setAudioUnlocked(true)
@@ -238,13 +244,28 @@ export function MysteryBoardServerStage({ initialSnapshot, onExitToHub }: Props)
     controls,
   ])
 
+  // Countdown sequence (3 -> 2 -> 1 -> MULAI!) when launched from Hero Cover
+  useEffect(() => {
+    if (countdown === null) return
+    if (countdown > 0) {
+      const cue = countdown === 3 ? 'countdown-3' : countdown === 2 ? 'countdown-2' : 'countdown-1'
+      controls.cue(cue)
+      const id = window.setTimeout(() => setCountdown(v => (v === null ? null : v - 1)), 650)
+      return () => window.clearTimeout(id)
+    }
+    controls.cue('start')
+    if (!reducedMotion) fireArcadeConfetti('round')
+    const id = window.setTimeout(() => setCountdown(null), 550)
+    return () => window.clearTimeout(id)
+  }, [countdown, controls, reducedMotion])
+
   // Callout card on every new turn in pick phase
   const currentTurnKey = match.status === 'active' && match.phase === 'pick'
     ? `${match.id}:${match.round}:${adapted.match.turn}`
     : null
 
   useEffect(() => {
-    if (!currentTurnKey || showRoundBreak || spinOverlay) {
+    if (!currentTurnKey || countdown !== null || showRoundBreak || spinOverlay) {
       setCalloutKey(null)
       return
     }
@@ -256,10 +277,10 @@ export function MysteryBoardServerStage({ initialSnapshot, onExitToHub }: Props)
       setCalloutKey(prev => (prev === currentTurnKey ? null : prev))
     }, 3600)
     return () => window.clearTimeout(timer)
-  }, [currentTurnKey, showRoundBreak, spinOverlay, audioUnlocked, controls])
+  }, [currentTurnKey, countdown, showRoundBreak, spinOverlay, audioUnlocked, controls])
 
   const startRandomDraw = useCallback(() => {
-    if (match.status !== 'active' || match.phase !== 'pick' || busy || spinOverlay || showRoundBreak) return
+    if (match.status !== 'active' || match.phase !== 'pick' || busy || countdown !== null || spinOverlay || showRoundBreak) return
     const unopenedIndices = adapted.roundTiles.flatMap((t, idx) => (!t.opened ? [idx] : []))
     if (unopenedIndices.length === 0) return
 
@@ -305,6 +326,7 @@ export function MysteryBoardServerStage({ initialSnapshot, onExitToHub }: Props)
     match.status,
     match.phase,
     busy,
+    countdown,
     spinOverlay,
     showRoundBreak,
     adapted.roundTiles,
@@ -315,17 +337,17 @@ export function MysteryBoardServerStage({ initialSnapshot, onExitToHub }: Props)
   ])
 
   const handleDirectTileClick = useCallback((tileIndex: number) => {
-    if (match.status !== 'active' || match.phase !== 'pick' || busy || spinOverlay || showRoundBreak) return
+    if (match.status !== 'active' || match.phase !== 'pick' || busy || countdown !== null || spinOverlay || showRoundBreak) return
     const targetTile = adapted.roundTiles[tileIndex]
     if (!targetTile || targetTile.opened) return
     setCalloutKey(null)
     void sendCommand('draw', { tile_id: targetTile.id })
-  }, [match.status, match.phase, busy, spinOverlay, showRoundBreak, adapted.roundTiles, sendCommand])
+  }, [match.status, match.phase, busy, countdown, spinOverlay, showRoundBreak, adapted.roundTiles, sendCommand])
 
   // Keyboard shortcuts matching Demo Mode (Escape closes callout, Space spins draw)
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (showReport || showRoundBreak) return
+      if (showReport || showRoundBreak || countdown !== null) return
       if (calloutKey !== null && event.key === 'Escape') {
         setCalloutKey(null)
         return
@@ -338,7 +360,7 @@ export function MysteryBoardServerStage({ initialSnapshot, onExitToHub }: Props)
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [showReport, showRoundBreak, calloutKey, match.status, match.phase, busy, spinOverlay, startRandomDraw])
+  }, [showReport, showRoundBreak, countdown, calloutKey, match.status, match.phase, busy, spinOverlay, startRandomDraw])
 
   const handleReset = async () => {
     clearSpinTimers()
@@ -383,6 +405,7 @@ export function MysteryBoardServerStage({ initialSnapshot, onExitToHub }: Props)
   const calloutOpen = Boolean(
     match.status === 'active'
     && match.phase === 'pick'
+    && countdown === null
     && !showRoundBreak
     && !spinOverlay
     && calloutKey !== null
@@ -392,6 +415,7 @@ export function MysteryBoardServerStage({ initialSnapshot, onExitToHub }: Props)
   const canPickBoardTile = match.status === 'active'
     && match.phase === 'pick'
     && !busy
+    && countdown === null
     && !spinOverlay
     && !showRoundBreak
 
@@ -433,7 +457,7 @@ export function MysteryBoardServerStage({ initialSnapshot, onExitToHub }: Props)
       <div className="pk-stage-wrap" inert={showVictoryCeremony}>
         <header className="pk-topbar">
           <button type="button" className="pk-pill-btn" onClick={handleExit}>
-            <Icon name="arrowLeft" /> Daftar Sesi
+            <Icon name="arrowLeft" /> Sampul &amp; Sesi
           </button>
 
           <div className="pk-topbar-info">
@@ -525,7 +549,7 @@ export function MysteryBoardServerStage({ initialSnapshot, onExitToHub }: Props)
               match={adapted.match}
               onDraw={startRandomDraw}
               onOpenSuddenDeath={() => void sendCommand('open_sudden_death')}
-              drawDisabled={busy || isPaused || match.status !== 'active' || Boolean(spinOverlay)}
+              drawDisabled={busy || isPaused || countdown !== null || match.status !== 'active' || Boolean(spinOverlay)}
               calloutOpen={calloutOpen}
               allowDrawWhenCallout
               stakes={adapted.stakes}
@@ -544,6 +568,14 @@ export function MysteryBoardServerStage({ initialSnapshot, onExitToHub }: Props)
                     bombTotalOverride={adapted.bombTotal}
                   />
                 </div>
+
+                {countdown !== null && (
+                  <BoardCountdown
+                    match={adapted.match}
+                    remaining={countdown}
+                    onSkip={() => setCountdown(null)}
+                  />
+                )}
 
                 {match.phase === 'setup' && match.status === 'ready' && (
                   <section className="pk-ceremony" aria-labelledby="pk-ready-title">
@@ -685,6 +717,7 @@ export function MysteryBoardServerStage({ initialSnapshot, onExitToHub }: Props)
                     showDetailedTimes
                     actionDisabled={busy}
                     resetLabel="Reset & Main Lagi"
+                    exitLabel="Kembali ke Sampul"
                     onViewReport={() => setShowReport(true)}
                     reset={() => void handleReset()}
                     onReplayCeremony={match.tie_resolution !== 'incomplete' ? () => {
