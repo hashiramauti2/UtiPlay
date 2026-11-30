@@ -1,0 +1,153 @@
+import { describe, expect, it } from 'vitest'
+import {
+  describeAccessQuota,
+  describePackSchedule,
+  fromLocalDateTimeInput,
+  toLocalDateTimeInput,
+} from '../games/arcade/access-schedule'
+import type { ArcadePackReport, ArcadePlayerAccess } from '../services/arcade-api'
+import { createArcadeWorkbook } from '../studio/arcade-report-excel'
+import readExcelFile from 'read-excel-file/node'
+
+function sampleAccess(overrides: Partial<ArcadePlayerAccess> = {}): ArcadePlayerAccess {
+  return {
+    attempt_limit: 3,
+    extra_attempts: 0,
+    max_attempts: 3,
+    used_attempts: 1,
+    finished_attempts: 1,
+    abandoned_attempts: 0,
+    expired_attempts: 0,
+    remaining_attempts: 2,
+    opens_at: null,
+    closes_at: null,
+    extended_until: null,
+    effective_closes_at: null,
+    schedule_status: 'always',
+    can_start_new: true,
+    can_abandon_and_start: false,
+    blocked_reason: null,
+    ongoing_run: null,
+    ready_run_id: null,
+    ...overrides,
+  }
+}
+
+describe('Arcade access schedule helpers and Excel metadata', () => {
+  it('roundtrips local datetime input and formats schedule and quota labels', () => {
+    const iso = fromLocalDateTimeInput('2026-12-01T08:30')
+    expect(iso).toBeTruthy()
+    expect(toLocalDateTimeInput(iso)).toBe('2026-12-01T08:30')
+    expect(fromLocalDateTimeInput('')).toBeNull()
+    expect(toLocalDateTimeInput(null)).toBe('')
+
+    expect(describePackSchedule({ schedule_status: 'always' })).toBe('Selalu terbuka')
+    expect(describePackSchedule({ schedule_status: 'scheduled', opens_at: iso })).toMatch(/^Dibuka /)
+    expect(describePackSchedule({ schedule_status: 'closed', closes_at: iso })).toMatch(/^Ditutup /)
+    expect(describePackSchedule({ schedule_status: 'open', closes_at: iso, extended_until: iso })).toMatch(/^Susulan s\/d /)
+
+    expect(describeAccessQuota(sampleAccess({ max_attempts: null }))).toBe('Tanpa batas percobaan')
+    expect(describeAccessQuota(sampleAccess({ extra_attempts: 1, max_attempts: 4, remaining_attempts: 3 }))).toBe(
+      'Sisa 3 dari 4× kesempatan (+1 ekstra guru)',
+    )
+  })
+
+  it('exports abandoned status, excuse flag, and quota summary in Excel', async () => {
+    const report: ArcadePackReport = {
+      pack: {
+        id: 'pack-access',
+        title: 'Uji Kuota',
+        subject: 'IPA',
+        status: 'published',
+        visibility: 'unlisted',
+        published_version: 1,
+        is_mine: true,
+        can_manage_access: true,
+        owner_name: 'Bu Guru',
+        ruleset: 'arcade.competitive.v6',
+        mode: 'learn',
+        attempt_limit: 3,
+        schedule_status: 'open',
+        versions: [{ number: 1, ruleset: 'arcade.competitive.v6', mode: 'learn', questions_count: 10, runs_count: 2, students_count: 1 }],
+      },
+      filters: { version: null, class_name: null, q: '', status: 'all', sort: 'attempts', classes: ['IX A'], has_unassigned_class: false },
+      summary: {
+        students_count: 1,
+        students_finished_count: 1,
+        total_runs: 2,
+        finished_runs: 1,
+        ongoing_runs: 0,
+        abandoned_runs: 1,
+        expired_runs: 0,
+        excused_runs: 1,
+        avg_runs_per_student: 2,
+        top_score: 900,
+        avg_best_score: 900,
+      },
+      students: [
+        {
+          user_id: 'stu-1',
+          rank: 1,
+          name: 'Dina',
+          class_name: 'IX A',
+          account_source: 'uticlass',
+          account_role: 'student',
+          total_runs: 2,
+          finished_runs: 1,
+          ongoing_runs: 0,
+          abandoned_runs: 1,
+          expired_runs: 0,
+          excused_runs: 1,
+          used_attempts: 1,
+          extra_attempts: 0,
+          max_attempts: 3,
+          remaining_attempts: 2,
+          best_score: 900,
+          best_active_ms: 12000,
+          best_completed_questions: 9,
+          best_questions_count: 10,
+          first_score: 900,
+          latest_score: 900,
+          avg_score: 900,
+          first_played_at: '2026-11-30T01:00:00Z',
+          last_played_at: '2026-11-30T02:00:00Z',
+        },
+      ],
+      runs: [
+        {
+          id: 'run-2',
+          user_id: 'stu-1',
+          student_name: 'Dina',
+          class_name: 'IX A',
+          attempt_number: 2,
+          attempts_total: 2,
+          version: 1,
+          mode: 'learn',
+          status: 'abandoned',
+          quota_excused: true,
+          score: 100,
+          active_ms: 5000,
+          questions_count: 10,
+          settled_questions: 1,
+          completed_questions: 1,
+          incorrect_questions: 0,
+          timed_out_questions: 0,
+          created_at: '2026-11-30T02:00:00Z',
+          finished_at: null,
+          abandoned_at: '2026-11-30T02:02:00Z',
+        },
+      ],
+      runs_total: 1,
+      runs_truncated: false,
+    }
+
+    const bytes = createArcadeWorkbook(report, new Date('2026-11-30T03:00:00Z'))
+    const sheets = await readExcelFile(Buffer.from(bytes))
+    expect(sheets[0].data.find((row) => row[0] === 'Putaran dihentikan')?.[1]).toBe(1)
+    expect(sheets[0].data.find((row) => row[0] === 'Sesi bebas kuota')?.[1]).toBe(1)
+    expect(sheets[0].data.find((row) => row[0] === 'Batas percobaan paket')?.[1]).toBe('3× per akun')
+    expect(sheets[1].data[4].slice(15)).toEqual([1, 1, 3])
+    expect(sheets[2].data[4][8]).toBe('Dihentikan')
+    expect(sheets[2].data[4][15]).toBe('Ya')
+  })
+})

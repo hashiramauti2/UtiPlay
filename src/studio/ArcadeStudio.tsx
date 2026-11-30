@@ -12,6 +12,7 @@ import { ArcadeCloudList } from './ArcadeCloudList'
 import { ArcadeLibraryCard } from './ArcadeLibraryCard'
 import { ArcadeEditorWorkspace, type ArcadeEditorStep } from './ArcadeEditorWorkspace'
 import { defaultArcadeCover } from '../games/arcade/covers'
+import { fromLocalDateTimeInput, toLocalDateTimeInput } from '../games/arcade/access-schedule'
 import { arcadeApi, arcadeReportPath, type ArcadeCloudPack, type ArcadeVisibility } from '../services/arcade-api'
 import { PlayApiError } from '../services/play-api'
 
@@ -69,7 +70,10 @@ function ArcadeEditor({ owner, packId, onOpen, onExit, initialPack, navigation }
   const [remote, setRemote] = useState(initialPack ?? null)
   const [subject, setSubject] = useState(initialPack?.subject ?? 'Umum')
   const [visibility, setVisibility] = useState<ArcadeVisibility>(initialPack?.visibility ?? 'unlisted')
-  const [metaBaseline, setMetaBaseline] = useState(JSON.stringify([subject, visibility]))
+  const [attemptLimit, setAttemptLimit] = useState<number | null>(initialPack?.attempt_limit ?? null)
+  const [opensAtLocal, setOpensAtLocal] = useState(() => toLocalDateTimeInput(initialPack?.opens_at))
+  const [closesAtLocal, setClosesAtLocal] = useState(() => toLocalDateTimeInput(initialPack?.closes_at))
+  const [metaBaseline, setMetaBaseline] = useState(JSON.stringify([subject, visibility, attemptLimit, opensAtLocal, closesAtLocal]))
   const [busy, setBusy] = useState(false)
   const [coverBusy, setCoverBusy] = useState(false)
   const [audioBusy, setAudioBusy] = useState(false)
@@ -78,7 +82,7 @@ function ArcadeEditor({ owner, packId, onOpen, onExit, initialPack, navigation }
     mounted.current = true
     return () => { mounted.current = false }
   }, [])
-  const dirty = !!draft && (isNew || audioBusy || coverBusy || JSON.stringify(draft) !== baseline || JSON.stringify([subject, visibility]) !== metaBaseline)
+  const dirty = !!draft && (isNew || audioBusy || coverBusy || JSON.stringify(draft) !== baseline || JSON.stringify([subject, visibility, attemptLimit, opensAtLocal, closesAtLocal]) !== metaBaseline)
   const { requestNavigation, confirm } = useUi()
   useUnsavedChanges(dirty)
   const selectQuestion = (id: string) => {
@@ -98,7 +102,7 @@ function ArcadeEditor({ owner, packId, onOpen, onExit, initialPack, navigation }
     const questionIndex = index ? Number(index[1]) - 1 : apiIndex ? Number(apiIndex[1]) : -1
     if (draft?.questions[questionIndex]) selectQuestion(draft.questions[questionIndex].id)
     else if (/Tambahkan minimal satu soal/.test(message)) setStep('questions')
-    else if (/Paket harus|Periksa mode|mata pelajaran|cover|deskripsi/i.test(message) || details && Object.keys(details).some(key => /^(title|subject|description|visibility|flow|cover)(\.|$)/.test(key))) setStep('information')
+    else if (/Paket harus|Periksa mode|mata pelajaran|cover|deskripsi|batas|jadwal|jam berakhir|jam mulai/i.test(message) || details && Object.keys(details).some(key => /^(title|subject|description|visibility|flow|cover|attempt_limit|opens_at|closes_at)(\.|$)/.test(key))) setStep('information')
     setError(message)
     requestAnimationFrame(() => document.getElementById('arcade-editor-form')?.scrollIntoView({ block: 'start', behavior: 'instant' }))
   }
@@ -107,14 +111,42 @@ function ArcadeEditor({ owner, packId, onOpen, onExit, initialPack, navigation }
     setBusy(true); setError('')
     try {
       if (!subject.trim() || subject.length > 64) throw new Error('Isi mata pelajaran, maksimal 64 karakter.')
-      const saved = await arcadeApi.save(remote?.id ?? null, packOf(draft), subject, visibility, remote?.revision)
+      const opensIso = fromLocalDateTimeInput(opensAtLocal)
+      const closesIso = fromLocalDateTimeInput(closesAtLocal)
+      if (opensIso && closesIso && new Date(closesIso).getTime() <= new Date(opensIso).getTime()) throw new Error('Jam berakhir harus lebih lambat daripada jam mulai.')
+      const saved = await arcadeApi.save(remote?.id ?? null, packOf(draft), subject, visibility, remote?.revision, { attempt_limit: attemptLimit, opens_at: opensIso, closes_at: closesIso })
       if (!mounted.current) return
       const next = draftOf(saved)
-      setRemote(saved); setDraft(next); setBaseline(JSON.stringify(next)); setMetaBaseline(JSON.stringify([subject, visibility]))
+      const nextOpens = toLocalDateTimeInput(saved.opens_at)
+      const nextCloses = toLocalDateTimeInput(saved.closes_at)
+      const nextLimit = saved.attempt_limit ?? null
+      setRemote(saved); setDraft(next); setBaseline(JSON.stringify(next))
+      setAttemptLimit(nextLimit); setOpensAtLocal(nextOpens); setClosesAtLocal(nextCloses)
+      setMetaBaseline(JSON.stringify([subject, visibility, nextLimit, nextOpens, nextCloses]))
       setNotice('Paket tersimpan di akun. Terbitkan ketika siap dimainkan siswa.')
       if (!initialPack) onOpen('cloud:' + saved.id)
     } catch (problem) { if (mounted.current) showProblem(problem, 'Paket belum dapat disimpan ke akun. Perubahan tetap ada di formulir.') }
     finally { if (mounted.current) setBusy(false) }
+  }
+  const duplicateForPublic = async () => {
+    if (!remote || busy || audioBusy || coverBusy) return
+    const extraWarning = dirty ? ' Perubahan yang belum disimpan tidak ikut tersalin.' : ''
+    if (!await confirm({
+      title: 'Duplikasi jadi paket umum baru?',
+      message: `Salinan baru dari “${remote.title}” akan dibuat sebagai draf publik tanpa batas percobaan dan tanpa jadwal, sehingga nilai lama tetap terpisah.${extraWarning}`,
+      confirmLabel: 'Duplikasi paket',
+      cancelLabel: 'Batal',
+    })) return
+    setBusy(true); setError('')
+    try {
+      const copy = await arcadeApi.duplicate(remote.id, { visibility: 'public' })
+      if (!mounted.current) return
+      onOpen('cloud:' + copy.id)
+    } catch (problem) {
+      if (mounted.current) showProblem(problem, 'Paket belum dapat diduplikasi.')
+    } finally {
+      if (mounted.current) setBusy(false)
+    }
   }
   const publish = async () => {
     if (!remote || dirty || busy) return
@@ -195,7 +227,7 @@ function ArcadeEditor({ owner, packId, onOpen, onExit, initialPack, navigation }
     </header>
     {draft && <form id="arcade-editor-form" noValidate onSubmit={save} onChange={() => { setNotice(''); setError('') }} className="studio-editor-form" aria-busy={locked}>
       <fieldset disabled={locked} className="am-editor-fields">
-      <ArcadeEditorWorkspace draft={draft} onChange={setDraft} step={step} onStep={setStep} selectedId={selectedId} onSelect={selectQuestion} update={update} move={move} remove={remove} subject={subject} onSubject={setSubject} visibility={visibility} onVisibility={setVisibility} remote={remote} busy={locked} onCoverBusy={setCoverBusy} onAudioBusy={setAudioBusy} onProblem={showProblem} onPreview={openPreview} feedback={<>{audioBusy && <p className="studio-notice" role="status">Menyiapkan media soal…</p>}{error && <p className="studio-error" role="alert">{error}</p>}{notice && <p className="studio-notice" role="status">{notice}</p>}</>} />
+      <ArcadeEditorWorkspace draft={draft} onChange={setDraft} step={step} onStep={setStep} selectedId={selectedId} onSelect={selectQuestion} update={update} move={move} remove={remove} subject={subject} onSubject={setSubject} visibility={visibility} onVisibility={setVisibility} attemptLimit={attemptLimit} onAttemptLimit={setAttemptLimit} opensAtLocal={opensAtLocal} onOpensAtLocal={setOpensAtLocal} closesAtLocal={closesAtLocal} onClosesAtLocal={setClosesAtLocal} onDuplicatePublic={remote ? () => { void duplicateForPublic() } : undefined} remote={remote} busy={locked} onCoverBusy={setCoverBusy} onAudioBusy={setAudioBusy} onProblem={showProblem} onPreview={openPreview} feedback={<>{audioBusy && <p className="studio-notice" role="status">Menyiapkan media soal…</p>}{error && <p className="studio-error" role="alert">{error}</p>}{notice && <p className="studio-notice" role="status">{notice}</p>}</>} />
       </fieldset>
     </form>}
     {!draft && error && <p className="studio-error" role="alert">{error}</p>}

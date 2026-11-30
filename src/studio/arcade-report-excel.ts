@@ -8,6 +8,7 @@ const STATUS_LABELS: Record<string, string> = {
   finished: 'Selesai',
   ongoing: 'Belum selesai',
   expired: 'Kedaluwarsa',
+  abandoned: 'Dihentikan',
 }
 
 const SOURCE_LABELS: Record<string, string> = {
@@ -40,7 +41,10 @@ export function createArcadeWorkbook(report: ArcadePackReport, exportedAt = new 
         ['Total percobaan (main)', report.summary.total_runs],
         ['Putaran selesai', report.summary.finished_runs],
         ['Putaran belum selesai', report.summary.ongoing_runs],
+        ['Putaran dihentikan', report.summary.abandoned_runs ?? 0],
         ['Putaran kedaluwarsa', report.summary.expired_runs],
+        ['Sesi bebas kuota', report.summary.excused_runs ?? 0],
+        ['Batas percobaan paket', report.pack.attempt_limit != null ? `${report.pack.attempt_limit}× per akun` : 'Tidak dibatasi'],
         ['Rata-rata percobaan per siswa', report.summary.avg_runs_per_student],
         ['Skor terbaik', report.summary.top_score ?? '—'],
         ['Rata-rata skor terbaik', report.summary.avg_best_score ?? '—'],
@@ -65,8 +69,11 @@ export function createArcadeWorkbook(report: ArcadePackReport, exportedAt = new 
         'Rata-rata skor',
         'Pertama main (WITA)',
         'Terakhir main (WITA)',
+        'Dihentikan',
+        'Kuota terpakai',
+        'Maksimal kuota',
       ],
-      widths: [15, 28, 18, 14, 14, 12, 14, 14, 14, 18, 14, 14, 15, 24, 24],
+      widths: [15, 28, 18, 14, 14, 12, 14, 14, 14, 18, 14, 14, 15, 24, 24, 13, 15, 15],
       freezeColumns: 3,
       rows: report.students.map((student) => [
         student.rank ?? null,
@@ -84,6 +91,9 @@ export function createArcadeWorkbook(report: ArcadePackReport, exportedAt = new 
         student.avg_score ?? null,
         dateCell(student.first_played_at),
         dateCell(student.last_played_at),
+        student.abandoned_runs ?? 0,
+        student.used_attempts ?? student.total_runs,
+        student.max_attempts ?? 'Tanpa batas',
       ]),
     },
     {
@@ -104,8 +114,9 @@ export function createArcadeWorkbook(report: ArcadePackReport, exportedAt = new 
         'Belum tepat',
         'Waktu habis',
         'Total soal',
+        'Bebas kuota',
       ],
-      widths: [24, 24, 28, 18, 14, 18, 10, 16, 16, 12, 16, 13, 13, 13, 12],
+      widths: [24, 24, 28, 18, 14, 18, 10, 16, 16, 12, 16, 13, 13, 13, 12, 14],
       freezeColumns: 4,
       rows: report.runs.map((run) => [
         dateCell(run.created_at),
@@ -123,6 +134,7 @@ export function createArcadeWorkbook(report: ArcadePackReport, exportedAt = new 
         run.incorrect_questions,
         run.timed_out_questions,
         run.questions_count,
+        run.quota_excused ? 'Ya' : 'Tidak',
       ]),
     },
   ]

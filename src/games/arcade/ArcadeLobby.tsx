@@ -1,7 +1,8 @@
 import { FLOW_LABELS, type ArcadePracticeSample } from './content'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { arcadeApi, type ArcadeCatalogPack } from '../../services/arcade-api'
-import { playApi, playLoginUrl, type PlaySession } from '../../services/play-api'
+import { arcadeApi, type ArcadeCatalogPack, type ArcadePlayerAccess } from '../../services/arcade-api'
+import { playApi, PlayApiError, playLoginUrl, type PlaySession } from '../../services/play-api'
+import { describeAccessQuota, describePackSchedule, formatScheduleDate } from './access-schedule'
 import { StudioLink } from '../../auth/StudioLink'
 import { Icon } from '../../ui/Icon'
 import { ArcadeLeaderboard, ArcadeRecordBadge } from './ArcadeLeaderboard'
@@ -44,6 +45,7 @@ export function ArcadeLobby({ selectedId, onStart, onPractice, onHistory }: { se
   const restoreCatalog = useRef(false)
   const challengesHeading = useRef<HTMLHeadingElement>(null)
   const [warmupOpen, setWarmupOpen] = useState(false)
+  const [abandonOpen, setAbandonOpen] = useState(false)
   const [popup, setPopup] = useState<'ranking' | 'info' | null>(null)
   const ranking = useArcadeRanking(selected?.id, selected?.version)
   const requestId = useRef(crypto.randomUUID())
@@ -90,6 +92,7 @@ export function ArcadeLobby({ selectedId, onStart, onPractice, onHistory }: { se
     if (pack) catalogOrigin.current = { top: document.querySelector('.am-hub-shell')?.scrollTop ?? 0, packId: pack.id, ranking }
     else restoreCatalog.current = true
     setPopup(ranking ? 'ranking' : null)
+    setAbandonOpen(false)
     audio.controls.playClick(); setSelected(pack); setDetailError('')
     const url = new URL(window.location.href)
     if (pack) url.searchParams.set('pack', pack.id)
@@ -98,23 +101,62 @@ export function ArcadeLobby({ selectedId, onStart, onPractice, onHistory }: { se
     requestId.current = crypto.randomUUID()
     startId.current = crypto.randomUUID()
   }
-  const start = async () => {
+  const start = async (action: 'start' | 'resume' | 'abandon_and_start' = 'start') => {
     if (!selected || busy) return
+    if (action !== 'start') {
+      requestId.current = crypto.randomUUID()
+      startId.current = crypto.randomUUID()
+    }
     setBusy(true); setDetailError('')
     try {
-      const run = await arcadeApi.createRun(selected.id, requestId.current, selected.version)
+      const run = await arcadeApi.createRun(selected.id, requestId.current, selected.version, action)
       // A failed start can be resumed safely from the saved ready run.
       if (run.phase === 'ready' && run.flow?.mode !== 'sprint') {
         try { await arcadeApi.command(run, 'start', startId.current) }
         catch { onStart(run.id); return }
       }
+      setAbandonOpen(false)
       audio.controls.playStart(); onStart(run.id)
     }
-    catch (problem) { setDetailError(problem instanceof Error ? problem.message : 'Putaran belum dapat dimulai.') }
+    catch (problem) {
+      if (problem instanceof PlayApiError) {
+        const nextAccess = (problem.payload as { data?: { access?: ArcadePlayerAccess } } | null)?.data?.access
+        if (nextAccess) {
+          setSelected(current => current && current.id === selected.id ? { ...current, my_access: nextAccess } : current)
+          setPacks(current => current.map(item => item.id === selected.id ? { ...item, my_access: nextAccess } : item))
+        }
+      }
+      setAbandonOpen(false)
+      setDetailError(problem instanceof Error ? problem.message : 'Putaran belum dapat dimulai.')
+    }
     finally { setBusy(false) }
   }
   const filtered = !!query || subject !== 'Semua' || mode !== 'all'
-  if (selected) return <ArcadeStage onBack={() => choose(null)} onHistory={onHistory}>
+  if (selected) {
+    const access = selected.my_access ?? null
+    const scheduleStatus = access?.schedule_status ?? selected.schedule_status ?? 'always'
+    const scheduleLabel = describePackSchedule({
+      opens_at: selected.opens_at,
+      closes_at: selected.closes_at,
+      schedule_status: scheduleStatus,
+      extended_until: access?.extended_until,
+    })
+    const showAccessBox =
+      selected.attempt_limit != null ||
+      scheduleStatus !== 'always' ||
+      !!access?.ongoing_run ||
+      (access?.extra_attempts ?? 0) > 0 ||
+      !!access?.extended_until
+    const blockedText =
+      access?.blocked_reason === 'not_open_yet'
+        ? `Belum dibuka · Mulai ${formatScheduleDate(selected.opens_at) || 'sesuai jadwal'}`
+        : access?.blocked_reason === 'schedule_closed'
+          ? 'Waktu pengerjaan ditutup'
+          : access?.blocked_reason === 'attempt_limit_reached'
+            ? `Kesempatan habis (${access.used_attempts}/${access.max_attempts}×)`
+            : ''
+    const ongoing = access?.ongoing_run ?? null
+    return <ArcadeStage onBack={() => choose(null)} onHistory={onHistory}>
     <section className={`am-launch${selected.title.length > 70 ? ' am-launch-long-title' : ''}`} aria-label="Siap bermain">
       <div className={`am-launch-art am-challenge-${coverStyle(selected.cover ?? defaultArcadeCover(selected.id)).tone}`} aria-hidden="true"><span className="am-art-orbit" /><ArcadeCoverArt cover={selected.cover ?? defaultArcadeCover(selected.id)} /><span className="am-art-spark am-art-spark-one"><Icon name="spark" /></span><span className="am-art-spark am-art-spark-two"><Icon name="bolt" /></span></div>
       <div className="am-launch-copy">
@@ -123,18 +165,112 @@ export function ArcadeLobby({ selectedId, onStart, onPractice, onHistory }: { se
         <ArcadeTargetHint total={selected.questions_count} />
         <ArcadeRecordBadge state={ranking} onClick={() => setPopup('ranking')} />
         {selected.ruleset === ACCURACY_RULESET && <p className="am-stage-caption">Ketepatan menentukan poin. Jika skor sama, waktu aktif tercepat hingga milidetik menentukan peringkat.</p>}
+        {showAccessBox && (
+          <div className="am-access-panel">
+            <div className="am-access-badges">
+              {scheduleStatus !== 'always' && (
+                <span className={`am-access-pill is-${scheduleStatus}`}>
+                  <Icon name="clock" />
+                  {scheduleLabel}
+                </span>
+              )}
+              {access && access.max_attempts != null ? (
+                <span className={`am-access-pill${(access.remaining_attempts ?? 0) === 0 ? ' is-closed' : ''}`}>
+                  <Icon name="refresh" />
+                  {describeAccessQuota(access)}
+                </span>
+              ) : selected.attempt_limit != null ? (
+                <span className="am-access-pill">
+                  <Icon name="refresh" />
+                  Maks {selected.attempt_limit}× per akun
+                </span>
+              ) : null}
+            </div>
+            {ongoing && (
+              <p className="am-access-ongoing">
+                <strong>Ada sesi yang belum selesai</strong> — Soal {ongoing.settled_questions}/{ongoing.questions_count} ·{' '}
+                {ongoing.score.toLocaleString('id-ID')} poin sementara. Kamu bisa melanjutkan sesi ini.
+              </p>
+            )}
+          </div>
+        )}
         <div className="am-launch-actions">
-          {session?.status === 'active' ? <button type="button" className="am-launch-play" disabled={busy} onClick={() => { void start() }}><Icon name="play" />{busy ? 'Menyiapkan…' : 'Mainkan'}</button> : session === null ? <a className="am-launch-play" href={playLoginUrl()}><Icon name="play" />Masuk & mainkan</a> : <div className="am-account-state"><p role="status">{session ? 'Akunmu belum dapat bermain.' : 'Menyiapkan akun…'}</p><button type="button" className="ui-button" onClick={() => { playApi.refreshSession(); setAttempt((v) => v + 1) }}>Cek akun lagi</button></div>}
+          {session?.status === 'active' ? (
+            ongoing ? (
+              <>
+                <button type="button" className="am-launch-play" disabled={busy} onClick={() => { void start('resume') }}>
+                  <Icon name="play" />
+                  {busy ? 'Membuka sesi…' : 'Lanjutkan sesi sebelumnya'}
+                </button>
+                {access?.can_abandon_and_start && (
+                  <button type="button" className="am-stage-secondary am-abandon-button" disabled={busy} onClick={() => setAbandonOpen(true)}>
+                    <Icon name="refresh" />
+                    Akhiri &amp; mulai baru
+                  </button>
+                )}
+              </>
+            ) : access?.blocked_reason ? (
+              <button type="button" className="am-launch-play is-blocked" disabled>
+                <Icon name="clock" />
+                {blockedText}
+              </button>
+            ) : (
+              <button type="button" className="am-launch-play" disabled={busy} onClick={() => { void start('start') }}>
+                <Icon name="play" />
+                {busy ? 'Menyiapkan…' : 'Mainkan'}
+              </button>
+            )
+          ) : session === null ? <a className="am-launch-play" href={playLoginUrl()}><Icon name="play" />Masuk &amp; mainkan</a> : <div className="am-account-state"><p role="status">{session ? 'Akunmu belum dapat bermain.' : 'Menyiapkan akun…'}</p><button type="button" className="ui-button" onClick={() => { playApi.refreshSession(); setAttempt((v) => v + 1) }}>Cek akun lagi</button></div>}
           <button type="button" className="am-stage-secondary" onClick={() => setPopup('ranking')} aria-haspopup="dialog"><Icon name="trophy" />Leaderboard</button>
           <button type="button" className="am-stage-help ws-icon-button" aria-label="Info dan cara main" title="Info dan cara main" aria-haspopup="dialog" onClick={() => setPopup('info')}><Icon name="help" /></button>
         </div>
+        {session?.status === 'active' && ongoing && !access?.can_abandon_and_start && (
+          <p className="am-stage-caption">
+            {scheduleStatus === 'closed'
+              ? 'Jadwal sudah tutup untuk percobaan baru; sesi yang sedang berjalan tetap dapat dituntaskan.'
+              : 'Sisa kuota kesempatan habis; lanjutkan sesi ini atau hubungi guru bila butuh tambahan kesempatan.'}
+          </p>
+        )}
+        {session?.status === 'active' && !ongoing && access?.blocked_reason && (
+          <p className="am-stage-caption">
+            {access.blocked_reason === 'not_open_yet'
+              ? `Tantangan akan dibuka pada ${formatScheduleDate(selected.opens_at)}.`
+              : access.blocked_reason === 'schedule_closed'
+                ? 'Waktu pengerjaan telah berakhir. Hubungi guru apabila kamu memerlukan akses susulan.'
+                : 'Semua kesempatan mengerjakan paket ini sudah terpakai. Hubungi guru jika memerlukan +1 kesempatan.'}
+          </p>
+        )}
         <ArcadeHistoryButton onClick={onHistory} />
         {detailError && <p className="am-stage-error" role="alert">{detailError}</p>}
       </div>
     </section>
     {popup === 'ranking' && <GameDialog title="Leaderboard" onClose={() => setPopup(null)}><ArcadeLeaderboard state={ranking} title={selected.title} /></GameDialog>}
     {popup === 'info' && <GameDialog title="Info dan cara main" onClose={() => setPopup(null)}><ArcadePackInfo pack={selected} /></GameDialog>}
+    {abandonOpen && ongoing && (
+      <GameDialog title="Akhiri sesi lama & mulai baru?" onClose={() => setAbandonOpen(false)}>
+        <div className="am-abandon-dialog">
+          <p>
+            Kamu masih punya sesi berjalan pada paket ini ({ongoing.settled_questions}/{ongoing.questions_count} soal,{' '}
+            {ongoing.score.toLocaleString('id-ID')} poin).
+          </p>
+          <p>
+            Jika kamu memilih memulai sesi baru, sesi lama akan ditandai <strong>Dihentikan</strong> dan{' '}
+            <strong>tetap menghitung 1 kuota percobaan</strong>.
+          </p>
+          <div className="am-abandon-dialog-actions">
+            <button type="button" className="am-stage-secondary" disabled={busy} onClick={() => setAbandonOpen(false)}>
+              Kembali
+            </button>
+            <button type="button" className="am-launch-play" disabled={busy} onClick={() => { void start('abandon_and_start') }}>
+              <Icon name="refresh" />
+              {busy ? 'Memulai…' : 'Ya, akhiri & mulai baru'}
+            </button>
+          </div>
+        </div>
+      </GameDialog>
+    )}
   </ArcadeStage>
+  }
   return <div className="am-hub">
     <section className="am-hub-hero" aria-labelledby="am-hero-title">
       <img className="am-hub-hero-art" src="/assets/arcade/lobby-hero.webp" alt="" width="2172" height="724" fetchPriority="high" />
@@ -160,19 +296,46 @@ export function ArcadeLobby({ selectedId, onStart, onPractice, onHistory }: { se
         <div className="am-lobby-filters"><div className="am-catalog-search"><Icon name="search" /><label className="arcade-sr-only" htmlFor="arcade-search">Cari tantangan</label><input id="arcade-search" type="search" placeholder="Cari tantangan…" maxLength={120} value={search} onChange={(event) => setSearch(event.target.value)} /></div><nav className="am-subjects" aria-label="Mata pelajaran">{['Semua', ...subjects.filter((value) => value !== 'Semua')].map((label) => <button key={label} type="button" aria-pressed={subject === label} onClick={() => { if (subject !== label) { setSubject(label); setPage(1); setLoading(true); audio.controls.playClick() } }}>{label}</button>)}</nav></div>
         {loading ? <div className="am-catalog-loading" role="status"><Icon name="spark" />Memuat tantangan…</div> : error ? <div className="am-card am-catalog-message"><Icon name="alert" /><p role="alert">{error}</p><button type="button" className="ui-button" onClick={() => { setLoading(true); setAttempt((v) => v + 1) }}>Coba lagi</button></div> : <>
           {!packs.length && <div className="am-catalog-message am-empty-catalog"><div className="am-empty-art"><ArcadeCoverArt cover={{ preset: 'controller' }} /></div><h3>{filtered ? 'Tantangannya belum ketemu' : 'Tantangan berikutnya segera hadir!'}</h3><p>{filtered ? 'Coba arena, kata kunci, atau mata pelajaran lain.' : 'Belum ada paket yang diterbitkan. Sambil menunggu, yuk coba pemanasan!'}</p>{filtered ? <button type="button" className="ui-button am-filter-reset" onClick={() => { setMode('all'); setSubject('Semua'); setSearch(''); setQuery(''); setPage(1); setLoading(true) }}>Reset filter</button> : <button type="button" className="ui-button ui-button-primary" aria-haspopup="dialog" onClick={() => setWarmupOpen(true)}><Icon name="rocket" />Coba pemanasan</button>}</div>}
-          <ul key={[mode, subject, query, page].join(':')} className="am-catalog am-arena-catalog" aria-label="Paket tantangan Arcade">{packs.map((pack, index) => <li key={pack.id} data-arcade-pack={pack.id} className={`am-challenge-card am-challenge-${coverStyle(pack.cover ?? defaultArcadeCover(pack.id)).tone}`}>
+          <ul key={[mode, subject, query, page].join(':')} className="am-catalog am-arena-catalog" aria-label="Paket tantangan Arcade">{packs.map((pack, index) => {
+            const access = pack.my_access ?? null
+            const scheduleStatus = access?.schedule_status ?? pack.schedule_status ?? 'always'
+            const hasOngoing = !!access?.ongoing_run
+            const cardAccessNotes: string[] = []
+            if (hasOngoing) cardAccessNotes.push('Sesi belum selesai')
+            else if (access && access.max_attempts != null) cardAccessNotes.push(`Sisa ${access.remaining_attempts ?? 0}/${access.max_attempts}×`)
+            else if (pack.attempt_limit != null) cardAccessNotes.push(`Maks ${pack.attempt_limit}×`)
+            if (scheduleStatus !== 'always') {
+              cardAccessNotes.push(describePackSchedule({
+                opens_at: pack.opens_at,
+                closes_at: pack.closes_at,
+                schedule_status: scheduleStatus,
+                extended_until: access?.extended_until,
+              }))
+            }
+            const playLabel = hasOngoing
+              ? <>Lanjutkan</>
+              : access?.blocked_reason === 'not_open_yet'
+                ? <>Belum buka</>
+                : access?.blocked_reason === 'schedule_closed'
+                  ? <>Ditutup</>
+                  : access?.blocked_reason === 'attempt_limit_reached'
+                    ? <>Kuota habis</>
+                    : <>Main<span className="am-play-label-more"> Sekarang</span></>
+            return <li key={pack.id} data-arcade-pack={pack.id} className={`am-challenge-card am-challenge-${coverStyle(pack.cover ?? defaultArcadeCover(pack.id)).tone}`}>
             <div className="am-challenge-art"><ArcadeCoverArt cover={pack.cover ?? defaultArcadeCover(pack.id)} /><span className="am-card-letter" aria-hidden="true">{String.fromCharCode(65 + index)}</span><button type="button" className="am-card-ranking" aria-label={`Lihat leaderboard ${pack.title}`} title={`Papan peringkat ${pack.title}`} onClick={() => choose(pack, true)}><Icon name="trophy" /></button></div>
             <div className="am-challenge-body">
               <span className="am-card-subject">{pack.subject}</span><h3>{pack.title}</h3>
               <span className={`am-mode-badge am-arena-${pack.flow?.mode ?? 'learn'}`}><Icon name={ARCADE_ARENAS.find(arena => arena.id === (pack.flow?.mode ?? 'learn'))!.icon} />{FLOW_LABELS[pack.flow?.mode ?? 'learn']}</span>
               <span className="am-card-duration">{arenaDuration(pack.flow)}</span>
               <p className="am-card-meta">{pack.questions_count} soal <span>·</span> {pack.types.length} jenis game</p>
+              {cardAccessNotes.length > 0 && <p className="am-card-access-note">{cardAccessNotes.join(' · ')}</p>}
               <div className="am-card-actions">
-                <button type="button" className="am-play-button" aria-label="Main Sekarang" onClick={() => choose(pack)}><Icon name="play" /><span>Main<span className="am-play-label-more"> Sekarang</span></span></button>
+                <button type="button" className="am-play-button" aria-label={hasOngoing ? `Lanjutkan ${pack.title}` : 'Main Sekarang'} onClick={() => choose(pack)}><Icon name="play" /><span>{playLabel}</span></button>
                 <button type="button" className="am-card-info" aria-label={`Info tantangan ${pack.title}`} title="Info dan cara main" aria-haspopup="dialog" onClick={() => { audio.controls.playClick(); setInfoPack(pack) }}><Icon name="help" /></button>
               </div>
             </div>
-          </li>)}</ul>
+          </li>
+          })}</ul>
           {lastPage > 1 && <nav className="am-actions am-pagination" aria-label="Halaman tantangan"><button type="button" className="ui-button" disabled={page === 1} onClick={() => { setPage((v) => v - 1); setLoading(true) }}>Sebelumnya</button><span>Halaman {page} / {lastPage}</span><button type="button" className="ui-button" disabled={page === lastPage} onClick={() => { setPage((v) => v + 1); setLoading(true) }}>Berikutnya</button></nav>}
         </>}
       </section>
@@ -194,6 +357,19 @@ function ArcadePackInfo({ pack }: { pack: ArcadeCatalogPack }) {
     <p>{pack.flow?.mode === 'sprint' ? 'Tekan Mainkan, konfirmasi kesiapan, lalu ikuti hitung mundur 3–2–1.' : 'Tekan Mainkan untuk memulai.'} Waktu berjalan selama soal aktif, termasuk saat pindah tab atau koneksi terputus. Progres putaran tersimpan dan bisa dilanjutkan setelah memuat ulang.</p>
     <p>{timedFlow ? <>{FLOW_LABELS[timedFlow.mode]}: {arenaDuration(timedFlow)}. {timedFlow.bonusSeconds > 0 && timedFlow.bonusCapSeconds > 0 ? `Setiap 3 soal tuntas memberi +${timedFlow.bonusSeconds} detik, maksimal +${timedFlow.bonusCapSeconds} detik.` : 'Tanpa bonus waktu.'} Pembahasan dibuka setelah selesai.</> : 'Jawaban dan pembahasan tampil setiap selesai soal.'}</p>
     {pack.ruleset === ACCURACY_RULESET && <p>Ketepatan didahulukan: soal tuntas bernilai 100 poin; progres parsial pada tipe yang mendukung tetap dinilai. Skor sama diurutkan berdasarkan total waktu soal aktif hingga milidetik. Waktu persiapan dan pembahasan tidak dihitung. Jika skor dan waktu identik, rekor yang tercatat lebih dulu unggul.</p>}
+    {(pack.attempt_limit != null || (pack.schedule_status && pack.schedule_status !== 'always')) && (
+      <p>
+        {pack.attempt_limit != null ? `Batas percobaan: maksimal ${pack.attempt_limit} kali per akun. ` : ''}
+        {pack.schedule_status && pack.schedule_status !== 'always'
+          ? `Jadwal: ${describePackSchedule({
+              opens_at: pack.opens_at,
+              closes_at: pack.closes_at,
+              schedule_status: pack.my_access?.schedule_status ?? pack.schedule_status,
+              extended_until: pack.my_access?.extended_until,
+            })}.`
+          : ''}
+      </p>
+    )}
     <p>Kejar poin tertinggi dan rebut posisi di leaderboard versi {pack.version}.</p>
   </section>
 }

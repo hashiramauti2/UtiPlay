@@ -8,7 +8,12 @@ import './arcade-history.css'
 import { ArcadeTrainingTarget } from './ArcadeTrainingTarget'
 
 type Filters = { page: number; mode: '' | ArcadeFlow['mode']; status: '' | ArcadeHistoryStatus; search: string }
-const STATUS_LABELS = { finished: 'Selesai', ongoing: 'Belum selesai', expired: 'Kedaluwarsa' }
+const STATUS_LABELS: Record<ArcadeHistoryStatus, string> = {
+  finished: 'Selesai',
+  ongoing: 'Belum selesai',
+  expired: 'Kedaluwarsa',
+  abandoned: 'Dihentikan',
+}
 const dateFormat = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' })
 function initialFilters(): Filters {
   const params = new URLSearchParams(window.location.search)
@@ -73,9 +78,10 @@ export function ArcadeHistory({ onBack, onOpen }: { onBack: () => void; onOpen: 
       <p className="am-history-note">Riwayat ini mencatat putaran Arcade yang dimainkan dengan akunmu. Skor dibandingkan pada paket, versi, dan mode yang sama. Contoh dan pratinjau lokal tidak masuk riwayat.</p>
       {state.data.data.length === 0 ? <div className="am-history-state"><Icon name="clock" /><h2>{summary?.total ? 'Belum ada putaran yang cocok' : 'Perjalananmu dimulai di sini'}</h2><p>{summary?.total ? 'Coba nama paket, mode, atau status yang lain.' : 'Mainkan tantangan Arcade dengan akunmu, lalu hasilnya akan muncul di sini.'}</p></div> : <ol className="am-history-list" aria-label="Riwayat putaran Arcade">{state.data.data.map(entry => <li key={entry.id}>
         <article className={'am-history-card is-' + entry.status} aria-labelledby={'history-' + entry.id}>
-          <div className="am-history-card-top"><span className="am-history-mode" data-mode={entry.mode}><Icon name={entry.mode === 'sprint' ? 'bolt' : entry.mode === 'staged' ? 'layers' : 'game'} />{FLOW_LABELS[entry.mode]}</span><span className={'am-history-status is-' + entry.status}><Icon name={entry.status === 'finished' ? 'check' : entry.status === 'ongoing' ? 'play' : 'clock'} />{STATUS_LABELS[entry.status]}</span></div>
+          <div className="am-history-card-top"><span className="am-history-mode" data-mode={entry.mode}><Icon name={entry.mode === 'sprint' ? 'bolt' : entry.mode === 'staged' ? 'layers' : 'game'} />{FLOW_LABELS[entry.mode]}</span><div className="am-history-card-badges"><span className={'am-history-status is-' + entry.status}><Icon name={entry.status === 'finished' ? 'check' : entry.status === 'ongoing' ? 'play' : entry.status === 'abandoned' ? 'close' : 'clock'} />{STATUS_LABELS[entry.status]}</span>{entry.quota_excused && <span className="am-history-excused">Kuota dibebaskan</span>}</div></div>
           <h2 id={'history-' + entry.id}>{entry.title}</h2><p className="am-history-meta">{entry.subject} · Versi {entry.version} · Mulai <time dateTime={entry.created_at}>{dateFormat.format(new Date(entry.created_at))}</time></p>
           {entry.finished_at && <p className="am-history-meta">Selesai <time dateTime={entry.finished_at}>{dateFormat.format(new Date(entry.finished_at))}</time></p>}
+          {!entry.finished_at && entry.abandoned_at && <p className="am-history-meta">Dihentikan <time dateTime={entry.abandoned_at}>{dateFormat.format(new Date(entry.abandoned_at))}</time></p>}
           <dl className="am-history-metrics"><div><dt>{entry.status === 'finished' ? 'Skor putaran' : 'Skor sementara'}</dt><dd>{entry.score.toLocaleString('id-ID')} <small>poin</small></dd></div><div><dt>Soal tuntas</dt><dd>{entry.completed_questions}<small> / {entry.questions_count}</small></dd></div></dl>
           <div className="am-history-progress"><progress value={entry.settled_questions} max={Math.max(1, entry.questions_count)} aria-label={`Progres putaran ${entry.title}`} /><span>{entry.settled_questions}/{entry.questions_count} soal tercatat</span></div>
           <p className="am-history-breakdown">{entry.incorrect_questions} belum tepat · {entry.timed_out_questions} waktu habis · {Math.max(0, entry.questions_count - entry.settled_questions)} belum dikerjakan</p>

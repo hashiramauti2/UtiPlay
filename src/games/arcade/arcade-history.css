@@ -23,6 +23,9 @@
 .am-history-status { background: #233d55; color: #c3d4e8; }
 .am-history-status.is-finished { color: #b8f6c9; background: #1b453a; }
 .am-history-status.is-expired { color: #ffd5a8; background: #503926; }
+.am-history-status.is-abandoned { color: #ffb2bb; background: #482438; }
+.am-history-card-badges { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.am-history-excused { display: inline-flex; align-items: center; font-size: .7rem; font-weight: 800; border-radius: 999px; padding: 5px 9px; background: #123c52; color: #8ee7f8; border: 1px solid #2b6f8e; }
 .am-history-card h2 { font-size: 1.15rem; line-height: 1.4; margin: 0; }
 .am-history-meta, .am-history-breakdown { margin: 0; color: #b7c9e1; font-size: .76rem; line-height: 1.5; }
 .am-history-metrics { display: flex; gap: 32px; margin: 6px 0; }

@@ -107,3 +107,4 @@
   .arcade-info-layout .am-cover-editor-layout { grid-template-columns: minmax(0, 1fr); }
   .arcade-editor .studio-field-row { grid-template-columns: minmax(0, 1fr); }
 }
+.ar-access-presets { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }

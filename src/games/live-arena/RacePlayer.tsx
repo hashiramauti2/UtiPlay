@@ -46,7 +46,7 @@ export function RacePlayer({ snapshot, connected, accept, refresh, serverNow, co
   const run: ArcadeRun = {
     pack: { id: snapshot.id, revision: 1, title: snapshot.title, description: '', questions: [question] },
     seed: 0, ruleset: ARCADE_RULESET, puzzles: [state.puzzle], decks: [state.deck], orders: [state.order],
-    phase: state.phase === 'expired' ? 'finished' : state.phase, index: 0, found: state.found, remainingMs: remaining, deadline: state.deadline,
+    phase: state.phase === 'expired' || state.phase === 'abandoned' ? 'finished' : state.phase, index: 0, found: state.found, remainingMs: remaining, deadline: state.deadline,
     results: state.results, events: [], opened: state.opened, revealUntil: state.revealUntil, arrangement: state.arrangement, fill: state.fill, hintUsed: state.hintUsed,
     streak: state.streak ?? 0, charges: state.charges ?? 0, powerUpsUsed: state.powerUpsUsed ?? 0, roundPowerUpsUsed: state.roundPowerUpsUsed ?? 0,
     budgetSeconds: state.timer_seconds ?? undefined, autoAdvanceAt: state.autoAdvanceAt, wordHint: state.wordHint ?? null, peekUntil: state.peekUntil ?? null, eliminatedChoices: state.eliminatedChoices ?? [],

@@ -30,7 +30,20 @@
 .am-launch-play svg { width: 23px; height: 23px; fill: currentColor; }
 .am-stage-secondary { min-height: 46px; padding: 10px 16px; border: 1px solid #687fc75c; border-bottom: 3px solid #101a3d; color: #dceaff; background: #1a294f; font-size: 14px; box-shadow: none; }
 .am-stage-help { min-height: 46px; width: 46px; border: 1px solid #687fc75c; border-radius: 14px; color: #a9c6ef; background: #15213e; }
-.am-launch-play:hover:not(:disabled), .am-stage-secondary:hover { filter: brightness(1.1); transform: translateY(-2px); }.am-launch-play:active:not(:disabled) { transform: translateY(3px); }.am-launch-play:disabled { opacity: .65; cursor: wait; }
+.am-launch-play:hover:not(:disabled), .am-stage-secondary:hover { filter: brightness(1.1); transform: translateY(-2px); }.am-launch-play:active:not(:disabled) { transform: translateY(3px); }.am-launch-play:disabled { opacity: .65; cursor: wait; }.am-launch-play.is-blocked:disabled { cursor: not-allowed; background: #1e2d4a; border-color: #55709e; border-bottom-color: #10192d; color: #b7cae6; box-shadow: none; }
+.am-access-panel { display: grid; gap: 10px; padding: 12px 14px; border: 1px solid #486fa366; border-radius: 16px; background: #0b1b39b8; }
+.am-access-badges { display: flex; flex-wrap: wrap; gap: 8px; }
+.am-access-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; border: 1px solid #42789c; background: #102d48; color: #9eeaff; font-size: 12px; font-weight: 800; }
+.am-access-pill svg { width: 14px; height: 14px; flex-shrink: 0; }
+.am-access-pill.is-scheduled { border-color: #8b7444; background: #362d1c; color: #ffe39c; }
+.am-access-pill.is-closed { border-color: #9e506c; background: #411f2e; color: #ffb9c5; }
+.am-access-ongoing { margin: 0; font-size: 13px; line-height: 1.5; color: #d5ecff; }
+.am-launch-actions > .am-abandon-button { grid-column: 1 / -1; }
+.am-abandon-dialog { display: grid; gap: 14px; color: #dceaff; font-size: 14px; line-height: 1.6; }
+.am-abandon-dialog p { margin: 0; }
+.am-abandon-dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 4px; }
+.am-abandon-dialog-actions .am-launch-play { min-height: 46px; font-size: 14px; }
+.am-access-finish-note { color: #9de8ff; font-weight: 700; }
 .am-stage-shell button:focus-visible, .am-stage-shell a:focus-visible { outline: 3px solid #69e8ff; outline-offset: 4px; }
 .am-account-state { display: grid; gap: 8px; font-size: 13px; }.am-account-state .ui-button { justify-content: center; }
 .am-stage-error { color: #ffd5dc; font-size: 13px; border: 1px solid #cc688977; border-radius: 12px; padding: 10px; background: #431c3e; overflow-wrap: anywhere; }

@@ -10,8 +10,10 @@ import {
   type ArcadeRunDetail,
 } from '../services/arcade-api'
 import { FLOW_LABELS, QUESTION_LABELS } from '../games/arcade/content'
+import { describePackSchedule, formatScheduleDate } from '../games/arcade/access-schedule'
 import { ACCURACY_RULESET, formatActiveTime } from '../games/arcade/ranking-time'
 import { Icon } from '../ui/Icon'
+import { ArcadePackAccessDialog } from './ArcadePackAccessDialog'
 import { reportDate } from './tournament-report-model'
 import './tournament-reports.css'
 import './arcade-reports.css'
@@ -20,6 +22,7 @@ const STATUS_LABELS: Record<ArcadeHistoryStatus, string> = {
   finished: 'Selesai',
   ongoing: 'Belum selesai',
   expired: 'Kedaluwarsa',
+  abandoned: 'Dihentikan',
 }
 
 const QUESTION_STATUS_LABELS: Record<ArcadeRunDetail['items'][number]['status'], string> = {
@@ -213,6 +216,10 @@ function ArcadeReportList() {
                   </span>
                   <span className="tr-badge">{VISIBILITY_LABELS[pack.visibility] ?? pack.visibility}</span>
                   <span className="tr-badge">{FLOW_LABELS[pack.mode] ?? pack.mode}</span>
+                  {pack.attempt_limit != null && <span className="tr-badge">Maks {pack.attempt_limit}×</span>}
+                  {pack.schedule_status && pack.schedule_status !== 'always' && (
+                    <span className="tr-badge">{describePackSchedule(pack)}</span>
+                  )}
                 </div>
                 <h3>
                   <a href={arcadeReportPath(pack.id)}>{pack.title}</a>
@@ -299,13 +306,20 @@ function ArcadeReportDetail({ packId }: { packId: string }) {
   const [searchQuery, setSearchQuery] = useState('')
   const [sort, setSort] = useState<'attempts' | 'best_score' | 'latest' | 'name'>('attempts')
   const [runStatusFilter, setRunStatusFilter] = useState<'all' | ArcadeHistoryStatus>('all')
+  const [hideNoiseRuns, setHideNoiseRuns] = useState(false)
   const [tab, setTab] = useState<'students' | 'runs'>('students')
   const [runsVisibleCount, setRunsVisibleCount] = useState(RUNS_PAGE_STEP)
 
   const [exporting, setExporting] = useState(false)
   const [exportError, setExportError] = useState('')
+  const [accessDialogOpen, setAccessDialogOpen] = useState(false)
+  const [actionNotice, setActionNotice] = useState('')
 
-  const [selectedStudent, setSelectedStudent] = useState<ArcadeReportStudent | null>(null)
+  const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null)
+  const [overrideBusy, setOverrideBusy] = useState(false)
+  const [overrideError, setOverrideError] = useState('')
+  const [overrideNotice, setOverrideNotice] = useState('')
+  const [confirmExcuseRunId, setConfirmExcuseRunId] = useState<string | null>(null)
   const [selectedRunId, setSelectedRunId] = useState<string | null>(null)
   const [runDetails, setRunDetails] = useState<Record<string, ArcadeRunDetail>>({})
   const [runDetailLoading, setRunDetailLoading] = useState<Record<string, boolean>>({})
@@ -354,6 +368,11 @@ function ArcadeReportDetail({ packId }: { packId: string }) {
     }
   }, [packId, versionFilter, classFilter, searchQuery, sort, attempt])
 
+  const selectedStudent = useMemo(() => {
+    if (!report || !selectedStudentId) return null
+    return report.students.find((student) => student.user_id === selectedStudentId) ?? null
+  }, [report, selectedStudentId])
+
   const studentRuns = useMemo(() => {
     if (!report || !selectedStudent) return []
     return report.runs
@@ -363,9 +382,12 @@ function ArcadeReportDetail({ packId }: { packId: string }) {
 
   const filteredRuns = useMemo(() => {
     if (!report) return []
-    if (runStatusFilter === 'all') return report.runs
-    return report.runs.filter((run) => run.status === runStatusFilter)
-  }, [report, runStatusFilter])
+    return report.runs.filter((run) => {
+      if (runStatusFilter !== 'all' && run.status !== runStatusFilter) return false
+      if (hideNoiseRuns && (run.is_empty_ready || run.status === 'abandoned' || run.quota_excused)) return false
+      return true
+    })
+  }, [report, runStatusFilter, hideNoiseRuns])
 
   const loadRunDetail = async (runId: string) => {
     if (runDetails[runId] || runDetailLoading[runId]) return
@@ -385,8 +407,48 @@ function ArcadeReportDetail({ packId }: { packId: string }) {
   }
 
   const openStudentModal = (student: ArcadeReportStudent) => {
-    setSelectedStudent(student)
+    setSelectedStudentId(student.user_id)
+    setOverrideError('')
+    setOverrideNotice('')
+    setConfirmExcuseRunId(null)
     studentDialog.current?.showModal()
+  }
+
+  const runStudentOverride = async (
+    student: ArcadeReportStudent,
+    input: Parameters<typeof arcadeApi.overrideStudent>[2],
+    successText: string,
+  ) => {
+    if (overrideBusy) return
+    setOverrideBusy(true)
+    setOverrideError('')
+    setOverrideNotice('')
+    try {
+      await arcadeApi.overrideStudent(packId, student.user_id, input)
+      setOverrideNotice(successText)
+      setAttempt((value) => value + 1)
+    } catch (problem) {
+      setOverrideError(errorMessage(problem, 'Perubahan akses siswa belum dapat disimpan.'))
+    } finally {
+      setOverrideBusy(false)
+    }
+  }
+
+  const excuseStudentRun = async (runId: string) => {
+    if (overrideBusy) return
+    setOverrideBusy(true)
+    setOverrideError('')
+    setOverrideNotice('')
+    try {
+      await arcadeApi.excuseRun(packId, runId, 'Dibebaskan guru dari laporan')
+      setConfirmExcuseRunId(null)
+      setOverrideNotice('Kuota sesi berhasil dibebaskan.')
+      setAttempt((value) => value + 1)
+    } catch (problem) {
+      setOverrideError(errorMessage(problem, 'Sesi belum dapat dibebaskan dari kuota.'))
+    } finally {
+      setOverrideBusy(false)
+    }
   }
 
   const openRunModal = (run: ArcadeReportRun) => {
@@ -493,6 +555,34 @@ function ArcadeReportDetail({ packId }: { packId: string }) {
         </div>
       </header>
 
+      {(report.pack.can_manage_access ||
+        report.pack.attempt_limit != null ||
+        (report.pack.schedule_status && report.pack.schedule_status !== 'always')) && (
+        <div className="ar-report-access-bar">
+          <div className="ar-report-access-pills">
+            <span className="tr-badge">
+              {report.pack.attempt_limit != null
+                ? `Batas: ${report.pack.attempt_limit}× per akun`
+                : 'Batas: Tidak dibatasi'}
+            </span>
+            <span className="tr-badge">Jadwal: {describePackSchedule(report.pack)}</span>
+            <span className="tr-badge">{VISIBILITY_LABELS[report.pack.visibility] ?? report.pack.visibility}</span>
+          </div>
+          {report.pack.can_manage_access && (
+            <button type="button" className="studio-button" onClick={() => setAccessDialogOpen(true)}>
+              <Icon name="clock" />
+              Atur jadwal, kuota &amp; umum
+            </button>
+          )}
+        </div>
+      )}
+
+      {actionNotice && (
+        <p className="studio-notice" role="status">
+          {actionNotice}
+        </p>
+      )}
+
       {error && (
         <p className="studio-error" role="alert">
           {error}
@@ -568,7 +658,10 @@ function ArcadeReportDetail({ packId }: { packId: string }) {
           <span>Total bermain</span>
           <strong>{report.summary.total_runs.toLocaleString('id-ID')}</strong>
           <p>
-            {report.summary.finished_runs} selesai · {report.summary.ongoing_runs} belum selesai · {report.summary.expired_runs} kedaluwarsa
+            {report.summary.finished_runs} selesai · {report.summary.ongoing_runs} belum selesai ·{' '}
+            {report.summary.expired_runs} kedaluwarsa
+            {(report.summary.abandoned_runs ?? 0) > 0 ? ` · ${report.summary.abandoned_runs} dihentikan` : ''}
+            {(report.summary.excused_runs ?? 0) > 0 ? ` · ${report.summary.excused_runs} bebas kuota` : ''}
           </p>
         </article>
         <article>
@@ -663,8 +756,21 @@ function ArcadeReportDetail({ packId }: { packId: string }) {
                       <td>
                         <span className="ar-attempts-pill">{student.total_runs}×</span>
                         <small className="ar-cell-sub">
-                          {student.finished_runs} selesai · {student.ongoing_runs} proses · {student.expired_runs} habis
+                          {student.finished_runs} selesai · {student.ongoing_runs} proses
+                          {(student.abandoned_runs ?? 0) > 0 ? ` · ${student.abandoned_runs} henti` : ''} ·{' '}
+                          {student.expired_runs} habis
                         </small>
+                        {(student.max_attempts != null || (student.extra_attempts ?? 0) > 0 || student.extended_until) && (
+                          <small className="ar-cell-sub">
+                            {student.max_attempts != null
+                              ? `Kuota: ${student.used_attempts ?? student.total_runs}/${student.max_attempts}`
+                              : ''}
+                            {(student.extra_attempts ?? 0) > 0 ? ` (+${student.extra_attempts} ekstra)` : ''}
+                            {student.extended_until
+                              ? `${student.max_attempts != null || (student.extra_attempts ?? 0) > 0 ? ' · ' : ''}Susulan s/d ${formatScheduleDate(student.extended_until, true)}`
+                              : ''}
+                          </small>
+                        )}
                       </td>
                       <td>
                         <strong>{student.best_score != null ? student.best_score.toLocaleString('id-ID') : '—'}</strong>
@@ -719,21 +825,35 @@ function ArcadeReportDetail({ packId }: { packId: string }) {
               <h2>Log seluruh putaran bermain</h2>
               <p>Urutan terbaru di atas. Setiap baris adalah satu kali siswa menekan Mainkan pada paket ini.</p>
             </div>
-            <label className="tr-inline-search">
-              <span>Filter status</span>
-              <select
-                value={runStatusFilter}
-                onChange={(event) => {
-                  setRunStatusFilter(event.target.value as typeof runStatusFilter)
-                  setRunsVisibleCount(RUNS_PAGE_STEP)
-                }}
-              >
-                <option value="all">Semua status ({report.runs.length})</option>
-                <option value="finished">Selesai</option>
-                <option value="ongoing">Belum selesai</option>
-                <option value="expired">Kedaluwarsa</option>
-              </select>
-            </label>
+            <div className="ar-runs-filter-tools">
+              <label className="ar-checkbox">
+                <input
+                  type="checkbox"
+                  checked={hideNoiseRuns}
+                  onChange={(event) => {
+                    setHideNoiseRuns(event.target.checked)
+                    setRunsVisibleCount(RUNS_PAGE_STEP)
+                  }}
+                />
+                <span>Sembunyikan sesi kosong / dibatalkan</span>
+              </label>
+              <label className="tr-inline-search">
+                <span>Filter status</span>
+                <select
+                  value={runStatusFilter}
+                  onChange={(event) => {
+                    setRunStatusFilter(event.target.value as typeof runStatusFilter)
+                    setRunsVisibleCount(RUNS_PAGE_STEP)
+                  }}
+                >
+                  <option value="all">Semua status ({report.runs.length})</option>
+                  <option value="finished">Selesai</option>
+                  <option value="ongoing">Belum selesai</option>
+                  <option value="abandoned">Dihentikan</option>
+                  <option value="expired">Kedaluwarsa</option>
+                </select>
+              </label>
+            </div>
           </div>
 
           {report.runs_truncated && (
@@ -777,6 +897,14 @@ function ArcadeReportDetail({ packId }: { packId: string }) {
                         </td>
                         <td>
                           <span className={`ar-status-pill is-${run.status}`}>{STATUS_LABELS[run.status]}</span>
+                          {run.quota_excused && (
+                            <span className="ar-status-pill is-excused" title={run.quota_excuse_note ?? ''}>
+                              Bebas kuota
+                            </span>
+                          )}
+                          {run.is_empty_ready && (
+                            <small className="ar-cell-sub">Belum mulai soal (tidak pakai kuota)</small>
+                          )}
                         </td>
                         <td>
                           <strong>{run.score.toLocaleString('id-ID')}</strong>
@@ -825,7 +953,10 @@ function ArcadeReportDetail({ packId }: { packId: string }) {
         ref={studentDialog}
         className="tr-participant-dialog arcade-scrollbar"
         aria-labelledby="ar-student-modal-title"
-        onClose={() => setSelectedStudent(null)}
+        onClose={() => {
+          setSelectedStudentId(null)
+          setConfirmExcuseRunId(null)
+        }}
         onClick={(event) => {
           if (event.target === event.currentTarget) studentDialog.current?.close()
         }}
@@ -871,23 +1002,141 @@ function ArcadeReportDetail({ packId }: { packId: string }) {
                 Rata-rata:{' '}
                 <strong>{selectedStudent.avg_score != null ? selectedStudent.avg_score.toLocaleString('id-ID') : '—'}</strong>
               </span>
+              {selectedStudent.max_attempts != null && (
+                <span>
+                  Kuota kesempatan:{' '}
+                  <strong>
+                    {selectedStudent.used_attempts ?? selectedStudent.total_runs}/{selectedStudent.max_attempts}×
+                  </strong>
+                  {' '}(sisa {selectedStudent.remaining_attempts ?? 0})
+                </span>
+              )}
             </div>
+
+            {report.pack.can_manage_access &&
+              (report.pack.attempt_limit != null ||
+                report.pack.closes_at != null ||
+                (selectedStudent.extra_attempts ?? 0) > 0 ||
+                selectedStudent.extended_until != null) && (
+                <div className="ar-override-controls">
+                  {report.pack.attempt_limit != null && (
+                    <button
+                      type="button"
+                      className="studio-button"
+                      disabled={overrideBusy}
+                      onClick={() => {
+                        void runStudentOverride(
+                          selectedStudent,
+                          { extra_attempts_delta: 1 },
+                          `+1 kesempatan ditambahkan untuk ${selectedStudent.name}.`,
+                        )
+                      }}
+                    >
+                      <Icon name="plus" />
+                      +1 Kesempatan
+                    </button>
+                  )}
+                  {(selectedStudent.extra_attempts ?? 0) > 0 && (
+                    <button
+                      type="button"
+                      className="studio-button"
+                      disabled={overrideBusy}
+                      onClick={() => {
+                        void runStudentOverride(
+                          selectedStudent,
+                          { extra_attempts_delta: -1 },
+                          `1 kesempatan ekstra dikurangi dari ${selectedStudent.name}.`,
+                        )
+                      }}
+                    >
+                      -1 Ekstra (saat ini +{selectedStudent.extra_attempts})
+                    </button>
+                  )}
+                  {(report.pack.closes_at != null || selectedStudent.extended_until != null) && (
+                    <button
+                      type="button"
+                      className="studio-button"
+                      disabled={overrideBusy}
+                      onClick={() => {
+                        void runStudentOverride(
+                          selectedStudent,
+                          { extend_hours: 24 },
+                          `Akses susulan +24 jam dibuka untuk ${selectedStudent.name}.`,
+                        )
+                      }}
+                    >
+                      <Icon name="clock" />
+                      Buka susulan +24 jam
+                    </button>
+                  )}
+                  {selectedStudent.extended_until && (
+                    <button
+                      type="button"
+                      className="studio-button"
+                      disabled={overrideBusy}
+                      onClick={() => {
+                        void runStudentOverride(
+                          selectedStudent,
+                          { clear_extension: true },
+                          `Perpanjangan susulan ${selectedStudent.name} ditutup.`,
+                        )
+                      }}
+                    >
+                      Tutup susulan ({formatScheduleDate(selectedStudent.extended_until, true)})
+                    </button>
+                  )}
+                  {(selectedStudent.extra_attempts ?? 0) > 0 || selectedStudent.extended_until ? (
+                    <p className="ar-override-note">
+                      {(selectedStudent.extra_attempts ?? 0) > 0
+                        ? `Ekstra guru: +${selectedStudent.extra_attempts}×`
+                        : ''}
+                      {(selectedStudent.extra_attempts ?? 0) > 0 && selectedStudent.extended_until ? ' · ' : ''}
+                      {selectedStudent.extended_until
+                        ? `Susulan aktif sampai ${formatScheduleDate(selectedStudent.extended_until)}`
+                        : ''}
+                    </p>
+                  ) : null}
+                </div>
+              )}
+
+            {overrideNotice && (
+              <p className="studio-notice" role="status">
+                {overrideNotice}
+              </p>
+            )}
+            {overrideError && (
+              <p className="studio-error" role="alert">
+                {overrideError}
+              </p>
+            )}
 
             {studentRuns.map((run) => {
               const detail = runDetails[run.id]
               const detailBusy = !!runDetailLoading[run.id]
               const detailProblem = runDetailError[run.id]
+              const canExcuse =
+                !!report.pack.can_manage_access &&
+                run.status !== 'finished' &&
+                !run.quota_excused &&
+                !run.is_empty_ready
+              const confirmingExcuse = confirmExcuseRunId === run.id
               return (
                 <article className="ar-attempt-card" key={run.id}>
                   <div className="ar-attempt-head">
                     <div>
                       <span className={`ar-status-pill is-${run.status}`}>{STATUS_LABELS[run.status]}</span>
+                      {run.quota_excused && (
+                        <span className="ar-status-pill is-excused">
+                          Bebas kuota{run.quota_excuse_note ? ` · ${run.quota_excuse_note}` : ''}
+                        </span>
+                      )}
                       <h3>
                         Percobaan ke-{run.attempt_number} · v{run.version} ({FLOW_LABELS[run.mode] ?? run.mode})
                       </h3>
                       <p>
                         Mulai {reportDate(run.created_at)}
                         {run.finished_at ? ` · Selesai ${reportDate(run.finished_at)}` : ''}
+                        {!run.finished_at && run.abandoned_at ? ` · Dihentikan ${reportDate(run.abandoned_at)}` : ''}
                       </p>
                     </div>
                     <div className="ar-attempt-score">
@@ -900,24 +1149,58 @@ function ArcadeReportDetail({ packId }: { packId: string }) {
                       {run.completed_questions}/{run.questions_count} tuntas · {run.incorrect_questions} belum tepat ·{' '}
                       {run.timed_out_questions} waktu habis
                     </span>
-                    <button
-                      type="button"
-                      className="studio-button"
-                      disabled={detailBusy}
-                      onClick={() => {
-                        if (detail) {
-                          setRunDetails((current) => {
-                            const copy = { ...current }
-                            delete copy[run.id]
-                            return copy
-                          })
-                        } else {
-                          void loadRunDetail(run.id)
-                        }
-                      }}
-                    >
-                      {detailBusy ? 'Memuat soal…' : detail ? 'Sembunyikan soal' : 'Lihat rincian soal'}
-                    </button>
+                    <div className="ar-attempt-actions">
+                      {canExcuse && !confirmingExcuse && (
+                        <button
+                          type="button"
+                          className="studio-button"
+                          disabled={overrideBusy}
+                          onClick={() => setConfirmExcuseRunId(run.id)}
+                        >
+                          Bebaskan sesi
+                        </button>
+                      )}
+                      {confirmingExcuse && (
+                        <>
+                          <button
+                            type="button"
+                            className="studio-button studio-button-primary"
+                            disabled={overrideBusy}
+                            onClick={() => {
+                              void excuseStudentRun(run.id)
+                            }}
+                          >
+                            {overrideBusy ? 'Memproses…' : 'Ya, bebaskan kuota'}
+                          </button>
+                          <button
+                            type="button"
+                            className="studio-button"
+                            disabled={overrideBusy}
+                            onClick={() => setConfirmExcuseRunId(null)}
+                          >
+                            Batal
+                          </button>
+                        </>
+                      )}
+                      <button
+                        type="button"
+                        className="studio-button"
+                        disabled={detailBusy}
+                        onClick={() => {
+                          if (detail) {
+                            setRunDetails((current) => {
+                              const copy = { ...current }
+                              delete copy[run.id]
+                              return copy
+                            })
+                          } else {
+                            void loadRunDetail(run.id)
+                          }
+                        }}
+                      >
+                        {detailBusy ? 'Memuat soal…' : detail ? 'Sembunyikan soal' : 'Lihat rincian soal'}
+                      </button>
+                    </div>
                   </div>
                   {detailProblem && (
                     <p className="studio-error" role="alert">
@@ -972,6 +1255,20 @@ function ArcadeReportDetail({ packId }: { packId: string }) {
         )}
         {activeRunDetail && <RunQuestionsList detail={activeRunDetail} />}
       </dialog>
+
+      <ArcadePackAccessDialog
+        pack={accessDialogOpen ? report.pack : null}
+        onClose={() => setAccessDialogOpen(false)}
+        onSaved={(updated) => {
+          setAccessDialogOpen(false)
+          setActionNotice(`Pengaturan akses “${updated.title}” diperbarui.`)
+          setAttempt((value) => value + 1)
+        }}
+        onDuplicated={(copy) => {
+          setAccessDialogOpen(false)
+          window.location.href = `/?view=studio&game=arcade&pack=cloud:${encodeURIComponent(copy.id)}`
+        }}
+      />
     </div>
   )
 }

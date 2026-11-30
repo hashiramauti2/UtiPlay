@@ -13,6 +13,17 @@
 .ar-status-pill.is-finished { color:#8ee3bb; background:#15392e; border-color:#2c6650; }
 .ar-status-pill.is-ongoing { color:#8be7f5; background:#103447; border-color:#2a657d; }
 .ar-status-pill.is-expired { color:#f7d797; background:#45392c; border-color:#6d573d; }
+.ar-status-pill.is-abandoned { color:#ffb2bb; background:#482438; border-color:#743a56; }
+.ar-status-pill.is-excused { color:#8be7f5; background:#0d3145; border-color:#2a657d; margin-left:6px; }
+.ar-access-form { display:grid; gap:14px; margin-top:16px; }
+.ar-access-presets { display:flex; flex-wrap:wrap; gap:10px; margin-top:4px; }
+.ar-access-actions { display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap; margin-top:6px; padding-top:12px; border-top:1px solid #1b364c; }
+.ar-report-access-bar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding:12px 16px; border:1px solid #244761; border-radius:14px; background:#091c30; }
+.ar-report-access-pills { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.ar-override-controls { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:14px; padding:12px; border:1px solid #234157; border-radius:12px; background:#091a2d; }
+.ar-override-note { width:100%; font-size:12px; color:#a8c1d7; margin:2px 0 0; }
+.ar-attempt-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.ar-runs-filter-tools { display:flex; flex-wrap:wrap; align-items:flex-end; gap:14px; }
 .ar-student-summary { display:flex; flex-wrap:wrap; gap:10px; margin:16px 0; }
 .ar-student-summary span { padding:6px 11px; border:1px solid #244156; border-radius:8px; background:#0b2136; font-size:12px; color:#c8deee; }
 .ar-attempt-card { border:1px solid #234157; border-radius:12px; background:#0b1e33; padding:16px; margin-bottom:12px; }
