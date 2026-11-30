@@ -1,0 +1,1014 @@
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import {
+  arcadeApi,
+  arcadeReportPath,
+  type ArcadeHistoryStatus,
+  type ArcadePackReport,
+  type ArcadeReportPackSummary,
+  type ArcadeReportRun,
+  type ArcadeReportStudent,
+  type ArcadeRunDetail,
+} from '../services/arcade-api'
+import { FLOW_LABELS, QUESTION_LABELS } from '../games/arcade/content'
+import { ACCURACY_RULESET, formatActiveTime } from '../games/arcade/ranking-time'
+import { Icon } from '../ui/Icon'
+import { reportDate } from './tournament-report-model'
+import './tournament-reports.css'
+import './arcade-reports.css'
+
+const STATUS_LABELS: Record<ArcadeHistoryStatus, string> = {
+  finished: 'Selesai',
+  ongoing: 'Belum selesai',
+  expired: 'Kedaluwarsa',
+}
+
+const QUESTION_STATUS_LABELS: Record<ArcadeRunDetail['items'][number]['status'], string> = {
+  complete: 'Tuntas',
+  incorrect: 'Belum tepat',
+  timeout: 'Waktu habis',
+  unanswered: 'Belum dikerjakan',
+}
+
+const VISIBILITY_LABELS: Record<string, string> = {
+  public: 'Publik',
+  unlisted: 'Tautan saja',
+  private: 'Privat',
+}
+
+const PACK_STATUS_LABELS: Record<string, string> = {
+  published: 'Terbit',
+  draft: 'Draf',
+  archived: 'Diarsipkan',
+}
+
+const SOURCE_LABELS: Record<string, string> = {
+  uticlass: 'UtiClass',
+  utiverse: 'Utiverse',
+  google: 'Google',
+  other: 'Akun lain',
+}
+
+const RUNS_PAGE_STEP = 50
+
+function errorMessage(error: unknown, fallback: string): string {
+  return error instanceof Error ? error.message : fallback
+}
+
+export function ArcadeReports({ canAuthor }: { canAuthor: boolean }) {
+  const params = new URLSearchParams(window.location.search)
+  const packId = params.get('pack')
+  if (!canAuthor) {
+    return (
+      <section className="studio-panel">
+        <h2>Laporan Arcade</h2>
+        <p>Laporan riwayat bermain siswa tersedia untuk akun guru di Studio.</p>
+      </section>
+    )
+  }
+  return packId ? <ArcadeReportDetail key={packId} packId={packId} /> : <ArcadeReportList />
+}
+
+function ArcadeReportList() {
+  const [packs, setPacks] = useState<ArcadeReportPackSummary[]>([])
+  const [meta, setMeta] = useState({ page: 1, last_page: 1, total: 0 })
+  const [page, setPage] = useState(1)
+  const [search, setSearch] = useState('')
+  const [query, setQuery] = useState('')
+  const [scope, setScope] = useState<'all' | 'mine' | 'public'>('all')
+  const [onlyWithRuns, setOnlyWithRuns] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [attempt, setAttempt] = useState(0)
+  const requestVersion = useRef(0)
+
+  useEffect(() => {
+    const version = ++requestVersion.current
+    void arcadeApi
+      .reports({ page, q: query, scope, onlyWithRuns })
+      .then((result) => {
+        if (version !== requestVersion.current) return
+        setPacks(result.data)
+        setMeta(result.meta)
+        setError('')
+      })
+      .catch((problem) => {
+        if (version === requestVersion.current) {
+          setError(errorMessage(problem, 'Daftar laporan Arcade belum dapat dimuat.'))
+        }
+      })
+      .finally(() => {
+        if (version === requestVersion.current) setLoading(false)
+      })
+    return () => {
+      requestVersion.current = version + 1
+    }
+  }, [page, query, scope, onlyWithRuns, attempt])
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault()
+    setLoading(true)
+    setError('')
+    setPage(1)
+    if (query === search.trim()) setAttempt((value) => value + 1)
+    else setQuery(search.trim())
+  }
+
+  return (
+    <div className="tr-page">
+      <section className="studio-panel tr-library">
+        <div className="tr-section-heading">
+          <div>
+            <h2>Riwayat siswa di Arcade</h2>
+            <p>Lihat seluruh percobaan siswa (tidak dibatasi 50 besar leaderboard), jumlah main, perkembangan skor, dan ekspor Excel.</p>
+          </div>
+          <a className="studio-button" href="/?view=studio&game=arcade">
+            <Icon name="game" />
+            Kelola paket Arcade
+          </a>
+        </div>
+
+        <form className="ar-list-filters" onSubmit={submit}>
+          <label>
+            <span>Cari paket atau mata pelajaran</span>
+            <input
+              type="search"
+              maxLength={120}
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Misalnya: Informatika, Sumpah Pemuda…"
+            />
+          </label>
+          <label>
+            <span id="ar-scope-label">Sumber paket</span>
+            <select
+              aria-labelledby="ar-scope-label"
+              value={scope}
+              onChange={(event) => {
+                setLoading(true)
+                setPage(1)
+                setScope(event.target.value as 'all' | 'mine' | 'public')
+              }}
+            >
+              <option value="all">Semua (Milik saya & publik)</option>
+              <option value="mine">Paket saya saja</option>
+              <option value="public">Paket publik saja</option>
+            </select>
+          </label>
+          <label className="ar-checkbox">
+            <input
+              type="checkbox"
+              checked={onlyWithRuns}
+              onChange={(event) => {
+                setLoading(true)
+                setPage(1)
+                setOnlyWithRuns(event.target.checked)
+              }}
+            />
+            <span>Hanya yang sudah dimainkan</span>
+          </label>
+          <button className="studio-button" type="submit">
+            <Icon name="search" />
+            Cari
+          </button>
+        </form>
+
+        {error && (
+          <p className="studio-error" role="alert">
+            {error}{' '}
+            <button
+              type="button"
+              className="studio-button"
+              onClick={() => {
+                setLoading(true)
+                setAttempt((value) => value + 1)
+              }}
+            >
+              Coba lagi
+            </button>
+          </p>
+        )}
+
+        {!loading && !error && packs.length === 0 && (
+          <div className="tr-empty">
+            <Icon name="game" />
+            <h3>Belum ada paket Arcade yang cocok</h3>
+            <p>Terbitkan paket di Studio Arcade atau ubah filter pencarian untuk melihat riwayat siswa.</p>
+            <a className="studio-button" href="/?view=studio&game=arcade">
+              Buka Studio Arcade
+            </a>
+          </div>
+        )}
+
+        <div className="tr-sessions">
+          {packs.map((pack) => (
+            <article className="tr-session" key={pack.id}>
+              <span className="tr-session-icon">
+                <Icon name="game" />
+              </span>
+              <div>
+                <div className="tr-badges">
+                  <span className={'tr-badge' + (pack.status === 'published' ? ' is-complete' : '')}>
+                    {PACK_STATUS_LABELS[pack.status] ?? pack.status}
+                    {pack.published_version != null ? ` · v${pack.published_version}` : ''}
+                  </span>
+                  <span className="tr-badge">{VISIBILITY_LABELS[pack.visibility] ?? pack.visibility}</span>
+                  <span className="tr-badge">{FLOW_LABELS[pack.mode] ?? pack.mode}</span>
+                </div>
+                <h3>
+                  <a href={arcadeReportPath(pack.id)}>{pack.title}</a>
+                </h3>
+                <p>
+                  {pack.subject} · {pack.questions_count} soal
+                  {!pack.is_mine ? ` · oleh ${pack.owner_name}` : ''}
+                </p>
+                <small>
+                  {pack.last_activity_at
+                    ? `Aktivitas terakhir ${reportDate(pack.last_activity_at)}`
+                    : 'Belum ada siswa yang memainkan paket ini'}
+                </small>
+              </div>
+              <div className="tr-session-numbers">
+                <strong>
+                  {pack.students_count}
+                  <small>siswa</small>
+                </strong>
+                <strong>
+                  {pack.runs_count}
+                  <small>kali main</small>
+                </strong>
+                <strong>
+                  {pack.finished_count}
+                  <small>selesai</small>
+                </strong>
+              </div>
+              <a className="studio-button" href={arcadeReportPath(pack.id)}>
+                Buka laporan
+                <Icon name="arrowRight" />
+              </a>
+            </article>
+          ))}
+        </div>
+
+        {loading && <p role="status">Memuat daftar paket Arcade…</p>}
+
+        {meta.last_page > 1 && (
+          <nav className="ar-pagination" aria-label="Halaman daftar paket laporan Arcade">
+            <button
+              type="button"
+              className="studio-button"
+              disabled={page <= 1 || loading}
+              onClick={() => {
+                setLoading(true)
+                setPage((current) => current - 1)
+              }}
+            >
+              <Icon name="arrowLeft" />
+              Sebelumnya
+            </button>
+            <span>
+              Halaman {meta.page} / {meta.last_page}
+            </span>
+            <button
+              type="button"
+              className="studio-button"
+              disabled={page >= meta.last_page || loading}
+              onClick={() => {
+                setLoading(true)
+                setPage((current) => current + 1)
+              }}
+            >
+              Berikutnya
+              <Icon name="arrowRight" />
+            </button>
+          </nav>
+        )}
+      </section>
+    </div>
+  )
+}
+
+function ArcadeReportDetail({ packId }: { packId: string }) {
+  const [report, setReport] = useState<ArcadePackReport | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [attempt, setAttempt] = useState(0)
+
+  const [versionFilter, setVersionFilter] = useState<number | null>(null)
+  const [classFilter, setClassFilter] = useState('')
+  const [searchInput, setSearchInput] = useState('')
+  const [searchQuery, setSearchQuery] = useState('')
+  const [sort, setSort] = useState<'attempts' | 'best_score' | 'latest' | 'name'>('attempts')
+  const [runStatusFilter, setRunStatusFilter] = useState<'all' | ArcadeHistoryStatus>('all')
+  const [tab, setTab] = useState<'students' | 'runs'>('students')
+  const [runsVisibleCount, setRunsVisibleCount] = useState(RUNS_PAGE_STEP)
+
+  const [exporting, setExporting] = useState(false)
+  const [exportError, setExportError] = useState('')
+
+  const [selectedStudent, setSelectedStudent] = useState<ArcadeReportStudent | null>(null)
+  const [selectedRunId, setSelectedRunId] = useState<string | null>(null)
+  const [runDetails, setRunDetails] = useState<Record<string, ArcadeRunDetail>>({})
+  const [runDetailLoading, setRunDetailLoading] = useState<Record<string, boolean>>({})
+  const [runDetailError, setRunDetailError] = useState<Record<string, string>>({})
+
+  const studentDialog = useRef<HTMLDialogElement>(null)
+  const runDialog = useRef<HTMLDialogElement>(null)
+  const requestVersion = useRef(0)
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      if (searchInput.trim() !== searchQuery) {
+        setLoading(true)
+        setSearchQuery(searchInput.trim())
+      }
+    }, 250)
+    return () => window.clearTimeout(timer)
+  }, [searchInput, searchQuery])
+
+  useEffect(() => {
+    const version = ++requestVersion.current
+    setLoading(true)
+    void arcadeApi
+      .report(packId, {
+        version: versionFilter,
+        className: classFilter || null,
+        q: searchQuery,
+        sort,
+      })
+      .then((data) => {
+        if (version !== requestVersion.current) return
+        setReport(data)
+        setRunsVisibleCount(RUNS_PAGE_STEP)
+        setError('')
+      })
+      .catch((problem) => {
+        if (version === requestVersion.current) {
+          setError(errorMessage(problem, 'Laporan Arcade belum dapat dimuat.'))
+        }
+      })
+      .finally(() => {
+        if (version === requestVersion.current) setLoading(false)
+      })
+    return () => {
+      requestVersion.current = version + 1
+    }
+  }, [packId, versionFilter, classFilter, searchQuery, sort, attempt])
+
+  const studentRuns = useMemo(() => {
+    if (!report || !selectedStudent) return []
+    return report.runs
+      .filter((run) => run.user_id === selectedStudent.user_id)
+      .sort((a, b) => a.attempt_number - b.attempt_number)
+  }, [report, selectedStudent])
+
+  const filteredRuns = useMemo(() => {
+    if (!report) return []
+    if (runStatusFilter === 'all') return report.runs
+    return report.runs.filter((run) => run.status === runStatusFilter)
+  }, [report, runStatusFilter])
+
+  const loadRunDetail = async (runId: string) => {
+    if (runDetails[runId] || runDetailLoading[runId]) return
+    setRunDetailLoading((current) => ({ ...current, [runId]: true }))
+    setRunDetailError((current) => ({ ...current, [runId]: '' }))
+    try {
+      const detail = await arcadeApi.runReport(packId, runId)
+      setRunDetails((current) => ({ ...current, [runId]: detail }))
+    } catch (problem) {
+      setRunDetailError((current) => ({
+        ...current,
+        [runId]: errorMessage(problem, 'Rincian soal belum dapat dimuat.'),
+      }))
+    } finally {
+      setRunDetailLoading((current) => ({ ...current, [runId]: false }))
+    }
+  }
+
+  const openStudentModal = (student: ArcadeReportStudent) => {
+    setSelectedStudent(student)
+    studentDialog.current?.showModal()
+  }
+
+  const openRunModal = (run: ArcadeReportRun) => {
+    setSelectedRunId(run.id)
+    runDialog.current?.showModal()
+    void loadRunDetail(run.id)
+  }
+
+  const downloadExcel = async () => {
+    if (!report || exporting) return
+    setExporting(true)
+    setExportError('')
+    try {
+      const { downloadArcadeWorkbook } = await import('./arcade-report-download')
+      await downloadArcadeWorkbook(report)
+    } catch (problem) {
+      setExportError(errorMessage(problem, 'File Excel belum dapat disiapkan.'))
+    } finally {
+      setExporting(false)
+    }
+  }
+
+  if (!report) {
+    return (
+      <section className="studio-panel tr-page">
+        <a className="tr-back" href={arcadeReportPath()}>
+          <Icon name="arrowLeft" />
+          Semua paket Arcade
+        </a>
+        <h2>Laporan Arcade</h2>
+        <p role={error ? 'alert' : 'status'}>{error || 'Memuat riwayat siswa…'}</p>
+        {error && (
+          <button
+            type="button"
+            className="studio-button"
+            onClick={() => {
+              setError('')
+              setAttempt((value) => value + 1)
+            }}
+          >
+            Coba lagi
+          </button>
+        )}
+      </section>
+    )
+  }
+
+  if (!report) return null
+
+  const accuracyScoring = report.pack.ruleset === ACCURACY_RULESET
+  const activeRunDetail = selectedRunId ? runDetails[selectedRunId] : undefined
+  const activeRunLoading = selectedRunId ? !!runDetailLoading[selectedRunId] : false
+  const activeRunError = selectedRunId ? runDetailError[selectedRunId] ?? '' : ''
+
+  return (
+    <div className="tr-page">
+      <a className="tr-back" href={arcadeReportPath()}>
+        <Icon name="arrowLeft" />
+        Semua paket Arcade
+      </a>
+
+      <header className="tr-report-heading">
+        <div>
+          <div className="tr-badges">
+            <span className="tr-badge">Arcade</span>
+            <span className={'tr-badge' + (report.pack.status === 'published' ? ' is-complete' : '')}>
+              {PACK_STATUS_LABELS[report.pack.status] ?? report.pack.status}
+              {report.pack.published_version != null ? ` · v${report.pack.published_version}` : ''}
+            </span>
+            <span className="tr-badge">{FLOW_LABELS[report.pack.mode] ?? report.pack.mode}</span>
+          </div>
+          <h2>{report.pack.title}</h2>
+          <p>
+            {report.pack.subject}
+            {!report.pack.is_mine ? ` · oleh ${report.pack.owner_name}` : ''}
+          </p>
+        </div>
+        <div className="tr-heading-actions">
+          <button
+            type="button"
+            className="studio-button studio-button-primary"
+            disabled={exporting || loading}
+            onClick={() => {
+              void downloadExcel()
+            }}
+          >
+            <Icon name="layers" />
+            {exporting ? 'Menyiapkan Excel…' : 'Unduh Excel (.xlsx)'}
+          </button>
+          <button
+            type="button"
+            className="studio-button"
+            disabled={loading}
+            onClick={() => setAttempt((value) => value + 1)}
+          >
+            <Icon name="refresh" />
+            Perbarui data
+          </button>
+          {report.pack.is_mine && (
+            <a className="studio-button" href={`/?view=studio&game=arcade&pack=cloud:${encodeURIComponent(report.pack.id)}`}>
+              Edit paket
+            </a>
+          )}
+        </div>
+      </header>
+
+      {error && (
+        <p className="studio-error" role="alert">
+          {error}
+        </p>
+      )}
+      {exportError && (
+        <p className="studio-error" role="alert">
+          {exportError}
+        </p>
+      )}
+
+      <section className="studio-panel">
+        <div className="ar-filters">
+          <label>
+            <span>Cari siswa atau kelas</span>
+            <input
+              type="search"
+              maxLength={120}
+              value={searchInput}
+              onChange={(event) => setSearchInput(event.target.value)}
+              placeholder="Nama siswa atau kelas…"
+            />
+          </label>
+          <label>
+            <span id="ar-class-label">Kelas</span>
+            <select
+              aria-labelledby="ar-class-label"
+              value={classFilter}
+              onChange={(event) => setClassFilter(event.target.value)}
+            >
+              <option value="">Semua kelas</option>
+              {report.filters.classes.map((item) => (
+                <option key={item} value={item}>
+                  {item}
+                </option>
+              ))}
+              {report.filters.has_unassigned_class && <option value="__none__">Tanpa kelas</option>}
+            </select>
+          </label>
+          <label>
+            <span id="ar-version-label">Versi paket</span>
+            <select
+              aria-labelledby="ar-version-label"
+              value={versionFilter ?? ''}
+              onChange={(event) => setVersionFilter(event.target.value ? Number(event.target.value) : null)}
+            >
+              <option value="">Semua versi ({report.pack.versions.reduce((sum, item) => sum + item.runs_count, 0)} main)</option>
+              {report.pack.versions.map((item) => (
+                <option key={item.number} value={item.number}>
+                  Versi {item.number} ({item.runs_count} main · {item.students_count} siswa)
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            <span id="ar-sort-label">Urutkan siswa</span>
+            <select
+              aria-labelledby="ar-sort-label"
+              value={sort}
+              onChange={(event) => setSort(event.target.value as typeof sort)}
+            >
+              <option value="attempts">Terbanyak mencoba</option>
+              <option value="best_score">Skor tertinggi</option>
+              <option value="latest">Terbaru bermain</option>
+              <option value="name">Nama A–Z</option>
+            </select>
+          </label>
+        </div>
+      </section>
+
+      <section className="tr-metrics ar-metrics" aria-label="Ringkasan aktivitas Arcade">
+        <article className="tr-accuracy">
+          <span>Total bermain</span>
+          <strong>{report.summary.total_runs.toLocaleString('id-ID')}</strong>
+          <p>
+            {report.summary.finished_runs} selesai · {report.summary.ongoing_runs} belum selesai · {report.summary.expired_runs} kedaluwarsa
+          </p>
+        </article>
+        <article>
+          <Icon name="users" />
+          <strong>{report.summary.students_count.toLocaleString('id-ID')}</strong>
+          <span>Siswa bermain ({report.summary.students_finished_count} selesai)</span>
+        </article>
+        <article>
+          <Icon name="refresh" />
+          <strong>{report.summary.avg_runs_per_student.toLocaleString('id-ID')}×</strong>
+          <span>Rata-rata percobaan per siswa</span>
+        </article>
+        <article>
+          <Icon name="trophy" />
+          <strong>{report.summary.top_score != null ? report.summary.top_score.toLocaleString('id-ID') : '—'}</strong>
+          <span>
+            Skor tertinggi
+            {report.summary.avg_best_score != null
+              ? ` · Rata-rata terbaik ${report.summary.avg_best_score.toLocaleString('id-ID')}`
+              : ''}
+          </span>
+        </article>
+      </section>
+
+      <nav className="tr-tabs" aria-label="Bagian laporan Arcade">
+        <button
+          type="button"
+          className={tab === 'students' ? 'is-active' : ''}
+          aria-pressed={tab === 'students'}
+          onClick={() => setTab('students')}
+        >
+          Rekap Siswa ({report.students.length})
+        </button>
+        <button
+          type="button"
+          className={tab === 'runs' ? 'is-active' : ''}
+          aria-pressed={tab === 'runs'}
+          onClick={() => setTab('runs')}
+        >
+          Semua Riwayat Main ({report.runs.length})
+        </button>
+      </nav>
+
+      {loading && <p role="status">Memperbarui data laporan…</p>}
+
+      {tab === 'students' && (
+        <section className="studio-panel">
+          <div className="tr-section-heading">
+            <div>
+              <h2>Rekap percobaan per siswa</h2>
+              <p>Menampilkan seluruh siswa tanpa batas 50 besar. Klik “Riwayat” untuk melihat setiap percobaan siswa dari awal hingga akhir.</p>
+            </div>
+          </div>
+
+          {report.students.length === 0 ? (
+            <div className="tr-empty">
+              <Icon name="users" />
+              <h3>Belum ada riwayat siswa yang cocok</h3>
+              <p>Siswa yang bermain sambil login UtiClass/akun pada paket ini akan tercatat otomatis di sini.</p>
+            </div>
+          ) : (
+            <div className="tr-table-scroll" tabIndex={0} role="region" aria-label="Tabel rekap bermain per siswa">
+              <table className="tr-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Peringkat</th>
+                    <th scope="col">Siswa &amp; Kelas</th>
+                    <th scope="col">Total Main</th>
+                    <th scope="col">Skor Terbaik</th>
+                    <th scope="col">Perkembangan Skor</th>
+                    <th scope="col">Terakhir Main</th>
+                    <th scope="col">Rincian</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {report.students.map((student) => (
+                    <tr key={student.user_id}>
+                      <td>
+                        <span className="tr-rank">{student.rank != null ? `#${student.rank}` : '—'}</span>
+                      </td>
+                      <th scope="row">
+                        <strong>{student.name}</strong>
+                        <small>
+                          {student.class_name ?? 'Tanpa kelas'}
+                          {student.account_source !== 'uticlass'
+                            ? ` · ${SOURCE_LABELS[student.account_source] ?? student.account_source}`
+                            : student.account_role !== 'student'
+                              ? ` · ${student.account_role}`
+                              : ''}
+                        </small>
+                      </th>
+                      <td>
+                        <span className="ar-attempts-pill">{student.total_runs}×</span>
+                        <small className="ar-cell-sub">
+                          {student.finished_runs} selesai · {student.ongoing_runs} proses · {student.expired_runs} habis
+                        </small>
+                      </td>
+                      <td>
+                        <strong>{student.best_score != null ? student.best_score.toLocaleString('id-ID') : '—'}</strong>
+                        <small className="ar-cell-sub">
+                          {student.best_completed_questions != null && student.best_questions_count != null
+                            ? `${student.best_completed_questions}/${student.best_questions_count} tuntas`
+                            : 'Belum ada yang selesai'}
+                          {accuracyScoring && student.best_active_ms != null
+                            ? ` · ${formatActiveTime(student.best_active_ms, true)}`
+                            : ''}
+                        </small>
+                      </td>
+                      <td>
+                        {student.first_score != null && student.latest_score != null ? (
+                          <>
+                            <strong>
+                              {student.first_score.toLocaleString('id-ID')} → {student.latest_score.toLocaleString('id-ID')}
+                            </strong>
+                            <small className="ar-cell-sub">
+                              Rata-rata {student.avg_score != null ? student.avg_score.toLocaleString('id-ID') : '—'}
+                            </small>
+                          </>
+                        ) : (
+                          '—'
+                        )}
+                      </td>
+                      <td>{reportDate(student.last_played_at)}</td>
+                      <td>
+                        <button
+                          type="button"
+                          className="studio-button"
+                          aria-label={`Lihat riwayat ${student.name}`}
+                          onClick={() => openStudentModal(student)}
+                        >
+                          Riwayat ({student.total_runs})
+                          <Icon name="arrowUpRight" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      )}
+
+      {tab === 'runs' && (
+        <section className="studio-panel">
+          <div className="tr-section-heading">
+            <div>
+              <h2>Log seluruh putaran bermain</h2>
+              <p>Urutan terbaru di atas. Setiap baris adalah satu kali siswa menekan Mainkan pada paket ini.</p>
+            </div>
+            <label className="tr-inline-search">
+              <span>Filter status</span>
+              <select
+                value={runStatusFilter}
+                onChange={(event) => {
+                  setRunStatusFilter(event.target.value as typeof runStatusFilter)
+                  setRunsVisibleCount(RUNS_PAGE_STEP)
+                }}
+              >
+                <option value="all">Semua status ({report.runs.length})</option>
+                <option value="finished">Selesai</option>
+                <option value="ongoing">Belum selesai</option>
+                <option value="expired">Kedaluwarsa</option>
+              </select>
+            </label>
+          </div>
+
+          {report.runs_truncated && (
+            <p className="studio-notice">
+              Menampilkan {report.runs.length.toLocaleString('id-ID')} dari {report.runs_total.toLocaleString('id-ID')} putaran terbaru. Gunakan filter kelas atau versi untuk melihat lebih spesifik.
+            </p>
+          )}
+
+          {filteredRuns.length === 0 ? (
+            <p className="studio-state">Tidak ada putaran yang sesuai dengan filter status ini.</p>
+          ) : (
+            <>
+              <div className="tr-table-scroll" tabIndex={0} role="region" aria-label="Tabel riwayat putaran Arcade">
+                <table className="tr-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Waktu Mulai</th>
+                      <th scope="col">Siswa &amp; Kelas</th>
+                      <th scope="col">Percobaan</th>
+                      <th scope="col">Status</th>
+                      <th scope="col">Skor</th>
+                      <th scope="col">Soal Tuntas</th>
+                      <th scope="col">Detail</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredRuns.slice(0, runsVisibleCount).map((run) => (
+                      <tr key={run.id}>
+                        <td>
+                          <strong>{reportDate(run.created_at)}</strong>
+                          <small className="ar-cell-sub">
+                            v{run.version} · {FLOW_LABELS[run.mode] ?? run.mode}
+                          </small>
+                        </td>
+                        <th scope="row">
+                          <strong>{run.student_name}</strong>
+                          <small>{run.class_name ?? 'Tanpa kelas'}</small>
+                        </th>
+                        <td>
+                          #{run.attempt_number} <small className="ar-sub">dari {run.attempts_total}</small>
+                        </td>
+                        <td>
+                          <span className={`ar-status-pill is-${run.status}`}>{STATUS_LABELS[run.status]}</span>
+                        </td>
+                        <td>
+                          <strong>{run.score.toLocaleString('id-ID')}</strong>
+                          {run.active_ms != null && (
+                            <small className="ar-cell-sub">{formatActiveTime(run.active_ms, true)}</small>
+                          )}
+                        </td>
+                        <td>
+                          {run.completed_questions}/{run.questions_count}
+                          <small className="ar-cell-sub">
+                            {run.incorrect_questions} salah · {run.timed_out_questions} habis
+                          </small>
+                        </td>
+                        <td>
+                          <button
+                            type="button"
+                            className="studio-button"
+                            aria-label={`Rincian putaran ${run.student_name} ke-${run.attempt_number}`}
+                            onClick={() => openRunModal(run)}
+                          >
+                            Rincian
+                            <Icon name="arrowUpRight" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {filteredRuns.length > runsVisibleCount && (
+                <button
+                  type="button"
+                  className="studio-button tr-more"
+                  onClick={() => setRunsVisibleCount((count) => count + RUNS_PAGE_STEP)}
+                >
+                  Tampilkan {Math.min(RUNS_PAGE_STEP, filteredRuns.length - runsVisibleCount)} riwayat berikutnya
+                </button>
+              )}
+            </>
+          )}
+        </section>
+      )}
+
+      <dialog
+        ref={studentDialog}
+        className="tr-participant-dialog arcade-scrollbar"
+        aria-labelledby="ar-student-modal-title"
+        onClose={() => setSelectedStudent(null)}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) studentDialog.current?.close()
+        }}
+      >
+        <header>
+          <div>
+            <span className="section-kicker">Riwayat percobaan siswa</span>
+            <h2 id="ar-student-modal-title">{selectedStudent?.name ?? 'Siswa'}</h2>
+            <p>
+              {selectedStudent?.class_name ?? 'Tanpa kelas'} · {selectedStudent?.total_runs ?? 0}× bermain (
+              {selectedStudent?.finished_runs ?? 0} selesai)
+            </p>
+          </div>
+          <button
+            type="button"
+            className="studio-button"
+            aria-label="Tutup riwayat siswa"
+            onClick={() => studentDialog.current?.close()}
+          >
+            <Icon name="close" />
+          </button>
+        </header>
+
+        {selectedStudent && (
+          <>
+            <div className="ar-student-summary">
+              <span>
+                Peringkat paket: <strong>{selectedStudent.rank != null ? `#${selectedStudent.rank}` : '—'}</strong>
+              </span>
+              <span>
+                Skor terbaik:{' '}
+                <strong>{selectedStudent.best_score != null ? selectedStudent.best_score.toLocaleString('id-ID') : '—'}</strong>
+              </span>
+              <span>
+                Awal → Akhir:{' '}
+                <strong>
+                  {selectedStudent.first_score != null && selectedStudent.latest_score != null
+                    ? `${selectedStudent.first_score.toLocaleString('id-ID')} → ${selectedStudent.latest_score.toLocaleString('id-ID')}`
+                    : '—'}
+                </strong>
+              </span>
+              <span>
+                Rata-rata:{' '}
+                <strong>{selectedStudent.avg_score != null ? selectedStudent.avg_score.toLocaleString('id-ID') : '—'}</strong>
+              </span>
+            </div>
+
+            {studentRuns.map((run) => {
+              const detail = runDetails[run.id]
+              const detailBusy = !!runDetailLoading[run.id]
+              const detailProblem = runDetailError[run.id]
+              return (
+                <article className="ar-attempt-card" key={run.id}>
+                  <div className="ar-attempt-head">
+                    <div>
+                      <span className={`ar-status-pill is-${run.status}`}>{STATUS_LABELS[run.status]}</span>
+                      <h3>
+                        Percobaan ke-{run.attempt_number} · v{run.version} ({FLOW_LABELS[run.mode] ?? run.mode})
+                      </h3>
+                      <p>
+                        Mulai {reportDate(run.created_at)}
+                        {run.finished_at ? ` · Selesai ${reportDate(run.finished_at)}` : ''}
+                      </p>
+                    </div>
+                    <div className="ar-attempt-score">
+                      <strong>{run.score.toLocaleString('id-ID')} poin</strong>
+                      {run.active_ms != null && <small>{formatActiveTime(run.active_ms, true)}</small>}
+                    </div>
+                  </div>
+                  <div className="ar-attempt-meta">
+                    <span>
+                      {run.completed_questions}/{run.questions_count} tuntas · {run.incorrect_questions} belum tepat ·{' '}
+                      {run.timed_out_questions} waktu habis
+                    </span>
+                    <button
+                      type="button"
+                      className="studio-button"
+                      disabled={detailBusy}
+                      onClick={() => {
+                        if (detail) {
+                          setRunDetails((current) => {
+                            const copy = { ...current }
+                            delete copy[run.id]
+                            return copy
+                          })
+                        } else {
+                          void loadRunDetail(run.id)
+                        }
+                      }}
+                    >
+                      {detailBusy ? 'Memuat soal…' : detail ? 'Sembunyikan soal' : 'Lihat rincian soal'}
+                    </button>
+                  </div>
+                  {detailProblem && (
+                    <p className="studio-error" role="alert">
+                      {detailProblem}
+                    </p>
+                  )}
+                  {detail && <RunQuestionsList detail={detail} />}
+                </article>
+              )
+            })}
+          </>
+        )}
+      </dialog>
+
+      <dialog
+        ref={runDialog}
+        className="tr-participant-dialog arcade-scrollbar"
+        aria-labelledby="ar-run-modal-title"
+        onClose={() => setSelectedRunId(null)}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) runDialog.current?.close()
+        }}
+      >
+        <header>
+          <div>
+            <span className="section-kicker">Rincian jawaban putaran</span>
+            <h2 id="ar-run-modal-title">
+              {activeRunDetail ? `${activeRunDetail.student.name} · ${activeRunDetail.run.score} poin` : 'Memuat rincian…'}
+            </h2>
+            {activeRunDetail && (
+              <p>
+                {activeRunDetail.student.class_name ?? 'Tanpa kelas'} · Versi {activeRunDetail.run.version} ·{' '}
+                {STATUS_LABELS[activeRunDetail.run.status]}
+              </p>
+            )}
+          </div>
+          <button
+            type="button"
+            className="studio-button"
+            aria-label="Tutup rincian putaran"
+            onClick={() => runDialog.current?.close()}
+          >
+            <Icon name="close" />
+          </button>
+        </header>
+
+        {activeRunLoading && <p role="status">Memuat jawaban tiap soal…</p>}
+        {activeRunError && (
+          <p className="studio-error" role="alert">
+            {activeRunError}
+          </p>
+        )}
+        {activeRunDetail && <RunQuestionsList detail={activeRunDetail} />}
+      </dialog>
+    </div>
+  )
+}
+
+function RunQuestionsList({ detail }: { detail: ArcadeRunDetail }) {
+  return (
+    <div className="ar-attempt-questions">
+      {detail.items.map((item) => (
+        <article className="ar-question-row" key={item.id}>
+          <div className="ar-question-row-top">
+            <span>
+              Soal {item.index} · {QUESTION_LABELS[item.type] ?? item.type}
+            </span>
+            <strong
+              className={
+                'tr-answer-state ' +
+                (item.status === 'complete' ? 'is-benar' : item.status === 'incorrect' ? 'is-salah' : '')
+              }
+            >
+              {QUESTION_STATUS_LABELS[item.status]} · +{item.score} poin
+            </strong>
+          </div>
+          <h4>{item.title}</h4>
+          {item.prompt && <p>{item.prompt}</p>}
+          {item.submitted && (
+            <p>
+              Jawaban siswa: <strong>{item.submitted}</strong>
+            </p>
+          )}
+          {item.correct_answer && (
+            <p>
+              Kunci: <strong>{item.correct_answer}</strong>
+            </p>
+          )}
+          {item.explanation && <p>{item.explanation}</p>}
+        </article>
+      ))}
+    </div>
+  )
+}

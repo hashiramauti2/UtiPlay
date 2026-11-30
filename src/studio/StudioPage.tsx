@@ -14,6 +14,7 @@ import { ArcadeStudio } from './ArcadeStudio'
 import { LanguageLabStudio } from './LanguageLabStudio'
 import { QuestionBankStudio } from './QuestionBankStudio'
 import { TournamentReports } from './TournamentReports'
+import { ArcadeReports } from './ArcadeReports'
 import { AppHeader } from '../ui/AppHeader'
 import { StudioNavigation } from './StudioNavigation'
 import { StudioDashboard } from './StudioDashboard'
@@ -140,7 +141,7 @@ export function StudioPage({ session }: { session: PlaySession }) {
 
   const navigate = (nextSection: StudioSection, nextGame: Game = game) => {
     const params = new URLSearchParams(window.location.search)
-    if (nextSection === section && nextGame === game && !(nextSection === 'reports' && (params.has('report') || params.has('bank')))) return
+    if (nextSection === section && nextGame === game && !(nextSection === 'reports' && (params.has('report') || params.has('bank') || params.has('kind') || params.has('pack')))) return
     void requestNavigation(() => {
       setSection(nextSection)
       setGame(nextGame)
@@ -212,7 +213,7 @@ export function StudioPage({ session }: { session: PlaySession }) {
         </div>}
         {section === 'dashboard' && <StudioDashboard session={session} canAuthor={canAuthor} onSelectGame={(next) => navigate('games', next)} />}
         {section === 'settings' && <StudioSettings session={session} compact={compact} onCompactChange={setCompact} />}
-        {section === 'reports' && <TournamentReports key={reportLocation} canAuthor={canAuthor} />}
+        {section === 'reports' && <StudioReports key={reportLocation} canAuthor={canAuthor} onPushLocation={(url) => { historyIndex.current += 1; window.history.pushState({ studioIndex: historyIndex.current }, '', url); setReportLocation(window.location.search) }} />}
         {section === 'games' && <>
         {game === 'question-bank' && <QuestionBankStudio key={editingPackId ?? 'list'} owner={session.id} packId={editingPackId} canAuthor={canAuthor} onOpen={openPack} onExit={closePack} />}
         {game === 'arcade' && <ArcadeStudio key={editingPackId ?? 'list'} owner={session.id} packId={editingPackId} canAuthor={canAuthor} onOpen={openPack} onExit={closePack} navigation={arcadeEditorOpen ? <StudioNavigation section={section} game={game} onNavigate={navigate} compact /> : undefined} />}
@@ -346,4 +347,26 @@ export function StudioPage({ session }: { session: PlaySession }) {
       </div>
     </div>
   )
+}
+
+function StudioReports({ canAuthor, onPushLocation }: { canAuthor: boolean; onPushLocation: (url: string) => void }) {
+  const params = new URLSearchParams(window.location.search)
+  const kind = params.get('kind') === 'arcade' ? 'arcade' : 'tournament'
+  const switchKind = (next: 'tournament' | 'arcade') => {
+    if (next === kind) return
+    const url = new URL(window.location.href)
+    url.searchParams.set('view', 'studio')
+    url.searchParams.set('section', 'reports')
+    for (const key of ['report', 'bank', 'tab', 'pack']) url.searchParams.delete(key)
+    if (next === 'arcade') url.searchParams.set('kind', 'arcade')
+    else url.searchParams.delete('kind')
+    onPushLocation(`${url.pathname}${url.search}`)
+  }
+  return <>
+    <nav className="studio-tabs studio-scope-tabs" aria-label="Jenis laporan">
+      <button type="button" className={kind === 'tournament' ? 'is-active' : ''} aria-pressed={kind === 'tournament'} onClick={() => switchKind('tournament')}>Live Tournament</button>
+      <button type="button" className={kind === 'arcade' ? 'is-active' : ''} aria-pressed={kind === 'arcade'} onClick={() => switchKind('arcade')}>Arcade (Riwayat Siswa)</button>
+    </nav>
+    {kind === 'arcade' ? <ArcadeReports canAuthor={canAuthor} /> : <TournamentReports canAuthor={canAuthor} />}
+  </>
 }

@@ -12,7 +12,7 @@ import { ArcadeCloudList } from './ArcadeCloudList'
 import { ArcadeLibraryCard } from './ArcadeLibraryCard'
 import { ArcadeEditorWorkspace, type ArcadeEditorStep } from './ArcadeEditorWorkspace'
 import { defaultArcadeCover } from '../games/arcade/covers'
-import { arcadeApi, type ArcadeCloudPack, type ArcadeVisibility } from '../services/arcade-api'
+import { arcadeApi, arcadeReportPath, type ArcadeCloudPack, type ArcadeVisibility } from '../services/arcade-api'
 import { PlayApiError } from '../services/play-api'
 
 type Props = { owner: string; packId: string | null; canAuthor: boolean; onOpen: (id: string) => void; onExit: () => void; navigation?: ReactNode }
@@ -27,7 +27,7 @@ export function ArcadeStudio(props: Props) {
   if (props.packId?.startsWith('cloud:')) return <CloudEditor key={props.packId} {...props} />
   if (props.packId) return <ArcadeEditor key={props.packId} {...props} />
   return <section className="studio-panel arcade-library-panel">
-    <div className="studio-panel-heading"><h2>Paket akun</h2><div className="am-actions"><button type="button" className="studio-button studio-button-primary" aria-label="Buat paket Arcade" disabled={!!error} onClick={() => props.onOpen('new')}><Icon name="plus" />Buat paket</button><button type="button" className="studio-button" aria-label="Mulai dari paket campuran" disabled={!!error} onClick={() => props.onOpen('new-mixed')}>Contoh campuran</button></div></div>
+    <div className="studio-panel-heading"><h2>Paket akun</h2><div className="am-actions"><a className="studio-button" href={arcadeReportPath()}><Icon name="trophy" />Laporan siswa</a><button type="button" className="studio-button studio-button-primary" aria-label="Buat paket Arcade" disabled={!!error} onClick={() => props.onOpen('new')}><Icon name="plus" />Buat paket</button><button type="button" className="studio-button" aria-label="Mulai dari paket campuran" disabled={!!error} onClick={() => props.onOpen('new-mixed')}>Contoh campuran</button></div></div>
     <ArcadeCloudList onOpen={props.onOpen} />
     <h3 className="al-local-heading">Draf di browser ini</h3>
     {error && <p className="studio-error" role="alert">{error} <button type="button" className="studio-button" onClick={() => setList(readPacks(props.owner))}>Coba lagi</button></p>}

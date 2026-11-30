@@ -22,7 +22,7 @@ export function writeStudioLocation(section: StudioSection, game: StudioGame) {
   const url = new URL(window.location.href)
   url.searchParams.set('view', 'studio')
   url.searchParams.delete('pack')
-  for (const key of ['report', 'bank', 'tab']) url.searchParams.delete(key)
+  for (const key of ['report', 'bank', 'tab', 'kind']) url.searchParams.delete(key)
   if (section === 'games') { url.searchParams.set('game', game); url.searchParams.delete('section') }
   else { url.searchParams.set('section', section); url.searchParams.delete('game') }
   const index = (window.history.state?.studioIndex ?? 0) + 1

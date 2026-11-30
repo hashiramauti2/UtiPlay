@@ -37,6 +37,159 @@ export type ArcadeHistoryResponse = {
   summary: { total: number; finished: number; ongoing: number; expired: number }
   meta: { page: number; last_page: number; total: number; per_page: number }
 }
+export type ArcadeReportPackSummary = {
+  id: string
+  title: string
+  subject: string
+  status: 'draft' | 'published' | 'archived'
+  visibility: ArcadeVisibility
+  published_version: number | null
+  is_mine: boolean
+  owner_name: string
+  mode: ArcadeFlow['mode']
+  questions_count: number
+  students_count: number
+  runs_count: number
+  finished_count: number
+  last_activity_at: string | null
+  updated_at: string
+}
+export type ArcadeReportListResponse = {
+  data: ArcadeReportPackSummary[]
+  meta: { page: number; last_page: number; total: number; per_page: number }
+}
+export type ArcadeReportVersion = {
+  number: number
+  ruleset: string
+  mode: ArcadeFlow['mode']
+  questions_count: number
+  runs_count: number
+  students_count: number
+}
+export type ArcadeReportStudent = {
+  user_id: string
+  rank: number | null
+  name: string
+  class_name: string | null
+  account_source: string
+  account_role: string
+  total_runs: number
+  finished_runs: number
+  ongoing_runs: number
+  expired_runs: number
+  best_score: number | null
+  best_active_ms: number | null
+  best_completed_questions: number | null
+  best_questions_count: number | null
+  first_score: number | null
+  latest_score: number | null
+  avg_score: number | null
+  first_played_at: string
+  last_played_at: string
+}
+export type ArcadeReportRun = {
+  id: string
+  user_id: string
+  student_name: string
+  class_name: string | null
+  attempt_number: number
+  attempts_total: number
+  version: number
+  mode: ArcadeFlow['mode']
+  status: ArcadeHistoryStatus
+  score: number
+  active_ms: number | null
+  questions_count: number
+  settled_questions: number
+  completed_questions: number
+  incorrect_questions: number
+  timed_out_questions: number
+  created_at: string
+  finished_at: string | null
+}
+export type ArcadePackReport = {
+  pack: {
+    id: string
+    title: string
+    subject: string
+    status: 'draft' | 'published' | 'archived'
+    visibility: ArcadeVisibility
+    published_version: number | null
+    is_mine: boolean
+    owner_name: string
+    ruleset: string
+    mode: ArcadeFlow['mode']
+    versions: ArcadeReportVersion[]
+  }
+  filters: {
+    version: number | null
+    class_name: string | null
+    q: string
+    status: 'all' | ArcadeHistoryStatus
+    sort: 'attempts' | 'best_score' | 'latest' | 'name'
+    classes: string[]
+    has_unassigned_class: boolean
+  }
+  summary: {
+    students_count: number
+    students_finished_count: number
+    total_runs: number
+    finished_runs: number
+    ongoing_runs: number
+    expired_runs: number
+    avg_runs_per_student: number
+    top_score: number | null
+    avg_best_score: number | null
+  }
+  students: ArcadeReportStudent[]
+  runs: ArcadeReportRun[]
+  runs_total: number
+  runs_truncated: boolean
+}
+export type ArcadeRunQuestionDetail = {
+  index: number
+  id: string
+  type: QuestionType
+  title: string
+  prompt: string
+  status: 'complete' | 'incorrect' | 'timeout' | 'unanswered'
+  score: number
+  found: number
+  total: number
+  active_ms: number | null
+  remaining_ms: number | null
+  power_ups_used: number
+  submitted: string | null
+  correct_answer: string
+  explanation: string
+}
+export type ArcadeRunDetail = {
+  run: {
+    id: string
+    pack_id: string
+    pack_title: string
+    version: number
+    mode: ArcadeFlow['mode']
+    status: ArcadeHistoryStatus
+    score: number
+    active_ms: number | null
+    created_at: string
+    finished_at: string | null
+  }
+  student: {
+    user_id: string
+    name: string
+    class_name: string | null
+    account_source: string
+    account_role: string
+  }
+  items: ArcadeRunQuestionDetail[]
+}
+export function arcadeReportPath(packId?: string): string {
+  const params = new URLSearchParams({ view: 'studio', section: 'reports', kind: 'arcade' })
+  if (packId) params.set('pack', packId)
+  return '/?' + params.toString()
+}
 type Data<T> = { data: T }
 const pathId = (value: string) => encodeURIComponent(value)
 export type ArcadeSpeechOptions = {
@@ -49,6 +202,27 @@ export const arcadeApi = {
   speech: (text: string, voice: string) => playApi.writeArcade<Data<ArcadeSpeechAudio>>('/tts', { text, voice }, 'POST', 35_000).then(value => value.data),
   speechDetails: (id: string) => playApi.readArcade<Data<ArcadeSpeechAudio>>('/audio/' + pathId(id) + '/details').then(value => value.data),
   history: (page = 1, mode = '', status = '', search = '') => playApi.readArcade<ArcadeHistoryResponse>('/runs?' + new URLSearchParams({ page: String(page), mode, status, search })),
+  reports: (filters: { page?: number; q?: string; scope?: 'all' | 'mine' | 'public'; onlyWithRuns?: boolean } = {}) => {
+    const params = new URLSearchParams()
+    if (filters.page && filters.page > 1) params.set('page', String(filters.page))
+    if (filters.q) params.set('q', filters.q)
+    if (filters.scope && filters.scope !== 'all') params.set('scope', filters.scope)
+    if (filters.onlyWithRuns) params.set('only_with_runs', '1')
+    const query = params.toString()
+    return playApi.readArcade<ArcadeReportListResponse>('/reports' + (query ? '?' + query : ''))
+  },
+  report: (packId: string, filters: { version?: number | null; className?: string | null; q?: string; status?: 'all' | ArcadeHistoryStatus; sort?: 'attempts' | 'best_score' | 'latest' | 'name' } = {}) => {
+    const params = new URLSearchParams()
+    if (filters.version != null) params.set('version', String(filters.version))
+    if (filters.className) params.set('class_name', filters.className)
+    if (filters.q) params.set('q', filters.q)
+    if (filters.status && filters.status !== 'all') params.set('status', filters.status)
+    if (filters.sort) params.set('sort', filters.sort)
+    const query = params.toString()
+    return playApi.readArcade<Data<ArcadePackReport>>('/reports/' + pathId(packId) + (query ? '?' + query : '')).then((v) => v.data)
+  },
+  runReport: (packId: string, runId: string) =>
+    playApi.readArcade<Data<ArcadeRunDetail>>('/reports/' + pathId(packId) + '/runs/' + pathId(runId)).then((v) => v.data),
   catalog: (page = 1, subject = '', search = '', mode = '') => playApi.readArcade<Data<ArcadeCatalogPack[]> & { meta: { page: number; last_page: number; total: number; subjects: string[] } }>('/catalog?' + new URLSearchParams({ page: String(page), subject, search, mode })),
   catalogPack: (id: string) => playApi.readArcade<Data<ArcadeCatalogPack>>('/catalog/' + pathId(id)).then((v) => v.data),
   leaderboard: (id: string, version?: number) => playApi.readArcade<Data<ArcadeLeaderboard>>('/catalog/' + pathId(id) + '/leaderboard' + (version ? '?version=' + version : '')).then((v) => v.data),
