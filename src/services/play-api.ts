@@ -294,9 +294,13 @@ export class PlayApiClient {
     return payload.data
   }
 
-  async logout(): Promise<void> {
-    await this.mutate('/api/v1/auth/session', undefined, 'DELETE', true)
+  async logout(returnTo?: string): Promise<string | null> {
+    const query = returnTo ? `?return_to=${encodeURIComponent(returnTo)}` : ''
+    const payload = await this.mutate<{ logout_url?: string | null } | null>(
+      `/api/v1/auth/session${query}`, undefined, 'DELETE', true,
+    )
     this.refreshSession()
+    return payload?.logout_url ?? null
   }
 
   async library(scope: LibraryScope = 'public'): Promise<StudioPack[]> {

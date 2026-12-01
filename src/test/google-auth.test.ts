@@ -54,22 +54,39 @@ describe('Google/member login', () => {
     expect(fetchMock).toHaveBeenCalledWith(`${PLAY_API_BASE_URL}/api/v1/auth/providers`, expect.objectContaining({ credentials: 'include' }))
   })
 
-  it('logs out using CSRF/session cookies and discards cached authenticated session', async () => {
+  it('logs out using CSRF/session cookies, returns the SSO logout URL, and discards the cached session', async () => {
     const client = new PlayApiClient()
     const session = { id: 'public-user', name: 'Public Player', identities: [{ provider: 'google' }], memberships: [] }
+    const logoutUrl = 'https://api.example.test/auth/logout/start?flow=abc'
     const fetchMock = vi.fn()
       .mockResolvedValueOnce(jsonResponse({ data: session }))
       .mockResolvedValueOnce(new Response(null, { status: 204 }))
-      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+      .mockResolvedValueOnce(jsonResponse({ logout_url: logoutUrl }))
       .mockResolvedValueOnce(jsonResponse({}, 401))
     vi.stubGlobal('fetch', fetchMock)
     await client.session()
 
-    await client.logout()
+    await expect(client.logout()).resolves.toBe(logoutUrl)
 
     await expect(client.session()).resolves.toBeNull()
     expect(fetchMock).toHaveBeenNthCalledWith(3, `${PLAY_API_BASE_URL}/api/v1/auth/session`, expect.objectContaining({
       method: 'DELETE', credentials: 'include', headers: expect.objectContaining({ 'X-XSRF-TOKEN': 'test-csrf' }),
     }))
+  })
+
+  it('passes a post-logout destination to the coordinator', async () => {
+    const client = new PlayApiClient()
+    const logoutUrl = 'https://api.example.test/auth/logout/start?flow=xyz'
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+      .mockResolvedValueOnce(jsonResponse({ logout_url: logoutUrl }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(client.logout('/?sso=1&sso_subject=abc')).resolves.toBe(logoutUrl)
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
+      `${PLAY_API_BASE_URL}/api/v1/auth/session?return_to=${encodeURIComponent('/?sso=1&sso_subject=abc')}`,
+      expect.objectContaining({ method: 'DELETE' }),
+    )
   })
 })

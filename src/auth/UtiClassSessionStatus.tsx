@@ -80,8 +80,11 @@ export function UtiClassSessionStatus({ compact = false }: { compact?: boolean }
   const logout = useCallback(() => requestNavigation(async () => {
     setLoggingOut(true)
     setLogoutError(null)
-    try { await playApi.logout(); leavePage('/', true) }
-    catch { setLogoutError('Belum bisa keluar. Coba lagi.'); setLoggingOut(false) }
+    try {
+      const logoutUrl = await playApi.logout()
+      if (logoutUrl) window.location.assign(logoutUrl)
+      else leavePage('/', true)
+    } catch { setLogoutError('Belum bisa keluar. Coba lagi.'); setLoggingOut(false) }
   }), [requestNavigation, leavePage])
 
   const className = `account-control ${compact ? 'is-compact' : ''}`

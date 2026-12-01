@@ -34,9 +34,11 @@ export function LoginPage({ preview = false }: { preview?: boolean }) {
 
   async function switchAccount() {
     setSwitching(true)
+    const destination = `/?sso=1${expectedSubject ? `&sso_subject=${encodeURIComponent(expectedSubject)}` : ''}`
     try {
-      await playApi.logout()
-      window.location.replace(`/?sso=1${expectedSubject ? `&sso_subject=${encodeURIComponent(expectedSubject)}` : ''}`)
+      const logoutUrl = await playApi.logout(destination)
+      if (logoutUrl) window.location.assign(logoutUrl)
+      else window.location.replace(destination)
     } catch {
       setSwitching(false)
       setProviderError(true)
