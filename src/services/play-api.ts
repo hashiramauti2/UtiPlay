@@ -16,6 +16,15 @@ export type PlaySession = {
   }>
 }
 
+export type AccountMergeCount = { key: string; label: string; count: number }
+
+export type AccountMergePreview = {
+  target: { id: string; name: string; email: string | null; class_name: string | null }
+  source: { id: string; name: string; email: string | null; providers: string[] }
+  counts: AccountMergeCount[]
+  conflicts: AccountMergeCount[]
+}
+
 export type PackStatus = 'draft' | 'published' | 'archived'
 export type PackVisibility = 'private' | 'unlisted' | 'organization' | 'public'
 export type LibraryScope = 'public' | 'organization'
@@ -208,6 +217,19 @@ export function utiverseLoginUrl(returnTo: string, mode?: 'silent', expectedSubj
   return `${PLAY_API_BASE_URL}/auth/utiverse/redirect?return_to=${destination}${mode === 'silent' ? '&mode=silent' : ''}${expectedSubject ? `&expected_subject=${encodeURIComponent(expectedSubject)}` : ''}`
 }
 
+export function utiverseLinkUrl(returnTo: string): string {
+  return `${PLAY_API_BASE_URL}/auth/utiverse/link?return_to=${encodeURIComponent(providerLoginReturnTo(returnTo))}`
+}
+
+export function utiClassLinkUrl(returnTo: string): string {
+  return `${PLAY_API_BASE_URL}/auth/uticlass/link?return_to=${encodeURIComponent(providerLoginReturnTo(returnTo))}`
+}
+
+export function accountLinkReturnTo(): string {
+  const path = window.location.pathname
+  return path === '/' ? `/${window.location.search}` : '/'
+}
+
 function providerLoginReturnTo(value: string): string {
   const destination = safeLoginReturnTo(value)
   if (destination === '/join' || destination.startsWith('/join?')) {
@@ -301,6 +323,20 @@ export class PlayApiClient {
     )
     this.refreshSession()
     return payload?.logout_url ?? null
+  }
+
+  async mergePreview(): Promise<AccountMergePreview> {
+    const payload = await this.request<{ data: AccountMergePreview }>('/api/v1/auth/merge')
+    return payload.data
+  }
+
+  async mergeConfirm(): Promise<void> {
+    await this.mutate<{ data: { merged: boolean } }>('/api/v1/auth/merge', {}, 'POST')
+    this.refreshSession()
+  }
+
+  async mergeCancel(): Promise<void> {
+    await this.mutate<{ data: { cancelled: boolean } }>('/api/v1/auth/merge', undefined, 'DELETE')
   }
 
   async library(scope: LibraryScope = 'public'): Promise<StudioPack[]> {

@@ -1,0 +1,42 @@
+.account-merge-dialog { width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 0; overflow-y: auto; border: 1px solid #246581; border-radius: 26px; color: #f8faff; background: radial-gradient(ellipse at 50% 0, #10416688, transparent 65%), #06162a; box-shadow: 0 25px 100px #0009, 0 0 60px #00cfff12; font-family: 'Nunito Sans', 'Segoe UI', sans-serif; }
+.account-merge-dialog::backdrop { background: #010918b8; backdrop-filter: blur(8px); }
+.account-merge-content { position: relative; display: flex; flex-direction: column; gap: 16px; padding: 32px; }
+.account-merge-close { position: absolute; right: 12px; top: 12px; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; color: #abc0e1; background: transparent; cursor: pointer; }
+.account-merge-close:hover { background: #14334e; color: #fff; }
+.account-merge-kicker { display: inline-flex; align-items: center; gap: 8px; color: #31e5f7; font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: .16em; }
+.account-merge-kicker .ui-icon { width: 16px; color: #baff65; }
+.account-merge-content h2 { margin: 0; padding-right: 36px; font-size: 27px; line-height: 1.16; font-weight: 900; letter-spacing: -.03em; }
+.account-merge-lead { margin: 0; color: #bed1eb; font-size: 14px; line-height: 1.65; }
+.account-merge-lead strong { color: #fff; }
+.account-merge-loading { display: flex; align-items: center; gap: 10px; margin: 0; color: #abc0e1; font-size: 14px; }
+.account-merge-error { margin: 0; padding: 12px 14px; border: 1px solid #fb718555; border-radius: 12px; background: #9f12391f; color: #fda4af; font-size: 13px; line-height: 1.55; }
+.account-merge-accounts { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px; }
+.account-merge-accounts > .ui-icon { width: 22px; color: #31e5f7; }
+.account-merge-account { display: grid; gap: 5px; min-width: 0; padding: 14px 16px; border: 1px solid #94a3b82e; border-radius: 16px; background: #02061759; }
+.account-merge-account.is-canonical { border-color: #34d39966; background: linear-gradient(145deg, #10b9811f, #02061759); }
+.account-merge-tag { color: #9cacc2; font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+.account-merge-account.is-canonical .account-merge-tag { color: #6ee7b7; }
+.account-merge-account strong { color: #f1f5f9; font-size: 15px; overflow-wrap: anywhere; }
+.account-merge-account small { color: #9cacc2; font-size: 11px; overflow-wrap: anywhere; }
+.account-merge-section { display: grid; gap: 10px; }
+.account-merge-section h3 { display: flex; align-items: center; gap: 7px; margin: 0; color: #dbeafe; font-size: 13px; font-weight: 700; }
+.account-merge-section h3 .ui-icon { width: 16px; color: #fcd34d; }
+.account-merge-section > p { margin: 0; color: #9cacc2; font-size: 12px; line-height: 1.6; }
+.account-merge-conflicts { padding: 14px 16px; border: 1px solid #f59e0b44; border-radius: 16px; background: #78350f1f; }
+.account-merge-counts { display: grid; gap: 1px; margin: 0; padding: 0; list-style: none; border: 1px solid #94a3b824; border-radius: 14px; overflow: hidden; }
+.account-merge-counts li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; background: #0206174d; color: #cbd5e1; font-size: 12px; }
+.account-merge-counts strong { color: #bae6fd; font-size: 13px; }
+.account-merge-empty { margin: 0; color: #9cacc2; font-size: 12px; }
+.account-merge-note { display: flex; gap: 8px; margin: 0; padding-top: 4px; color: #93a7c2; font-size: 11px; line-height: 1.6; }
+.account-merge-note .ui-icon { flex: none; width: 16px; color: #7dd3fc; }
+.account-merge-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+.account-merge-actions .ui-button { flex: 1 1 180px; min-height: 48px; border-radius: 16px; font-weight: 900; }
+.account-merge-actions .ui-button-primary { color: #001323; background: #23dbf5; }
+.account-merge-actions .ui-button-primary:hover:not(:disabled) { color: #001323; background: #79efff; border-color: #79efff; }
+.account-merge-dialog :focus-visible { outline: 3px solid #c3ff64; outline-offset: 4px; }
+@media (max-width: 540px) {
+  .account-merge-content { padding: 30px 20px 20px; }
+  .account-merge-content h2 { font-size: 24px; }
+  .account-merge-accounts { grid-template-columns: minmax(0, 1fr); }
+  .account-merge-accounts > .ui-icon { justify-self: center; transform: rotate(90deg); }
+}

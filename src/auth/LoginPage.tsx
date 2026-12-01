@@ -5,6 +5,7 @@ import { Icon } from '../ui/Icon'
 import './auth.css'
 
 const ERROR_MESSAGES: Record<string, string> = {
+  login_required: 'Masuk ke UtiPlay dulu sebelum menghubungkan akun.',
   utiverse_not_configured: 'Login Utiverse belum tersedia. Silakan coba lagi nanti.',
   utiverse_cancelled: 'Login Utiverse dibatalkan. Kamu bisa mencoba lagi.',
   utiverse_invalid_state: 'Sesi masuk sudah kedaluwarsa. Mulai login lagi.',

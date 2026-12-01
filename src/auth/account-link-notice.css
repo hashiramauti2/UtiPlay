@@ -1,0 +1,66 @@
+.account-link-notice {
+  position: fixed;
+  z-index: 90;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: min(calc(100% - 32px), 420px);
+  padding: 14px 14px 14px 16px;
+  border: 1px solid #4bd4a277;
+  border-radius: 14px;
+  color: #dffcf1;
+  background: #062a22f2;
+  box-shadow: 0 18px 44px #0008;
+  backdrop-filter: blur(12px);
+}
+
+.account-link-notice.is-error {
+  border-color: #ff8a9a88;
+  color: #ffe3e8;
+  background: #2d0b14f2;
+}
+
+.account-link-notice > .ui-icon {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+  margin-top: 1px;
+  color: #6ef0bd;
+}
+
+.account-link-notice.is-error > .ui-icon {
+  color: #ff9dac;
+}
+
+.account-link-notice p {
+  flex: 1;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.account-link-notice button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 auto;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+.account-link-notice button:hover {
+  background: #ffffff14;
+}
+
+.account-link-notice button .ui-icon {
+  width: 16px;
+  height: 16px;
+}

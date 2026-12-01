@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { googleLoginUrl, playLoginUrl, PlayApiClient, PLAY_API_BASE_URL, profileSettingsUrl, safeLoginReturnTo, utiClassLoginUrl, utiverseLoginUrl } from '../services/play-api'
+import { googleLoginUrl, playLoginUrl, PlayApiClient, PLAY_API_BASE_URL, profileSettingsUrl, safeLoginReturnTo, utiClassLinkUrl, utiClassLoginUrl, utiverseLinkUrl, utiverseLoginUrl } from '../services/play-api'
 
 function jsonResponse(payload: unknown, status = 200): Response {
   return new Response(JSON.stringify(payload), { status, headers: { 'Content-Type': 'application/json' } })
@@ -43,6 +43,15 @@ describe('Google/member login', () => {
     expect(login.searchParams.get('return_to')).toBe(destination)
     expect(google.searchParams.get('return_to')).toBe(destination)
     expect(google.pathname).toBe('/auth/google/redirect')
+  })
+
+  it('builds account linking URLs that keep the current game context', () => {
+    const destination = '/?game=arcade&view=studio'
+    for (const [url, path] of [[utiverseLinkUrl(destination), '/auth/utiverse/link'], [utiClassLinkUrl(destination), '/auth/uticlass/link']] as const) {
+      const parsed = new URL(url)
+      expect(parsed.pathname).toBe(path)
+      expect(parsed.searchParams.get('return_to')).toBe(destination)
+    }
   })
 
   it('reads provider availability without exposing credentials', async () => {

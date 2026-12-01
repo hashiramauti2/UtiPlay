@@ -1,6 +1,8 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
+import { AccountLinkNotice } from './auth/AccountLinkNotice'
+import { AccountMergePrompt } from './auth/AccountMergePrompt'
 import { UiProvider } from './ui/UiProvider'
 import { PageLoadingProvider } from './ui/PageLoadingProvider'
 import { registerPwa } from './pwa/register'
@@ -12,6 +14,6 @@ registerPwa()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <UiProvider><PageLoadingProvider><App /></PageLoadingProvider></UiProvider>
+    <UiProvider><PageLoadingProvider><App /><AccountLinkNotice /><AccountMergePrompt /></PageLoadingProvider></UiProvider>
   </StrictMode>,
 )

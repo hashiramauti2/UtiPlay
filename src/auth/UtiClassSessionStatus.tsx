@@ -1,5 +1,5 @@
 import { useCallback, useContext, useEffect, useRef, useState } from 'react'
-import { playApi, playLoginUrl, profileSettingsUrl, type PlaySession } from '../services/play-api'
+import { accountLinkReturnTo, playApi, playLoginUrl, profileSettingsUrl, utiClassLinkUrl, utiverseLinkUrl, type PlaySession } from '../services/play-api'
 import { AccountAvatar } from '../ui/AccountAvatar'
 import { useAccountPhoto } from '../ui/use-account-photo'
 import { Icon } from '../ui/Icon'
@@ -109,6 +109,8 @@ export function UtiClassSessionStatus({ compact = false }: { compact?: boolean }
   const membership = state.session.memberships.find((item) => item.status === 'active' && ['teacher', 'admin'].includes(item.role))
     ?? state.session.memberships.find((item) => item.status === 'active')
   const role = ROLE_LABEL[membership?.role ?? 'member'] ?? 'Member'
+  const linkedProviders = new Set(state.session.identities.map((identity) => identity.provider))
+  const linkReturnTo = accountLinkReturnTo()
 
   return <details ref={menu} className={`${className} account-menu account-player-menu`} onToggle={(event) => {
     if (event.currentTarget.open) event.currentTarget.style.setProperty('--account-menu-top', `${event.currentTarget.getBoundingClientRect().bottom + 12}px`)
@@ -137,7 +139,10 @@ export function UtiClassSessionStatus({ compact = false }: { compact?: boolean }
           {studentProfile && <a href="https://maba.utiverse.app/settings/connected-accounts" target="_blank" rel="noopener noreferrer"><span className="account-action-icon"><Icon name="school" /></span><span>Kelola profil siswa di MABA</span><Icon name="arrowUpRight" /></a>}
           {canAccessStudio(state.session) && <a href="/?view=studio"><span className="account-action-icon"><Icon name="studio" /></span><span>Studio saya</span><Icon name="chevronRight" /></a>}
           {settingsUrl && <a href={settingsUrl} target="_blank" rel="noopener noreferrer"><span className="account-action-icon"><Icon name="user" /></span><span>Kelola profil di {provider}</span><Icon name="arrowUpRight" /></a>}
-          {profileProvider !== 'utiverse' && state.session.identities.some(identity => identity.provider === 'utiverse') && <a href="https://account.utiverse.app/account" target="_blank" rel="noopener noreferrer"><span className="account-action-icon"><Icon name="shield" /></span><span>Kelola Akun Utiverse</span><Icon name="arrowUpRight" /></a>}
+          {profileProvider !== 'utiverse' && linkedProviders.has('utiverse') && <a href="https://account.utiverse.app/account" target="_blank" rel="noopener noreferrer"><span className="account-action-icon"><Icon name="shield" /></span><span>Kelola Akun Utiverse</span><Icon name="arrowUpRight" /></a>}
+          {(!linkedProviders.has('utiverse') || !linkedProviders.has('uticlass')) && <p className="account-provider-note"><Icon name="shield" />Hubungkan akun lain agar progres game tetap di akun UtiPlay yang sama.</p>}
+          {!linkedProviders.has('utiverse') && <a href={utiverseLinkUrl(linkReturnTo)}><span className="account-action-icon"><Icon name="shield" /></span><span>Hubungkan akun Utiverse</span><Icon name="arrowRight" /></a>}
+          {!linkedProviders.has('uticlass') && <a href={utiClassLinkUrl(linkReturnTo)}><span className="account-action-icon"><Icon name="school" /></span><span>Hubungkan akun UtiClass</span><Icon name="arrowRight" /></a>}
           <button type="button" className="account-logout" onClick={() => void logout()} disabled={loggingOut}><span className="account-action-icon"><Icon name="logOut" /></span><span>{loggingOut ? 'Keluar…' : 'Keluar'}</span></button>
         </div>
       </div>
