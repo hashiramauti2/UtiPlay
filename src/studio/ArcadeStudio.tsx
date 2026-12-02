@@ -11,6 +11,7 @@ import { DEFAULT_ARCADE_FLOW } from '../games/arcade/content'
 import { ArcadeCloudList } from './ArcadeCloudList'
 import { ArcadeLibraryCard } from './ArcadeLibraryCard'
 import { ArcadeEditorWorkspace, type ArcadeEditorStep } from './ArcadeEditorWorkspace'
+import { ArcadePhonePreviewDialog } from './ArcadePhonePreviewDialog'
 import { defaultArcadeCover } from '../games/arcade/covers'
 import { fromLocalDateTimeInput, toLocalDateTimeInput } from '../games/arcade/access-schedule'
 import { arcadeApi, arcadeReportPath, type ArcadeCloudPack, type ArcadeVisibility } from '../services/arcade-api'
@@ -64,6 +65,7 @@ function ArcadeEditor({ owner, packId, onOpen, onExit, initialPack, navigation }
   const [error, setError] = useState(initial.error)
   const [notice, setNotice] = useState('')
   const [preview, setPreview] = useState<ArcadePack | null>(null)
+  const [phonePreview, setPhonePreview] = useState<{ pack: ArcadePack; label: string } | null>(null)
   const previewScroll = useRef(0)
   const previewCanvasScroll = useRef(0)
   const previewOrigin = useRef('arcade-preview-button')
@@ -187,7 +189,16 @@ function ArcadeEditor({ owner, packId, onOpen, onExit, initialPack, navigation }
     setDraft({ ...draft, questions }); setNotice('')
     selectQuestion(questions[Math.min(index, questions.length - 1)]?.id ?? '')
   }
-  const openPreview = (questionId?: string) => {
+  const restorePreviewFocus = () => {
+    requestAnimationFrame(() => {
+      const content = document.querySelector<HTMLElement>('.studio-body')
+      if (content) content.scrollTop = previewScroll.current
+      const canvas = document.querySelector<HTMLElement>('.arcade-canvas-scroll')
+      if (canvas) canvas.scrollTop = previewCanvasScroll.current
+      document.getElementById(previewOrigin.current)?.focus({ preventScroll: true })
+    })
+  }
+  const openPreview = (questionId?: string, mode: 'fullscreen' | 'phone' = 'fullscreen') => {
     if (!draft || busy || audioBusy || coverBusy) return
     const index = questionId ? draft.questions.findIndex(q => q.id === questionId) : -1
     try {
@@ -200,8 +211,13 @@ function ArcadeEditor({ owner, packId, onOpen, onExit, initialPack, navigation }
       const pack = packOf(source)
       previewScroll.current = document.querySelector<HTMLElement>('.studio-body')?.scrollTop ?? 0
       previewCanvasScroll.current = document.querySelector<HTMLElement>('.arcade-canvas-scroll')?.scrollTop ?? 0
-      previewOrigin.current = index >= 0 ? 'arcade-question-preview' : 'arcade-preview-button'
-      setPreview(pack); setError('')
+      previewOrigin.current = index >= 0 ? (mode === 'phone' ? 'arcade-question-phone-preview' : 'arcade-question-preview') : 'arcade-preview-button'
+      setError('')
+      if (mode === 'phone') {
+        setPhonePreview({ pack, label: index >= 0 ? `Pratinjau HP · Soal ${index + 1}` : 'Pratinjau HP' })
+        return
+      }
+      setPreview(pack)
     } catch (problem) {
       const mapped = index >= 0 && problem instanceof Error ? new Error(problem.message.replace(/^Periksa soal 1:/, `Periksa soal ${index + 1}:`)) : problem
       showProblem(mapped, 'Periksa isi paket.')
@@ -209,13 +225,7 @@ function ArcadeEditor({ owner, packId, onOpen, onExit, initialPack, navigation }
   }
   if (preview) return <ArcadeGame previewPack={preview} onExit={() => {
     setPreview(null)
-    requestAnimationFrame(() => {
-      const content = document.querySelector<HTMLElement>('.studio-body')
-      if (content) content.scrollTop = previewScroll.current
-      const canvas = document.querySelector<HTMLElement>('.arcade-canvas-scroll')
-      if (canvas) canvas.scrollTop = previewCanvasScroll.current
-      document.getElementById(previewOrigin.current)?.focus({ preventScroll: true })
-    })
+    restorePreviewFocus()
   }} />
   const locked = busy || audioBusy || coverBusy
   const saveLabel = busy ? 'Menyimpan…' : initialPack ? 'Simpan perubahan ke akun' : 'Simpan draf latihan'
@@ -227,9 +237,10 @@ function ArcadeEditor({ owner, packId, onOpen, onExit, initialPack, navigation }
     </header>
     {draft && <form id="arcade-editor-form" noValidate onSubmit={save} onChange={() => { setNotice(''); setError('') }} className="studio-editor-form" aria-busy={locked}>
       <fieldset disabled={locked} className="am-editor-fields">
-      <ArcadeEditorWorkspace draft={draft} onChange={setDraft} step={step} onStep={setStep} selectedId={selectedId} onSelect={selectQuestion} update={update} move={move} remove={remove} subject={subject} onSubject={setSubject} visibility={visibility} onVisibility={setVisibility} attemptLimit={attemptLimit} onAttemptLimit={setAttemptLimit} opensAtLocal={opensAtLocal} onOpensAtLocal={setOpensAtLocal} closesAtLocal={closesAtLocal} onClosesAtLocal={setClosesAtLocal} onDuplicatePublic={remote ? () => { void duplicateForPublic() } : undefined} remote={remote} busy={locked} onCoverBusy={setCoverBusy} onAudioBusy={setAudioBusy} onProblem={showProblem} onPreview={openPreview} feedback={<>{audioBusy && <p className="studio-notice" role="status">Menyiapkan media soal…</p>}{error && <p className="studio-error" role="alert">{error}</p>}{notice && <p className="studio-notice" role="status">{notice}</p>}</>} />
+      <ArcadeEditorWorkspace draft={draft} onChange={setDraft} step={step} onStep={setStep} selectedId={selectedId} onSelect={selectQuestion} update={update} move={move} remove={remove} subject={subject} onSubject={setSubject} visibility={visibility} onVisibility={setVisibility} attemptLimit={attemptLimit} onAttemptLimit={setAttemptLimit} opensAtLocal={opensAtLocal} onOpensAtLocal={setOpensAtLocal} closesAtLocal={closesAtLocal} onClosesAtLocal={setClosesAtLocal} onDuplicatePublic={remote ? () => { void duplicateForPublic() } : undefined} remote={remote} busy={locked} onCoverBusy={setCoverBusy} onAudioBusy={setAudioBusy} onProblem={showProblem} onPreview={(id) => openPreview(id, 'fullscreen')} onPhonePreview={(id) => openPreview(id, 'phone')} feedback={<>{audioBusy && <p className="studio-notice" role="status">Menyiapkan media soal…</p>}{error && <p className="studio-error" role="alert">{error}</p>}{notice && <p className="studio-notice" role="status">{notice}</p>}</>} />
       </fieldset>
     </form>}
     {!draft && error && <p className="studio-error" role="alert">{error}</p>}
+    {phonePreview && <ArcadePhonePreviewDialog pack={phonePreview.pack} title={phonePreview.label} onClose={() => { setPhonePreview(null); restorePreviewFocus() }} />}
   </section></ArcadeAudioProvider>
 }

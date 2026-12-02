@@ -37,6 +37,7 @@ type Props = {
   onCoverBusy: (busy: boolean) => void; onAudioBusy: (busy: boolean) => void
   onProblem: (problem: unknown, fallback: string) => void
   onPreview: (id: string) => void
+  onPhonePreview: (id: string) => void
 }
 
 export function ArcadeEditorWorkspace(props: Props) {
@@ -137,7 +138,7 @@ export function ArcadeEditorWorkspace(props: Props) {
         </div>
         <ArcadeCoverEditor value={draft.cover} title={draft.title} count={draft.questions.length} disabled={props.busy} onBusy={props.onCoverBusy} onChange={cover => onChange({ ...draft, cover })} />
       </div>}
-      {step === 'questions' && <ArcadeQuestionWorkspace draft={draft} onChange={onChange} selectedId={props.selectedId} onSelect={onSelect} update={props.update} move={props.move} remove={props.remove} busy={props.busy} onAudioBusy={props.onAudioBusy} onPreview={props.onPreview} />}
+      {step === 'questions' && <ArcadeQuestionWorkspace draft={draft} onChange={onChange} selectedId={props.selectedId} onSelect={onSelect} update={props.update} move={props.move} remove={props.remove} busy={props.busy} onAudioBusy={props.onAudioBusy} onPreview={props.onPreview} onPhonePreview={props.onPhonePreview} />}
       {step === 'review' && <div className="arcade-review-layout">
         <section className="arcade-editor-card arcade-review-summary"><div className="arcade-review-cover"><ArcadeCoverArt cover={draft.cover ?? { preset: 'controller' }} /></div><h3>{draft.title || 'Paket tanpa nama'}</h3><p>{draft.description || 'Belum ada deskripsi.'}</p><dl><div><dt>Mata pelajaran</dt><dd>{props.subject || 'Belum diisi'}</dd></div><div><dt>Isi tantangan</dt><dd>{draft.questions.length} soal · {new Set(draft.questions.map(item => item.type)).size} jenis game</dd></div><div><dt>Mode permainan</dt><dd>{FLOW_LABELS[draft.flow?.mode ?? 'learn']}</dd></div><div><dt>Akses tantangan</dt><dd>{props.visibility === 'public' ? 'Tampil di lobby publik' : props.visibility === 'private' ? 'Pribadi' : 'Melalui tautan'}</dd></div><div><dt>Batas percobaan</dt><dd>{props.attemptLimit != null ? `Maksimal ${props.attemptLimit}× per akun` : 'Tidak dibatasi'}</dd></div><div><dt>Jadwal pengerjaan</dt><dd>{scheduleSummary}</dd></div></dl><button type="button" className="studio-button" onClick={() => changeStep('information')}>Edit informasi game</button></section>
         <div className="arcade-review-main">

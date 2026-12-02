@@ -13,7 +13,7 @@ type Props = {
   selectedId: string; onSelect: (id: string) => void
   update: (id: string, values: Partial<ArcadeQuestionDraft>) => void
   move: (index: number, delta: number) => void; remove: (id: string) => Promise<void>
-  busy: boolean; onAudioBusy: (busy: boolean) => void; onPreview: (id: string) => void
+  busy: boolean; onAudioBusy: (busy: boolean) => void; onPreview: (id: string) => void; onPhonePreview?: (id: string) => void
 }
 
 function subscribeViewport(listener: () => void) {
@@ -35,7 +35,7 @@ function questionSummary(q: ArcadeQuestionDraft) {
   return q.sentence.replace(/\*/g, '')
 }
 
-export function ArcadeQuestionWorkspace({ draft, onChange, selectedId, onSelect, update, move, remove, busy, onAudioBusy, onPreview }: Props) {
+export function ArcadeQuestionWorkspace({ draft, onChange, selectedId, onSelect, update, move, remove, busy, onAudioBusy, onPreview, onPhonePreview }: Props) {
   const [search, setSearch] = useState('')
   const [adding, setAdding] = useState(false)
   const [propertiesOpen, setPropertiesOpen] = useState(false)
@@ -90,7 +90,7 @@ export function ArcadeQuestionWorkspace({ draft, onChange, selectedId, onSelect,
       <div className="arcade-canvas-scroll">
         <fieldset className="am-editor-question arcade-question-canvas" id="arcade-question-editor" tabIndex={-1} disabled={busy}>
           <legend className="arcade-editor-sr-only">Isi soal {selectedIndex + 1}</legend>
-          <div className="arcade-canvas-meta"><span><Icon name={ARCADE_EDITOR_TYPES[q.type].icon} />{QUESTION_LABELS[q.type]}</span><button id="arcade-question-preview" type="button" className="studio-button" aria-label="Pratinjau soal ini" onClick={() => onPreview(q.id)} disabled={busy}><Icon name="play" />Coba soal</button></div>
+          <div className="arcade-canvas-meta"><span><Icon name={ARCADE_EDITOR_TYPES[q.type].icon} />{QUESTION_LABELS[q.type]}</span><div className="arcade-canvas-preview-actions">{onPhonePreview && <button id="arcade-question-phone-preview" type="button" className="studio-button" aria-label="Pratinjau soal ini di HP" onClick={() => onPhonePreview(q.id)} disabled={busy}><Icon name="smartphone" /><span>Coba di HP</span></button>}<button id="arcade-question-preview" type="button" className="studio-button" aria-label="Pratinjau soal ini" onClick={() => onPreview(q.id)} disabled={busy}><Icon name="play" /><span>Coba soal</span></button></div></div>
           {ARCADE_EDITOR_TYPES[q.type].family === 'puzzle' && <p className="arcade-canvas-hint">{ARCADE_EDITOR_TYPES[q.type].hint}</p>}
           {issues[selectedIndex] && <p className="arcade-question-issue"><Icon name="alert" />{issues[selectedIndex]}</p>}
           <ArcadeQuestionFields key={q.id} q={q} index={selectedIndex} timed={!draft.flow || draft.flow.mode === 'learn'} update={change} onAudioBusy={onAudioBusy} />

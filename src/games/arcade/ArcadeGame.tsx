@@ -18,7 +18,7 @@ import { ArcadePlayLayout } from './ArcadePlayLayout'
 import { GameViewport } from '../shared/GameViewport'
 import { usePracticeNavigation } from './use-practice-navigation'
 import { loadArcadeDrafts } from './drafts'
-import { ARCADE_PRACTICE_PACKS, ARCADE_TYPE_PRACTICES, isArcadePracticeSample, QUESTION_LABELS, practicePack, applyChallenge, createArcadeRun, instructions, nextArcadeRound, pauseArcade, remainingTime, resumeArcade, startArcadeRound, tickArcade, totalUnits, unitLabel, type ArcadePack, type ArcadeRun, type ChallengeCommand } from './engine'
+import { ARCADE_PRACTICE_PACKS, ARCADE_TYPE_PRACTICES, isArcadePracticeSample, QUESTION_LABELS, practicePack, applyChallenge, createArcadeRun, instructions, nextArcadeRound, pauseArcade, remainingTime, resumeArcade, startArcadeRound, tickArcade, totalUnits, unitLabel, validateArcadePack, type ArcadePack, type ArcadeRun, type ChallengeCommand } from './engine'
 import { fireArcadeConfetti } from './arcade-fx'
 import '../word-search/word-search.css'
 import '../../landing/landing.css'
@@ -56,7 +56,39 @@ function reducer(state: ViewState, action: Action): ViewState {
 }
 
 export function ArcadeGame(props: { previewPack?: ArcadePack; onExit?: () => void }) {
-  return <ArcadeAudioProvider>{props.previewPack ? <ArcadePractice {...props} /> : <ArcadePage />}</ArcadeAudioProvider>
+  const framePreview = !props.previewPack && new URLSearchParams(window.location.search).get('view') === 'preview-frame'
+  return <ArcadeAudioProvider>{props.previewPack ? <ArcadePractice {...props} /> : framePreview ? <ArcadeFramePreview /> : <ArcadePage />}</ArcadeAudioProvider>
+}
+
+function ArcadeFramePreview() {
+  const [payload, setPayload] = useState<{ pack: ArcadePack; startImmediately: boolean; nonce: number } | null>(null)
+  useEffect(() => {
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin || event.source !== window.parent) return
+      if (event.data?.type !== 'utiplay:arcade-preview') return
+      try {
+        const pack = validateArcadePack(event.data.pack)
+        const startImmediately = Boolean(event.data.startImmediately)
+        const nonce = typeof event.data.nonce === 'number' ? event.data.nonce : Date.now()
+        setPayload({ pack, startImmediately, nonce })
+      } catch {
+        // Ignore malformed preview messages.
+      }
+    }
+    window.addEventListener('message', onMessage)
+    if (window.parent !== window) {
+      window.parent.postMessage({ type: 'utiplay:arcade-preview-ready' }, window.location.origin)
+    }
+    return () => window.removeEventListener('message', onMessage)
+  }, [])
+  if (!payload) return <div className="ws-shell arcade-scrollbar arcade-mode arcade-mode-embedded"><main className="ws-main"><section className="am-card am-intro"><p>Menyiapkan pratinjau soal…</p></section></main></div>
+  return <ArcadePractice
+    key={payload.nonce}
+    previewPack={payload.pack}
+    startImmediately={payload.startImmediately}
+    skipExitConfirm
+    onExit={() => { window.parent.postMessage({ type: 'utiplay:arcade-preview-exit' }, window.location.origin) }}
+  />
 }
 
 function ArcadePage() {
@@ -82,7 +114,7 @@ function ArcadePage() {
   </main></div>
 }
 
-function ArcadePractice({ previewPack, onExit }: { previewPack?: ArcadePack; onExit?: () => void }) {
+function ArcadePractice({ previewPack, onExit, startImmediately = false, skipExitConfirm = false }: { previewPack?: ArcadePack; onExit?: () => void; startImmediately?: boolean; skipExitConfirm?: boolean }) {
   const params = new URLSearchParams(window.location.search)
   const draftId = previewPack ? null : params.get('draft')
   const demo = params.get('demo')
@@ -116,14 +148,18 @@ function ArcadePractice({ previewPack, onExit }: { previewPack?: ArcadePack; onE
     {!previewPack && <><a className="skip-link" href="#arcade-content">Lewati ke permainan</a><AppHeader current="games" /></>}
     <main className="ws-main" id="arcade-content">
       {source.pack
-        ? <ArcadeSession key={`${source.pack.id}-${source.pack.revision}-${replay}`} pack={source.pack} onExit={onExit} onReplay={() => setReplay((value) => value + 1)} onChooseSample={!previewPack && draftId === null ? chooseSample : undefined} />
+        ? <ArcadeSession key={`${source.pack.id}-${source.pack.revision}-${replay}`} pack={source.pack} startImmediately={startImmediately} skipExitConfirm={skipExitConfirm} onExit={onExit} onReplay={() => setReplay((value) => value + 1)} onChooseSample={!previewPack && draftId === null ? chooseSample : undefined} />
         : <section className="am-card am-intro"><h1>{source.error ? 'Draf belum terbuka' : 'Memuat draf Arcade…'}</h1>{source.error && <><p role="alert">{source.error}</p><div className="am-actions">{source.login ? <a className="ui-button ui-button-primary" href={playLoginUrl()}>Masuk ke UtiPlay</a> : <button type="button" className="ui-button" onClick={() => setAttempt((value) => value + 1)}>Coba lagi</button>}<a className="ui-button" href="/?view=studio&game=arcade">Buka Studio Arcade</a></div></>}</section>}
     </main>
   </div>
 }
 
-function ArcadeSession({ pack, onExit, onReplay, onChooseSample }: { pack: ArcadePack; onExit?: () => void; onReplay: () => void; onChooseSample?: (pack: ArcadePack) => void }) {
-  const [{ run, now, message }, dispatch] = useReducer(reducer, pack, (input) => ({ run: createArcadeRun(input), now: Date.now(), message: instructions(input.questions[0], input.flow) }))
+function ArcadeSession({ pack, onExit, onReplay, onChooseSample, startImmediately = false, skipExitConfirm = false }: { pack: ArcadePack; onExit?: () => void; onReplay: () => void; onChooseSample?: (pack: ArcadePack) => void; startImmediately?: boolean; skipExitConfirm?: boolean }) {
+  const [{ run, now, message }, dispatch] = useReducer(reducer, pack, (input) => {
+    const timestamp = Date.now()
+    const initial = createArcadeRun(input)
+    return { run: startImmediately ? startArcadeRound(initial, timestamp) : initial, now: timestamp, message: instructions(input.questions[0], input.flow) }
+  })
   const audio = useArcadeAudio()
   const [reviewOpen, setReviewOpen] = useState(false)
   const { confirm, leavePage } = useUi()
@@ -171,6 +207,7 @@ function ArcadeSession({ pack, onExit, onReplay, onChooseSample }: { pack: Arcad
   }, [run.phase, run.index, audio.controls])
   const start = () => { audio.controls.start(true); audio.controls.playStart(); dispatch({ type: 'start', now: Date.now() }) }
   const exitPreview = async () => {
+    if (skipExitConfirm && onExit) { onExit(); return }
     const wasPlaying = run.phase === 'playing'
     if (wasPlaying) pause()
     if (!active && run.phase !== 'round-result' || await confirm({ title: 'Keluar dari latihan?', message: 'Progres putaran ini akan hilang. Paketmu tetap tersedia.', confirmLabel: 'Keluar latihan', cancelLabel: 'Lanjut bermain' })) {

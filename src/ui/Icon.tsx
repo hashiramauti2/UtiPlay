@@ -41,6 +41,7 @@ const shapes = {
   volumeOff: <><path d="m11 4-6 5H2v6h3l6 5V4Z" /><path d="m16 9 6 6m-6 0 6-6" /></>,
   fullscreen: <path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5" />,
   minimize: <path d="M3 8h5V3m8 0v5h5M8 21v-5H3m18 0h-5v5" />,
+  smartphone: <><rect x="7" y="2" width="10" height="20" rx="2" /><path d="M12 18h.01" /></>,
   mirror: <><path d="M12 3v18M9 7 3 12l6 5V7Zm6 0 6 5-6 5V7Z" /></>,
 } satisfies Record<string, ReactNode>
 
