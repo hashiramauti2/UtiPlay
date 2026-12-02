@@ -36,7 +36,7 @@
 .am-access-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; border: 1px solid #42789c; background: #102d48; color: #9eeaff; font-size: 12px; font-weight: 800; }
 .am-access-pill svg { width: 14px; height: 14px; flex-shrink: 0; }
 .am-access-pill.is-scheduled { border-color: #8b7444; background: #362d1c; color: #ffe39c; }
-.am-access-pill.is-closed { border-color: #9e506c; background: #411f2e; color: #ffb9c5; }
+.am-access-pill.is-closed, .am-access-pill.is-locked { border-color: #9e506c; background: #411f2e; color: #ffb9c5; }
 .am-access-ongoing { margin: 0; font-size: 13px; line-height: 1.5; color: #d5ecff; }
 .am-launch-actions > .am-abandon-button { grid-column: 1 / -1; }
 .am-abandon-dialog { display: grid; gap: 14px; color: #dceaff; font-size: 14px; line-height: 1.6; }

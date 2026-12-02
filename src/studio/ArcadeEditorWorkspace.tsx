@@ -31,6 +31,7 @@ type Props = {
   attemptLimit: number | null; onAttemptLimit: (value: number | null) => void
   opensAtLocal: string; onOpensAtLocal: (value: string) => void
   closesAtLocal: string; onClosesAtLocal: (value: string) => void
+  isLocked: boolean; onIsLocked: (value: boolean) => void
   onDuplicatePublic?: () => void
   remote: ArcadeCloudPack | null; busy: boolean
   feedback: ReactNode
@@ -49,6 +50,7 @@ export function ArcadeEditorWorkspace(props: Props) {
     catch (error) { return error instanceof Error ? error.message : 'Periksa isi paket.' }
   }, [draft])
   const hasRestrictions =
+    props.isLocked ||
     props.attemptLimit != null ||
     props.opensAtLocal.trim() !== '' ||
     props.closesAtLocal.trim() !== '' ||
@@ -71,6 +73,7 @@ export function ArcadeEditorWorkspace(props: Props) {
     props.onAttemptLimit(null)
     props.onOpensAtLocal('')
     props.onClosesAtLocal('')
+    props.onIsLocked(false)
     setUnlockHint(true)
   }
   const scheduleSummary =
@@ -110,6 +113,15 @@ export function ArcadeEditorWorkspace(props: Props) {
               onOpensAtLocal={props.onOpensAtLocal}
               onClosesAtLocal={props.onClosesAtLocal}
             />
+            <label className="arcade-lock-toggle">
+              <input
+                type="checkbox"
+                checked={props.isLocked}
+                disabled={props.busy}
+                onChange={event => props.onIsLocked(event.target.checked)}
+              />
+              <span>Kunci akses tantangan sementara (tahan percobaan baru siswa)</span>
+            </label>
             {props.remote && (hasRestrictions || props.onDuplicatePublic) && (
               <div className="ar-access-presets">
                 {hasRestrictions && (
@@ -140,7 +152,7 @@ export function ArcadeEditorWorkspace(props: Props) {
       </div>}
       {step === 'questions' && <ArcadeQuestionWorkspace draft={draft} onChange={onChange} selectedId={props.selectedId} onSelect={onSelect} update={props.update} move={props.move} remove={props.remove} busy={props.busy} onAudioBusy={props.onAudioBusy} onPreview={props.onPreview} onPhonePreview={props.onPhonePreview} />}
       {step === 'review' && <div className="arcade-review-layout">
-        <section className="arcade-editor-card arcade-review-summary"><div className="arcade-review-cover"><ArcadeCoverArt cover={draft.cover ?? { preset: 'controller' }} /></div><h3>{draft.title || 'Paket tanpa nama'}</h3><p>{draft.description || 'Belum ada deskripsi.'}</p><dl><div><dt>Mata pelajaran</dt><dd>{props.subject || 'Belum diisi'}</dd></div><div><dt>Isi tantangan</dt><dd>{draft.questions.length} soal · {new Set(draft.questions.map(item => item.type)).size} jenis game</dd></div><div><dt>Mode permainan</dt><dd>{FLOW_LABELS[draft.flow?.mode ?? 'learn']}</dd></div><div><dt>Akses tantangan</dt><dd>{props.visibility === 'public' ? 'Tampil di lobby publik' : props.visibility === 'private' ? 'Pribadi' : 'Melalui tautan'}</dd></div><div><dt>Batas percobaan</dt><dd>{props.attemptLimit != null ? `Maksimal ${props.attemptLimit}× per akun` : 'Tidak dibatasi'}</dd></div><div><dt>Jadwal pengerjaan</dt><dd>{scheduleSummary}</dd></div></dl><button type="button" className="studio-button" onClick={() => changeStep('information')}>Edit informasi game</button></section>
+        <section className="arcade-editor-card arcade-review-summary"><div className="arcade-review-cover"><ArcadeCoverArt cover={draft.cover ?? { preset: 'controller' }} /></div><h3>{draft.title || 'Paket tanpa nama'}</h3><p>{draft.description || 'Belum ada deskripsi.'}</p><dl><div><dt>Mata pelajaran</dt><dd>{props.subject || 'Belum diisi'}</dd></div><div><dt>Isi tantangan</dt><dd>{draft.questions.length} soal · {new Set(draft.questions.map(item => item.type)).size} jenis game</dd></div><div><dt>Mode permainan</dt><dd>{FLOW_LABELS[draft.flow?.mode ?? 'learn']}</dd></div><div><dt>Akses tantangan</dt><dd>{props.visibility === 'public' ? 'Tampil di lobby publik' : props.visibility === 'private' ? 'Pribadi' : 'Melalui tautan'}{props.isLocked ? ' · Dikunci sementara' : ''}</dd></div><div><dt>Batas percobaan</dt><dd>{props.attemptLimit != null ? `Maksimal ${props.attemptLimit}× per akun` : 'Tidak dibatasi'}</dd></div><div><dt>Jadwal pengerjaan</dt><dd>{scheduleSummary}</dd></div></dl><button type="button" className="studio-button" onClick={() => changeStep('information')}>Edit informasi game</button></section>
         <div className="arcade-review-main">
           <section className="arcade-editor-card"><h3>{problem ? 'Ada isian yang perlu diperiksa' : 'Paket siap ditinjau'}</h3><p className="studio-help">{problem || 'Coba pratinjau untuk memeriksa permainan, lalu simpan perubahanmu.'}</p>{problem && <button type="button" className="studio-button" onClick={() => props.onProblem(new Error(problem), 'Periksa isi paket.')}>Perbaiki isian</button>}<ol className="arcade-review-questions">{draft.questions.map((item, index) => <li key={item.id}><button type="button" onClick={() => onSelect(item.id)}><span>{index + 1}. {item.title || 'Soal tanpa judul'}</span><small>{QUESTION_LABELS[item.type]}<Icon name="chevronRight" /></small></button></li>)}</ol></section>
           <section className="arcade-editor-card"><h3>{props.remote?.published_version ? `Versi terbit: ${props.remote.published_version}` : 'Terbitkan tantangan'}</h3><p className="studio-help">{props.remote ? 'Simpan perubahan paket, lalu terbitkan versi baru. Pratinjau selalu berupa latihan.' : 'Simpan ke akun untuk menerbitkan dan membagikan tantangan. Draf latihan tersimpan di browser ini.'}</p><details className="studio-inline-help"><summary>Aturan peringkat</summary><p>Ketepatan menentukan peringkat, lalu waktu aktif hingga milidetik untuk skor seri. Terbitkan ulang paket lama untuk memakai aturan ini. Rekor versi sebelumnya tetap tersimpan.</p></details>{props.remote?.published_version && props.remote.status === 'published' && <><a className="studio-button" href={'/?game=arcade&view=play&pack=' + encodeURIComponent(props.remote.id)}>Buka tantangan & leaderboard</a><div className="studio-field"><label htmlFor="arcade-share">Tautan tantangan</label><input id="arcade-share" readOnly value={window.location.origin + '/?game=arcade&view=play&pack=' + encodeURIComponent(props.remote.id)} onFocus={event => event.target.select()} /></div></>}</section>

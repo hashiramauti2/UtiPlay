@@ -19,6 +19,8 @@
 .arcade-editor-card > .studio-field + .studio-field, .arcade-editor-card > .studio-field-row { margin-top: 18px; }
 .arcade-editor .studio-field { min-width: 0; }
 .arcade-editor .studio-field input:not([type=checkbox], [type=radio]), .arcade-editor .studio-field select, .arcade-editor .studio-field textarea { width: 100%; min-width: 0; box-sizing: border-box; }
+.arcade-lock-toggle { display: inline-flex; align-items: center; gap: 9px; margin-top: 12px; font-size: 13px; color: var(--ink); cursor: pointer; }
+.arcade-lock-toggle input { width: 18px; height: 18px; margin: 0; accent-color: #36d8ed; }
 .arcade-editor textarea { resize: vertical; line-height: 1.55; }
 .arcade-editor input:not([type=checkbox], [type=radio]):focus-visible, .arcade-editor select:focus-visible, .arcade-editor textarea:focus-visible, .arcade-editor button:focus-visible { outline: 2px solid #44dcef; outline-offset: 3px; }
 .arcade-info-layout .am-editor-question, .arcade-info-layout .am-cover-editor { margin: 0; }

@@ -245,12 +245,14 @@ export function ArcadeOnline({ runId, onLobby, onStart, onHistory, reviewRequest
         <div className="am-finish-actions">
           {snapshot.access && !snapshot.access.can_start_new && !snapshot.access.ongoing_run ? (
             <button type="button" className="am-launch-play is-blocked" disabled>
-              <Icon name="clock" />
-              {snapshot.access.blocked_reason === 'attempt_limit_reached'
-                ? 'Kesempatan bermain habis'
-                : snapshot.access.blocked_reason === 'not_open_yet'
-                  ? 'Belum dibuka'
-                  : 'Waktu pengerjaan ditutup'}
+              <Icon name={snapshot.access.blocked_reason === 'pack_locked' ? 'lock' : 'clock'} />
+              {snapshot.access.blocked_reason === 'pack_locked'
+                ? 'Sedang dikunci guru'
+                : snapshot.access.blocked_reason === 'attempt_limit_reached'
+                  ? 'Kesempatan bermain habis'
+                  : snapshot.access.blocked_reason === 'not_open_yet'
+                    ? 'Belum dibuka'
+                    : 'Waktu pengerjaan ditutup'}
             </button>
           ) : snapshot.access?.ongoing_run ? (
             <button type="button" className="am-launch-play" onClick={() => onStart(snapshot.access!.ongoing_run!.id)}>

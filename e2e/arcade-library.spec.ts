@@ -18,6 +18,13 @@ async function library(page: Page, options: { delayed?: Promise<void>; fail?: ()
     for (const pack of packs) if (ids.includes(pack.id)) pack.status = 'archived'
     await route.fulfill({ json: { data: { archived_ids: ids, changed_count: ids.length } } })
   })
+  await page.route(API + '/api/v1/utiplay/arcade/packs/*/access', async route => {
+    const id = new URL(route.request().url()).pathname.split('/').at(-2)!
+    const body = route.request().postDataJSON() as Record<string, unknown>
+    const pack = packs.find(item => item.id === id)!
+    Object.assign(pack, body, { revision: (pack.revision ?? 1) + 1 })
+    await route.fulfill({ json: { data: pack } })
+  })
   await page.route(API + '/api/v1/utiplay/arcade/packs/*/archive', async route => {
     const id = new URL(route.request().url()).pathname.split('/').at(-2)!
     singles.push(id)
@@ -112,4 +119,82 @@ test('failed bulk archive keeps choices for retry and the card menu still archiv
   await card.getByRole('button', { name: 'Arsipkan', exact: true }).click()
   await page.getByRole('dialog', { name: 'Arsipkan 1 paket?', exact: true }).getByRole('button', { name: 'Arsipkan', exact: true }).click()
   await expect.poll(() => singles).toEqual(['library-2'])
+})
+
+test('quick lock and unlock button on published card toggles is_locked, badge, and filter', async ({ page }) => {
+  const { packs } = await library(page)
+  const target = packs[0]
+  const card = page.locator('.al-card').filter({ hasText: target.title })
+  const lockBtn = card.getByRole('button', { name: 'Kunci akses ' + target.title, exact: true })
+  await expect(lockBtn).toHaveAttribute('aria-pressed', 'false')
+
+  await lockBtn.click()
+  await expect(page.getByRole('status').filter({ hasText: 'dikunci' })).toBeVisible()
+  await expect(card).toHaveClass(/is-locked/)
+  await expect(card.locator('.al-card-badge')).toContainText('Dikunci')
+
+  const unlockBtn = card.getByRole('button', { name: 'Buka akses ' + target.title, exact: true })
+  await expect(unlockBtn).toHaveAttribute('aria-pressed', 'true')
+
+  await page.getByLabel('Status paket', { exact: true }).selectOption('locked')
+  await expect(page.getByRole('list', { name: 'Daftar paket akun', exact: true }).locator('.al-card')).toHaveCount(1)
+
+  await unlockBtn.click()
+  await expect(page.getByRole('status').filter({ hasText: 'dibuka kembali' })).toBeVisible()
+  await page.getByLabel('Status paket', { exact: true }).selectOption('active')
+  await expect(card).not.toHaveClass(/is-locked/)
+  await expect(card.getByRole('button', { name: 'Kunci akses ' + target.title, exact: true })).toHaveAttribute('aria-pressed', 'false')
+})
+
+test('locked pack remains visible in student lobby with clear locked state', async ({ page }) => {
+  await mockUi(page)
+  const lockedPack = {
+    id: 'locked-sumatif',
+    title: 'KISI-KISI SUMATIF AKHIR INFORMATIKA',
+    description: 'Simulasi terkunci.',
+    subject: 'Informatika',
+    version: 1,
+    questions_count: 50,
+    types: ['multiple-choice'],
+    ruleset: 'arcade.competitive.v6',
+    flow: { mode: 'learn', seconds: 60, bonusSeconds: 0, bonusCapSeconds: 0 },
+    is_locked: true,
+    schedule_status: 'always',
+    my_access: {
+      attempt_limit: null,
+      extra_attempts: 0,
+      max_attempts: null,
+      used_attempts: 0,
+      finished_attempts: 0,
+      abandoned_attempts: 0,
+      expired_attempts: 0,
+      remaining_attempts: null,
+      opens_at: null,
+      closes_at: null,
+      is_locked: true,
+      extended_until: null,
+      effective_closes_at: null,
+      schedule_status: 'always',
+      can_start_new: false,
+      can_abandon_and_start: false,
+      blocked_reason: 'pack_locked',
+      ongoing_run: null,
+      ready_run_id: null,
+    },
+  }
+  await page.route(API + '/api/v1/utiplay/arcade/catalog?*', route => route.fulfill({
+    json: { data: [lockedPack], meta: { page: 1, last_page: 1, total: 1, subjects: ['Informatika'] } },
+  }))
+  await page.route(API + '/api/v1/utiplay/arcade/catalog/' + lockedPack.id + '/leaderboard*', route => route.fulfill({
+    json: { data: { version: 1, ruleset: 'arcade.competitive.v6', entries: [], me: null } },
+  }))
+
+  await page.goto('/?game=arcade&view=play')
+  const card = page.locator('[data-arcade-pack="locked-sumatif"]')
+  await expect(card).toContainText('Dikunci guru')
+  await card.getByRole('button', { name: 'Terkunci: ' + lockedPack.title, exact: true }).click()
+
+  await expect(page.getByRole('heading', { name: lockedPack.title })).toBeVisible()
+  await expect(page.locator('.am-access-pill.is-locked')).toHaveText(/Dikunci guru/)
+  await expect(page.getByRole('button', { name: 'Sedang dikunci guru', exact: true })).toBeDisabled()
 })

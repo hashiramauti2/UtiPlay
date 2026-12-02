@@ -75,7 +75,8 @@ function ArcadeEditor({ owner, packId, onOpen, onExit, initialPack, navigation }
   const [attemptLimit, setAttemptLimit] = useState<number | null>(initialPack?.attempt_limit ?? null)
   const [opensAtLocal, setOpensAtLocal] = useState(() => toLocalDateTimeInput(initialPack?.opens_at))
   const [closesAtLocal, setClosesAtLocal] = useState(() => toLocalDateTimeInput(initialPack?.closes_at))
-  const [metaBaseline, setMetaBaseline] = useState(JSON.stringify([subject, visibility, attemptLimit, opensAtLocal, closesAtLocal]))
+  const [isLocked, setIsLocked] = useState(!!initialPack?.is_locked)
+  const [metaBaseline, setMetaBaseline] = useState(JSON.stringify([subject, visibility, attemptLimit, opensAtLocal, closesAtLocal, isLocked]))
   const [busy, setBusy] = useState(false)
   const [coverBusy, setCoverBusy] = useState(false)
   const [audioBusy, setAudioBusy] = useState(false)
@@ -84,7 +85,7 @@ function ArcadeEditor({ owner, packId, onOpen, onExit, initialPack, navigation }
     mounted.current = true
     return () => { mounted.current = false }
   }, [])
-  const dirty = !!draft && (isNew || audioBusy || coverBusy || JSON.stringify(draft) !== baseline || JSON.stringify([subject, visibility, attemptLimit, opensAtLocal, closesAtLocal]) !== metaBaseline)
+  const dirty = !!draft && (isNew || audioBusy || coverBusy || JSON.stringify(draft) !== baseline || JSON.stringify([subject, visibility, attemptLimit, opensAtLocal, closesAtLocal, isLocked]) !== metaBaseline)
   const { requestNavigation, confirm } = useUi()
   useUnsavedChanges(dirty)
   const selectQuestion = (id: string) => {
@@ -116,15 +117,16 @@ function ArcadeEditor({ owner, packId, onOpen, onExit, initialPack, navigation }
       const opensIso = fromLocalDateTimeInput(opensAtLocal)
       const closesIso = fromLocalDateTimeInput(closesAtLocal)
       if (opensIso && closesIso && new Date(closesIso).getTime() <= new Date(opensIso).getTime()) throw new Error('Jam berakhir harus lebih lambat daripada jam mulai.')
-      const saved = await arcadeApi.save(remote?.id ?? null, packOf(draft), subject, visibility, remote?.revision, { attempt_limit: attemptLimit, opens_at: opensIso, closes_at: closesIso })
+      const saved = await arcadeApi.save(remote?.id ?? null, packOf(draft), subject, visibility, remote?.revision, { attempt_limit: attemptLimit, opens_at: opensIso, closes_at: closesIso, is_locked: isLocked })
       if (!mounted.current) return
       const next = draftOf(saved)
       const nextOpens = toLocalDateTimeInput(saved.opens_at)
       const nextCloses = toLocalDateTimeInput(saved.closes_at)
       const nextLimit = saved.attempt_limit ?? null
+      const nextLocked = !!saved.is_locked
       setRemote(saved); setDraft(next); setBaseline(JSON.stringify(next))
-      setAttemptLimit(nextLimit); setOpensAtLocal(nextOpens); setClosesAtLocal(nextCloses)
-      setMetaBaseline(JSON.stringify([subject, visibility, nextLimit, nextOpens, nextCloses]))
+      setAttemptLimit(nextLimit); setOpensAtLocal(nextOpens); setClosesAtLocal(nextCloses); setIsLocked(nextLocked)
+      setMetaBaseline(JSON.stringify([subject, visibility, nextLimit, nextOpens, nextCloses, nextLocked]))
       setNotice('Paket tersimpan di akun. Terbitkan ketika siap dimainkan siswa.')
       if (!initialPack) onOpen('cloud:' + saved.id)
     } catch (problem) { if (mounted.current) showProblem(problem, 'Paket belum dapat disimpan ke akun. Perubahan tetap ada di formulir.') }
@@ -237,7 +239,7 @@ function ArcadeEditor({ owner, packId, onOpen, onExit, initialPack, navigation }
     </header>
     {draft && <form id="arcade-editor-form" noValidate onSubmit={save} onChange={() => { setNotice(''); setError('') }} className="studio-editor-form" aria-busy={locked}>
       <fieldset disabled={locked} className="am-editor-fields">
-      <ArcadeEditorWorkspace draft={draft} onChange={setDraft} step={step} onStep={setStep} selectedId={selectedId} onSelect={selectQuestion} update={update} move={move} remove={remove} subject={subject} onSubject={setSubject} visibility={visibility} onVisibility={setVisibility} attemptLimit={attemptLimit} onAttemptLimit={setAttemptLimit} opensAtLocal={opensAtLocal} onOpensAtLocal={setOpensAtLocal} closesAtLocal={closesAtLocal} onClosesAtLocal={setClosesAtLocal} onDuplicatePublic={remote ? () => { void duplicateForPublic() } : undefined} remote={remote} busy={locked} onCoverBusy={setCoverBusy} onAudioBusy={setAudioBusy} onProblem={showProblem} onPreview={(id) => openPreview(id, 'fullscreen')} onPhonePreview={(id) => openPreview(id, 'phone')} feedback={<>{audioBusy && <p className="studio-notice" role="status">Menyiapkan media soal…</p>}{error && <p className="studio-error" role="alert">{error}</p>}{notice && <p className="studio-notice" role="status">{notice}</p>}</>} />
+      <ArcadeEditorWorkspace draft={draft} onChange={setDraft} step={step} onStep={setStep} selectedId={selectedId} onSelect={selectQuestion} update={update} move={move} remove={remove} subject={subject} onSubject={setSubject} visibility={visibility} onVisibility={setVisibility} attemptLimit={attemptLimit} onAttemptLimit={setAttemptLimit} opensAtLocal={opensAtLocal} onOpensAtLocal={setOpensAtLocal} closesAtLocal={closesAtLocal} onClosesAtLocal={setClosesAtLocal} isLocked={isLocked} onIsLocked={setIsLocked} onDuplicatePublic={remote ? () => { void duplicateForPublic() } : undefined} remote={remote} busy={locked} onCoverBusy={setCoverBusy} onAudioBusy={setAudioBusy} onProblem={showProblem} onPreview={(id) => openPreview(id, 'fullscreen')} onPhonePreview={(id) => openPreview(id, 'phone')} feedback={<>{audioBusy && <p className="studio-notice" role="status">Menyiapkan media soal…</p>}{error && <p className="studio-error" role="alert">{error}</p>}{notice && <p className="studio-notice" role="status">{notice}</p>}</>} />
       </fieldset>
     </form>}
     {!draft && error && <p className="studio-error" role="alert">{error}</p>}

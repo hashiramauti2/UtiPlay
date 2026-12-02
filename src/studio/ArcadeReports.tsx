@@ -215,6 +215,7 @@ function ArcadeReportList() {
                     {pack.published_version != null ? ` · v${pack.published_version}` : ''}
                   </span>
                   <span className="tr-badge">{VISIBILITY_LABELS[pack.visibility] ?? pack.visibility}</span>
+                  {pack.is_locked && <span className="tr-badge is-locked">Dikunci</span>}
                   <span className="tr-badge">{FLOW_LABELS[pack.mode] ?? pack.mode}</span>
                   {pack.attempt_limit != null && <span className="tr-badge">Maks {pack.attempt_limit}×</span>}
                   {pack.schedule_status && pack.schedule_status !== 'always' && (
@@ -567,6 +568,7 @@ function ArcadeReportDetail({ packId }: { packId: string }) {
             </span>
             <span className="tr-badge">Jadwal: {describePackSchedule(report.pack)}</span>
             <span className="tr-badge">{VISIBILITY_LABELS[report.pack.visibility] ?? report.pack.visibility}</span>
+            {report.pack.is_locked && <span className="tr-badge is-locked">Dikunci sementara</span>}
           </div>
           {report.pack.can_manage_access && (
             <button type="button" className="studio-button" onClick={() => setAccessDialogOpen(true)}>

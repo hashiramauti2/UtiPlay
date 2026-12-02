@@ -28,12 +28,13 @@ export type ArcadePlayerAccess = {
   remaining_attempts: number | null
   opens_at: string | null
   closes_at: string | null
+  is_locked?: boolean
   extended_until: string | null
   effective_closes_at: string | null
   schedule_status: ArcadeScheduleStatus
   can_start_new: boolean
   can_abandon_and_start: boolean
-  blocked_reason: 'not_open_yet' | 'schedule_closed' | 'attempt_limit_reached' | null
+  blocked_reason: 'pack_locked' | 'not_open_yet' | 'schedule_closed' | 'attempt_limit_reached' | null
   ongoing_run: ArcadeOngoingRun | null
   ready_run_id: string | null
 }
@@ -46,6 +47,7 @@ export type ArcadeCloudPack = ArcadePack & {
   attempt_limit?: number | null
   opens_at?: string | null
   closes_at?: string | null
+  is_locked?: boolean
   schedule_status?: ArcadeScheduleStatus
 }
 export type ArcadeCloudSummary = Omit<ArcadeCloudPack, 'questions'>
@@ -63,6 +65,7 @@ export type ArcadeCatalogPack = {
   attempt_limit?: number | null
   opens_at?: string | null
   closes_at?: string | null
+  is_locked?: boolean
   schedule_status?: ArcadeScheduleStatus
   my_access?: ArcadePlayerAccess | null
 }
@@ -110,6 +113,7 @@ export type ArcadeReportPackSummary = {
   attempt_limit?: number | null
   opens_at?: string | null
   closes_at?: string | null
+  is_locked?: boolean
   schedule_status?: ArcadeScheduleStatus
   questions_count: number
   students_count: number
@@ -201,6 +205,7 @@ export type ArcadePackReport = {
     attempt_limit?: number | null
     opens_at?: string | null
     closes_at?: string | null
+    is_locked?: boolean
     schedule_status?: ArcadeScheduleStatus
     versions: ArcadeReportVersion[]
   }
@@ -344,7 +349,7 @@ export const arcadeApi = {
     subject: string,
     visibility: ArcadeVisibility,
     revision?: number,
-    access?: { attempt_limit?: number | null; opens_at?: string | null; closes_at?: string | null },
+    access?: { attempt_limit?: number | null; opens_at?: string | null; closes_at?: string | null; is_locked?: boolean },
   ) =>
     playApi.writeArcade<Data<ArcadeCloudPack>>(
       '/packs' + (id ? '/' + pathId(id) : ''),
@@ -369,6 +374,7 @@ export const arcadeApi = {
       attempt_limit?: number | null
       opens_at?: string | null
       closes_at?: string | null
+      is_locked?: boolean
     },
   ) => playApi.writeArcade<Data<ArcadeCloudPack>>('/packs/' + pathId(id) + '/access', input).then((v) => v.data),
   duplicate: (id: string, input: { title?: string; visibility?: ArcadeVisibility } = {}) =>

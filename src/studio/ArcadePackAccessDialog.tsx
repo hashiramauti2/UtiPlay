@@ -22,6 +22,7 @@ export type AccessEditablePack = {
   attempt_limit?: number | null
   opens_at?: string | null
   closes_at?: string | null
+  is_locked?: boolean
 }
 
 type Props = {
@@ -79,11 +80,13 @@ function AccessDialogForm({
   const [attemptLimit, setAttemptLimit] = useState<number | null>(pack.attempt_limit ?? null)
   const [opensAtLocal, setOpensAtLocal] = useState(() => toLocalDateTimeInput(pack.opens_at))
   const [closesAtLocal, setClosesAtLocal] = useState(() => toLocalDateTimeInput(pack.closes_at))
+  const [isLocked, setIsLocked] = useState<boolean>(!!pack.is_locked)
   const [unlockNotice, setUnlockNotice] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
   const hasLimits =
+    isLocked ||
     attemptLimit !== null ||
     opensAtLocal.trim() !== '' ||
     closesAtLocal.trim() !== '' ||
@@ -107,6 +110,7 @@ function AccessDialogForm({
         attempt_limit: attemptLimit,
         opens_at: opensIso,
         closes_at: closesIso,
+        is_locked: isLocked,
       })
       onSaved(updated)
     } catch (problem) {
@@ -121,6 +125,7 @@ function AccessDialogForm({
     setAttemptLimit(null)
     setOpensAtLocal('')
     setClosesAtLocal('')
+    setIsLocked(false)
     setUnlockNotice(true)
     setError('')
   }
@@ -212,6 +217,16 @@ function AccessDialogForm({
             <option value="private">Pribadi</option>
           </select>
         </div>
+
+        <label className="ar-checkbox">
+          <input
+            type="checkbox"
+            checked={isLocked}
+            disabled={busy}
+            onChange={(event) => setIsLocked(event.target.checked)}
+          />
+          <span>Kunci akses tantangan sementara (tahan percobaan baru siswa tanpa mengubah visibilitas)</span>
+        </label>
 
         <ArcadeAccessFields
           idPrefix="quick-access"

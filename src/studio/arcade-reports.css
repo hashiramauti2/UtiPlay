@@ -41,6 +41,7 @@
 .ar-question-row p { margin:4px 0 0; font-size:12px; color:#c6d6e5; overflow-wrap:anywhere; }
 .ar-pagination { display:flex; justify-content:center; align-items:center; gap:12px; flex-wrap:wrap; }
 .ar-pagination span { font-size:13px; color:var(--ink-dim); }
+.tr-badge.is-locked { color:#ffd387; border-color:#8a6a2f; background:#3a2713; }
 @media (max-width:1050px) { .ar-filters { grid-template-columns:repeat(2,minmax(0,1fr)); } .ar-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media (max-width:640px) {
   .ar-list-filters { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; align-items:end; }
