@@ -37,7 +37,7 @@ export function questionDraftOf(question: ArcadeQuestion): ArcadeQuestionDraft {
     case 'word-search': return { ...draft, difficulty: question.difficulty, words: question.words.join('\n') }
     case 'memory': case 'matching': return { ...draft, pairs: question.pairs.map((p) => `${p.left}|${p.right}`).join('\n'), pairRefs: question.pairs }
     case 'multiple-choice': case 'image-quiz': case 'audio-quiz': return { ...draft, prompt: question.prompt, options: question.options.join('\n'), answer: question.answer, imageUrl: question.imageUrl ?? draft.imageUrl, imageAlt: question.imageAlt ?? draft.imageAlt, audioUrl: question.audioUrl ?? (question.type === 'audio-quiz' ? SAMPLE_AUDIO_URL : '') }
-    case 'true-false': return { ...draft, prompt: question.prompt, truth: question.answer }
+    case 'true-false': return { ...draft, prompt: question.prompt, truth: question.answer, imageUrl: question.imageUrl ?? draft.imageUrl, imageAlt: question.imageAlt ?? draft.imageAlt }
     case 'scramble': return { ...draft, sentence: question.tokens.join(' ') }
     case 'fill': return { ...draft, sentence: question.sentence, distractors: question.distractors.join('\n') }
     case 'grouping': return { ...draft, groups: question.groups.map((g) => `${g.title}|${g.items.join(', ')}`).join('\n'), groupRefs: question.groups.map((g) => ({ id: g.id, title: g.title })) }
@@ -46,11 +46,11 @@ export function questionDraftOf(question: ArcadeQuestion): ArcadeQuestionDraft {
 export function draftOf(pack: ArcadePack): ArcadeDraft { return { ...pack, questions: pack.questions.map(questionDraftOf) } }
 export function packOf(draft: ArcadeDraft): ArcadePack {
   for (const [index, question] of draft.questions.entries()) {
-    const promptLimit = question.type === 'image-quiz' || question.type === 'audio-quiz' ? 120 : 240
+    const promptLimit = question.type === 'image-quiz' || question.type === 'audio-quiz' ? 240 : 500
     if (['multiple-choice', 'image-quiz', 'audio-quiz', 'true-false'].includes(question.type) && question.prompt.trim().length > promptLimit) {
-      throw new Error(`Soal ${index + 1}: pertanyaan maksimal ${promptLimit} karakter agar terbaca di HP.`)
+      throw new Error(`Soal ${index + 1}: pertanyaan maksimal ${promptLimit} karakter agar tetap nyaman dibaca.`)
     }
-    const optionLimit = question.type === 'image-quiz' || question.type === 'audio-quiz' ? 60 : 80
+    const optionLimit = question.type === 'image-quiz' || question.type === 'audio-quiz' ? 120 : 200
     if (['multiple-choice', 'image-quiz', 'audio-quiz'].includes(question.type) && question.options.split(/\r?\n/).some(option => option.trim().length > optionLimit)) {
       throw new Error(`Soal ${index + 1}: setiap pilihan jawaban maksimal ${optionLimit} karakter.`)
     }
@@ -69,8 +69,14 @@ export function packOf(draft: ArcadeDraft): ArcadePack {
     switch (q.type) {
       case 'word-search': return { ...base, difficulty: q.difficulty, words: words(q.words) }
       case 'memory': case 'matching': return { ...base, pairs: lines(q.pairs).map((line, index) => { const [rawLeft, ...rawRight] = line.split('|'); const left = rawLeft.trim(); const right = rawRight.join('|').trim(); return { id: q.pairRefs.find((p) => p.left === left && p.right === right)?.id ?? nextId(`pair-${index + 1}`), left, right } }) }
-      case 'multiple-choice': case 'image-quiz': case 'audio-quiz': return { ...base, prompt: q.prompt, options: arcadeChoiceRows(q.options).map((option) => option.trim()), answer: q.answer, ...(q.type === 'image-quiz' ? { imageUrl: q.imageUrl.trim(), imageAlt: q.imageAlt } : {}), ...(q.type === 'audio-quiz' ? { audioUrl: q.audioUrl } : {}) }
-      case 'true-false': return { ...base, prompt: q.prompt, answer: q.truth }
+      case 'multiple-choice': case 'image-quiz': case 'audio-quiz': {
+        const hasImage = q.imageUrl.trim() !== ''
+        return { ...base, prompt: q.prompt, options: arcadeChoiceRows(q.options).map((option) => option.trim()), answer: q.answer, ...(q.type === 'image-quiz' || q.type === 'multiple-choice' && hasImage ? { imageUrl: q.imageUrl.trim(), imageAlt: q.imageAlt } : {}), ...(q.type === 'audio-quiz' ? { audioUrl: q.audioUrl } : {}) }
+      }
+      case 'true-false': {
+        const hasImage = q.imageUrl.trim() !== ''
+        return { ...base, prompt: q.prompt, answer: q.truth, ...(hasImage ? { imageUrl: q.imageUrl.trim(), imageAlt: q.imageAlt } : {}) }
+      }
       case 'scramble': return { ...base, tokens: q.sentence.trim().split(/\s+/).filter(Boolean) }
       case 'fill': return { ...base, sentence: q.sentence, distractors: words(q.distractors) }
       case 'grouping': return { ...base, groups: lines(q.groups).map((line, index) => { const [rawTitle, ...items] = line.split('|'); const title = rawTitle.trim(); return { id: q.groupRefs.find((group) => group.title === title)?.id ?? nextId(`group-${index + 1}`), title, items: words(items.join('|')) } }) }

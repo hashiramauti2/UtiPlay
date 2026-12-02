@@ -12,12 +12,21 @@
 .ap-phone [data-floor-copy] { position: relative; }
 .ap-phone [data-floor-copy]::before {
   content: attr(data-floor-copy); visibility: hidden; display: block; width: 100%; flex-shrink: 0;
-  font-size: 10px; line-height: inherit; white-space: pre-wrap; overflow-wrap: anywhere;
+  font-size: 13px; line-height: inherit; white-space: pre-wrap; overflow-wrap: anywhere;
 }
 .ap-phone .ap-input [data-floor-copy] > [data-fit-text] {
   position: absolute; top: 50%; left: 0; transform: translateY(-50%); width: 100%; margin: 0;
 }
-.ap-phone .ap-input [data-dense] { --fit-max: 10; }
+.ap-phone .ap-input [data-dense] { --fit-max: 16; }
+.ap-phone .ap-input [data-dense]::before { font-size: 14px; }
+@media (max-width: 370px), (max-height: 580px) {
+  .ap-phone [data-floor-copy]:not([data-dense]) { --fit-min: 10; }
+  .ap-phone [data-floor-copy]:not([data-dense])::before { font-size: 10px; }
+}
+@media (max-height: 360px) {
+  .ap-phone .ap-input [data-dense] { --fit-max: 10; --fit-min: 10; }
+  .ap-phone .ap-input [data-dense]::before { font-size: 10px; }
+}
 .ap-phone .ap-input .ap-prompt { width: 100%; height: auto; min-height: min-content; align-self: stretch; padding: 0; line-height: 1.35; font-weight: 650; }
 .ap-phone .ap-input :is(.mc-question-panel, .tf-statement-panel, .iq-question, .aq-question) { flex: 1 0 auto; }
 .ap-phone .ap-input :is(.mc-options, .tf-options) { flex: 2 0 auto; }
@@ -51,6 +60,8 @@
 .ap-phone .tf-card { padding: 6px; border-radius: 10px; gap: 8px; }
 .ap-phone .tf-card > .ui-icon { width: 24px; height: 24px; }
 .ap-phone .iq-challenge .ap-picture { grid-template: clamp(68px, 17dvh, 148px) 36px / minmax(0, 1fr); gap: 4px; }
+.ap-phone :is(.mc-picture, .tf-picture) { flex: 0 0 auto; height: clamp(130px, 24dvh, 220px); }
+.ap-phone :is(.mc-picture, .tf-picture) .am-quiz-image { height: 100%; }
 .ap-phone .aq-challenge .aq-player { padding: 6px; }
 .ap-phone .aq-challenge .aq-signal { display: none; }
 .ap-phone .ap-inline-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(94px, 100%), 1fr)); gap: 4px; }
@@ -151,8 +162,10 @@
 }
 @media (max-height: 480px) and (min-width: 500px) {
   .ap-phone .ap-input .iq-challenge.has-image { height: 100%; min-height: 0; grid-template-rows: minmax(0, .4fr) minmax(0, 1fr); }
+  .ap-phone .ap-input .iq-challenge.has-image:has([data-dense]),
+  .arcade-play.ap-phone .ap-input .aq-challenge:has([data-dense]) { height: auto; min-height: 100%; grid-template-rows: auto minmax(min-content, 1fr); }
   .ap-phone .iq-challenge .ap-picture { min-height: 0; grid-template-rows: minmax(0, 1fr) 32px; }
-  .ap-phone .ap-input :is(.iq-options, .aq-options) { min-height: 0; grid-auto-rows: minmax(0, 1fr); }
+  .ap-phone .ap-input :is(.iq-options, .aq-options) { min-height: 0; grid-auto-rows: minmax(min-content, 1fr); }
   .ap-phone .ap-input :is(.iq-prompt, .aq-prompt, .iq-options .ap-tile-text, .aq-options .ap-tile-text) { min-height: 0; line-height: 1.15; }
   .ap-phone .ap-input :is(.iq-prompt, .aq-prompt) .am-question-prompt { line-height: 1.15; }
 }

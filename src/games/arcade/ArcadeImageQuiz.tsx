@@ -3,6 +3,7 @@ import { Icon } from '../../ui/Icon'
 import { ReadMore } from './ArenaContent'
 import { ArcadeChoiceCard } from './ArcadeChoiceCard'
 import { ArcadePrompt } from './ArcadePrompt'
+import { resolveArcadeImageUrl } from './image-source'
 import type { ArcadeRun, ChallengeCommand, ChoiceQuestion } from './engine'
 
 export function ArcadeImageQuiz({ question, run, onAction }: { question: ChoiceQuestion; run: ArcadeRun; onAction: (command: ChallengeCommand) => void }) {
@@ -10,11 +11,12 @@ export function ArcadeImageQuiz({ question, run, onAction }: { question: ChoiceQ
   const order = run.orders[run.index]
   const longAnswers = question.options.some((text) => text.length > 48)
   const blur = `blur(${run.hintUsed ? 5 : 18}px)`
+  const imageSrc = resolveArcadeImageUrl(question.imageUrl)
   return <div className={`am-choice-challenge has-image iq-challenge${longAnswers ? ' iq-long-answers' : ''}${question.prompt.length > 180 ? ' iq-long-prompt' : ''}`} style={{ '--mc-count': order.length, '--mc-rows': Math.ceil(order.length / 2) } as CSSProperties}>
     <div className="ap-picture">
       <div className="am-quiz-image">{imageError ? <p role="alert">Gambar belum dapat dimuat. Periksa sumber gambar pada paket.</p> : <>
-        <img src={question.imageUrl} alt={question.imageAlt} style={{ filter: blur }} onError={() => setImageError(true)} />
-        <div className="ap-image-inspect"><ReadMore title="Amati gambar" label="Lihat gambar"><img src={question.imageUrl} alt={question.imageAlt} style={{ filter: blur }} /></ReadMore></div>
+        <img src={imageSrc} alt={question.imageAlt} style={{ filter: blur }} onError={() => setImageError(true)} />
+        <div className="ap-image-inspect"><ReadMore title="Amati gambar" label="Lihat gambar"><img src={imageSrc} alt={question.imageAlt} style={{ filter: blur }} /></ReadMore></div>
       </>}</div>
       <button type="button" className="ui-button am-image-clue" disabled={run.hintUsed || imageError} onClick={() => onAction({ kind: 'hint' })}><Icon name="bolt" />{run.accuracyScoring ? run.hintUsed ? 'Petunjuk dipakai' : 'Buka petunjuk' : run.hintUsed ? 'Petunjuk dipakai · −50 poin' : 'Buka petunjuk · −50 poin'}</button>
     </div>

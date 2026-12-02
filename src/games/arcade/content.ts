@@ -1,6 +1,7 @@
 import { DIFFICULTIES, parseCustomWords, type Difficulty } from '../word-search/engine'
 import { validateArcadeCover, type ArcadeCover } from './covers'
 import { SAMPLE_AUDIO_URL, validAudioSource } from './audio-source'
+import { isRuntimeImagePath, isStoredImagePath } from './image-source'
 
 type BaseQuestion = { id: string; title: string; seconds: number; stageStart?: boolean; stageSeconds?: number; explanation?: string }
 export type ArcadeFlow = { mode: 'sprint' | 'staged' | 'learn'; seconds: number; bonusSeconds: number; bonusCapSeconds: number }
@@ -10,7 +11,7 @@ export type WordSearchQuestion = BaseQuestion & { type: 'word-search'; difficult
 export type Pair = { id: string; left: string; right: string }
 export type PairQuestion = BaseQuestion & { type: 'memory' | 'matching'; pairs: Pair[] }
 export type ChoiceQuestion = BaseQuestion & { type: 'multiple-choice' | 'image-quiz' | 'audio-quiz'; prompt: string; options: string[]; answer: number; imageUrl?: string; imageAlt?: string; audioUrl?: string }
-export type TrueFalseQuestion = BaseQuestion & { type: 'true-false'; prompt: string; answer: boolean }
+export type TrueFalseQuestion = BaseQuestion & { type: 'true-false'; prompt: string; answer: boolean; imageUrl?: string; imageAlt?: string }
 export type ScrambleQuestion = BaseQuestion & { type: 'scramble'; tokens: string[] }
 export type FillQuestion = BaseQuestion & { type: 'fill'; sentence: string; distractors: string[] }
 export type GroupQuestion = BaseQuestion & { type: 'grouping'; groups: { id: string; title: string; items: string[] }[] }
@@ -69,6 +70,7 @@ function strings(value: unknown, min: number, max: number, length = 160): value 
 function unique(values: string[]): boolean { return new Set(values.map((v) => v.trim().toLocaleLowerCase())).size === values.length }
 export function validImageSource(value: unknown): value is string {
   if (typeof value !== 'string' || value.length > 1_400_000) return false
+  if (isStoredImagePath(value) || isRuntimeImagePath(value)) return true
   if (/^data:image\/(png|jpeg|webp);base64,[a-zA-Z0-9+/=]+$/.test(value)) return true
   if (/^\/assets\/[a-zA-Z0-9/_ .%-]+\.(png|jpg|jpeg|webp|svg)$/i.test(value)) return true
   try { const url = new URL(value); return url.protocol === 'https:' && !url.username && !url.password } catch { return false }
@@ -102,13 +104,17 @@ export function validateArcadePack(value: unknown): ArcadePack {
         }
         case 'multiple-choice': case 'image-quiz': case 'audio-quiz': {
           if (!text(q.prompt, 500) || !strings(q.options, 2, 4, 200) || !unique(q.options) || !Number.isInteger(q.answer) || (q.answer as number) < 0 || (q.answer as number) >= q.options.length) throw new Error('Isi pertanyaan, 2–4 pilihan berbeda (maksimal 200 karakter per pilihan), dan kunci jawaban yang tersedia.')
-          if (q.type === 'image-quiz' && (!validImageSource(q.imageUrl) || !text(q.imageAlt, 160))) throw new Error('Tambahkan gambar HTTPS/unggahan PNG, JPG, atau WebP dan deskripsi gambarnya.')
+          const hasImage = typeof q.imageUrl === 'string' && q.imageUrl.trim() !== ''
+          if ((q.type === 'image-quiz' || hasImage) && (!validImageSource(typeof q.imageUrl === 'string' ? q.imageUrl.trim() : q.imageUrl) || !text(q.imageAlt, 160))) throw new Error('Tambahkan gambar HTTPS/unggahan PNG, JPG, atau WebP dan deskripsi gambarnya.')
           if (q.type === 'audio-quiz' && !validAudioSource(q.audioUrl)) throw new Error('Unggah audio MP3, WAV, OGG, atau M4A maksimal 750 KB.')
-          return { ...base, type: q.type, prompt: q.prompt.trim(), options: q.options.map((option) => option.trim()), answer: q.answer as number, ...(q.type === 'image-quiz' ? { imageUrl: q.imageUrl as string, imageAlt: (q.imageAlt as string).trim() } : {}), ...(q.type === 'audio-quiz' ? { audioUrl: q.audioUrl as string } : {}) }
+          return { ...base, type: q.type, prompt: q.prompt.trim(), options: q.options.map((option) => option.trim()), answer: q.answer as number, ...((q.type === 'image-quiz' || (q.type === 'multiple-choice' && hasImage)) ? { imageUrl: (q.imageUrl as string).trim(), imageAlt: (q.imageAlt as string).trim() } : {}), ...(q.type === 'audio-quiz' ? { audioUrl: q.audioUrl as string } : {}) }
         }
-        case 'true-false':
+        case 'true-false': {
           if (!text(q.prompt, 500) || typeof q.answer !== 'boolean') throw new Error('Isi pernyataan dan pilih kunci Benar atau Salah.')
-          return { ...base, type: q.type, prompt: q.prompt.trim(), answer: q.answer }
+          const hasImage = typeof q.imageUrl === 'string' && q.imageUrl.trim() !== ''
+          if (hasImage && (!validImageSource((q.imageUrl as string).trim()) || !text(q.imageAlt, 160))) throw new Error('Tambahkan gambar HTTPS/unggahan PNG, JPG, atau WebP dan deskripsi gambarnya.')
+          return { ...base, type: q.type, prompt: q.prompt.trim(), answer: q.answer, ...(hasImage ? { imageUrl: (q.imageUrl as string).trim(), imageAlt: (q.imageAlt as string).trim() } : {}) }
+        }
         case 'scramble':
           if (!strings(q.tokens, 2, 24, 80)) throw new Error('Kalimat harus memiliki 2–24 potongan kata, masing-masing maksimal 80 karakter.')
           return { ...base, type: q.type, tokens: q.tokens.map((token) => token.trim()) }

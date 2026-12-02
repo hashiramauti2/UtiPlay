@@ -15,6 +15,15 @@
 .ap-type-multiple-choice .ap-unit { grid-column: 3; grid-row: 1; color: #daefff; }
 .ap-type-multiple-choice .ap-stage:not(.ap-result) { padding: clamp(10px, 2vw, 24px); border: 1px solid #0aa3e8; border-radius: 24px; background: radial-gradient(ellipse at 100% 10%, #07377488, transparent 55%), linear-gradient(135deg, #071d38, #020d20); box-shadow: inset 0 1px 0 #68ceff33, 0 10px 50px #0005; }
 .arcade-play .mc-challenge { grid-template-rows: minmax(0, .85fr) minmax(0, 1.6fr); gap: clamp(10px, 2vh, 20px); container-type: size; }
+.arcade-play .mc-challenge.mc-has-image { grid-template-columns: minmax(0, .95fr) minmax(0, 1.15fr); grid-template-rows: minmax(0, .7fr) minmax(0, 1fr); grid-template-areas: 'picture prompt' 'picture choices'; gap: clamp(10px, 2vh, 18px); }
+.mc-challenge.mc-has-image .mc-picture { grid-area: picture; grid-template-rows: minmax(0, 1fr); }
+.mc-challenge.mc-has-image .mc-question-panel { grid-area: prompt; }
+.mc-challenge.mc-has-image .mc-options { grid-area: choices; }
+.arcade-play .mc-picture .am-quiz-image { border: 2px solid #079fff; border-radius: 20px; background: radial-gradient(ellipse at center, #073d74, #021326); box-shadow: 0 0 24px #0088ff22; }
+.arcade-play .mc-picture .am-quiz-image > img { padding: 0; object-fit: contain; }
+.mc-picture .am-quiz-image > p { padding: 14px; text-align: center; font-size: 13px; }
+.mc-picture .ap-image-inspect { bottom: 8px; right: 8px; }
+.mc-picture .ap-image-inspect .ap-read-button { background: #0a2945dd; border-color: #609ac6; border-radius: 12px; }
 .mc-question-panel { position: relative; display: flex; min-width: 0; min-height: 0; gap: 12px; }
 .mc-question-copy { min-width: 0; min-height: 0; flex: 1; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 10px; padding: 0 0 4px 4px; }
 .mc-type { justify-self: start; display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border: 1px solid #2b6085; border-radius: 24px; background: linear-gradient(135deg, #174674, #10325a); color: #a8f3ff; font-size: 14px; font-weight: 800; }
@@ -61,6 +70,7 @@
   .ap-type-multiple-choice .ap-time-track { grid-column: 1/-1; grid-row: 2; height: 9px; }
   .ap-type-multiple-choice .ap-stage:not(.ap-result) { padding: 10px; border-radius: 18px; }
   .arcade-play .mc-challenge { grid-template-rows: minmax(0, .78fr) minmax(0, 2fr); gap: 10px; }
+  .arcade-play .mc-challenge.mc-has-image { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1.15fr) minmax(0, .55fr) minmax(0, 1.2fr); grid-template-areas: 'picture' 'prompt' 'choices'; }
   .mc-options { grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(var(--mc-count), minmax(0, 1fr)); gap: 10px; }
   .mc-question-copy { gap: 7px; padding-left: 2px; }
   .mc-type { padding: 5px 9px; font-size: 11px; gap: 6px; }
@@ -119,6 +129,7 @@
   .ap-type-multiple-choice .ap-time-track { grid-column: 1/-1; grid-row: 2; height: 7px; }
   .ap-type-multiple-choice .ap-stage:not(.ap-result) { padding: 8px; border-radius: 16px; }
   .arcade-play .mc-challenge { grid-template-rows: minmax(0, .7fr) minmax(0, 1.6fr); gap: 8px; }
+  .arcade-play .mc-challenge.mc-has-image { grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); grid-template-rows: minmax(0, .6fr) minmax(0, 1fr); grid-template-areas: 'picture prompt' 'picture choices'; }
   .arcade-play .mc-challenge.mc-long-prompt { grid-template-rows: minmax(0, .8fr) minmax(0, 1.6fr); }
   .arcade-play .mc-challenge.mc-long-prompt.mc-two-choices { grid-template-rows: minmax(0, .85fr) minmax(0, 1fr); }
   .mc-two-choices.mc-long-prompt .mc-options { grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(2, minmax(0, 1fr)); }

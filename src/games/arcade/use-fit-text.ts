@@ -11,13 +11,15 @@ export function useFitText(content: string, { minimum = 6, onOverflow, enabled =
     let active = true
     const fit = () => {
       if (!active || !slot.clientWidth || !slot.clientHeight) return
-      const max = Math.max(minimum, parseFloat(getComputedStyle(area).getPropertyValue('--fit-max')) || 32)
-      text.style.fontSize = `${minimum}px`
+      const cssMin = parseFloat(getComputedStyle(slot).getPropertyValue('--fit-min'))
+      const floor = Number.isFinite(cssMin) && cssMin > 0 ? cssMin : minimum
+      const max = Math.max(floor, parseFloat(getComputedStyle(area).getPropertyValue('--fit-max')) || 32)
+      text.style.fontSize = `${floor}px`
       if (text.scrollHeight > slot.clientHeight || text.scrollWidth > slot.clientWidth) {
         onOverflow?.(true)
         return
       }
-      let low = minimum
+      let low = floor
       let high = max
       // The slot has a fixed, layout-owned size; only its child changes size.
       for (let step = 0; step < 9; step++) {

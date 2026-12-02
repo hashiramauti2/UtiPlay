@@ -286,6 +286,11 @@ export type ArcadeSpeechOptions = {
 }
 export type ArcadeSpeechAudio = { id: string; audioUrl: string; text: string; voice: string; characters: number; bytes: number; reused: boolean }
 export const arcadeApi = {
+  uploadImage: (file: File) => {
+    const form = new FormData()
+    form.set('image', file)
+    return playApi.writeArcade<Data<{ id: string; imageUrl: string; bytes: number }>>('/images', form).then(value => value.data)
+  },
   speechOptions: () => playApi.readArcade<Data<ArcadeSpeechOptions>>('/tts').then(value => value.data),
   speech: (text: string, voice: string) => playApi.writeArcade<Data<ArcadeSpeechAudio>>('/tts', { text, voice }, 'POST', 35_000).then(value => value.data),
   speechDetails: (id: string) => playApi.readArcade<Data<ArcadeSpeechAudio>>('/audio/' + pathId(id) + '/details').then(value => value.data),

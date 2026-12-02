@@ -45,15 +45,24 @@ describe('Studio question authoring', () => {
     expect(restored.questions).toEqual(SAMPLE_MIXED_PACK.questions)
   })
   it.each([
-    ['multiple-choice', 80],
-    ['image-quiz', 60],
-    ['audio-quiz', 60],
-  ] as const)('accepts the %s choice boundary of %i characters and rejects longer text before saving', (type, limit) => {
-    const q = { ...newArcadeQuestion(type), prompt: 'Pilih jawaban yang benar.', options: `${'A'.repeat(limit)}\nJawaban lain`, answer: 0,
+    ['multiple-choice', 200, 500],
+    ['image-quiz', 120, 240],
+    ['audio-quiz', 120, 240],
+  ] as const)('accepts the %s choice boundary of %i characters and prompt boundary of %i characters before saving', (type, optionLimit, promptLimit) => {
+    const q = { ...newArcadeQuestion(type), prompt: 'P'.repeat(promptLimit), options: `${'A'.repeat(optionLimit)}\nJawaban lain`, answer: 0,
       imageUrl: '/assets/brand/utiplay-icon.png', imageAlt: 'Logo UtiPlay', audioUrl: SAMPLE_AUDIO_URL }
     const draft = { ...draftOf(SAMPLE_MIXED_PACK), questions: [q] }
-    expect(packOf(draft).questions[0]).toMatchObject({ options: ['A'.repeat(limit), 'Jawaban lain'] })
-    expect(() => packOf({ ...draft, questions: [{ ...q, options: `${'A'.repeat(limit + 1)}\nJawaban lain` }] })).toThrow(`maksimal ${limit} karakter`)
+    expect(packOf(draft).questions[0]).toMatchObject({ prompt: 'P'.repeat(promptLimit), options: ['A'.repeat(optionLimit), 'Jawaban lain'] })
+    expect(() => packOf({ ...draft, questions: [{ ...q, options: `${'A'.repeat(optionLimit + 1)}\nJawaban lain` }] })).toThrow(`maksimal ${optionLimit} karakter`)
+    expect(() => packOf({ ...draft, questions: [{ ...q, prompt: 'P'.repeat(promptLimit + 1) }] })).toThrow(`maksimal ${promptLimit} karakter`)
+  })
+  it('allows optional clear illustration images on multiple-choice and true-false questions', () => {
+    const mc = { ...newArcadeQuestion('multiple-choice'), prompt: 'Perhatikan tabel berikut.', options: 'B3\nC3', answer: 0, imageUrl: '/api/v1/utiplay/arcade/images/01J00000000000000000000000', imageAlt: 'Tabel Excel B3' }
+    const tf = { ...newArcadeQuestion('true-false'), prompt: 'Grafik meningkat pada bulan Mei.', truth: true, imageUrl: '/assets/brand/utiplay-icon.png', imageAlt: 'Grafik Mei' }
+    const pack = packOf({ ...draftOf(SAMPLE_MIXED_PACK), questions: [mc, tf] })
+    expect(pack.questions[0]).toMatchObject({ imageUrl: mc.imageUrl, imageAlt: mc.imageAlt })
+    expect(pack.questions[1]).toMatchObject({ imageUrl: tf.imageUrl, imageAlt: tf.imageAlt })
+    expect(() => packOf({ ...draftOf(SAMPLE_MIXED_PACK), questions: [{ ...mc, imageAlt: '' }] })).toThrow('gambar')
   })
   it('keeps legacy 200-character choices readable without truncating saved content', () => {
     const pack = { ...SAMPLE_MIXED_PACK, questions: [{ id: 'legacy-choice', type: 'multiple-choice', title: 'Pilihan lama', seconds: 30,

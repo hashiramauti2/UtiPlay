@@ -1,8 +1,16 @@
 .tf-challenge { display: grid; grid-template-rows: minmax(0, 1fr) minmax(112px, .65fr); min-width: 0; min-height: 0; gap: 16px; }
+.tf-challenge.tf-has-image { grid-template-columns: minmax(0, .95fr) minmax(0, 1.15fr); grid-template-rows: minmax(0, 1fr) minmax(112px, .65fr); grid-template-areas: 'picture prompt' 'picture choices'; }
+.tf-challenge.tf-has-image .tf-picture { grid-area: picture; grid-template-rows: minmax(0, 1fr); }
+.tf-challenge.tf-has-image .tf-statement-panel { grid-area: prompt; }
+.tf-challenge.tf-has-image .tf-options { grid-area: choices; }
+.arcade-play .tf-picture .am-quiz-image { border: 2px solid #079fff; border-radius: 20px; background: radial-gradient(ellipse at center, #073d74, #021326); box-shadow: 0 0 24px #0088ff22; }
+.arcade-play .tf-picture .am-quiz-image > img { padding: 0; object-fit: contain; }
+.tf-picture .ap-image-inspect { bottom: 8px; right: 8px; }
+.tf-picture .ap-image-inspect .ap-read-button { background: #0a2945dd; border-color: #609ac6; border-radius: 12px; }
 .tf-statement-panel { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 12px; min-width: 0; min-height: 0; position: relative; }
 .tf-statement-row { display: flex; gap: 12px; min-width: 0; min-height: 0; }
 .tf-prompt { --fit-max: 42; flex: 1; height: 100%; min-width: 0; min-height: 0; }
-.tf-prompt > p { width: 100%; line-height: 1.25; font-weight: 850; overflow-wrap: anywhere; text-align: left; }
+.tf-prompt > p { display: block; width: 100%; line-height: 1.25; font-weight: 850; overflow: visible; -webkit-line-clamp: unset; overflow-wrap: anywhere; text-align: left; }
 .tf-mascot { width: 24%; min-width: 0; height: 100%; object-fit: contain; }
 .tf-statement-panel > .ap-read-button { position: absolute; top: 0; right: 0; padding: 4px; width: 44px; }
 .tf-statement-panel > .ap-read-button span { display: none; }
@@ -22,6 +30,7 @@
 .tf-long-prompt .mc-type { position: absolute; top: 4px; left: 0; }
 @media (max-width: 700px) {
   .tf-challenge { grid-template-rows: minmax(0, 1fr) minmax(112px, .65fr); gap: 12px; }
+  .tf-challenge.tf-has-image { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1.1fr) minmax(0, .8fr) minmax(112px, .65fr); grid-template-areas: 'picture' 'prompt' 'choices'; }
   .tf-options { grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .tf-prompt { --fit-max: 30; }
   .tf-mascot { width: 27%; }

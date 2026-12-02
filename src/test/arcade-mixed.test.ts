@@ -146,13 +146,13 @@ it('limits matching authoring by pair count while retaining legacy runtime conte
   }
 })
 
-it('limits choice authoring without rejecting legacy runtime questions', () => {
-  const pack = { ...SAMPLE_MIXED_PACK, questions: [{ ...(question('multiple-choice') as import('../games/arcade/content').ChoiceQuestion), prompt: 'x'.repeat(240), options: ['a'.repeat(80), 'b'], answer: 0 }] }
+it('limits choice authoring at the relaxed 500/200 boundaries', () => {
+  const pack = { ...SAMPLE_MIXED_PACK, questions: [{ ...(question('multiple-choice') as import('../games/arcade/content').ChoiceQuestion), prompt: 'x'.repeat(500), options: ['a'.repeat(200), 'b'], answer: 0 }] }
   expect(() => packOf(draftOf(pack))).not.toThrow()
+  expect(() => validateArcadePack(pack)).not.toThrow()
   pack.questions[0].options[0] += 'a'
-  expect(() => packOf(draftOf(pack))).toThrow('80 karakter')
+  expect(() => packOf(draftOf(pack))).toThrow('200 karakter')
   pack.questions[0].options[0] = 'a'
   pack.questions[0].prompt += 'x'
-  expect(() => packOf(draftOf(pack))).toThrow('240 karakter')
-  expect(() => validateArcadePack(pack)).not.toThrow()
+  expect(() => packOf(draftOf(pack))).toThrow('500 karakter')
 })
