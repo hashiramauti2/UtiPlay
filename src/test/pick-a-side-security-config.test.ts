@@ -14,7 +14,7 @@ describe('Pick A Side document security headers', () => {
     expect(headers['Content-Security-Policy']).toContain("connect-src 'self' https://class.utiverse.app")
     expect(headers['Content-Security-Policy']).toContain("media-src 'self' blob:")
     expect(headers['Content-Security-Policy'].split(';').find((value) => value.trim().startsWith('img-src'))).toContain(' https:')
-    expect(headers['Content-Security-Policy']).toContain("frame-ancestors 'none'")
+    expect(headers['Content-Security-Policy']).toContain("frame-ancestors 'self'")
   })
 
   it('keeps the Apache fallback policy aligned with the Vercel policy', () => {
@@ -24,6 +24,6 @@ describe('Pick A Side document security headers', () => {
     expect(apacheConfig).toContain("connect-src 'self' https://class.utiverse.app")
     expect(apacheConfig).toContain("media-src 'self' blob:")
     expect(apacheConfig).toContain('https://api-utiplay.utiverse.app https:;')
-    expect(apacheConfig).toContain('X-Frame-Options "DENY"')
+    expect(apacheConfig).toContain('X-Frame-Options "SAMEORIGIN"')
   })
 })

@@ -28,6 +28,9 @@ describe('production API base URL configuration', () => {
     const apacheCsp = apacheConfig.match(/Content-Security-Policy "([^"]+)"/)?.[1]
 
     expect(apacheCsp).toBe(csp)
+    expect(headers['X-Frame-Options']).toBe('SAMEORIGIN')
+    expect(apacheConfig).toContain('Header always set X-Frame-Options "SAMEORIGIN"')
+    expect(csp).toContain("frame-ancestors 'self'")
     for (const directive of ['connect-src', 'img-src', 'form-action']) {
       const policy = csp.split(';').find((value) => value.trim().startsWith(`${directive} `))
       expect(policy).toContain(PRODUCTION_API_URL)
