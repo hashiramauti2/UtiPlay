@@ -327,25 +327,33 @@ async function setupRoutes(page: Page) {
   return { queries }
 }
 
-test('teacher switches between Live Tournament and Arcade reports and opens pack from list', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 })
-  await setupRoutes(page)
-  await page.goto('/?view=studio&section=reports')
-  await expect(page.getByRole('heading', { name: 'Belum ada permainan yang cocok', exact: true })).toBeVisible({ timeout: 20000 })
+for (const width of [1440, 390]) {
+  test(`teacher switches between Live Tournament and Arcade reports and opens pack from list at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await setupRoutes(page)
+    await page.goto('/?view=studio&section=reports')
+    await expect(page.getByRole('heading', { name: 'Belum ada permainan yang cocok', exact: true })).toBeVisible({ timeout: 20000 })
 
-  await page.getByRole('button', { name: 'Arcade (Riwayat Siswa)', exact: true }).click()
-  await expect(page).toHaveURL(/kind=arcade/)
-  await expect(page.getByRole('heading', { name: 'Riwayat siswa di Arcade', exact: true })).toBeVisible()
-  await expect(page.locator('.tr-session')).toHaveCount(2)
-  await expect(page.locator('.tr-session').first()).toContainText('55siswa')
-  await expect(page.locator('.tr-session').first()).toContainText('140kali main')
+    await page.getByRole('button', { name: 'Arcade (Riwayat Siswa)', exact: true }).click()
+    await expect(page).toHaveURL(/kind=arcade/)
+    await expect(page.getByRole('heading', { name: 'Riwayat siswa di Arcade', exact: true })).toBeVisible()
+    await expect(page.locator('.tr-session')).toHaveCount(2)
+    await expect(page.locator('.tr-session').first()).toContainText('55siswa')
+    await expect(page.locator('.tr-session').first()).toContainText('140kali main')
+    if (width === 390) {
+      const sessionCols = await page.locator('.tr-sessions').evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length)
+      expect(sessionCols).toBe(2)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+      await page.screenshot({ path: test.info().outputPath(`arcade-list-${width}.png`) })
+    }
 
-  await page.getByLabel('Hanya yang sudah dimainkan', { exact: true }).check()
-  await expect(page.locator('.tr-session')).toHaveCount(1)
+    await page.getByLabel('Hanya yang sudah dimainkan', { exact: true }).check()
+    await expect(page.locator('.tr-session')).toHaveCount(1)
 
-  await page.goBack()
-  await expect(page.getByRole('heading', { name: 'Belum ada permainan yang cocok', exact: true })).toBeVisible()
-})
+    await page.goBack()
+    await expect(page.getByRole('heading', { name: 'Belum ada permainan yang cocok', exact: true })).toBeVisible()
+  })
+}
 
 for (const width of [1440, 390]) {
   test(`Arcade report shows all student attempts, modal breakdown, run log, and Excel download at ${width}px`, async ({ page }) => {
@@ -363,6 +371,13 @@ for (const width of [1440, 390]) {
     await expect(page.locator('.tr-table tbody tr').first()).toContainText('4×')
     await expect(page.locator('.tr-table tbody tr').first()).toContainText('1.400 → 2.800')
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    if (width === 390) {
+      const filterCols = await page.locator('.ar-filters').evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length)
+      const metricCols = await page.locator('.ar-metrics').evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length)
+      expect(filterCols).toBe(2)
+      expect(metricCols).toBe(2)
+      await page.screenshot({ path: test.info().outputPath(`arcade-detail-${width}.png`) })
+    }
 
     await page.getByRole('button', { name: 'Lihat riwayat Rani Pratiwi', exact: true }).click()
     const studentDialog = page.getByRole('dialog', { name: 'Rani Pratiwi', exact: true })

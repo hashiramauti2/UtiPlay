@@ -24,6 +24,15 @@ for (const width of [1440, 390]) test(`report summary, participant answers and c
   await expect(page.locator('.tr-podium h3')).toHaveText(['Nadia', 'Fajar', 'Dimas'])
   await expect(page.locator('.tr-page')).toContainText('Hasil sementara. Peringkat dan poin dapat berubah')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  if (width === 390) {
+    const scopeTabsBox = await page.locator('.studio-scope-tabs button').first().boundingBox()
+    expect(scopeTabsBox?.height ?? 0).toBeGreaterThanOrEqual(32)
+    const metricCols = await page.locator('.tr-metrics').evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length)
+    expect(metricCols).toBe(2)
+    await page.locator('.tr-podium').scrollIntoViewIfNeeded()
+    await page.screenshot({ path: test.info().outputPath(`reports-podium-${width}.png`) })
+    await page.locator('.tr-back').scrollIntoViewIfNeeded()
+  }
   await page.screenshot({ path: test.info().outputPath(`reports-summary-${width}.png`), fullPage: true })
   await page.getByRole('button', { name: 'Peserta (5)', exact: true }).click()
   await expect(page.locator('.tr-table tbody tr')).toHaveCount(5)
@@ -79,6 +88,11 @@ for (const width of [1440, 390]) test(`reports have their own menu, bank links, 
   await page.screenshot({ path: test.info().outputPath(`reports-list-${width}.png`), fullPage: true })
   await page.getByRole('button', { name: 'Muat permainan sebelumnya', exact: true }).click()
   await expect(page.locator('.tr-session')).toHaveCount(2)
+  if (width === 390) {
+    const sessionCols = await page.locator('.tr-sessions').evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length)
+    expect(sessionCols).toBe(2)
+    await page.screenshot({ path: test.info().outputPath(`reports-list-two-cols-${width}.png`) })
+  }
   await page.getByLabel('Status permainan', { exact: true }).selectOption('completed')
   await expect.poll(() => searches.some(query => query.includes('status=completed'))).toBe(true)
   await page.getByLabel('Cari permainan atau bank soal', { exact: true }).fill('kosong')

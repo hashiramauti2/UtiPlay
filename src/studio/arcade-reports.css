@@ -42,4 +42,36 @@
 .ar-pagination { display:flex; justify-content:center; align-items:center; gap:12px; flex-wrap:wrap; }
 .ar-pagination span { font-size:13px; color:var(--ink-dim); }
 @media (max-width:1050px) { .ar-filters { grid-template-columns:repeat(2,minmax(0,1fr)); } .ar-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-@media (max-width:550px) { .ar-filters { grid-template-columns:1fr; } .ar-metrics { grid-template-columns:1fr; } .ar-attempt-score { text-align:left; } }
+@media (max-width:640px) {
+  .ar-list-filters { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; align-items:end; }
+  .ar-list-filters label { gap:4px; font-size:11px; min-width:0; width:100%; }
+  .ar-list-filters label:first-child,.ar-list-filters label:nth-child(2) { grid-column:1 / -1; min-width:0; }
+  .ar-list-filters :is(input:not([type=checkbox]),select) { min-height:36px; padding:6px 10px; font-size:13px; border-radius:9px; }
+  .ar-list-filters .ar-checkbox { min-height:34px; padding:0; font-size:12px !important; gap:7px; }
+  .ar-list-filters>.studio-button { min-height:36px; padding:6px 14px; font-size:12px; border-radius:9px; margin:0 !important; }
+  .ar-filters { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .ar-filters label { gap:4px; font-size:11px; }
+  .ar-filters :is(input,select) { min-height:36px; padding:6px 8px; font-size:12.5px; border-radius:9px; }
+  .ar-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .ar-report-access-bar { padding:10px 12px; gap:8px; border-radius:12px; }
+  .ar-report-access-bar .studio-button { width:100%; min-height:34px; font-size:12px; margin:0 !important; }
+  .ar-runs-filter-tools { gap:8px; width:100%; }
+  .ar-student-summary { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; margin:10px 0; }
+  .ar-student-summary span { padding:6px 8px; font-size:11px; line-height:1.3; }
+  .ar-override-controls { padding:10px; gap:6px; margin-bottom:10px; }
+  .ar-override-controls .studio-button { min-height:32px; padding:5px 9px; font-size:11.5px; }
+  .ar-attempt-card { padding:10px 12px; margin-bottom:8px; }
+  .ar-attempt-head { gap:8px; }
+  .ar-attempt-head h3 { font-size:14px; margin:4px 0 2px; line-height:1.25; }
+  .ar-attempt-head p { font-size:11px; line-height:1.3; }
+  .ar-attempt-score { text-align:left; display:flex; align-items:baseline; gap:8px; }
+  .ar-attempt-score strong { font-size:16px; }
+  .ar-attempt-meta { margin-top:8px; padding-top:8px; gap:8px; font-size:11.5px; line-height:1.35; }
+  .ar-attempt-actions .studio-button { min-height:32px; padding:5px 9px; font-size:11.5px; }
+  .ar-question-row { padding:9px 10px; }
+  .ar-question-row h4 { font-size:13px; line-height:1.3; margin:4px 0 2px; }
+  .ar-question-row p { font-size:11.5px; line-height:1.35; }
+}
+@media (max-width:339px) {
+  .ar-filters,.ar-student-summary,.ar-list-filters { grid-template-columns:1fr; }
+}
