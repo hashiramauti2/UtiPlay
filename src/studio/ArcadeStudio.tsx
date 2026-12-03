@@ -1,5 +1,5 @@
 import { ArcadeAudioProvider } from '../games/arcade/ArcadeAudio'
-import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Icon } from '../ui/Icon'
 import { useUi } from '../ui/UiContext'
 import { useUnsavedChanges } from '../ui/use-unsaved-changes'
@@ -231,8 +231,7 @@ function ArcadeEditor({ owner, packId, onOpen, onExit, initialPack, navigation }
   }} />
   const locked = busy || audioBusy || coverBusy
   const saveLabel = busy ? 'Menyimpan…' : initialPack ? 'Simpan perubahan ke akun' : 'Simpan draf latihan'
-  const mobileQuestionRows = Math.ceil((draft?.questions.length ?? 0) / 10)
-  return <ArcadeAudioProvider silent><section className="studio-panel arcade-editor" data-step={step} style={{ '--arcade-mobile-question-rows': mobileQuestionRows } as CSSProperties}>
+  return <ArcadeAudioProvider silent><section className="studio-panel arcade-editor" data-step={step}>
     <header className="arcade-commandbar">
       <div className="arcade-commandbar-identity">{navigation}<button type="button" className="studio-button arcade-exit-editor" aria-label="Daftar paket" title="Daftar paket" disabled={busy} onClick={() => { void requestNavigation(onExit) }}><Icon name="arrowLeft" /></button><div><span className="arcade-editor-eyebrow">UTIPLAY / ARCADE</span><h2 title={draft?.title}>{draft?.title || 'Paket Arcade'}</h2></div></div>
       <div className="arcade-editor-actions"><button id="arcade-preview-button" type="button" aria-label="Pratinjau putaran" disabled={locked || !draft} className="studio-button" onClick={() => openPreview()}><Icon name="play" /><span>Pratinjau</span></button>{!initialPack && <button type="button" className="studio-button" aria-label="Simpan ke akun" disabled={locked || !draft} onClick={() => { void saveAccount() }}><Icon name="user" /><span>Ke akun</span></button>}<button type="submit" form="arcade-editor-form" aria-label={saveLabel} className="studio-button studio-button-primary" disabled={!dirty || locked}>{busy ? 'Menyimpan…' : 'Simpan'}</button>{initialPack && step === 'review' && <button type="button" className="studio-button arcade-publish-button" disabled={dirty || locked} onClick={() => { void publish() }}>{dirty ? 'Simpan sebelum menerbitkan' : remote?.status === 'archived' ? 'Terbitkan kembali' : 'Terbitkan tantangan'}</button>}</div>

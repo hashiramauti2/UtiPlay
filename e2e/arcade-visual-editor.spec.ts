@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { QUESTION_LABELS, SAMPLE_MIXED_PACK } from '../src/games/arcade/engine'
 import { mockUi } from './fixtures/studio'
-import { closeArcadeProperties, fillArcadeQuestion, openArcadeProperties, openArcadeQuestion } from './fixtures/arcade-editor'
+import { closeArcadeProperties, fillArcadeQuestion, openArcadeProperties, openArcadeQuestion, showArcadeQuestionNumbers } from './fixtures/arcade-editor'
 
 const API = process.env.E2E_PLAY_API_BASE_URL || 'http://127.0.0.1:8010'
 
@@ -76,8 +76,10 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1366, height: 768
       const rail = await page.locator('.arcade-question-sidebar').boundingBox()
       expect(rail!.y + rail!.height).toBeLessThanOrEqual(viewport.height)
     } else {
-      const rail = await page.locator('.arcade-question-sidebar').boundingBox()
-      expect(rail!.y + rail!.height).toBeCloseTo(viewport.height, 0)
+      const dock = await page.locator('.arcade-question-dock').boundingBox()
+      expect(dock!.y + dock!.height).toBeCloseTo(viewport.height, 0)
+      expect(dock!.height).toBeLessThanOrEqual(65)
+      await expect(page.getByRole('dialog', { name: 'Nomor soal', exact: true })).toBeHidden()
     }
     await page.screenshot({ path: `test-results/arcade-visual-editor-${viewport.width}x${viewport.height}.png` })
     await openArcadeProperties(page, 3)
@@ -130,6 +132,11 @@ for (const viewport of [{ width: 1280, height: 600 }, { width: 390, height: 844 
     await page.route(API + '/api/v1/utiplay/arcade/packs/fifty-pack', route => route.fulfill({ json: { data: pack } }))
     await page.goto('/?view=studio&game=arcade&pack=cloud:fifty-pack')
     await openArcadeQuestion(page, 1)
+    const mobile = viewport.width <= 700
+    const drawer = page.getByRole('dialog', { name: 'Nomor soal', exact: true })
+    const trigger = page.getByRole('button', { name: /^Buka daftar nomor soal/ })
+    if (mobile) await expect(drawer).toBeHidden()
+    await showArcadeQuestionNumbers(page)
     const list = page.getByRole('navigation', { name: 'Daftar soal Arcade' })
     await expect(list.getByRole('button')).toHaveCount(50)
     expect(await list.evaluate(node => node.scrollHeight <= node.clientHeight && node.scrollWidth <= node.clientWidth)).toBe(true)
@@ -138,20 +145,35 @@ for (const viewport of [{ width: 1280, height: 600 }, { width: 390, height: 844 
     await expect(first).toHaveAttribute('aria-current', 'step')
     await expect(last).toBeInViewport({ ratio: 1 })
     await last.click()
-    await expect(last).toHaveAttribute('aria-current', 'step')
-    await expect(first).not.toHaveAttribute('aria-current', 'step')
+    if (mobile) {
+      await expect(drawer).toBeHidden()
+      await expect(trigger).toHaveAccessibleName('Buka daftar nomor soal, soal 50 dari 50')
+    } else {
+      await expect(last).toHaveAttribute('aria-current', 'step')
+    }
     const prompt = page.getByLabel('Pertanyaan soal 50', { exact: true })
     const original = await prompt.inputValue()
     await prompt.fill('')
+    await showArcadeQuestionNumbers(page)
+    await expect(last).toHaveAttribute('aria-current', 'step')
+    await expect(first).not.toHaveAttribute('aria-current', 'step')
     await expect(last).toHaveAccessibleName('Buka soal 50 · Perlu diperiksa')
     await expect(last).toHaveCSS('border-top-style', 'dashed')
     await first.click()
     await expect(page.getByRole('heading', { name: 'Soal 1', exact: true })).toBeInViewport({ ratio: 1 })
-    await page.screenshot({ path: `test-results/arcade-question-numbers-${viewport.width}.png`, animations: 'disabled' })
+    if (mobile) await page.screenshot({ path: `test-results/arcade-question-dock-${viewport.width}.png`, animations: 'disabled' })
+    await showArcadeQuestionNumbers(page)
+    await page.screenshot({ path: `test-results/arcade-question-${mobile ? 'drawer' : 'numbers'}-${viewport.width}.png`, animations: 'disabled' })
     await last.click()
     await expect(prompt).toHaveValue('')
     await prompt.fill(original)
+    await showArcadeQuestionNumbers(page)
     await expect(last).toHaveAccessibleName('Buka soal 50 · Lengkap')
+    if (mobile) {
+      await page.keyboard.press('Escape')
+      await expect(drawer).toBeHidden()
+      await expect(trigger).toBeFocused()
+    }
     await expect(page.getByRole('button', { name: 'Tambah soal', exact: true })).toBeDisabled()
     await openArcadeProperties(page, 50)
     await expect(page.getByLabel('Judul soal 50', { exact: true })).toHaveValue('Tantangan nomor 50')
@@ -161,6 +183,41 @@ for (const viewport of [{ width: 1280, height: 600 }, { width: 390, height: 844 
     await expect(page.getByRole('tab', { name: /^3 Tinjau/ })).toHaveAttribute('aria-selected', 'true')
   })
 }
+
+test.describe('touch navigation', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' })
+
+  test('a teacher can pull the number sheet up, swipe it down or dismiss it outside', async ({ page }) => {
+    await mockUi(page)
+    await page.goto('/?view=studio&game=arcade&pack=new-mixed')
+    await page.getByRole('tab', { name: /^2 Soal/ }).tap()
+    const trigger = page.getByRole('button', { name: /^Buka daftar nomor soal/ })
+    const drawer = page.getByRole('dialog', { name: 'Nomor soal', exact: true })
+    const close = drawer.getByRole('button', { name: 'Tutup daftar nomor soal' })
+    const session = await page.context().newCDPSession(page)
+    const swipe = async (x: number, y: number, distance: number) => {
+      await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
+      await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y + distance }] })
+      await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    }
+    await expect(trigger).toBeInViewport()
+    const dock = (await trigger.boundingBox())!
+    await swipe(dock.x + dock.width / 2, dock.y + dock.height / 2, -60)
+    await expect(drawer).toBeVisible()
+    await close.scrollIntoViewIfNeeded()
+    const handle = (await close.boundingBox())!
+    await swipe(handle.x + handle.width / 2, handle.y + handle.height / 2, 60)
+    await expect(drawer).toBeHidden()
+    await trigger.tap()
+    await expect(drawer).toBeVisible()
+    await page.touchscreen.tap(12, 20)
+    await expect(drawer).toBeHidden()
+    await trigger.tap()
+    await drawer.getByRole('button', { name: /^Buka soal 3 ·/ }).tap()
+    await expect(drawer).toBeHidden()
+    await expect(page.getByRole('heading', { name: 'Soal 3', exact: true })).toBeInViewport()
+  })
+})
 
 test('mobile cards choose the key directly and property actions preserve the original question', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
@@ -178,8 +235,10 @@ test('mobile cards choose the key directly and property actions preserve the ori
   await openArcadeProperties(page, 4)
   await page.getByRole('button', { name: 'Hapus soal 4', exact: true }).click()
   await page.getByRole('dialog', { name: 'Hapus soal Arcade?', exact: true }).getByRole('button', { name: 'Hapus soal', exact: true }).click()
-  await expect(page.getByRole('navigation', { name: 'Daftar soal Arcade' }).getByRole('button')).toHaveCount(10)
-  await openArcadeQuestion(page, 3)
+  await showArcadeQuestionNumbers(page)
+  const numbers = page.getByRole('navigation', { name: 'Daftar soal Arcade' })
+  await expect(numbers.getByRole('button')).toHaveCount(10)
+  await numbers.getByRole('button', { name: /^Buka soal 3 ·/ }).click()
   await expect(key).toBeChecked()
   await page.getByRole('button', { name: 'Simpan draf latihan', exact: true }).click()
   await page.reload()

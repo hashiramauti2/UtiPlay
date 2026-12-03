@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent } from 'react'
 import { QUESTION_LABELS, type QuestionType } from '../games/arcade/engine'
 import { GameDialog } from '../games/shared/GameDialog'
 import { Icon } from '../ui/Icon'
@@ -16,12 +16,19 @@ type Props = {
   busy: boolean; onAudioBusy: (busy: boolean) => void; onPreview: (id: string) => void; onPhonePreview?: (id: string) => void
 }
 
+const phoneQuery = '(max-width: 700px)'
+const wideQuery = '(min-width: 1101px)'
+
 function subscribeViewport(listener: () => void) {
-  const media = window.matchMedia('(min-width: 1101px)')
-  media.addEventListener('change', listener)
-  return () => media.removeEventListener('change', listener)
+  const queries = [window.matchMedia(phoneQuery), window.matchMedia(wideQuery)]
+  for (const query of queries) query.addEventListener('change', listener)
+  return () => { for (const query of queries) query.removeEventListener('change', listener) }
 }
-const wideViewport = () => window.matchMedia('(min-width: 1101px)').matches
+
+function viewportMode() {
+  if (window.matchMedia(phoneQuery).matches) return 'phone'
+  return window.matchMedia(wideQuery).matches ? 'wide' : 'medium'
+}
 
 function questionProblem(question: ArcadeQuestionDraft) {
   try { packOf({ id: 'editor-check', revision: 1, title: 'Periksa soal', description: '', questions: [question] }); return '' }
@@ -30,7 +37,10 @@ function questionProblem(question: ArcadeQuestionDraft) {
 export function ArcadeQuestionWorkspace({ draft, onChange, selectedId, onSelect, update, move, remove, busy, onAudioBusy, onPreview, onPhonePreview }: Props) {
   const [adding, setAdding] = useState(false)
   const [propertiesOpen, setPropertiesOpen] = useState(false)
-  const wide = useSyncExternalStore(subscribeViewport, wideViewport)
+  const viewport = useSyncExternalStore(subscribeViewport, viewportMode)
+  const drawer = useRef<HTMLDialogElement>(null)
+  const dockTrigger = useRef<HTMLButtonElement>(null)
+  const pullStart = useRef<{ x: number; y: number } | null>(null)
   const selectedButton = useRef<HTMLButtonElement>(null)
   const canvasScroll = useRef<HTMLDivElement>(null)
   const selectedIndex = Math.max(0, draft.questions.findIndex(q => q.id === selectedId))
@@ -54,6 +64,30 @@ export function ArcadeQuestionWorkspace({ draft, onChange, selectedId, onSelect,
     {adding && <ArcadeQuestionPalette disabled={busy} onClose={() => setAdding(false)} onAdd={add} />}
   </section>
   const change = (values: Partial<ArcadeQuestionDraft>) => update(q.id, values)
+  const openNumbers = () => {
+    if (busy || !drawer.current || drawer.current.open) return
+    dockTrigger.current?.focus({ preventScroll: true })
+    drawer.current.showModal()
+    selectedButton.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }
+  const closeNumbers = () => drawer.current?.close()
+  const startPull = (event: PointerEvent<HTMLButtonElement>) => {
+    if (event.pointerType !== 'touch' || !event.isPrimary) return
+    pullStart.current = { x: event.clientX, y: event.clientY }
+    event.currentTarget.setPointerCapture(event.pointerId)
+  }
+  const finishPull = (event: PointerEvent<HTMLButtonElement>, opening: boolean) => {
+    if (event.pointerType !== 'touch' || !event.isPrimary || pullStart.current === null) return
+    const dx = Math.abs(event.clientX - pullStart.current.x)
+    const dy = event.clientY - pullStart.current.y
+    pullStart.current = null
+    const tap = dx < 12 && Math.abs(dy) < 12
+    const pull = Math.abs(dy) > dx && (opening ? dy <= -32 : dy >= 32)
+    if (tap || pull) {
+      if (opening) openNumbers()
+      else closeNumbers()
+    }
+  }
   const duplicate = () => {
     if (busy || draft.questions.length >= 50) return
     const id = crypto.randomUUID()
@@ -65,10 +99,7 @@ export function ArcadeQuestionWorkspace({ draft, onChange, selectedId, onSelect,
     <ArcadeQuestionProperties q={q} index={selectedIndex} flow={draft.flow} update={change} />
     <div className="arcade-question-tools"><button type="button" className="studio-button" disabled={draft.questions.length >= 50} aria-label={`Gandakan soal ${selectedIndex + 1}`} onClick={duplicate}><Icon name="layers" />Gandakan soal</button><div><button type="button" className="studio-button" disabled={selectedIndex === 0} aria-label={`Naikkan soal ${selectedIndex + 1}`} onClick={() => move(selectedIndex, -1)}><Icon name="arrowLeft" />Naik</button><button type="button" className="studio-button" disabled={selectedIndex === draft.questions.length - 1} aria-label={`Turunkan soal ${selectedIndex + 1}`} onClick={() => move(selectedIndex, 1)}><Icon name="arrowRight" />Turun</button></div><button type="button" className="studio-button arcade-delete-question" aria-label={`Hapus soal ${selectedIndex + 1}`} onClick={() => { setPropertiesOpen(false); void remove(q.id) }}><Icon name="close" />Hapus soal</button></div>
   </fieldset>
-  return <div className="arcade-question-workspace">
-    <aside className="arcade-question-sidebar" aria-label="Koleksi soal Arcade">
-      <div className="arcade-question-list-heading"><h3>Soal <span>{draft.questions.length}/50</span></h3></div>
-      <nav className="arcade-question-numbers" aria-label="Daftar soal Arcade">
+  const numbers = <nav className="arcade-question-numbers" aria-label="Daftar soal Arcade">
         <ol>{draft.questions.map((item, index) => {
           const current = item.id === q.id
           const complete = !issues[index]
@@ -81,18 +112,59 @@ export function ArcadeQuestionWorkspace({ draft, onChange, selectedId, onSelect,
             title={item.title ? `${label} · ${item.title}` : label}
             data-complete={complete}
             disabled={busy}
-            onClick={() => onSelect(item.id)}
+            onClick={() => { closeNumbers(); onSelect(item.id) }}
           >{index + 1}</button></li>
         })}</ol>
-      </nav>
-      <div className="arcade-question-sidebar-footer">
-        <div className="arcade-question-legend">
-          <span><i data-complete="true" aria-hidden="true" />Lengkap</span>
-          <span><i data-complete="false" aria-hidden="true" />Perlu diperiksa</span>
-        </div>
-        <button type="button" className="studio-button studio-button-primary arcade-add-question" aria-label="Tambah soal" aria-haspopup="dialog" disabled={busy || draft.questions.length >= 50} onClick={() => setAdding(true)}><Icon name="plus" /><span>Tambah soal</span></button>
+  </nav>
+  const legend = <div className="arcade-question-legend">
+    <span><i data-complete="true" aria-hidden="true" />Lengkap</span>
+    <span><i data-complete="false" aria-hidden="true" />Perlu diperiksa</span>
+  </div>
+  const addButton = <button type="button" className="studio-button studio-button-primary arcade-add-question" aria-label="Tambah soal" aria-haspopup="dialog" disabled={busy || draft.questions.length >= 50} onClick={() => setAdding(true)}><Icon name="plus" /><span>Tambah soal</span></button>
+  return <div className="arcade-question-workspace">
+    {viewport === 'phone' ? <>
+      <div className="arcade-question-dock">
+        <button
+          type="button"
+          ref={dockTrigger}
+          className="arcade-question-dock-trigger"
+          aria-label={`Buka daftar nomor soal, soal ${selectedIndex + 1} dari ${draft.questions.length}`}
+          aria-haspopup="dialog"
+          aria-controls="arcade-question-sheet"
+          disabled={busy}
+          onClick={openNumbers}
+          onPointerDown={startPull}
+          onPointerCancel={() => { pullStart.current = null }}
+          onPointerUp={event => finishPull(event, true)}
+        >
+          <Icon name="grid" />
+          <span>Nomor soal</span>
+          <span className="arcade-question-dock-count" data-complete={!issues[selectedIndex]}>{selectedIndex + 1} / {draft.questions.length}</span>
+          <Icon name="chevronDown" className="arcade-question-dock-arrow" />
+        </button>
+        {addButton}
       </div>
-    </aside>
+      <dialog ref={drawer} className="arcade-question-sheet" id="arcade-question-sheet" aria-labelledby="arcade-question-sheet-title" onClick={event => { if (event.target === event.currentTarget) closeNumbers() }}>
+        <div className="arcade-question-sheet-inner">
+          <button
+            type="button"
+            className="arcade-question-sheet-handle"
+            aria-label="Tutup daftar nomor soal"
+            onClick={closeNumbers}
+            onPointerDown={startPull}
+            onPointerCancel={() => { pullStart.current = null }}
+            onPointerUp={event => finishPull(event, false)}
+          ><Icon name="chevronDown" /></button>
+          <h3 id="arcade-question-sheet-title">Nomor soal</h3>
+          {numbers}
+          {legend}
+        </div>
+      </dialog>
+    </> : <aside className="arcade-question-sidebar" aria-label="Koleksi soal Arcade">
+      <div className="arcade-question-list-heading"><h3>Soal <span>{draft.questions.length}/50</span></h3></div>
+      {numbers}
+      <div className="arcade-question-sidebar-footer">{legend}{addButton}</div>
+    </aside>}
     <section className="arcade-question-main" aria-label="Kanvas soal Arcade">
       <div className="arcade-question-toolbar"><h3>Soal {selectedIndex + 1}</h3><div className="arcade-canvas-actions"><button type="button" className="studio-button" aria-label="Soal sebelumnya" disabled={busy || selectedIndex === 0} onClick={() => onSelect(draft.questions[selectedIndex - 1].id)}><Icon name="arrowLeft" /></button><button type="button" className="studio-button" aria-label="Soal berikutnya" disabled={busy || selectedIndex === draft.questions.length - 1} onClick={() => onSelect(draft.questions[selectedIndex + 1].id)}><Icon name="arrowRight" /></button><button type="button" className="studio-button arcade-properties-toggle" aria-label="Properti soal" aria-haspopup="dialog" disabled={busy} onClick={() => setPropertiesOpen(true)}><Icon name="settings" /><span>Properti soal</span></button></div></div>
       <div className="arcade-canvas-scroll" ref={canvasScroll}>
@@ -105,8 +177,8 @@ export function ArcadeQuestionWorkspace({ draft, onChange, selectedId, onSelect,
         </fieldset>
       </div>
     </section>
-    {wide && <aside className="arcade-question-properties" aria-label="Properti soal aktif"><div className="arcade-properties-heading"><Icon name="settings" /><h3>Properti soal</h3></div>{properties}</aside>}
-    {!wide && propertiesOpen && <GameDialog title="Properti soal" onClose={() => setPropertiesOpen(false)}><div className="arcade-editor arcade-properties-dialog">{properties}</div></GameDialog>}
+    {viewport === 'wide' && <aside className="arcade-question-properties" aria-label="Properti soal aktif"><div className="arcade-properties-heading"><Icon name="settings" /><h3>Properti soal</h3></div>{properties}</aside>}
+    {viewport !== 'wide' && propertiesOpen && <GameDialog title="Properti soal" onClose={() => setPropertiesOpen(false)}><div className="arcade-editor arcade-properties-dialog">{properties}</div></GameDialog>}
     {adding && <ArcadeQuestionPalette disabled={busy || draft.questions.length >= 50} onClose={() => setAdding(false)} onAdd={add} />}
   </div>
 }

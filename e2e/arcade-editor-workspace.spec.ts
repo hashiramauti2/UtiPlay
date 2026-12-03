@@ -24,9 +24,11 @@ for (const width of [1440, 1280, 390, 320]) test(`Arcade separates information, 
   await openArcadeProperties(page, 1)
   await expect(page.getByRole('combobox', { name: /^Jenis permainan soal/ })).toHaveCount(1)
   await closeArcadeProperties(page)
-  const sidebar = await page.locator('.arcade-question-sidebar').boundingBox()
-  const editor = await page.locator('.arcade-question-main').boundingBox()
-  if (width >= 1280) expect(sidebar!.x + sidebar!.width).toBeLessThanOrEqual(editor!.x)
+  if (width >= 1280) {
+    const sidebar = await page.locator('.arcade-question-sidebar').boundingBox()
+    const editor = await page.locator('.arcade-question-main').boundingBox()
+    expect(sidebar!.x + sidebar!.width).toBeLessThanOrEqual(editor!.x)
+  }
   await openArcadeQuestion(page, 12)
   await openArcadeProperties(page, 12)
   await page.getByLabel('Judul soal 12', { exact: true }).fill('Singkatan: POV')

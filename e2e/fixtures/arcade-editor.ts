@@ -56,7 +56,7 @@ export async function addArcadeQuestion(page: Page, question: ArcadeQuestion) {
   await page.getByRole('tab', { name: /^2 Soal/ }).click()
   await page.getByRole('button', { name: 'Tambah soal', exact: true }).click()
   await page.getByRole('dialog', { name: 'Tambah soal', exact: true }).getByRole('button', { name: 'Tambah soal ' + QUESTION_LABELS[question.type], exact: true }).click()
-  const number = await page.getByRole('navigation', { name: 'Daftar soal Arcade' }).getByRole('button').count()
+  const number = await page.locator('.arcade-question-numbers button').count()
   await fillArcadeQuestion(page, number, question)
 }
 
@@ -67,7 +67,14 @@ export async function createSampleArcadeQuestions(page: Page) {
 
 export async function openArcadeQuestion(page: Page, number: number) {
   await page.getByRole('tab', { name: /^2 Soal/ }).click()
+  await showArcadeQuestionNumbers(page)
   await page.getByRole('navigation', { name: 'Daftar soal Arcade' }).getByRole('button', { name: new RegExp(`^Buka soal ${number} ·`) }).click()
+}
+
+export async function showArcadeQuestionNumbers(page: Page) {
+  const drawer = page.getByRole('dialog', { name: 'Nomor soal', exact: true })
+  const trigger = page.getByRole('button', { name: /^Buka daftar nomor soal/ })
+  if (!await drawer.isVisible() && await trigger.isVisible()) await trigger.click()
 }
 
 export async function openArcadeProperties(page: Page, number: number) {
