@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 import type { ArcadeSnapshot } from '../src/services/arcade-api'
 import { mockUi } from './fixtures/studio'
@@ -287,6 +288,40 @@ for (const [width, height] of [[1280, 620], [1366, 706], [390, 844]]) {
       const box = node.getBoundingClientRect()
       return box.top >= 0 && box.left >= 0 && box.bottom <= innerHeight + 1 && box.right <= innerWidth + 1
     }))).toBe(true)
+    if (width > 640) {
+      const boxes = await page.evaluate(() => ({
+        art: document.querySelector('.am-launch-art')!.getBoundingClientRect(),
+        title: document.querySelector('.am-launch h1')!.getBoundingClientRect(),
+        copy: document.querySelector('.am-launch-copy')!.getBoundingClientRect(),
+      }))
+      expect(boxes.title.top).toBeGreaterThanOrEqual(boxes.art.bottom - 1)
+      expect(boxes.title.right).toBeLessThanOrEqual(boxes.copy.left + 1)
+    }
+  })
+}
+
+for (const [width, height] of [[1440, 900], [390, 844], [568, 320]]) {
+  test(`uploaded 16:9 cover renders uncropped at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await setup(page)
+    const image = `data:image/webp;base64,${(await readFile('public/assets/arcade/lobby-hero.webp')).toString('base64')}`
+    const coverPack = { ...pack, cover: { preset: 'controller', image } }
+    await page.route(API + '/api/v1/utiplay/arcade/catalog/' + pack.id, route => route.fulfill({ json: { data: coverPack } }))
+    await page.goto(lobby + '&pack=' + pack.id)
+    const coverImg = page.locator('.am-launch-art img')
+    await expect(coverImg).toHaveAttribute('data-cover-loaded', 'true')
+    await expect(coverImg).toHaveCSS('object-fit', 'contain')
+    const artBox = await page.locator('.am-launch-art').boundingBox()
+    expect(artBox).not.toBeNull()
+    expect(artBox!.width / artBox!.height).toBeCloseTo(16 / 9, 1)
+    await expect.poll(() => page.locator('.am-stage-content').evaluate(root =>
+      root.scrollHeight <= root.clientHeight + 1 &&
+      Array.from(root.querySelectorAll('.am-launch-art, h1, button, .am-stage-eyebrow')).every(node => {
+        const box = node.getBoundingClientRect()
+        return box.top >= 0 && box.left >= 0 && box.bottom <= innerHeight + 1 && box.right <= innerWidth + 1
+      })
+    )).toBe(true)
     if (width > 640) {
       const boxes = await page.evaluate(() => ({
         art: document.querySelector('.am-launch-art')!.getBoundingClientRect(),
