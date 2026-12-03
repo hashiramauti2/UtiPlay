@@ -32,6 +32,10 @@ export type ArcadePlayerAccess = {
   extended_until: string | null
   effective_closes_at: string | null
   schedule_status: ArcadeScheduleStatus
+  is_teacher?: boolean
+  is_owner_preview?: boolean
+  is_ranked?: boolean
+  student_blocked_reason?: 'pack_locked' | 'not_open_yet' | 'schedule_closed' | 'attempt_limit_reached' | null
   can_start_new: boolean
   can_abandon_and_start: boolean
   blocked_reason: 'pack_locked' | 'not_open_yet' | 'schedule_closed' | 'attempt_limit_reached' | null
@@ -81,7 +85,7 @@ export type ArcadeSnapshot = {
   question: ArcadeQuestion; units: number; puzzle: Puzzle | null; deck: ArcadeRun['decks'][number]; order: number[]
   presentation: ArcadePresentation; found: string[]; opened: number[]; revealUntil: number | null; arrangement: number[]; fill: (number | null)[]; hintUsed: boolean
   streak?: number; charges?: number; powerUpsUsed?: number; roundPowerUpsUsed?: number
-  record?: { previous_top_score: number | null; previous_best_score: number | null; new_top_score: boolean; new_personal_best: boolean } | null
+  record?: { previous_top_score: number | null; previous_best_score: number | null; new_top_score: boolean; new_personal_best: boolean; ranked?: boolean } | null
   wordHint?: ArcadeRun['wordHint']; peekUntil?: number | null; eliminatedChoices?: number[]
   flow?: ArcadeFlow | null; autoAdvanceAt?: number | null; bonus_ms?: number; timer_seconds?: number | null; solution?: ArcadeQuestion | null; review?: ArcadeQuestion[]
   access?: ArcadePlayerAccess | null
@@ -92,6 +96,7 @@ export type ArcadeHistoryStatus = 'finished' | 'ongoing' | 'expired' | 'abandone
 export type ArcadeHistoryEntry = {
   id: string; pack_id: string; title: string; subject: string; mode: ArcadeFlow['mode']; version: number; status: ArcadeHistoryStatus
   quota_excused?: boolean
+  is_teacher_preview?: boolean
   score: number; questions_count: number; settled_questions: number; completed_questions: number; incorrect_questions: number; timed_out_questions: number
   created_at: string; finished_at: string | null; abandoned_at?: string | null
 }

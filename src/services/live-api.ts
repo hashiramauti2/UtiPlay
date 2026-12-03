@@ -17,7 +17,7 @@ export type LiveSnapshot = {
   question: LiveQuestion | null; participants: LiveParticipant[]; answered_count: number
   me: { id: string; answered: boolean; choice: LiveChoice | null; result: { choice: LiveChoice; correct: boolean; points: number; practice?: boolean; practice_points?: number } | null } | null
 }
-export type LivePack = { id: string; title: string; version: number; visibility: string; count: number; compatible: boolean; unsupported: string[] }
+export type LivePack = { id: string; title: string; version: number; visibility: string; is_locked?: boolean; count: number; compatible: boolean; unsupported: string[] }
 export type LiveResults = { room: LiveSnapshot; records: { name: string; score: number; correct: number; answered: number; total: number; lives?: number; practice_score?: number; contribution?: number; rounds: { round: number; correct: boolean; points: number; answered: boolean }[] }[] }
 export type MatchLevel = 'easy' | 'standard' | 'hard'
 export type BattleChallenge = { id: string; title: string; creator: string; is_mine: boolean; level: MatchLevel; expires_at: string; pack_id: string; version: number; subject: string; count: number; types: string[]; seconds: number }

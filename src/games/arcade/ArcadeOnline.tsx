@@ -258,13 +258,18 @@ export function ArcadeOnline({ runId, onLobby, onStart, onHistory, reviewRequest
         <div className="am-finish-actions"><button type="button" className="am-launch-play" disabled={busy || !!pending} onClick={() => snapshot.flow?.mode === 'sprint' ? setSprintReady(true) : command('start')}><Icon name="play" />Mulai putaran</button><button type="button" className="am-stage-secondary" onClick={() => setPopup('info')}><Icon name="help" />Cara main</button></div>
       </> : <>
         <div className="am-finish-emblem" aria-hidden="true"><Icon name={snapshot.phase === 'expired' || snapshot.phase === 'abandoned' ? 'clock' : snapshot.record?.new_top_score ? 'crown' : 'trophy'} /></div>
-        <span className="am-stage-eyebrow">{snapshot.phase === 'abandoned' ? 'Putaran dihentikan' : snapshot.phase === 'expired' ? 'Putaran kedaluwarsa' : 'Hasil tersimpan'}</span>
-        <h1 ref={heading} tabIndex={-1}>{snapshot.phase === 'abandoned' ? 'Sesi ini telah dihentikan.' : snapshot.phase === 'expired' ? 'Mulai tantangan baru, yuk.' : 'Rekormu sudah tercatat!'}</h1>
+        <span className="am-stage-eyebrow">{snapshot.phase === 'abandoned' ? 'Putaran dihentikan' : snapshot.phase === 'expired' ? 'Putaran kedaluwarsa' : snapshot.record?.ranked === false || snapshot.access?.is_teacher ? 'Uji coba akun guru' : 'Hasil tersimpan'}</span>
+        <h1 ref={heading} tabIndex={-1}>{snapshot.phase === 'abandoned' ? 'Sesi ini telah dihentikan.' : snapshot.phase === 'expired' ? 'Mulai tantangan baru, yuk.' : snapshot.record?.ranked === false || snapshot.access?.is_teacher ? 'Uji coba selesai!' : 'Rekormu sudah tercatat!'}</h1>
         <p className="am-stage-caption">{snapshot.title}</p>
-        {snapshot.phase === 'finished' && snapshot.record?.new_top_score && <p className="am-new-record"><Icon name="spark" />Rekor tertinggi baru saat finis!</p>}
+        {(snapshot.record?.ranked === false || snapshot.access?.is_teacher) && (
+          <p className="am-stage-caption am-access-preview-note">
+            Mode akun guru: skor ini tidak masuk leaderboard maupun laporan siswa.
+          </p>
+        )}
+        {snapshot.phase === 'finished' && snapshot.record?.new_top_score && snapshot.record?.ranked !== false && <p className="am-new-record"><Icon name="spark" />Rekor tertinggi baru saat finis!</p>}
         <div className="am-result-metrics">
-          <div className="am-finish-score"><strong>{snapshot.score.toLocaleString('id-ID')}</strong><span>{snapshot.phase === 'expired' || snapshot.phase === 'abandoned' ? 'POIN SEMENTARA · TIDAK DIPERINGKATKAN' : 'POIN PUTARAN'}</span></div>
-          {snapshot.phase === 'finished' && <button type="button" className="am-personal-badge" onClick={() => setPopup('ranking')} aria-haspopup="dialog"><Icon name="trophy" /><strong>{ranking.ranking?.me ? '#' + ranking.ranking.me.rank : ranking.error || ranking.ranking ? '—' : '…'}</strong><span>PERINGKAT TERBAIKMU</span>{ranking.ranking?.me && <small>Rekor {ranking.ranking.me.score.toLocaleString('id-ID')} poin</small>}</button>}
+          <div className="am-finish-score"><strong>{snapshot.score.toLocaleString('id-ID')}</strong><span>{snapshot.phase === 'expired' || snapshot.phase === 'abandoned' ? 'POIN SEMENTARA · TIDAK DIPERINGKATKAN' : snapshot.record?.ranked === false || snapshot.access?.is_teacher ? 'POIN UJI COBA GURU' : 'POIN PUTARAN'}</span></div>
+          {snapshot.phase === 'finished' && snapshot.record?.ranked !== false && !snapshot.access?.is_teacher && <button type="button" className="am-personal-badge" onClick={() => setPopup('ranking')} aria-haspopup="dialog"><Icon name="trophy" /><strong>{ranking.ranking?.me ? '#' + ranking.ranking.me.rank : ranking.error || ranking.ranking ? '—' : '…'}</strong><span>PERINGKAT TERBAIKMU</span>{ranking.ranking?.me && <small>Rekor {ranking.ranking.me.score.toLocaleString('id-ID')} poin</small>}</button>}
         </div>
         {snapshot.active_ms != null && <span className="am-time-badge" title={'Waktu aktif ' + formatActiveTime(snapshot.active_ms, true) + ' (menit:detik,milidetik)'} aria-label={'Waktu aktif ' + formatActiveTime(snapshot.active_ms, true) + ' (menit:detik,milidetik)'} tabIndex={0}><Icon name="clock" />{formatActiveTime(snapshot.active_ms)}</span>}
         {snapshot.phase === 'finished' && <ArcadeRecordBadge state={ranking} onClick={() => setPopup('ranking')} />}

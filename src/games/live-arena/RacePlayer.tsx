@@ -42,7 +42,7 @@ export function RacePlayer({ snapshot, connected, accept, refresh, serverNow, co
   const current = serverNow(now)
   const remaining = Math.max(0, Math.min(state.deadline ?? current, snapshot.deadline ?? current) - current)
   const question = { ...state.question }
-  if (question.type === 'image-quiz' && question.imageUrl) question.imageUrl = liveImageUrl(question.imageUrl)
+  if ('imageUrl' in question && question.imageUrl) question.imageUrl = liveImageUrl(question.imageUrl)
   const run: ArcadeRun = {
     pack: { id: snapshot.id, revision: 1, title: snapshot.title, description: '', questions: [question] },
     seed: 0, ruleset: ARCADE_RULESET, puzzles: [state.puzzle], decks: [state.deck], orders: [state.order],

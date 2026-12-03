@@ -143,7 +143,7 @@ function LiveSetup({ session, battle, joinOnly, onEnter }: { session: PlaySessio
         {loading ? <p role="status" className="live-loading-status"><Icon name="refresh" />Memuat paket soal…</p> : <form onSubmit={event => { event.preventDefault(); void submit('create') }}>
           <div className="live-field-group">
             <label htmlFor="live-pack">Paket soal</label>
-            <select id="live-pack" value={selected} onChange={event => setSelected(event.target.value)} disabled={busy}><option value="">Pilih paket</option>{packs.map(item => <option key={item.id} value={item.id} disabled={!item.compatible}>{item.title} · {item.count} soal · {item.visibility}{!item.compatible ? ' · Belum kompatibel' : ''}</option>)}</select>
+            <select id="live-pack" value={selected} onChange={event => setSelected(event.target.value)} disabled={busy}><option value="">Pilih paket</option>{packs.map(item => <option key={item.id} value={item.id} disabled={!item.compatible}>{item.title} · {item.count} soal · {item.visibility}{item.is_locked ? ' · Dikunci (hanya Anda)' : ''}{!item.compatible ? ' · Belum kompatibel' : ''}</option>)}</select>
           </div>
           {!packs.length && <p className="live-empty-pack-hint">Belum ada paket terbit. Siapkan Pilihan Ganda, Benar/Salah, atau Tebak Gambar di <a href="/?view=studio&game=arcade">Studio Arcade</a>.</p>}
           {pack && !pack.compatible && <p role="alert" className="live-error">Paket ini memiliki tipe yang belum didukung: {pack.unsupported.join(', ')}. Semua soal harus kompatibel; tidak ada soal yang dilewati.</p>}
@@ -284,6 +284,7 @@ function LiveRoom({ id, onEnter }: { id: string; onEnter: (room: LiveSnapshot) =
   const [qr, setQr] = useState('')
   const [report, setReport] = useState<LiveResults | null>(null)
   const [reportAttempt, setReportAttempt] = useState(0)
+  const [failedImageKey, setFailedImageKey] = useState('')
   const [now, setNow] = useState(Date.now())
   const snapshot = room.snapshot
   const battle = snapshot?.mode === 'battle-private' || snapshot?.mode === 'battle-public'
@@ -353,6 +354,8 @@ function LiveRoom({ id, onEnter }: { id: string; onEnter: (room: LiveSnapshot) =
     <a className="live-home" href={home}>Kembali ke {battle ? 'Battle' : 'Live Arena'}</a>
   </main></div>
   const question = snapshot.question
+  const imageKey = question?.imageUrl ? `${snapshot.id}:${snapshot.round}:${question.imageUrl}` : ''
+  const imageFailed = imageKey !== '' && failedImageKey === imageKey
   const remaining = snapshot.status === 'paused' ? snapshot.remaining_ms ?? 0 : Math.max(0, (snapshot.deadline ?? room.serverNow(now)) - room.serverNow(now))
   const revealed = snapshot.round_phase === 'revealed'
   const choices: { value: LiveChoice; label: string }[] = question?.type === 'true-false' ? [{ value: true, label: 'Benar' }, { value: false, label: 'Salah' }] : question?.options?.map((label, index) => ({ value: index, label })) ?? []
@@ -362,7 +365,7 @@ function LiveRoom({ id, onEnter }: { id: string; onEnter: (room: LiveSnapshot) =
     <ClassroomStatus snapshot={snapshot} />
     <main className="live-stage">
       {snapshot.status === 'countdown' ? <div className="live-countdown"><p>Bersiap untuk bermain</p><h1>{Math.ceil(remaining / 1000)}</h1></div> : question && <>
-        <section className="live-question"><div ref={promptFit} className="live-prompt-fit" data-floor-copy={fitPhone ? question.prompt : undefined}><h1 data-fit-text>{!inline && question.prompt.length > 180 ? question.prompt.slice(0, 180) + '…' : question.prompt}</h1></div>{!inline && (question.prompt.length > 180 || question.type === 'image-quiz' || choices.some(option => option.label.length > 80)) && <button className="ui-button" onClick={() => setDialog('question')}>Baca soal lengkap</button>}{question.imageUrl && <img src={liveImageUrl(question.imageUrl)} alt={question.imageAlt ?? 'Gambar soal'} />}</section>
+        <section className="live-question"><div ref={promptFit} className="live-prompt-fit" data-floor-copy={fitPhone ? question.prompt : undefined}><h1 data-fit-text>{!inline && question.prompt.length > 180 ? question.prompt.slice(0, 180) + '…' : question.prompt}</h1></div>{!inline && (question.prompt.length > 180 || question.type === 'image-quiz' || Boolean(question.imageUrl) || choices.some(option => option.label.length > 80)) && <button className="ui-button" onClick={() => setDialog('question')}>{question.imageUrl ? 'Lihat gambar & soal' : 'Baca soal lengkap'}</button>}{question.imageUrl && (imageFailed ? <p role="alert" className="live-error">Gambar soal belum dapat dimuat.</p> : <img key={imageKey} src={liveImageUrl(question.imageUrl)} alt={question.imageAlt ?? 'Gambar soal'} onError={() => setFailedImageKey(imageKey)} />)}</section>
         <div className="live-options" role="group" aria-label="Pilihan jawaban">{choices.map((option, index) => <LiveChoiceButton inline={inline} fitPhone={fitPhone} key={index} label={(question.type === 'true-false' ? '' : String.fromCharCode(65 + index) + '. ') + option.label} selected={snapshot.me?.choice === option.value && snapshot.me.answered === true} correct={revealed && question.answer === option.value} disabled={host || disabled || remaining <= 0 && !revealed || snapshot.status !== 'active' || snapshot.round_phase !== 'answering' || snapshot.me?.answered === true} onChoose={() => choose(option.value)} />)}</div>
       </>}
     </main>
@@ -372,7 +375,7 @@ function LiveRoom({ id, onEnter }: { id: string; onEnter: (room: LiveSnapshot) =
       {battle && <button className="ui-button" disabled={disabled} onClick={() => { void control('surrender') }}>Menyerah</button>}
       {host && <div className="live-actions">{snapshot.status === 'paused' ? <button className="ui-button ui-button-primary" disabled={disabled} onClick={() => { void control('resume') }}>Lanjutkan ronde</button> : snapshot.status === 'active' && <>{snapshot.round_phase === 'answering' && <><button className="ui-button" disabled={disabled} onClick={() => { void control('pause') }}>Jeda ronde</button><button className="ui-button ui-button-primary" disabled={disabled} onClick={() => { void control('lock') }}>Kunci jawaban peserta</button></>}{snapshot.round_phase === 'locked' && <button className="ui-button ui-button-primary" disabled={disabled} onClick={() => { void control('reveal') }}>Buka pembahasan</button>}{revealed && <button className="ui-button ui-button-primary" disabled={disabled} onClick={() => { void control('next') }}>{snapshot.round + 1 === snapshot.count ? 'Lihat hasil sesi' : 'Lanjut soal'}</button>}</>}<button className="ui-button" disabled={disabled} onClick={() => { void control('end') }}>Akhiri sesi</button></div>}
     </footer>
-    {dialog && <GameDialog title={dialog === 'participants' ? 'Peserta ' + label : 'Soal dan pembahasan'} onClose={() => setDialog(null)}>{dialog === 'participants' ? <ParticipantList snapshot={snapshot} /> : <><h2>{question?.prompt}</h2>{question?.imageUrl && <img className="live-detail-image" src={liveImageUrl(question.imageUrl)} alt={question.imageAlt ?? 'Gambar soal'} />}<ol>{choices.map((option, index) => <li key={index}>{option.label}{revealed && question?.answer === option.value ? ' · Jawaban benar' : ''}</li>)}</ol>{revealed && <p>{question?.explanation}</p>}</>}</GameDialog>}
+    {dialog && <GameDialog title={dialog === 'participants' ? 'Peserta ' + label : 'Soal dan pembahasan'} onClose={() => setDialog(null)}>{dialog === 'participants' ? <ParticipantList snapshot={snapshot} /> : <><h2>{question?.prompt}</h2>{question?.imageUrl && (imageFailed ? <p role="alert" className="live-error">Gambar soal belum dapat dimuat.</p> : <img key={imageKey} className="live-detail-image" src={liveImageUrl(question.imageUrl)} alt={question.imageAlt ?? 'Gambar soal'} onError={() => setFailedImageKey(imageKey)} />)}<ol>{choices.map((option, index) => <li key={index}>{option.label}{revealed && question?.answer === option.value ? ' · Jawaban benar' : ''}</li>)}</ol>{revealed && <p>{question?.explanation}</p>}</>}</GameDialog>}
   </GameViewport>
 }
 
