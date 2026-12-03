@@ -1,0 +1,25 @@
+.game-dialog[open]:has(.ap-image-zoom) {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 1040px;
+  max-width: calc(100% - 16px);
+  height: min(820px, calc(100dvh - 16px));
+  max-height: calc(100dvh - 16px);
+  padding: clamp(8px, 2vw, 16px);
+  overflow: hidden;
+}
+.game-dialog:has(.ap-image-zoom) > header { position: static; flex: 0 0 auto; padding-top: 0; }
+.game-dialog:has(.ap-image-zoom) .game-dialog-body { display: flex; flex: 1; min-height: 0; padding: 0; white-space: normal; }
+.ap-image-zoom { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 8px; width: 100%; min-width: 0; }
+.ap-image-zoom-stage { position: relative; min-height: 0; overflow: hidden; border: 1px solid #355d7c; border-radius: 12px; background: #061426; }
+.ap-image-zoom-window { position: absolute; inset: 0; display: flex; overflow: auto; overscroll-behavior: contain; }
+.ap-image-zoom-window:focus-visible { outline: 2px solid #74e7ff; outline-offset: -2px; }
+.game-dialog-body .ap-image-zoom-window img { display: block; flex: none; max-width: none; max-height: none; margin: auto; }
+.game-dialog-body .ap-image-zoom-window p { margin: auto; padding: 12px; }
+.ap-image-zoom-controls, .ap-image-zoom-controls label { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.ap-image-zoom-controls { font-size: 14px; }
+.ap-image-zoom-controls label { flex: 1; }
+.ap-image-zoom-controls input { flex: 1; min-width: 0; height: 44px; margin: 0; accent-color: #36dbf6; }
+.ap-image-zoom-controls output { min-width: 4ch; color: #a8f3ff; text-align: right; font-variant-numeric: tabular-nums; }
+.ap-image-zoom-controls button:disabled { opacity: .5; cursor: default; }

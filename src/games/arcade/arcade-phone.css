@@ -60,8 +60,9 @@
 .ap-phone .tf-card { padding: 6px; border-radius: 10px; gap: 8px; }
 .ap-phone .tf-card > .ui-icon { width: 24px; height: 24px; }
 .ap-phone .iq-challenge .ap-picture { grid-template: clamp(68px, 17dvh, 148px) 36px / minmax(0, 1fr); gap: 4px; }
-.ap-phone :is(.mc-picture, .tf-picture) { flex: 0 0 auto; height: clamp(130px, 24dvh, 220px); }
-.ap-phone :is(.mc-picture, .tf-picture) .am-quiz-image { height: 100%; }
+.ap-phone :is(.mc-picture, .tf-picture) { flex: 0 0 auto; grid-template-columns: minmax(0, 1fr); }
+.ap-phone :is(.mc-picture, .tf-picture) .am-quiz-image { height: auto; }
+.arcade-play.ap-phone :is(.mc-picture, .tf-picture) .am-quiz-image > img { height: auto; max-height: min(40dvh, 340px); }
 .ap-phone .aq-challenge .aq-player { padding: 6px; }
 .ap-phone .aq-challenge .aq-signal { display: none; }
 .ap-phone .ap-inline-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(94px, 100%), 1fr)); gap: 4px; }

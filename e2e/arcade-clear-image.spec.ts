@@ -38,7 +38,7 @@ test('multiple-choice and true-false render clear non-blur images and zoom dialo
         'Ribbon pada bagian atas jendela',
       ],
       answer: 0,
-      imageUrl: '/assets/brand/utiplay-icon.png',
+      imageUrl: '/assets/arcade/lobby-hero.webp',
       imageAlt: 'Ilustrasi lembar kerja Excel',
     },
     {
@@ -77,10 +77,43 @@ test('multiple-choice and true-false render clear non-blur images and zoom dialo
   await page.setViewportSize({ width: 390, height: 844 })
   await expectArcadeViewport(page)
   await expectArcadeFittedText(page, '.mc-challenge')
+  expect(await mcImg.evaluate((image) => image.clientWidth - image.closest('.mc-picture')!.clientWidth)).toBeGreaterThanOrEqual(-4)
   const phonePromptSize = await page.locator('.mc-prompt [data-fit-text]').evaluate((node) => parseFloat(getComputedStyle(node).fontSize))
   const phoneChoiceSize = await page.locator('.mc-answer-slot [data-fit-text]').nth(1).evaluate((node) => parseFloat(getComputedStyle(node).fontSize))
   expect(phonePromptSize).toBeGreaterThanOrEqual(14)
   expect(phoneChoiceSize).toBeGreaterThanOrEqual(14)
+
+  await page.setViewportSize({ width: 390, height: 520 })
+  const questionArea = page.locator('.ap-input')
+  await expect.poll(() => questionArea.evaluate(area => area.scrollHeight > area.clientHeight)).toBe(true)
+  expect(await questionArea.evaluate(area => getComputedStyle(area, '::-webkit-scrollbar').width)).toBe('6px')
+  expect(await questionArea.evaluate(area => getComputedStyle(area, '::-webkit-scrollbar-thumb').backgroundImage)).toContain('linear-gradient')
+  await page.setViewportSize({ width: 390, height: 844 })
+
+  const openImage = page.getByRole('button', { name: 'Lihat gambar', exact: true })
+  await openImage.click()
+  const dialog = page.getByRole('dialog', { name: 'Ilustrasi soal' })
+  const slider = dialog.getByRole('slider', { name: 'Tingkat zoom gambar' })
+  const imageWindow = dialog.getByRole('region', { name: 'Gambar yang dapat digeser' })
+  await expect(slider).toBeEnabled()
+  await expect(slider).toHaveValue('100')
+  const fitWidth = (await zoomed.boundingBox())!.width
+  expect(fitWidth).toBeGreaterThan(340)
+  expect(await imageWindow.evaluate(window => window.scrollWidth - window.clientWidth)).toBeLessThanOrEqual(1)
+  await slider.press('End')
+  await expect(slider).toHaveAttribute('aria-valuetext', '400%')
+  await expect.poll(async () => (await zoomed.boundingBox())!.width / fitWidth).toBeCloseTo(4, 1)
+  const maxScroll = await imageWindow.evaluate(window => {
+    window.scrollLeft = window.scrollWidth
+    return window.scrollLeft
+  })
+  expect(maxScroll).toBeGreaterThan(fitWidth * 2)
+  await dialog.getByRole('button', { name: 'Pas layar' }).click()
+  await expect(slider).toHaveValue('100')
+  await expect.poll(() => imageWindow.evaluate(window => window.scrollLeft)).toBe(0)
+  await slider.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await expect(openImage).toBeFocused()
 
   // Answer first question and verify true-false with clear image as well
   await page.locator('.am-choice').filter({ hasText: 'Name Box' }).click()
@@ -89,4 +122,18 @@ test('multiple-choice and true-false render clear non-blur images and zoom dialo
   const tfImg = page.locator('.tf-picture .am-quiz-image > img')
   await expect(tfImg).toBeVisible()
   expect(await tfImg.evaluate((node) => getComputedStyle(node).filter)).toBe('none')
+
+  await page.setViewportSize({ width: 320, height: 568 })
+  await openImage.click()
+  const statementDialog = page.getByRole('dialog', { name: 'Ilustrasi pernyataan' })
+  const statementSlider = statementDialog.getByRole('slider')
+  await expect(statementSlider).toBeInViewport()
+  await expect(statementSlider).toBeEnabled()
+  await statementSlider.press('End')
+  await expect(statementSlider).toHaveValue('400')
+  const verticalScroll = await statementDialog.getByRole('region').evaluate(window => {
+    window.scrollTop = window.scrollHeight
+    return window.scrollTop
+  })
+  expect(verticalScroll).toBeGreaterThan(300)
 })
