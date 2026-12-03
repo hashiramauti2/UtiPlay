@@ -12,6 +12,8 @@ import { WordSearchPreview } from './WordSearchPreview'
 import { ArcadeSpeechEditor } from './ArcadeSpeechEditor'
 import '../games/arcade/audio-quiz.css'
 
+const imageDescriptionLimit = 160
+
 export function ArcadeQuestionFields({ q, index, update, timed = true, onAudioBusy }: { q: ArcadeQuestionDraft; index: number; update: (value: Partial<ArcadeQuestionDraft>) => void; timed?: boolean; onAudioBusy?: (busy: boolean) => void }) {
   const [imageError, setImageError] = useState('')
   const [audioError, setAudioError] = useState('')
@@ -28,7 +30,7 @@ export function ArcadeQuestionFields({ q, index, update, timed = true, onAudioBu
   const promptLimit = q.type === 'image-quiz' || q.type === 'audio-quiz' ? 240 : 500
   const supportsClearImage = q.type === 'multiple-choice' || q.type === 'true-false'
   const field = (key: string, label: string, children: ReactNode, help?: string) => <div className="studio-field"><label htmlFor={`arcade-${key}-${q.id}`}>{label}</label>{children}{help && <p className="studio-pack-meta">{help}</p>}</div>
-  const input = (key: 'imageUrl' | 'imageAlt', label: string, maxLength: number, required = true) => field(key, label, <input id={`arcade-${key}-${q.id}`} required={required} maxLength={maxLength} value={q[key]} onChange={(event) => update({ [key]: event.target.value })} />)
+  const input = (key: 'imageUrl' | 'imageAlt', label: string, maxLength: number, required = true, help?: string) => field(key, label, <input id={`arcade-${key}-${q.id}`} required={required} maxLength={maxLength} value={q[key]} onChange={(event) => update({ [key]: event.target.value })} />, help)
   const area = (key: 'words' | 'sentence' | 'distractors', label: string, help: string, required = true) => field(key, label, <textarea id={`arcade-${key}-${q.id}`} rows={4} maxLength={key === 'sentence' ? 800 : 2000} required={required} value={q[key]} onChange={(event) => update({ [key]: event.target.value })} />, help)
   const readDataUrl = (file: File) => new Promise<string>((resolve, reject) => {
     const reader = new FileReader()
@@ -39,17 +41,18 @@ export function ArcadeQuestionFields({ q, index, update, timed = true, onAudioBu
   const imageFile = async (file?: File) => {
     if (!file) return
     if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > MAX_IMAGE_BYTES) { setImageError('Pilih PNG, JPG, atau WebP, maksimal 750 KB.'); return }
+    const imageAlt = file.name.replace(/\.(png|jpe?g|webp)$/i, '').replace(/[_\s-]+/g, ' ').trim()
+      .slice(0, imageDescriptionLimit).replace(/[\uD800-\uDBFF]$/u, '').trimEnd() || 'Ilustrasi soal'
     onAudioBusy?.(true); setImageError('')
     try {
+      let imageUrl: string
       try {
-        const uploaded = await arcadeApi.uploadImage(file)
-        if (alive.current) update({ imageUrl: uploaded.imageUrl })
-        return
+        imageUrl = (await arcadeApi.uploadImage(file)).imageUrl
       } catch (problem) {
         if (problem instanceof PlayApiError && (problem.status === 413 || problem.status === 422)) throw problem
+        imageUrl = await readDataUrl(file)
       }
-      const dataUrl = await readDataUrl(file)
-      if (alive.current) update({ imageUrl: dataUrl })
+      if (alive.current) update({ imageUrl, imageAlt })
     } catch (problem) {
       if (alive.current) setImageError(problem instanceof Error ? problem.message : 'Gambar belum dapat diunggah.')
     } finally {
@@ -78,7 +81,7 @@ export function ArcadeQuestionFields({ q, index, update, timed = true, onAudioBu
       {field('file', supportsClearImage ? `Ilustrasi gambar soal ${n} (opsional)` : `Unggah gambar soal ${n}`, <input id={`arcade-file-${q.id}`} type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ''; void imageFile(file) }} />, supportsClearImage ? 'Opsional: PNG, JPG, atau WebP hingga 750 KB untuk tabel, grafik, atau ilustrasi. Gambar tampil jelas (tidak diburamkan).' : 'PNG, JPG, atau WebP hingga 750 KB.')}
       {!q.imageUrl.startsWith('data:') && !q.imageUrl.startsWith('/api/') && input('imageUrl', supportsClearImage ? `URL gambar soal ${n} (opsional)` : `URL gambar soal ${n}`, 2000, q.type === 'image-quiz')}
       {(q.imageUrl.startsWith('data:') || q.imageUrl.startsWith('/api/')) && <button type="button" className="studio-button" onClick={() => update({ imageUrl: '', ...(supportsClearImage ? { imageAlt: '' } : {}) })}>{supportsClearImage ? 'Hapus gambar' : 'Ganti dengan URL gambar'}</button>}
-      {(q.type === 'image-quiz' || hasImage) && input('imageAlt', `Deskripsi gambar soal ${n}`, 160, true)}
+      {(q.type === 'image-quiz' || hasImage) && input('imageAlt', `Deskripsi gambar soal ${n}`, imageDescriptionLimit, true, 'Digunakan oleh pembaca layar. Saat unggah file, deskripsi diisi dari nama file dan bisa diedit.')}
       {imageError && <p className="studio-error" role="alert">{imageError}</p>}
       {hasImage && <div className="arcade-image-stage"><img className="am-upload-preview" src={previewSrc} alt={q.imageAlt || 'Pratinjau gambar soal'} /><p>{q.type === 'image-quiz' ? 'Gambar akan diburamkan saat dimainkan sebagai Tebak Gambar.' : 'Gambar tampil jelas (tidak diburamkan) saat soal dimainkan.'}</p></div>}
     </>}
