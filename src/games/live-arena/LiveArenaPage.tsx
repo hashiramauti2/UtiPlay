@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import QRCode from 'qrcode'
 import { AppHeader } from '../../ui/AppHeader'
 import { Brand } from '../../ui/Brand'
@@ -357,16 +357,50 @@ function LiveRoom({ id, onEnter }: { id: string; onEnter: (room: LiveSnapshot) =
   const imageKey = question?.imageUrl ? `${snapshot.id}:${snapshot.round}:${question.imageUrl}` : ''
   const imageFailed = imageKey !== '' && failedImageKey === imageKey
   const remaining = snapshot.status === 'paused' ? snapshot.remaining_ms ?? 0 : Math.max(0, (snapshot.deadline ?? room.serverNow(now)) - room.serverNow(now))
+  const totalMs = question?.seconds ? question.seconds * 1000 : 30_000
+  const timePercent = snapshot.status === 'countdown' || snapshot.status === 'paused' ? 100 : snapshot.deadline ? Math.min(100, Math.max(0, (remaining / totalMs) * 100)) : 0
+  const urgentTimer = snapshot.status === 'active' && snapshot.round_phase === 'answering' && remaining > 0 && remaining <= 10_000
+  const myParticipant = snapshot.participants.find(person => person.is_me)
   const revealed = snapshot.round_phase === 'revealed'
-  const choices: { value: LiveChoice; label: string }[] = question?.type === 'true-false' ? [{ value: true, label: 'Benar' }, { value: false, label: 'Salah' }] : question?.options?.map((label, index) => ({ value: index, label })) ?? []
-  return <GameViewport className={`live-active${inline ? ' live-phone' : ''}${battle ? ' live-battle' : ''}`} label={"Arena " + label}>
-    <header className="live-active-header"><Brand variant="landscape" linked={false} /><span>{label} · {host ? 'Host' : battle ? 'Pemain' : 'Peserta'}</span><button className="ui-button live-fullscreen" aria-label={fullscreen.active ? 'Keluar layar penuh' : 'Layar penuh'} aria-pressed={fullscreen.active} disabled={fullscreen.pending} onClick={() => { void fullscreen.toggle() }}><Icon name={fullscreen.active ? 'minimize' : 'fullscreen'} /></button></header>
-    <div className="live-hud"><span>Soal {snapshot.round + 1}/{snapshot.count}</span><button className="ui-button" onClick={() => setDialog('participants')}>Peserta · {snapshot.answered_count}/{snapshot.participants.length}</button><strong aria-label="Sisa waktu">{snapshot.status === 'paused' ? 'Jeda' : snapshot.deadline ? Math.ceil(remaining / 1000) + ' dtk' : 'Terkunci'}</strong></div>
+  const isTrueFalse = question?.type === 'true-false'
+  const longPrompt = !!question && question.prompt.length > 180
+  const choices: { value: LiveChoice; label: string }[] = isTrueFalse ? [{ value: true, label: 'Benar' }, { value: false, label: 'Salah' }] : question?.options?.map((option, index) => ({ value: index, label: option })) ?? []
+  const typeLabel = isTrueFalse ? 'Benar / Salah' : question?.type === 'image-quiz' ? 'Tebak Gambar' : 'Pilihan Ganda'
+  const typeIcon = isTrueFalse ? 'check' : question?.type === 'image-quiz' ? 'image' : 'grid'
+  const showMascot = !inline && !question?.imageUrl && !longPrompt && snapshot.status !== 'countdown'
+  return <GameViewport className={`live-active${inline ? ' live-phone' : ''}${battle ? ' live-battle' : ''}${question?.imageUrl ? ' live-has-image' : ''}${isTrueFalse ? ' live-type-tf' : ''}${longPrompt ? ' live-long-prompt' : ''}`} label={"Arena " + label}>
+    <header className="live-active-header">
+      <Brand variant="landscape" linked={false} />
+      <span className="live-mode-tag">{label} · {host ? 'Host' : battle ? 'Pemain' : 'Peserta'}</span>
+      <span className="live-round-pill">{snapshot.round + 1} / {snapshot.count}</span>
+      {!host && myParticipant && <strong className="live-score-pill"><Icon name="trophy" />{myParticipant.score.toLocaleString('id-ID')}<span> poin</span></strong>}
+      <button className="ui-button live-fullscreen" aria-label={fullscreen.active ? 'Keluar layar penuh' : 'Layar penuh'} aria-pressed={fullscreen.active} disabled={fullscreen.pending} onClick={() => { void fullscreen.toggle() }}><Icon name={fullscreen.active ? 'minimize' : 'fullscreen'} /></button>
+    </header>
+    <div className="live-hud">
+      <strong className={`live-timer${urgentTimer ? ' is-urgent' : ''}`} aria-label="Sisa waktu"><Icon name="clock" />{snapshot.status === 'paused' ? 'Jeda' : snapshot.deadline ? Math.ceil(remaining / 1000) + ' dtk' : 'Terkunci'}</strong>
+      <div className="live-time-track" aria-hidden="true"><span style={{ width: `${timePercent}%` }} /></div>
+      <button className="ui-button live-participants-pill" onClick={() => setDialog('participants')}><Icon name="users" />Peserta · {snapshot.answered_count}/{snapshot.participants.length}</button>
+    </div>
     <ClassroomStatus snapshot={snapshot} />
     <main className="live-stage">
-      {snapshot.status === 'countdown' ? <div className="live-countdown"><p>Bersiap untuk bermain</p><h1>{Math.ceil(remaining / 1000)}</h1></div> : question && <>
-        <section className="live-question"><div ref={promptFit} className="live-prompt-fit" data-floor-copy={fitPhone ? question.prompt : undefined}><h1 data-fit-text>{!inline && question.prompt.length > 180 ? question.prompt.slice(0, 180) + '…' : question.prompt}</h1></div>{!inline && (question.prompt.length > 180 || question.type === 'image-quiz' || Boolean(question.imageUrl) || choices.some(option => option.label.length > 80)) && <button className="ui-button" onClick={() => setDialog('question')}>{question.imageUrl ? 'Lihat gambar & soal' : 'Baca soal lengkap'}</button>}{question.imageUrl && (imageFailed ? <p role="alert" className="live-error">Gambar soal belum dapat dimuat.</p> : <img key={imageKey} src={liveImageUrl(question.imageUrl)} alt={question.imageAlt ?? 'Gambar soal'} onError={() => setFailedImageKey(imageKey)} />)}</section>
-        <div className="live-options" role="group" aria-label="Pilihan jawaban">{choices.map((option, index) => <LiveChoiceButton inline={inline} fitPhone={fitPhone} key={index} label={(question.type === 'true-false' ? '' : String.fromCharCode(65 + index) + '. ') + option.label} selected={snapshot.me?.choice === option.value && snapshot.me.answered === true} correct={revealed && question.answer === option.value} disabled={host || disabled || remaining <= 0 && !revealed || snapshot.status !== 'active' || snapshot.round_phase !== 'answering' || snapshot.me?.answered === true} onChoose={() => choose(option.value)} />)}</div>
+      {snapshot.status === 'countdown' ? <div className="live-countdown"><span className="live-countdown-badge">Bersiap untuk bermain</span><div className="live-countdown-ring"><h1>{Math.ceil(remaining / 1000)}</h1></div></div> : question && <>
+        <section className="live-question">
+          {question.imageUrl && (imageFailed ? <p role="alert" className="live-error live-image-fallback">Gambar soal belum dapat dimuat.</p> : <div className="live-image-frame"><img key={imageKey} src={liveImageUrl(question.imageUrl)} alt={question.imageAlt ?? 'Gambar soal'} onError={() => setFailedImageKey(imageKey)} />{!inline && <button type="button" className="live-image-zoom-btn" aria-label="Perbesar gambar soal" onClick={() => setDialog('question')}><Icon name="search" /></button>}</div>)}
+          <div className="live-question-panel">
+            <div className="live-question-copy">
+              <span className="live-q-badge"><Icon name={typeIcon} />{typeLabel}</span>
+              <div ref={promptFit} className="live-prompt-fit" data-floor-copy={fitPhone ? question.prompt : undefined}><h1 data-fit-text>{!inline && longPrompt ? question.prompt.slice(0, 180) + '…' : question.prompt}</h1></div>
+            </div>
+            {showMascot && <img className="live-mascot" src="/assets/mascots/arcade-reader-v1.webp" alt="" aria-hidden="true" width="256" height="256" />}
+          </div>
+          {!inline && (longPrompt || question.type === 'image-quiz' || Boolean(question.imageUrl) || choices.some(option => option.label.length > 80)) && <button className="ui-button live-read-btn" onClick={() => setDialog('question')}>Baca soal lengkap</button>}
+        </section>
+        <div className="live-options" role="group" aria-label="Pilihan jawaban" style={{ '--mc-count': choices.length, '--mc-rows': Math.ceil(choices.length / 2) } as CSSProperties}>{choices.map((option, index) => {
+          const isSelected = snapshot.me?.choice === option.value && snapshot.me.answered === true
+          const isCorrect = revealed && question.answer === option.value
+          const isDimmed = (snapshot.me?.answered === true && !isSelected && !isCorrect) || (revealed && !isCorrect && !isSelected)
+          return <LiveChoiceButton inline={inline} fitPhone={fitPhone} key={index} index={index} isTrueFalse={isTrueFalse} letter={isTrueFalse ? undefined : String.fromCharCode(65 + index)} label={option.label} selected={isSelected} correct={isCorrect} dimmed={isDimmed} disabled={host || disabled || remaining <= 0 && !revealed || snapshot.status !== 'active' || snapshot.round_phase !== 'answering' || snapshot.me?.answered === true} onChoose={() => choose(option.value)} />
+        })}</div>
       </>}
     </main>
     <footer className="live-controls">{message}{fullscreen.error && <p role="alert">{fullscreen.error}</p>}<p role="status">{snapshot.status === 'paused' ? 'Guru menjeda ronde. Jawaban belum dapat dikirim.' : revealed ? snapshot.me?.result ? boss ? snapshot.me.result.correct ? 'Benar! Kontribusimu tercatat untuk kelas.' : 'Belum tepat. Mari lanjut bersama.' : `${snapshot.me.result.correct ? 'Benar!' : 'Belum tepat.'} +${snapshot.me.result.practice ? snapshot.me.result.practice_points : snapshot.me.result.points} poin${snapshot.me.result.practice ? ' latihan' : ''}` : battle ? 'Pembahasan otomatis. Ronde berikutnya segera dimulai.' : 'Pembahasan dibuka oleh guru.' : snapshot.round_phase === 'locked' ? 'Jawaban terkunci. Menunggu pembahasan guru.' : snapshot.me?.answered ? battle ? 'Jawaban diterima. Menunggu lawan menjawab atau waktu habis.' : 'Jawaban diterima. Menunggu guru membuka pembahasan.' : host ? 'Pantau jumlah jawaban, lalu kunci saat semua siap.' : 'Sekali menjawab, pilihanmu terkunci sampai pembahasan.'}</p>
@@ -379,9 +413,17 @@ function LiveRoom({ id, onEnter }: { id: string; onEnter: (room: LiveSnapshot) =
   </GameViewport>
 }
 
-function LiveChoiceButton({ inline, fitPhone, label, selected, correct, disabled, onChoose }: { inline: boolean; fitPhone: boolean; label: string; selected: boolean; correct: boolean; disabled: boolean; onChoose: () => void }) {
+function LiveChoiceButton({ inline, fitPhone, index, isTrueFalse, letter, label, selected, correct, dimmed, disabled, onChoose }: { inline: boolean; fitPhone: boolean; index: number; isTrueFalse: boolean; letter?: string; label: string; selected: boolean; correct: boolean; dimmed: boolean; disabled: boolean; onChoose: () => void }) {
   const fit = useFitText(label, { enabled: !inline || fitPhone, minimum: fitPhone ? 15 : 6 })
-  return <div ref={fit} className="live-choice-slot"><button className={`${selected ? 'is-selected' : ''}${correct ? ' is-correct' : ''}`} disabled={disabled} onClick={onChoose}><span className="ap-tile-text live-choice-label" data-floor-copy={fitPhone ? label : undefined}><strong data-fit-text>{label}</strong></span>{correct && <small>Jawaban benar</small>}</button></div>
+  const variant = isTrueFalse ? (index === 0 ? 'is-tf-true' : 'is-tf-false') : `is-opt-${index % 4}`
+  const accessibleName = isTrueFalse ? (correct ? `${label} · Jawaban benar` : undefined) : `${letter}. ${label}${correct ? ' · Jawaban benar' : ''}`
+  return <div ref={fit} className={`live-choice-slot${isTrueFalse ? ' is-tf' : ''}`}>
+    <button className={`live-choice-card ${variant}${selected ? ' is-selected' : ''}${correct ? ' is-correct' : ''}${dimmed ? ' is-dimmed' : ''}`} aria-label={accessibleName} disabled={disabled} onClick={onChoose}>
+      {isTrueFalse ? <span className="live-choice-icon" aria-hidden="true"><Icon name={index === 0 ? 'check' : 'close'} /></span> : <span className="live-choice-letter" aria-hidden="true">{letter}</span>}
+      <span className="ap-tile-text live-choice-label" data-floor-copy={fitPhone ? label : undefined}><strong data-fit-text>{label}</strong></span>
+      {correct && <small className="live-correct-pill"><Icon name="check" />Jawaban benar</small>}
+    </button>
+  </div>
 }
 
 function ParticipantList({ snapshot }: { snapshot: LiveSnapshot }) {
