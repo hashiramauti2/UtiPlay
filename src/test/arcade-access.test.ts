@@ -7,6 +7,13 @@ import {
 } from '../games/arcade/access-schedule'
 import type { ArcadePackReport, ArcadePlayerAccess } from '../services/arcade-api'
 import { createArcadeWorkbook } from '../studio/arcade-report-excel'
+import {
+  buildCalendarMonthGrid,
+  composeLocalDateTime,
+  formatScheduleTriggerLabel,
+  parseLocalDateTimeParts,
+  shiftLocalDate,
+} from '../studio/schedule-datetime'
 import readExcelFile from 'read-excel-file/node'
 
 function sampleAccess(overrides: Partial<ArcadePlayerAccess> = {}): ArcadePlayerAccess {
@@ -149,5 +156,28 @@ describe('Arcade access schedule helpers and Excel metadata', () => {
     expect(sheets[1].data[4].slice(15)).toEqual([1, 1, 3])
     expect(sheets[2].data[4][8]).toBe('Dihentikan')
     expect(sheets[2].data[4][15]).toBe('Ya')
+  })
+
+  it('builds Monday-first calendar grids and formats local schedule date-times', () => {
+    expect(parseLocalDateTimeParts('2026-12-05T07:00')).toEqual({
+      date: '2026-12-05',
+      hour: 7,
+      minute: 0,
+    })
+    expect(parseLocalDateTimeParts('2026-02-30T07:00')).toBeNull()
+    expect(parseLocalDateTimeParts('2026-12-05T25:00')).toBeNull()
+    expect(parseLocalDateTimeParts('')).toBeNull()
+
+    expect(composeLocalDateTime('2026-12-05', 7, 5)).toBe('2026-12-05T07:05')
+    expect(shiftLocalDate('2026-12-31', 1)).toBe('2027-01-01')
+    expect(formatScheduleTriggerLabel('2026-12-05T07:00')).toBe('Sab, 5 Des 2026 · 07:00')
+    expect(formatScheduleTriggerLabel('')).toBe('')
+
+    const grid = buildCalendarMonthGrid(2026, 11, new Date(2026, 11, 3))
+    expect(grid).toHaveLength(42)
+    expect(grid[0]).toEqual({ isoDate: '2026-11-30', day: 30, inCurrentMonth: false, isToday: false })
+    expect(grid[1]).toEqual({ isoDate: '2026-12-01', day: 1, inCurrentMonth: true, isToday: false })
+    expect(grid[3]).toEqual({ isoDate: '2026-12-03', day: 3, inCurrentMonth: true, isToday: true })
+    expect(grid[31]).toEqual({ isoDate: '2026-12-31', day: 31, inCurrentMonth: true, isToday: false })
   })
 })

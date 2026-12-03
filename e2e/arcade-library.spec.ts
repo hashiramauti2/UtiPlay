@@ -198,3 +198,65 @@ test('locked pack remains visible in student lobby with clear locked state', asy
   await expect(page.locator('.am-access-pill.is-locked')).toHaveText(/Dikunci guru/)
   await expect(page.getByRole('button', { name: 'Sedang dikunci guru', exact: true })).toBeDisabled()
 })
+
+test('schedule fields open visual calendar and clock picker in Studio editor without typing', async ({ page }) => {
+  await mockUi(page)
+  const savedPayloads: Array<{ opens_at?: string | null; closes_at?: string | null }> = []
+  const pack = {
+    ...SAMPLE_ARCADE_PACK,
+    id: 'schedule-pack',
+    title: 'Uji Jadwal Visual',
+    subject: 'Informatika',
+    status: 'published',
+    visibility: 'unlisted',
+    published_version: 1,
+    revision: 1,
+    attempt_limit: null,
+    opens_at: null,
+    closes_at: null,
+    is_locked: false,
+  }
+  await page.route(API + '/api/v1/utiplay/arcade/packs/schedule-pack', async (route) => {
+    if (route.request().method() === 'PUT') {
+      const payload = route.request().postDataJSON() as { opens_at?: string | null; closes_at?: string | null }
+      savedPayloads.push(payload)
+      Object.assign(pack, payload, { revision: 2 })
+      await route.fulfill({ json: { data: pack } })
+      return
+    }
+    await route.fulfill({ json: { data: pack } })
+  })
+
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await page.goto('/?view=studio&game=arcade&pack=cloud%3Aschedule-pack')
+
+  const opensTrigger = page.getByRole('button', { name: /^Jam mulai buka:/ })
+  const closesTrigger = page.getByRole('button', { name: /^Jam berakhir tutup:/ })
+  await expect(opensTrigger).toBeVisible({ timeout: 20000 })
+  await opensTrigger.click()
+
+  const opensDialog = page.getByRole('dialog', { name: 'Pemilih tanggal dan jam untuk Jam mulai buka', exact: true })
+  await expect(opensDialog).toBeVisible()
+  await opensDialog.getByRole('button', { name: 'Hari ini', exact: true }).click()
+  await opensDialog.getByRole('button', { name: 'Jam 08', exact: true }).click()
+  await opensDialog.getByRole('button', { name: 'Menit 30', exact: true }).click()
+  await opensDialog.getByRole('button', { name: 'Atur jam berakhir tutup', exact: true }).click()
+
+  const closesDialog = page.getByRole('dialog', { name: 'Pemilih tanggal dan jam untuk Jam berakhir tutup', exact: true })
+  await expect(closesDialog).toBeVisible()
+  await closesDialog.getByRole('button', { name: 'Besok', exact: true }).click()
+  await closesDialog.getByRole('button', { name: '23:59', exact: true }).click()
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+
+  await closesDialog.getByRole('button', { name: 'Selesai', exact: true }).click()
+  await expect(opensTrigger).toContainText('08:30')
+  await expect(closesTrigger).toContainText('23:59')
+
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await page.getByRole('button', { name: 'Simpan perubahan ke akun', exact: true }).click()
+  await expect.poll(() => savedPayloads.length).toBe(1)
+  expect(savedPayloads[0]?.opens_at).toBeTruthy()
+  expect(savedPayloads[0]?.closes_at).toBeTruthy()
+})

@@ -1,0 +1,475 @@
+.sdt-trigger-wrap {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.sdt-trigger {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 42px;
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 13.5px;
+  color: var(--ink-muted);
+  background: var(--app-bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 140ms ease, background 140ms ease;
+}
+
+.sdt-trigger:hover {
+  border-color: #2c657d;
+  background: #06182c;
+}
+
+.sdt-trigger-wrap.is-open .sdt-trigger {
+  border-color: var(--border-focus);
+  background: #082038;
+}
+
+.sdt-trigger.has-value {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.sdt-trigger-icon {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  color: #4bdcf0;
+}
+
+.sdt-trigger-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.sdt-trigger-chevron {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  color: var(--ink-muted);
+  transition: transform 150ms ease;
+}
+
+.sdt-trigger-chevron.is-flipped {
+  transform: rotate(180deg);
+  color: #4bdcf0;
+}
+
+.sdt-clear {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 38px;
+  min-height: 38px;
+  padding: 0;
+  color: var(--ink-muted);
+  background: var(--app-bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.sdt-clear:hover {
+  color: #ffb2bb;
+  border-color: #743a56;
+  background: #2c1424;
+}
+
+.sdt-clear .ui-icon {
+  width: 15px;
+  height: 15px;
+}
+
+.studio-is-compact .sdt-trigger {
+  min-height: 34px;
+  padding: 6px 10px;
+  font-size: 13px;
+}
+
+.studio-is-compact .sdt-clear {
+  width: 34px;
+  min-height: 34px;
+}
+
+.sdt-panel {
+  margin-top: 12px;
+  padding: 14px;
+  border: 1px solid #246a80;
+  border-radius: 14px;
+  background: #061527;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+}
+
+.sdt-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #18364e;
+}
+
+.sdt-panel-kicker {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #53d9ed;
+}
+
+.sdt-panel-preview {
+  display: block;
+  margin-top: 2px;
+  font-size: 13.5px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.sdt-panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sdt-mini-btn {
+  min-height: 30px !important;
+  padding: 4px 10px !important;
+  font-size: 12px !important;
+  border-radius: 8px !important;
+}
+
+.sdt-body {
+  display: grid;
+  grid-template-columns: minmax(240px, 1fr) auto;
+  gap: 18px;
+  align-items: start;
+  margin-top: 14px;
+}
+
+.sdt-calendar {
+  min-width: 0;
+}
+
+.sdt-cal-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.sdt-cal-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.sdt-icon-btn {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  color: #b7d3e8;
+  background: #0b2238;
+  border: 1px solid #22445f;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.sdt-icon-btn:hover {
+  border-color: #38d9f5;
+  color: #ffffff;
+}
+
+.sdt-icon-btn .ui-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.sdt-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  margin-bottom: 6px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: #82a3be;
+}
+
+.sdt-day-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.sdt-day {
+  display: grid;
+  place-items: center;
+  min-height: 34px;
+  padding: 0;
+  font: inherit;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: #dcebf7;
+  background: #0b2035;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.sdt-day:hover {
+  background: #12314e;
+  border-color: #2f7590;
+}
+
+.sdt-day.is-outside {
+  color: #5b7994;
+  background: transparent;
+}
+
+.sdt-day.is-today {
+  border-color: #36b5cc;
+  color: #7ee8f7;
+  font-weight: 700;
+}
+
+.sdt-day.is-boundary {
+  border-color: #786936;
+  background: #232217;
+  color: #ffe39b;
+}
+
+.sdt-day.is-selected {
+  background: #23dbf5;
+  border-color: #23dbf5;
+  color: #001524;
+  font-weight: 800;
+}
+
+.sdt-clock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding-left: 16px;
+  border-left: 1px solid #18364e;
+}
+
+.sdt-clock-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+}
+
+.sdt-digital-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.sdt-clock-icon {
+  width: 16px;
+  height: 16px;
+  color: #4bdcf0;
+  margin-right: 4px;
+}
+
+.sdt-digital-part {
+  min-width: 44px;
+  height: 36px;
+  padding: 0 8px;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #c2daec;
+  background: #0b2238;
+  border: 1px solid #23445e;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.sdt-digital-part.is-active {
+  color: #001625;
+  background: #23dbf5;
+  border-color: #23dbf5;
+}
+
+.sdt-digital-sep {
+  font-size: 18px;
+  font-weight: 800;
+  color: #7ea0bc;
+}
+
+.sdt-step-group {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.sdt-step-btn {
+  height: 30px;
+  padding: 0 8px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  color: #b4d0e6;
+  background: #0b2238;
+  border: 1px solid #22435d;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.sdt-step-btn:hover {
+  border-color: #38d9f5;
+  color: #ffffff;
+}
+
+.sdt-dial {
+  position: relative;
+  touch-action: none;
+  user-select: none;
+}
+
+.sdt-dial-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.sdt-dial-bg {
+  fill: #091d32;
+  stroke: #1c3d57;
+  stroke-width: 1.5;
+}
+
+.sdt-dial-inner-ring {
+  fill: none;
+  stroke: rgba(83, 217, 237, 0.14);
+  stroke-dasharray: 3 3;
+}
+
+.sdt-dial-hand {
+  stroke: #23dbf5;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.sdt-dial-center {
+  fill: #23dbf5;
+}
+
+.sdt-dial-tip {
+  fill: rgba(35, 219, 245, 0.25);
+  stroke: #23dbf5;
+  stroke-width: 1.5;
+}
+
+.sdt-dial-num {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 31px;
+  height: 31px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #d6e9f7;
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.sdt-dial-num.is-inner {
+  width: 26px;
+  height: 26px;
+  font-size: 11px;
+  color: #93b7d1;
+}
+
+.sdt-dial-num:hover {
+  background: rgba(35, 219, 245, 0.2);
+  color: #ffffff;
+}
+
+.sdt-dial-num.is-selected {
+  background: #23dbf5;
+  color: #001424;
+  font-weight: 800;
+}
+
+.sdt-quick-times {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+  max-width: 240px;
+}
+
+.sdt-quick-chip {
+  padding: 4px 8px;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #b5d1e8;
+  background: #0b2238;
+  border: 1px solid #22435d;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.sdt-quick-chip:hover {
+  border-color: #38d9f5;
+  color: #ffffff;
+}
+
+.sdt-quick-chip.is-selected {
+  background: #103e52;
+  border-color: #23dbf5;
+  color: #7eeeff;
+}
+
+.sdt-panel-foot {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #18364e;
+}
+
+@media (max-width: 660px) {
+  .sdt-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .sdt-clock {
+    padding-left: 0;
+    padding-top: 14px;
+    border-left: 0;
+    border-top: 1px solid #18364e;
+  }
+}

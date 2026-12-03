@@ -17,6 +17,7 @@
   -webkit-overflow-scrolling: touch;
   background: var(--app-bg);
   color: var(--ink);
+  color-scheme: dark;
 }
 
 .studio-body {

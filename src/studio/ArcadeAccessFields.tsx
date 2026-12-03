@@ -1,4 +1,7 @@
+import { useState } from 'react'
 import { localTimeZoneLabel } from '../games/arcade/access-schedule'
+import { parseLocalDateTimeParts } from './schedule-datetime'
+import { ScheduleDateTimePanel, ScheduleDateTimeTrigger } from './ScheduleDateTimePicker'
 
 const PRESET_LIMITS = new Set([1, 2, 3, 5])
 
@@ -21,11 +24,15 @@ export function ArcadeAccessFields({
   onClosesAtLocal,
   idPrefix = 'arcade-access',
 }: Props) {
+  const [activeField, setActiveField] = useState<'opens' | 'closes' | null>(null)
   const selectValue = attemptLimit == null ? 'unlimited' : PRESET_LIMITS.has(attemptLimit) ? String(attemptLimit) : 'custom'
   const invalidWindow =
     opensAtLocal.trim() !== '' &&
     closesAtLocal.trim() !== '' &&
     new Date(closesAtLocal).getTime() <= new Date(opensAtLocal).getTime()
+  const timeZoneLabel = localTimeZoneLabel()
+  const opensDate = parseLocalDateTimeParts(opensAtLocal)?.date
+  const closesDate = parseLocalDateTimeParts(closesAtLocal)?.date
 
   return (
     <>
@@ -77,23 +84,67 @@ export function ArcadeAccessFields({
       <div className="studio-field-row">
         <div className="studio-field">
           <label htmlFor={`${idPrefix}-opens-at`}>Jam mulai buka (opsional)</label>
-          <input
+          <ScheduleDateTimeTrigger
             id={`${idPrefix}-opens-at`}
-            type="datetime-local"
+            label="Jam mulai buka"
             value={opensAtLocal}
-            onChange={(event) => onOpensAtLocal(event.target.value)}
+            active={activeField === 'opens'}
+            onToggle={() => setActiveField((current) => (current === 'opens' ? null : 'opens'))}
+            onClear={() => onOpensAtLocal('')}
           />
         </div>
         <div className="studio-field">
           <label htmlFor={`${idPrefix}-closes-at`}>Jam berakhir tutup (opsional)</label>
-          <input
+          <ScheduleDateTimeTrigger
             id={`${idPrefix}-closes-at`}
-            type="datetime-local"
+            label="Jam berakhir tutup"
             value={closesAtLocal}
-            onChange={(event) => onClosesAtLocal(event.target.value)}
+            active={activeField === 'closes'}
+            onToggle={() => setActiveField((current) => (current === 'closes' ? null : 'closes'))}
+            onClear={() => onClosesAtLocal('')}
           />
         </div>
       </div>
+
+      {activeField === 'opens' && (
+        <ScheduleDateTimePanel
+          key="opens"
+          title="Jam mulai buka"
+          value={opensAtLocal}
+          defaultHour={7}
+          defaultMinute={0}
+          referenceDate={closesDate}
+          boundaryDate={closesDate}
+          boundaryLabel="Tanggal tutup"
+          timeZoneLabel={timeZoneLabel}
+          onChange={onOpensAtLocal}
+          onClose={() => setActiveField(null)}
+          switchAction={{
+            label: 'Atur jam berakhir tutup',
+            onClick: () => setActiveField('closes'),
+          }}
+        />
+      )}
+
+      {activeField === 'closes' && (
+        <ScheduleDateTimePanel
+          key="closes"
+          title="Jam berakhir tutup"
+          value={closesAtLocal}
+          defaultHour={23}
+          defaultMinute={59}
+          referenceDate={opensDate}
+          boundaryDate={opensDate}
+          boundaryLabel="Tanggal mulai buka"
+          timeZoneLabel={timeZoneLabel}
+          onChange={onClosesAtLocal}
+          onClose={() => setActiveField(null)}
+          switchAction={{
+            label: 'Atur jam mulai buka',
+            onClick: () => setActiveField('opens'),
+          }}
+        />
+      )}
 
       {(opensAtLocal || closesAtLocal) && (
         <div>
@@ -103,6 +154,7 @@ export function ArcadeAccessFields({
             onClick={() => {
               onOpensAtLocal('')
               onClosesAtLocal('')
+              setActiveField(null)
             }}
           >
             Kosongkan jadwal
@@ -117,7 +169,7 @@ export function ArcadeAccessFields({
       )}
 
       <p className="studio-help">
-        Mengikuti zona waktu perangkatmu ({localTimeZoneLabel()}) dan dicek dengan waktu server. Setelah jam berakhir
+        Mengikuti zona waktu perangkatmu ({timeZoneLabel}) dan dicek dengan waktu server. Setelah jam berakhir
         lewat, sesi baru ditutup, sedangkan siswa yang sudah berada di dalam sesi tetap bisa menuntaskannya.
       </p>
     </>
