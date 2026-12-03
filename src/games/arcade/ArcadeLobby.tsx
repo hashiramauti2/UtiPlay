@@ -258,9 +258,9 @@ export function ArcadeLobby({ selectedId, onSelect, onBack, onStart, onPractice,
     const opensAt = openingDate(selected)
     const showSchedule = scheduleStatus !== 'always' && (!isPackLockedForStudents || scheduleStatus === 'scheduled')
     const ongoing = access?.ongoing_run ?? null
-    const showLockBadge = isPackLockedForStudents && (isOwnerPreview || !!ongoing)
+    const showLockBadge = isPackLockedForStudents
     const blockedText = isOwnerPreview ? '' : isPackLockedForStudents
-      ? 'Dikunci guru'
+      ? 'Terkunci'
       : scheduleStatus === 'scheduled'
         ? 'Belum dibuka'
         : scheduleStatus === 'closed'
@@ -276,9 +276,28 @@ export function ArcadeLobby({ selectedId, onSelect, onBack, onStart, onPractice,
       showSchedule ||
       !!ongoing ||
       access?.max_attempts != null
+    const openingDateText = opensAt ? formatScheduleDate(opensAt, true) : ''
     return <ArcadeStage onBack={onBack}>
     <section className={`am-launch${selected.title.length > 70 ? ' am-launch-long-title' : ''}`} aria-label="Siap bermain">
       <div className="am-launch-hero">
+        {opensAt ? (
+          <div className={`am-launch-countdown${isPackLockedForStudents ? ' is-locked' : ''}`}>
+            <span className="am-launch-countdown-label">{isPackLockedForStudents ? 'Jadwal mulai dalam' : 'Dibuka dalam'}</span>
+            <ArcadeOpeningCountdown key={opensAt} opensAt={opensAt} />
+          </div>
+        ) : scheduleStatus === 'open' ? (
+          isPackLockedForStudents && !isOwnerPreview && !ongoing ? (
+            <div className="am-launch-status is-locked">
+              <Icon name="lock" />
+              <span>Menunggu guru membuka kunci</span>
+            </div>
+          ) : (!blockedText || isOwnerPreview || !!ongoing) ? (
+            <div className="am-launch-status is-open">
+              <Icon name="spark" />
+              <span>Siap Dimulai · Kejar Skor Terbaikmu</span>
+            </div>
+          ) : null
+        ) : null}
         <div className={`am-launch-art am-challenge-${coverStyle(selected.cover ?? defaultArcadeCover(selected.id)).tone}`} aria-hidden="true"><span className="am-art-orbit" /><ArcadeCoverArt cover={selected.cover ?? defaultArcadeCover(selected.id)} /><span className="am-art-spark am-art-spark-one"><Icon name="spark" /></span><span className="am-art-spark am-art-spark-two"><Icon name="bolt" /></span></div>
         <div className="am-launch-title">
           <span className="am-stage-eyebrow">{selected.subject} <span>·</span> {selected.questions_count} soal{selected.flow ? ' · ' + FLOW_LABELS[selected.flow.mode] : ''}</span>
@@ -305,9 +324,13 @@ export function ArcadeLobby({ selectedId, onSelect, onBack, onStart, onPractice,
                 </span>
               )}
               {showSchedule && (
-                <span className={`am-access-pill is-${scheduleStatus}${opensAt ? ' am-opening-schedule' : ''}`}>
+                <span className={`am-access-pill is-${scheduleStatus}`}>
                   <Icon name="clock" />
-                  {opensAt ? <ArcadeOpeningSchedule opensAt={opensAt} manuallyLocked={isPackLockedForStudents} /> : scheduleLabel}
+                  {opensAt ? (
+                    openingDateText ? (
+                      <span>{isPackLockedForStudents ? 'Jadwal mulai' : 'Dibuka'} <time dateTime={opensAt}>{openingDateText}</time></span>
+                    ) : 'Terjadwal'
+                  ) : scheduleLabel}
                 </span>
               )}
               {access && access.max_attempts != null ? (
