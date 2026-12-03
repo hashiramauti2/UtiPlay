@@ -56,7 +56,7 @@ self.addEventListener('fetch', event => {
 
   // Every app URL goes to the network (with 1 brief retry on transient drops). On failure preserve
   // the exact URL so retry returns to the same PIN/room. Auth callbacks/handoff never get fallback HTML.
-  const isApp = url.pathname === '/' || /^\/join\/?$/.test(url.pathname)
+  const isApp = url.pathname === '/' || /^\/join\/?$/.test(url.pathname) || /^\/a\/[a-z0-9]+\/?$/i.test(url.pathname)
   if (request.mode === 'navigate' && isApp && !url.searchParams.has('handoff')) {
     event.respondWith(fetchWithTransientRetry(request).catch(async () =>
       (await caches.open(CACHE_NAME)).match('/offline.html').then(response => response ?? Response.error()),

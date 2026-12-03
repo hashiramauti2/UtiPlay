@@ -95,7 +95,7 @@ function AppRoute() {
     return gamePage(gameSlug === 'battle' ? 'battle' : 'live-arena', <LiveArenaPage onNavigate={replaceLocation} />)
   }
 
-  if (gameSlug === 'arcade') {
+  if (gameSlug === 'arcade' || /^\/a\/[a-z0-9]+\/?$/i.test(url.pathname)) {
     return gamePage('arcade', <ArcadeGame />)
   }
 

@@ -43,6 +43,7 @@ export type ArcadePlayerAccess = {
   ready_run_id: string | null
 }
 export type ArcadeCloudPack = ArcadePack & {
+  short_code?: string | null
   subject: string
   visibility: ArcadeVisibility
   status: 'draft' | 'published' | 'archived'
@@ -57,6 +58,7 @@ export type ArcadeCloudPack = ArcadePack & {
 export type ArcadeCloudSummary = Omit<ArcadeCloudPack, 'questions'>
 export type ArcadeCatalogPack = {
   id: string
+  short_code?: string | null
   title: string
   description: string
   subject: string
@@ -283,7 +285,14 @@ export type ArcadeRunDetail = {
   }
   items: ArcadeRunQuestionDetail[]
 }
-export function arcadeChallengePath(packId: string): string {
+const ARCADE_SHORT_CODE_PATTERN = /^[a-z0-9]+$/i
+
+export function arcadeChallengePath(packId: string, shortCode?: string | null): string {
+  const normalized = shortCode?.trim().toLowerCase()
+  if (normalized && ARCADE_SHORT_CODE_PATTERN.test(normalized)) {
+    return '/a/' + encodeURIComponent(normalized)
+  }
+
   return '/?game=arcade&view=play&pack=' + encodeURIComponent(packId)
 }
 

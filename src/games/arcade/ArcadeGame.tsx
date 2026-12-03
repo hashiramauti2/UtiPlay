@@ -94,9 +94,17 @@ function ArcadeFramePreview() {
 type ArcadePageRoute = { run: string | null; pack: string | null; practice: boolean; history?: boolean; review?: boolean }
 type ArcadeBackGuard = () => Promise<boolean>
 
+const ARCADE_SHORT_PATH = /^\/a\/([a-z0-9]+)\/?$/i
+
+function readArcadeShortCode(pathname: string): string | null {
+  const match = pathname.match(ARCADE_SHORT_PATH)
+  return match ? match[1].toLowerCase() : null
+}
+
 function readArcadePageRoute(): ArcadePageRoute {
   const params = new URLSearchParams(window.location.search)
-  return { run: params.get('run'), pack: params.get('pack'), practice: params.has('demo') || params.has('draft'), history: params.get('history') === '1', review: params.get('review') === '1' }
+  const pack = params.get('pack') ?? readArcadeShortCode(window.location.pathname)
+  return { run: params.get('run'), pack, practice: params.has('demo') || params.has('draft'), history: params.get('history') === '1', review: params.get('review') === '1' }
 }
 
 function ArcadePage() {
@@ -138,6 +146,11 @@ function ArcadePage() {
 
   const navigate = (values: ArcadePageRoute, mode: 'push' | 'replace' = 'push', demo?: string) => {
     const url = new URL(window.location.href)
+    if (readArcadeShortCode(url.pathname)) {
+      url.pathname = '/'
+      url.searchParams.set('game', 'arcade')
+      url.searchParams.set('view', 'play')
+    }
     for (const key of ['run', 'pack', 'demo', 'draft', 'history', 'review']) url.searchParams.delete(key)
     if (values.run) url.searchParams.set('run', values.run)
     if (values.pack) url.searchParams.set('pack', values.pack)

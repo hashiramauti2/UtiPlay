@@ -269,6 +269,60 @@ test('a card can be shared to WhatsApp and the recipient returns to that pack af
   await expect(page.getByRole('button', { name: 'Mainkan', exact: true })).toBeEnabled()
 })
 
+test('a pack with short_code shares a short /a/ link that opens directly, survives login, and returns to lobby', async ({ page }) => {
+  const shortPacks = packs.map((pack, index) => ({ ...pack, short_code: `k7m9x2${index}` }))
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await mockUi(page, 'guest')
+  let signedIn = false
+  await page.route(`${API}/api/v1/auth/session`, route => signedIn
+    ? route.fulfill({ json: { data: { id: 'player', name: 'Siswa Arcade', status: 'active', memberships: [], identities: [] } } })
+    : route.fulfill({ status: 401, json: {} }))
+  await page.route(API + '/api/v1/utiplay/arcade/**', async (route) => {
+    const url = new URL(route.request().url())
+    if (url.pathname.endsWith('/leaderboard')) { await route.fulfill({ json: { data: { version: 1, ruleset: 'arcade.competitive.v2', entries: [], me: null } } }); return }
+    if (url.pathname.endsWith('/catalog')) {
+      const search = url.searchParams.get('search')?.toLowerCase() ?? ''
+      const data = shortPacks.filter((pack) => pack.title.toLowerCase().includes(search))
+      await route.fulfill({ json: { data, meta: { page: 1, last_page: 1, total: data.length, subjects: shortPacks.map((pack) => pack.subject) } } }); return
+    }
+    const slug = url.pathname.split('/').pop()?.toLowerCase()
+    const match = shortPacks.find((pack) => pack.id === slug || pack.short_code === slug)
+    await route.fulfill({ status: match ? 200 : 404, json: match ? { data: match } : { message: 'Not found' } })
+  })
+
+  await page.goto(`${lobby}&search=English`)
+  await page.getByRole('button', { name: `Bagikan ${titles[1]}`, exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: 'Bagikan tantangan' })
+  const shortUrl = new URL('/a/k7m9x21', page.url()).href
+  await expect(dialog.getByRole('textbox', { name: 'Tautan tantangan' })).toHaveValue(shortUrl)
+  const whatsapp = new URL((await dialog.getByRole('link', { name: 'Bagikan ke WhatsApp' }).getAttribute('href'))!)
+  expect(whatsapp.searchParams.get('text')).toBe(`Ayo main ${titles[1]} di UtiPlay Arcade!\n${shortUrl}`)
+
+  await page.goto(shortUrl)
+  await expect(page.getByRole('heading', { name: titles[1], exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Semua tantangan', exact: true }).click()
+  await expect(page).toHaveURL(/\/\?game=arcade&view=play$/)
+  await expect(page.getByRole('heading', { name: 'Pilih Tantanganmu', exact: true })).toBeVisible()
+
+  await page.route(`${API}/auth/uticlass/redirect?**`, async route => {
+    const returnTo = new URL(route.request().url()).searchParams.get('return_to')
+    expect(returnTo).toBe('/?game=arcade&view=play&pack=k7m9x21')
+    signedIn = true
+    const callback = new URL('/auth/callback', shortUrl)
+    callback.searchParams.set('return_to', returnTo!)
+    await route.fulfill({ status: 302, headers: { location: callback.href } })
+  })
+
+  await page.goto(shortUrl)
+  await page.getByRole('link', { name: 'Masuk & mainkan' }).click()
+  expect(new URL(page.url()).searchParams.get('return_to')).toBe('/a/k7m9x21')
+  await page.getByRole('link', { name: 'Lanjutkan dengan UtiClass' }).click()
+  await expect(page).toHaveURL(/\/\?game=arcade&view=play&pack=k7m9x21$/)
+  await expect(page.getByRole('heading', { name: titles[1], exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Mainkan', exact: true })).toBeEnabled()
+})
+
 test('catalog shows a published upload in full and falls back if an image is unavailable', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.emulateMedia({ reducedMotion: 'reduce' })

@@ -42,7 +42,42 @@
   ],
   "rewrites": [
     {
-      "source": "/(.*)",
+      "source": "/a/:code([a-zA-Z0-9]+)",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": {
+            "re": "(WhatsApp|whatsapp|TelegramBot|facebookexternalhit|Facebot|Twitterbot|Discordbot|Slackbot|LinkedInBot)"
+          }
+        }
+      ],
+      "destination": "/api/arcade-preview?code=:code"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "game",
+          "value": "arcade"
+        },
+        {
+          "type": "query",
+          "key": "pack"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": {
+            "re": "(WhatsApp|whatsapp|TelegramBot|facebookexternalhit|Facebot|Twitterbot|Discordbot|Slackbot|LinkedInBot)"
+          }
+        }
+      ],
+      "destination": "/api/arcade-preview"
+    },
+    {
+      "source": "/((?!api/).*)",
       "destination": "/index.html"
     }
   ]

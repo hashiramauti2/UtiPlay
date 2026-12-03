@@ -74,7 +74,10 @@ export function ArcadeLobby({ selectedId, onSelect, onBack, onStart, onPractice,
   const [initialFilters] = useState(() => readArcadeCatalogFilters(window.location.search))
   const [packs, setPacks] = useState<ArcadeCatalogPack[]>([])
   const [selectedPack, setSelected] = useState<ArcadeCatalogPack | null>(null)
-  const selected = selectedPack?.id === selectedId ? selectedPack : null
+  const selected = selectedPack && (
+    selectedPack.id === selectedId ||
+    (!!selectedPack.short_code && selectedPack.short_code.toLowerCase() === selectedId?.toLowerCase())
+  ) ? selectedPack : null
   const [infoPack, setInfoPack] = useState<ArcadeCatalogPack | null>(null)
   const [sharePack, setSharePack] = useState<ArcadeCatalogPack | null>(null)
   const [session, setSession] = useState<PlaySession | null | undefined>(undefined)
@@ -389,7 +392,7 @@ export function ArcadeLobby({ selectedId, onSelect, onBack, onStart, onPractice,
                 {busy ? 'Menyiapkan…' : isOwnerPreview ? 'Uji coba paket' : 'Mainkan'}
               </button>
             )
-          ) : session === null ? <a className="am-launch-play" href={playLoginUrl(arcadeChallengePath(selected.id))}><Icon name="play" />Masuk &amp; mainkan</a> : <div className="am-account-state"><p role="status">{session ? 'Akunmu belum dapat bermain.' : 'Menyiapkan akun…'}</p><button type="button" className="ui-button" onClick={() => { playApi.refreshSession(); setAttempt((v) => v + 1) }}>Cek akun lagi</button></div>}
+          ) : session === null ? <a className="am-launch-play" href={playLoginUrl(arcadeChallengePath(selected.id, selected.short_code))}><Icon name="play" />Masuk &amp; mainkan</a> : <div className="am-account-state"><p role="status">{session ? 'Akunmu belum dapat bermain.' : 'Menyiapkan akun…'}</p><button type="button" className="ui-button" onClick={() => { playApi.refreshSession(); setAttempt((v) => v + 1) }}>Cek akun lagi</button></div>}
           <button type="button" className="am-stage-secondary am-launch-ranking" aria-label="Leaderboard" title="Leaderboard" onClick={() => setPopup('ranking')} aria-haspopup="dialog"><Icon name="trophy" /><span>Leaderboard</span></button>
           <button type="button" className="am-stage-secondary am-launch-history" aria-label="Riwayat belajar" title="Riwayat belajar" onClick={onHistory}><Icon name="layers" /><span>Riwayat</span></button>
           <button type="button" className="am-stage-help ws-icon-button" aria-label="Info dan cara main" title="Info dan cara main" aria-haspopup="dialog" onClick={() => setPopup('info')}><Icon name="help" /></button>

@@ -4,7 +4,7 @@ import { Icon } from '../../ui/Icon'
 import { GameDialog } from '../shared/GameDialog'
 
 export function ArcadeShareDialog({ pack, onClose }: { pack: ArcadeCatalogPack; onClose: () => void }) {
-  const url = new URL(arcadeChallengePath(pack.id), window.location.origin).href
+  const url = new URL(arcadeChallengePath(pack.id, pack.short_code), window.location.origin).href
   const message = `Ayo main ${pack.title} di UtiPlay Arcade!\n${url}`
   const input = useRef<HTMLInputElement>(null)
   const [status, setStatus] = useState('')

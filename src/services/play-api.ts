@@ -203,8 +203,10 @@ export function utiClassLoginUrl(returnTo?: string): string {
   return `${PLAY_API_BASE_URL}/auth/uticlass/redirect${query}`
 }
 
+const ARCADE_SHORT_RETURN = /^\/a\/([a-z0-9]+)\/?(?:\?.*)?$/i
+
 export function safeLoginReturnTo(value: string | null | undefined, fallback = '/'): string {
-  if (!value || value.length > 2048 || (value !== '/' && !value.startsWith('/?') && value !== '/join' && !value.startsWith('/join?'))) return fallback
+  if (!value || value.length > 2048 || (value !== '/' && !value.startsWith('/?') && value !== '/join' && !value.startsWith('/join?') && !ARCADE_SHORT_RETURN.test(value))) return fallback
   if (new URLSearchParams(value.split('?')[1]).get('view') === 'login') return fallback
   return value
 }
@@ -232,7 +234,8 @@ export function utiClassLinkUrl(returnTo: string): string {
 
 export function accountLinkReturnTo(): string {
   const path = window.location.pathname
-  return path === '/' ? `/${window.location.search}` : '/'
+  if (path === '/' || ARCADE_SHORT_RETURN.test(path)) return `${path}${window.location.search}`
+  return '/'
 }
 
 function providerLoginReturnTo(value: string): string {
@@ -241,6 +244,15 @@ function providerLoginReturnTo(value: string): string {
     // Existing API providers accept root query routes. The join alias reopens /join after login.
     const params = new URLSearchParams(destination.split('?')[1])
     params.set('view', 'join')
+    return '/?' + params.toString()
+  }
+  const shortMatch = destination.match(ARCADE_SHORT_RETURN)
+  if (shortMatch) {
+    // Existing API providers accept root query routes. Translate /a/<code> to its canonical pack query.
+    const params = new URLSearchParams(destination.split('?')[1])
+    params.set('game', 'arcade')
+    params.set('view', 'play')
+    params.set('pack', shortMatch[1].toLowerCase())
     return '/?' + params.toString()
   }
   return destination
