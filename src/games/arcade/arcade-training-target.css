@@ -1,5 +1,5 @@
 .am-target-hint { color: #bed8ee; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
-.am-stage-content:has(.am-finish) { overflow-y: auto; align-items: safe center; scrollbar-width: thin; overscroll-behavior: contain; }
+.am-stage-content:has(.am-finish) { overflow-y: auto; align-items: safe center; overscroll-behavior: contain; }
 .am-training-target { display: grid; gap: 5px; width: min(460px, 100%); min-width: 0; padding: 10px 12px; border: 1px solid #e8bb6966; border-radius: 14px; background: #322a20; color: #ffe1a7; text-align: left; font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; box-sizing: border-box; }
 .am-training-target.is-reached { border-color: #66d8b066; background: #12362f; color: #abf3d4; }
 .am-training-target > strong { font-size: 14px; }

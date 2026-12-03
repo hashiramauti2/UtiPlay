@@ -17,7 +17,7 @@ export function ArcadeStage({ children, onBack, onHistory, backLabel = 'Semua ta
       <ArcadeSoundButton compact />
       <button type="button" className="ws-icon-button" aria-label={fullscreen.active ? 'Keluar layar penuh' : 'Layar penuh'} aria-pressed={fullscreen.active} disabled={fullscreen.pending} onClick={() => { void fullscreen.toggle() }}><Icon name={fullscreen.active ? 'minimize' : 'fullscreen'} /></button>
     </header>
-    <main className="am-stage-content">{children}</main>
+    <main className="am-stage-content arcade-scrollbar">{children}</main>
     {fullscreen.error && <p className="am-stage-notice" role="status">{fullscreen.error}</p>}
   </GameViewport>
 }

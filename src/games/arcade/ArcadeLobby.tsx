@@ -162,10 +162,14 @@ export function ArcadeLobby({ selectedId, onStart, onPractice, onHistory }: { se
     const ongoing = access?.ongoing_run ?? null
     return <ArcadeStage onBack={() => choose(null)}>
     <section className={`am-launch${selected.title.length > 70 ? ' am-launch-long-title' : ''}`} aria-label="Siap bermain">
-      <div className={`am-launch-art am-challenge-${coverStyle(selected.cover ?? defaultArcadeCover(selected.id)).tone}`} aria-hidden="true"><span className="am-art-orbit" /><ArcadeCoverArt cover={selected.cover ?? defaultArcadeCover(selected.id)} /><span className="am-art-spark am-art-spark-one"><Icon name="spark" /></span><span className="am-art-spark am-art-spark-two"><Icon name="bolt" /></span></div>
+      <div className="am-launch-hero">
+        <div className={`am-launch-art am-challenge-${coverStyle(selected.cover ?? defaultArcadeCover(selected.id)).tone}`} aria-hidden="true"><span className="am-art-orbit" /><ArcadeCoverArt cover={selected.cover ?? defaultArcadeCover(selected.id)} /><span className="am-art-spark am-art-spark-one"><Icon name="spark" /></span><span className="am-art-spark am-art-spark-two"><Icon name="bolt" /></span></div>
+        <div className="am-launch-title">
+          <span className="am-stage-eyebrow">{selected.subject} <span>·</span> {selected.questions_count} soal{selected.flow ? ' · ' + FLOW_LABELS[selected.flow.mode] : ''}</span>
+          <h1 ref={detailHeading} tabIndex={-1}>{selected.title}</h1>
+        </div>
+      </div>
       <div className="am-launch-copy">
-        <span className="am-stage-eyebrow">{selected.subject} <span>·</span> {selected.questions_count} soal{selected.flow ? ' · ' + FLOW_LABELS[selected.flow.mode] : ''}</span>
-        <h1 ref={detailHeading} tabIndex={-1}>{selected.title}</h1>
         <ArcadeTargetHint total={selected.questions_count} />
         <ArcadeRecordBadge state={ranking} onClick={() => setPopup('ranking')} />
         {selected.ruleset === ACCURACY_RULESET && <p className="am-stage-caption">Ketepatan menentukan poin. Jika skor sama, waktu aktif tercepat hingga milidetik menentukan peringkat.</p>}

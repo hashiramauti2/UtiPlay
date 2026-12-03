@@ -115,6 +115,53 @@ for (const [width, height] of [[608, 780], [390, 760]]) {
   })
 }
 
+for (const [width, height] of [[1280, 620], [1366, 706], [390, 844]]) {
+  test(`exhausted competitive cover fits 100dvh without scroll at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await setup(page)
+    const exhaustedPack = {
+      ...pack,
+      title: 'Evaluasi Informatika: Microsoft Excel - Kelas IX',
+      questions_count: 30,
+      ruleset: 'arcade.competitive.v6',
+      attempt_limit: 3,
+      my_access: {
+        is_locked: false,
+        schedule_status: 'always',
+        blocked_reason: 'attempt_limit_reached',
+        can_start_new: false,
+        can_abandon_and_start: false,
+        max_attempts: 3,
+        used_attempts: 4,
+        remaining_attempts: 0,
+        extra_attempts: 0,
+        extended_until: null,
+        ongoing_run: null,
+      },
+    }
+    await page.route(API + '/api/v1/utiplay/arcade/catalog/' + pack.id, route => route.fulfill({ json: { data: exhaustedPack } }))
+    await page.goto(lobby + '&pack=' + pack.id)
+    const content = page.locator('.am-stage-content')
+    await expect(content).toHaveClass(/arcade-scrollbar/)
+    await expect(page.getByRole('button', { name: 'Kesempatan habis (4/3×)', exact: true })).toBeDisabled()
+    await expect.poll(() => content.evaluate(node => node.scrollHeight <= node.clientHeight + 1 && node.scrollWidth <= node.clientWidth + 1)).toBe(true)
+    await expect.poll(() => content.evaluate(root => Array.from(root.querySelectorAll('h1, button, .am-stage-eyebrow, .am-access-panel')).every(node => {
+      const box = node.getBoundingClientRect()
+      return box.top >= 0 && box.left >= 0 && box.bottom <= innerHeight + 1 && box.right <= innerWidth + 1
+    }))).toBe(true)
+    if (width > 640) {
+      const boxes = await page.evaluate(() => ({
+        art: document.querySelector('.am-launch-art')!.getBoundingClientRect(),
+        title: document.querySelector('.am-launch h1')!.getBoundingClientRect(),
+        copy: document.querySelector('.am-launch-copy')!.getBoundingClientRect(),
+      }))
+      expect(boxes.title.top).toBeGreaterThanOrEqual(boxes.art.bottom - 1)
+      expect(boxes.title.right).toBeLessThanOrEqual(boxes.copy.left + 1)
+    }
+  })
+}
+
 test('landing enables native root scroll for pull-to-refresh while other pages keep body locked', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await mockUi(page, 'guest')

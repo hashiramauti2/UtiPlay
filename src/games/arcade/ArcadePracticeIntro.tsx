@@ -18,14 +18,18 @@ export function ArcadePracticeIntro({ pack, onStart, onBack, backLabel, onChoose
   const kinds = new Set(pack.questions.map((question) => question.type)).size
   return <ArcadeStage label="Latihan Arcade" onBack={onBack} backLabel={backLabel}>
     <section className={`am-launch am-practice-launch${pack.title.length > 70 ? ' am-launch-long-title' : ''}`} aria-label="Siap latihan">
-      <div className={`am-launch-art am-challenge-${coverStyle(cover).tone}`} aria-hidden="true">
-        <span className="am-art-orbit" /><ArcadeCoverArt cover={cover} />
-        <span className="am-art-spark am-art-spark-one"><Icon name="star" /></span>
-        <span className="am-art-spark am-art-spark-two"><Icon name="bolt" /></span>
+      <div className="am-launch-hero">
+        <div className={`am-launch-art am-challenge-${coverStyle(cover).tone}`} aria-hidden="true">
+          <span className="am-art-orbit" /><ArcadeCoverArt cover={cover} />
+          <span className="am-art-spark am-art-spark-one"><Icon name="star" /></span>
+          <span className="am-art-spark am-art-spark-two"><Icon name="bolt" /></span>
+        </div>
+        <div className="am-launch-title">
+          <span className="am-stage-eyebrow">Latihan <span>·</span> {kinds} jenis <span>·</span> {pack.questions.length} soal</span>
+          <h1>{pack.title}</h1>
+        </div>
       </div>
       <div className="am-launch-copy">
-        <span className="am-stage-eyebrow">Latihan <span>·</span> {kinds} jenis <span>·</span> {pack.questions.length} soal</span>
-        <h1>{pack.title}</h1>
         <ArcadeTargetHint total={pack.questions.length} />
         {pack.description && <p className="am-practice-description">{pack.description}</p>}
         <div className="am-launch-actions">

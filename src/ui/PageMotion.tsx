@@ -11,7 +11,7 @@ const TARGETS = [
   '.ca-hero-content > *', '.ca-heading', '.ca-game-card', '.ca-guidance',
   '.am-hero-copy > *', '.am-catalog-heading', '.am-arena-heading', '.am-arena-options > *',
   '.am-lobby-filters', '.am-challenge-card', '.am-benefits > *',
-  '.am-launch-copy > *', '.am-practice-packs > *', '.am-round-list > *',
+  '.am-launch-title > *', '.am-launch-copy > *', '.am-practice-packs > *', '.am-round-list > *',
   '.live-hero-copy > *', '.live-setup-grid > .live-panel', '.battle-challenges > li',
   '.ws-intro > *', '.ws-section-heading', '.ws-theme-grid > *', '.ws-difficulty-grid > *',
   '.pick-side-setup-visual > h1', '.pick-side-setup-visual > p',

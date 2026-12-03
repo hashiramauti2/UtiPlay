@@ -63,7 +63,7 @@
 .am-history-entry-action { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border: 1px solid #a6eaff99; border-radius: 12px; background: #71e2ff; color: #102c4e; font-size: 13px; font-weight: 900; }
 .am-history-entry-action svg { width: 18px; height: 18px; }
 .am-hub-content > .am-history-entry { margin-bottom: 32px; }
-.am-launch-copy > .am-history-entry { margin-top: 22px; }
+.am-launch-copy > .am-history-entry { margin-top: 4px; }
 .am-finish > .am-history-entry { margin-top: 10px; }
 .am-finish-actions .am-review-button { color: #071c37; background: linear-gradient(#a3f4ff, #67d9ef); border-color: #b9faff; box-shadow: 0 4px 0 #26758b; font-weight: 900; }
 .am-history-intro { display: block; max-width: 570px; font-size: 14px; color: #b8cee8; line-height: 1.7; }
