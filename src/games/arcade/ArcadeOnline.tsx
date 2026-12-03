@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { arcadeApi, type ArcadePlayerAccess, type ArcadeSnapshot } from '../../services/arcade-api'
 import { PlayApiError, playLoginUrl } from '../../services/play-api'
 import { describeAccessQuota, describePackSchedule } from './access-schedule'
@@ -20,8 +20,13 @@ import { fireArcadeConfetti } from './arcade-fx'
 import { ARCADE_RULESET, instructions, QUESTION_LABELS, type ArcadeRun, type ChallengeCommand } from './engine'
 
 type Pending = { run: ArcadeSnapshot; action: 'start' | 'next' | 'challenge'; id: string; command?: ChallengeCommand }
-export function ArcadeOnline({ runId, onLobby, onStart, onHistory, reviewRequested = false }: { runId: string; onLobby: () => void; onStart: (id: string) => void; onHistory: () => void; reviewRequested?: boolean }) {
+export function ArcadeOnline({ runId, onLobby, onStart, onHistory, onPlayingChange, reviewRequested = false }: { runId: string; onLobby: () => void; onStart: (id: string) => void; onHistory: () => void; onPlayingChange: (playing: boolean) => void; reviewRequested?: boolean }) {
   const [snapshot, setSnapshot] = useState<ArcadeSnapshot | null>(null)
+  const playing = snapshot?.phase === 'playing'
+  useLayoutEffect(() => {
+    onPlayingChange(playing)
+    return () => onPlayingChange(false)
+  }, [onPlayingChange, playing])
   const [error, setError] = useState('')
   const [login, setLogin] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -240,7 +245,7 @@ export function ArcadeOnline({ runId, onLobby, onStart, onHistory, reviewRequest
       </div>
       <div className="ap-network-card-actions">{recoveryAction}<ReadMore title="Status koneksi" label="Lihat status koneksi">{error}</ReadMore></div>
     </div> : undefined
-    return <ArcadePlayLayout competitive run={run} now={viewNow} remaining={remaining} score={snapshot.score} index={snapshot.index} count={snapshot.count} presentation={snapshot.presentation} powerEnabled={powerUpsEnabled} blocked={busy || !!pending} sending={slowSend} onAction={(value) => command('challenge', value)} onExit={onLobby} exitLabel="Kembali ke lobby" result={result}
+    return <ArcadePlayLayout competitive confirmExit={false} run={run} now={viewNow} remaining={remaining} score={snapshot.score} index={snapshot.index} count={snapshot.count} presentation={snapshot.presentation} powerEnabled={powerUpsEnabled} blocked={busy || !!pending} sending={slowSend} onAction={(value) => command('challenge', value)} onExit={onLobby} exitLabel="Kembali ke lobby" result={result}
       resultAction={result && snapshot.autoAdvanceAt != null ? <span role="status">Lanjut otomatis…</span> : result ? <button type="button" className="ui-button ui-button-primary" disabled={busy || !!pending} onClick={() => command('next')}>{snapshot.flow?.mode === 'staged' && snapshot.index + 1 < snapshot.count ? 'Mulai babak berikutnya' : snapshot.index + 1 < snapshot.count ? 'Lanjut ke soal ' + (snapshot.index + 2) : 'Simpan dan lihat hasil'}</button> : undefined}
       feedback={pending && !busy ? 'Koneksi terputus. Ketuk Kirim ulang tindakan.' : busy ? 'Memeriksa…' : remaining === 0 ? 'Menyinkronkan hasil waktu habis…' : snapshot.feedback === 'found' ? 'Benar! Teruskan.' : snapshot.feedback === 'miss' ? 'Belum tepat, coba lagi.' : snapshot.feedback === 'hint' ? 'Clue terbuka · hasil soal dikurangi 50 poin.' : snapshot.feedback === 'power-up' ? 'Bantuan aktif. Waktu tetap berjalan.' : 'Ayo kejar waktunya!'}
       networkOverlay={networkOverlay}

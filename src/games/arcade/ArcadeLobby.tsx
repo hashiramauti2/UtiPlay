@@ -1,6 +1,6 @@
 import { FLOW_LABELS, type ArcadePracticeSample } from './content'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { arcadeApi, type ArcadeCatalogPack, type ArcadePlayerAccess } from '../../services/arcade-api'
+import { arcadeApi, arcadeChallengePath, type ArcadeCatalogPack, type ArcadePlayerAccess } from '../../services/arcade-api'
 import { playApi, PlayApiError, playLoginUrl, type PlaySession } from '../../services/play-api'
 import { describeAccessQuota, describePackSchedule, formatScheduleDate } from './access-schedule'
 import { StudioLink } from '../../auth/StudioLink'
@@ -17,16 +17,66 @@ import { ArcadeCoverArt } from './ArcadeCoverArt'
 import { coverStyle, defaultArcadeCover } from './covers'
 import { ArcadeArenaPicker } from './ArcadeArenaPicker'
 import { ArcadeWarmupDialog } from './ArcadeWarmupDialog'
+import { ArcadeShareDialog } from './ArcadeShareDialog'
 import { ACCURACY_RULESET } from './ranking-time'
 import { ArcadeHistoryButton } from './ArcadeHistoryButton'
 import { ArcadeTargetHint } from './ArcadeTrainingTarget'
 import { ARCADE_ARENAS, arenaDuration, readArcadeCatalogFilters, type ArcadeArena } from './arena'
 
-export function ArcadeLobby({ selectedId, onStart, onPractice, onHistory }: { selectedId?: string | null; onStart: (id: string) => void; onPractice: (sample: ArcadePracticeSample) => void; onHistory: () => void }) {
+function packIsLocked(pack: ArcadeCatalogPack): boolean {
+  const access = pack.my_access
+  return !!(access?.is_locked ?? pack.is_locked) ||
+    access?.student_blocked_reason === 'pack_locked' || access?.blocked_reason === 'pack_locked'
+}
+
+function openingDate(pack: ArcadeCatalogPack): string | null {
+  return (pack.my_access?.schedule_status ?? pack.schedule_status) === 'scheduled'
+    ? pack.my_access?.opens_at ?? pack.opens_at ?? null
+    : null
+}
+
+function ArcadeOpeningCountdown({ opensAt }: { opensAt: string }) {
+  const deadline = Date.parse(opensAt)
+  const [now, setNow] = useState(Date.now)
+
+  useEffect(() => {
+    if (deadline <= Date.now()) return
+    const timer = window.setInterval(() => {
+      const time = Date.now()
+      setNow(time)
+      if (time >= deadline) window.clearInterval(timer)
+    }, 1000)
+    return () => window.clearInterval(timer)
+  }, [deadline])
+
+  const remaining = Math.ceil((deadline - now) / 1000)
+  if (remaining <= 0) return <span className="am-opening-countdown">Menunggu server…</span>
+
+  const days = Math.floor(remaining / 86400)
+  const hours = Math.floor(remaining / 3600) % 24
+  const minutes = Math.floor(remaining / 60) % 60
+  const seconds = remaining % 60
+  const clock = [hours, minutes, seconds].map(value => String(value).padStart(2, '0')).join(':')
+  return <span className="am-opening-countdown" role="timer" aria-label={`Sisa waktu jadwal ${days ? `${days} hari ` : ''}${hours} jam ${minutes} menit ${seconds} detik`}>
+    {days > 0 && `${days} hari `}{clock}
+  </span>
+}
+
+function ArcadeOpeningSchedule({ opensAt, manuallyLocked }: { opensAt: string; manuallyLocked: boolean }) {
+  const date = formatScheduleDate(opensAt, true)
+  return date ? <>
+    <span>{manuallyLocked ? 'Jadwal mulai' : 'Dibuka'} <time dateTime={opensAt}>{date}</time></span>
+    <ArcadeOpeningCountdown key={opensAt} opensAt={opensAt} />
+  </> : <>Terjadwal</>
+}
+
+export function ArcadeLobby({ selectedId, onSelect, onBack, onStart, onPractice, onHistory }: { selectedId: string | null; onSelect: (id: string) => void; onBack: () => void; onStart: (id: string) => void; onPractice: (sample: ArcadePracticeSample) => void; onHistory: () => void }) {
   const [initialFilters] = useState(() => readArcadeCatalogFilters(window.location.search))
   const [packs, setPacks] = useState<ArcadeCatalogPack[]>([])
-  const [selected, setSelected] = useState<ArcadeCatalogPack | null>(null)
+  const [selectedPack, setSelected] = useState<ArcadeCatalogPack | null>(null)
+  const selected = selectedPack?.id === selectedId ? selectedPack : null
   const [infoPack, setInfoPack] = useState<ArcadeCatalogPack | null>(null)
+  const [sharePack, setSharePack] = useState<ArcadeCatalogPack | null>(null)
   const [session, setSession] = useState<PlaySession | null | undefined>(undefined)
   const [mode, setMode] = useState<ArcadeArena>(initialFilters.mode)
   const [subject, setSubject] = useState(initialFilters.subject)
@@ -42,13 +92,15 @@ export function ArcadeLobby({ selectedId, onStart, onPractice, onHistory }: { se
   const [busy, setBusy] = useState(false)
   const detailHeading = useRef<HTMLHeadingElement>(null)
   const catalogOrigin = useRef({ top: 0, packId: '', ranking: false })
+  const catalogSelection = useRef<string | null>(null)
   const restoreCatalog = useRef(false)
   const challengesHeading = useRef<HTMLHeadingElement>(null)
   const [warmupOpen, setWarmupOpen] = useState(false)
   const [abandonOpen, setAbandonOpen] = useState(false)
   const [popup, setPopup] = useState<'ranking' | 'info' | null>(null)
-  const ranking = useArcadeRanking(selected?.id, selected?.version)
-  const requestId = useRef(crypto.randomUUID())
+  const selectedPackId = selected?.id
+  const ranking = useArcadeRanking(selectedPackId, selected?.version)
+  const requestId = useRef<string>(crypto.randomUUID())
   const startId = useRef(crypto.randomUUID())
   const audio = useArcadeAudio()
   useEffect(() => { audio.controls.lobby() }, [audio.controls])
@@ -69,37 +121,90 @@ export function ArcadeLobby({ selectedId, onStart, onPractice, onHistory }: { se
   }, [mode, subject, query, page])
   useEffect(() => {
     if (!selectedId) return
+    if (catalogSelection.current === selectedId) {
+      catalogSelection.current = null
+      return
+    }
     let active = true
     void arcadeApi.catalogPack(selectedId).then((pack) => { if (active) setSelected(pack) }).catch(() => { if (active) setDetailError('Tantangan tidak tersedia atau belum diterbitkan untuk akunmu.') })
     return () => { active = false }
   }, [selectedId, attempt])
+
+  const nextOpening = (selected ? [selected] : packs).reduce((next, pack) => {
+    const deadline = Date.parse(openingDate(pack) ?? '')
+    return Number.isFinite(deadline) ? Math.min(next, deadline) : next
+  }, Infinity)
+
   useEffect(() => {
-    if (!selected) return
+    if (!Number.isFinite(nextOpening) || (!selectedPackId && loading)) return
+    let active = true
+    let timer: number
+
+    async function refreshAtOpening() {
+      const remaining = nextOpening - Date.now()
+      if (remaining > 0) {
+        timer = window.setTimeout(refreshAtOpening, Math.min(remaining, 2_147_483_647))
+        return
+      }
+
+      try {
+        if (selectedPackId) {
+          const pack = await arcadeApi.catalogPack(selectedPackId)
+          if (!active) return
+          setSelected(current => current?.id === selectedPackId ? pack : current)
+          setPacks(current => current.map(item => item.id === selectedPackId ? pack : item))
+        } else {
+          const result = await arcadeApi.catalog(page, subject === 'Semua' ? '' : subject, query, mode === 'all' ? '' : mode)
+          if (!active) return
+          setPacks(result.data)
+          setLastPage(result.meta.last_page)
+          setSubjects(result.meta.subjects ?? [])
+        }
+      } catch {
+        // Keep the server-confirmed access while offline.
+      }
+      // Also retry if the device reached the opening time before the server did.
+      if (active) timer = window.setTimeout(refreshAtOpening, 15_000)
+    }
+
+    void refreshAtOpening()
+    return () => { active = false; window.clearTimeout(timer) }
+  }, [nextOpening, selectedPackId, loading, page, subject, query, mode])
+
+  useEffect(() => {
+    if (!selectedPackId) return
     const frame = requestAnimationFrame(() => {
       if (!document.querySelector('dialog[open]')) detailHeading.current?.focus({ preventScroll: true })
     })
     return () => cancelAnimationFrame(frame)
-  }, [selected])
+  }, [selectedPackId])
   useLayoutEffect(() => {
-    if (selected || !restoreCatalog.current) return
-    restoreCatalog.current = false
-    const shell = document.querySelector<HTMLElement>('.am-hub-shell')
-    if (!shell) return
-    shell.scrollTop = catalogOrigin.current.top
-    shell.querySelector<HTMLElement>(`[data-arcade-pack="${CSS.escape(catalogOrigin.current.packId)}"] ${catalogOrigin.current.ranking ? '.am-card-ranking' : '.am-play-button'}`)?.focus({ preventScroll: true })
-  }, [selected])
-  const choose = (pack: ArcadeCatalogPack | null, ranking = false) => {
-    if (pack) catalogOrigin.current = { top: document.querySelector('.am-hub-shell')?.scrollTop ?? 0, packId: pack.id, ranking }
-    else restoreCatalog.current = true
+    requestId.current = crypto.randomUUID()
+    startId.current = crypto.randomUUID()
+    setBusy(false)
+    setDetailError('')
+    if (!selectedId) {
+      setPopup(null)
+      setAbandonOpen(false)
+      if (restoreCatalog.current) {
+        restoreCatalog.current = false
+        const shell = document.querySelector<HTMLElement>('.am-hub-shell')
+        if (shell) {
+          shell.scrollTop = catalogOrigin.current.top
+          shell.querySelector<HTMLElement>(`[data-arcade-pack="${CSS.escape(catalogOrigin.current.packId)}"] ${catalogOrigin.current.ranking ? '.am-card-ranking' : '.am-play-button'}`)?.focus({ preventScroll: true })
+        }
+      }
+    }
+    return () => { requestId.current = '' }
+  }, [selectedId])
+  const choose = (pack: ArcadeCatalogPack, ranking = false) => {
+    catalogOrigin.current = { top: document.querySelector('.am-hub-shell')?.scrollTop ?? 0, packId: pack.id, ranking }
+    restoreCatalog.current = true
+    catalogSelection.current = pack.id
     setPopup(ranking ? 'ranking' : null)
     setAbandonOpen(false)
     audio.controls.playClick(); setSelected(pack); setDetailError('')
-    const url = new URL(window.location.href)
-    if (pack) url.searchParams.set('pack', pack.id)
-    else url.searchParams.delete('pack')
-    window.history.replaceState(window.history.state, '', url.pathname + url.search)
-    requestId.current = crypto.randomUUID()
-    startId.current = crypto.randomUUID()
+    onSelect(pack.id)
   }
   const start = async (action: 'start' | 'resume' | 'abandon_and_start' = 'start') => {
     if (!selected || busy) return
@@ -107,18 +212,24 @@ export function ArcadeLobby({ selectedId, onStart, onPractice, onHistory }: { se
       requestId.current = crypto.randomUUID()
       startId.current = crypto.randomUUID()
     }
+    const runRequestId = requestId.current
+    const commandId = startId.current
+    const stillSelected = () => requestId.current === runRequestId
     setBusy(true); setDetailError('')
     try {
-      const run = await arcadeApi.createRun(selected.id, requestId.current, selected.version, action)
+      const run = await arcadeApi.createRun(selected.id, runRequestId, selected.version, action)
+      if (!stillSelected()) return
       // A failed start can be resumed safely from the saved ready run.
       if (run.phase === 'ready' && run.flow?.mode !== 'sprint') {
-        try { await arcadeApi.command(run, 'start', startId.current) }
-        catch { onStart(run.id); return }
+        try { await arcadeApi.command(run, 'start', commandId) }
+        catch { if (stillSelected()) onStart(run.id); return }
       }
+      if (!stillSelected()) return
       setAbandonOpen(false)
       audio.controls.playStart(); onStart(run.id)
     }
     catch (problem) {
+      if (!stillSelected()) return
       if (problem instanceof PlayApiError) {
         const nextAccess = (problem.payload as { data?: { access?: ArcadePlayerAccess } } | null)?.data?.access
         if (nextAccess) {
@@ -129,7 +240,7 @@ export function ArcadeLobby({ selectedId, onStart, onPractice, onHistory }: { se
       setAbandonOpen(false)
       setDetailError(problem instanceof Error ? problem.message : 'Putaran belum dapat dimulai.')
     }
-    finally { setBusy(false) }
+    finally { if (stillSelected()) setBusy(false) }
   }
   const filtered = !!query || subject !== 'Semua' || mode !== 'all'
   if (selected) {
@@ -143,29 +254,29 @@ export function ArcadeLobby({ selectedId, onStart, onPractice, onHistory }: { se
     })
     const isOwnerPreview = !!access?.is_owner_preview
     const isTeacherAccount = !!access?.is_teacher
-    const isPackLockedForStudents = !!(access?.is_locked ?? selected.is_locked) || access?.student_blocked_reason === 'pack_locked' || access?.blocked_reason === 'pack_locked'
-    const isBlockedForPlayer = !isOwnerPreview && (!!access?.blocked_reason || isPackLockedForStudents)
+    const isPackLockedForStudents = packIsLocked(selected)
+    const opensAt = openingDate(selected)
+    const showSchedule = scheduleStatus !== 'always' && (!isPackLockedForStudents || scheduleStatus === 'scheduled')
+    const ongoing = access?.ongoing_run ?? null
+    const showLockBadge = isPackLockedForStudents && (isOwnerPreview || !!ongoing)
+    const blockedText = isOwnerPreview ? '' : isPackLockedForStudents
+      ? 'Dikunci guru'
+      : scheduleStatus === 'scheduled'
+        ? 'Belum dibuka'
+        : scheduleStatus === 'closed'
+          ? 'Waktu pengerjaan ditutup'
+          : access?.blocked_reason === 'attempt_limit_reached'
+            ? `Kesempatan habis (${access.used_attempts}/${access.max_attempts}×)`
+            : ''
     const showAccessBox =
       isOwnerPreview ||
       isTeacherAccount ||
-      isPackLockedForStudents ||
+      showLockBadge ||
       selected.attempt_limit != null ||
-      scheduleStatus !== 'always' ||
-      !!access?.ongoing_run ||
-      (access?.extra_attempts ?? 0) > 0 ||
-      !!access?.extended_until
-    const blockedText =
-      access?.blocked_reason === 'pack_locked' || (!isOwnerPreview && isPackLockedForStudents)
-        ? 'Sedang dikunci guru'
-        : access?.blocked_reason === 'not_open_yet'
-          ? `Belum dibuka · Mulai ${formatScheduleDate(selected.opens_at) || 'sesuai jadwal'}`
-          : access?.blocked_reason === 'schedule_closed'
-            ? 'Waktu pengerjaan ditutup'
-            : access?.blocked_reason === 'attempt_limit_reached'
-              ? `Kesempatan habis (${access.used_attempts}/${access.max_attempts}×)`
-              : ''
-    const ongoing = access?.ongoing_run ?? null
-    return <ArcadeStage onBack={() => choose(null)}>
+      showSchedule ||
+      !!ongoing ||
+      access?.max_attempts != null
+    return <ArcadeStage onBack={onBack}>
     <section className={`am-launch${selected.title.length > 70 ? ' am-launch-long-title' : ''}`} aria-label="Siap bermain">
       <div className="am-launch-hero">
         <div className={`am-launch-art am-challenge-${coverStyle(selected.cover ?? defaultArcadeCover(selected.id)).tone}`} aria-hidden="true"><span className="am-art-orbit" /><ArcadeCoverArt cover={selected.cover ?? defaultArcadeCover(selected.id)} /><span className="am-art-spark am-art-spark-one"><Icon name="spark" /></span><span className="am-art-spark am-art-spark-two"><Icon name="bolt" /></span></div>
@@ -187,16 +298,16 @@ export function ArcadeLobby({ selectedId, onStart, onPractice, onHistory }: { se
                   Uji coba pembuat paket
                 </span>
               )}
-              {isPackLockedForStudents && (
+              {showLockBadge && (
                 <span className="am-access-pill is-locked">
                   <Icon name="lock" />
                   {isOwnerPreview ? 'Dikunci untuk siswa' : 'Dikunci guru'}
                 </span>
               )}
-              {scheduleStatus !== 'always' && (
-                <span className={`am-access-pill is-${scheduleStatus}`}>
+              {showSchedule && (
+                <span className={`am-access-pill is-${scheduleStatus}${opensAt ? ' am-opening-schedule' : ''}`}>
                   <Icon name="clock" />
-                  {scheduleLabel}
+                  {opensAt ? <ArcadeOpeningSchedule opensAt={opensAt} manuallyLocked={isPackLockedForStudents} /> : scheduleLabel}
                 </span>
               )}
               {access && access.max_attempts != null ? (
@@ -211,11 +322,14 @@ export function ArcadeLobby({ selectedId, onStart, onPractice, onHistory }: { se
                 </span>
               ) : null}
             </div>
+            {opensAt && isPackLockedForStudents && !isOwnerPreview && !ongoing && (
+              <p className="am-access-preview-note">Akses dibuka setelah guru melepas kunci.</p>
+            )}
             {(isOwnerPreview || isTeacherAccount) && (
               <p className="am-access-preview-note">
                 {isOwnerPreview
                   ? 'Mode uji coba guru: kamu tetap bisa bermain kapan saja meski dikunci atau melewati kuota. Skor dan percobaanmu tidak masuk leaderboard maupun laporan siswa.'
-                  : 'Akun guru: kamu tetap bisa bermain, namun skormu tidak masuk leaderboard maupun laporan siswa.'}
+                  : 'Skor dari akun guru tidak masuk leaderboard maupun laporan siswa.'}
               </p>
             )}
             {ongoing && (
@@ -227,7 +341,7 @@ export function ArcadeLobby({ selectedId, onStart, onPractice, onHistory }: { se
           </div>
         )}
         <div className="am-launch-actions">
-          {session?.status === 'active' ? (
+          {session?.status === 'active' || (session === null && blockedText) ? (
             ongoing ? (
               <>
                 <button type="button" className="am-launch-play" disabled={busy} onClick={() => { void start('resume') }}>
@@ -241,7 +355,7 @@ export function ArcadeLobby({ selectedId, onStart, onPractice, onHistory }: { se
                   </button>
                 )}
               </>
-            ) : isBlockedForPlayer ? (
+            ) : blockedText ? (
               <button type="button" className="am-launch-play is-blocked" disabled>
                 <Icon name={isPackLockedForStudents ? 'lock' : 'clock'} />
                 {blockedText}
@@ -252,7 +366,7 @@ export function ArcadeLobby({ selectedId, onStart, onPractice, onHistory }: { se
                 {busy ? 'Menyiapkan…' : isOwnerPreview ? 'Uji coba paket' : 'Mainkan'}
               </button>
             )
-          ) : session === null ? <a className="am-launch-play" href={playLoginUrl()}><Icon name="play" />Masuk &amp; mainkan</a> : <div className="am-account-state"><p role="status">{session ? 'Akunmu belum dapat bermain.' : 'Menyiapkan akun…'}</p><button type="button" className="ui-button" onClick={() => { playApi.refreshSession(); setAttempt((v) => v + 1) }}>Cek akun lagi</button></div>}
+          ) : session === null ? <a className="am-launch-play" href={playLoginUrl(arcadeChallengePath(selected.id))}><Icon name="play" />Masuk &amp; mainkan</a> : <div className="am-account-state"><p role="status">{session ? 'Akunmu belum dapat bermain.' : 'Menyiapkan akun…'}</p><button type="button" className="ui-button" onClick={() => { playApi.refreshSession(); setAttempt((v) => v + 1) }}>Cek akun lagi</button></div>}
           <button type="button" className="am-stage-secondary am-launch-ranking" aria-label="Leaderboard" title="Leaderboard" onClick={() => setPopup('ranking')} aria-haspopup="dialog"><Icon name="trophy" /><span>Leaderboard</span></button>
           <button type="button" className="am-stage-secondary am-launch-history" aria-label="Riwayat belajar" title="Riwayat belajar" onClick={onHistory}><Icon name="layers" /><span>Riwayat</span></button>
           <button type="button" className="am-stage-help ws-icon-button" aria-label="Info dan cara main" title="Info dan cara main" aria-haspopup="dialog" onClick={() => setPopup('info')}><Icon name="help" /></button>
@@ -266,15 +380,12 @@ export function ArcadeLobby({ selectedId, onStart, onPractice, onHistory }: { se
                 : 'Sisa kuota kesempatan habis; lanjutkan sesi ini atau hubungi guru bila butuh tambahan kesempatan.'}
           </p>
         )}
-        {session?.status === 'active' && !ongoing && isBlockedForPlayer && (
+        {session?.status === 'active' && !ongoing && !isPackLockedForStudents && !isOwnerPreview &&
+          (access?.blocked_reason === 'schedule_closed' || access?.blocked_reason === 'attempt_limit_reached') && (
           <p className="am-stage-caption">
-            {isPackLockedForStudents || access?.blocked_reason === 'pack_locked'
-              ? 'Tantangan ini sedang dikunci oleh guru. Tunggu hingga dibuka kembali.'
-              : access?.blocked_reason === 'not_open_yet'
-                ? `Tantangan akan dibuka pada ${formatScheduleDate(selected.opens_at)}.`
-                : access?.blocked_reason === 'schedule_closed'
-                  ? 'Waktu pengerjaan telah berakhir. Hubungi guru apabila kamu memerlukan akses susulan.'
-                  : 'Semua kesempatan mengerjakan paket ini sudah terpakai. Hubungi guru jika memerlukan +1 kesempatan.'}
+            {access?.blocked_reason === 'schedule_closed'
+              ? 'Hubungi guru jika kamu memerlukan akses susulan.'
+              : 'Hubungi guru jika kamu memerlukan tambahan kesempatan.'}
           </p>
         )}
         {detailError && <p className="am-stage-error" role="alert">{detailError}</p>}
@@ -338,14 +449,15 @@ export function ArcadeLobby({ selectedId, onStart, onPractice, onHistory }: { se
             const scheduleStatus = access?.schedule_status ?? pack.schedule_status ?? 'always'
             const hasOngoing = !!access?.ongoing_run
             const isOwnerPreview = !!access?.is_owner_preview
-            const isPackLocked = !!(access?.is_locked ?? pack.is_locked) || access?.student_blocked_reason === 'pack_locked' || access?.blocked_reason === 'pack_locked'
-            const isBlockedCard = !isOwnerPreview && (isPackLocked || !!access?.blocked_reason)
+            const isPackLocked = packIsLocked(pack)
+            const opensAt = openingDate(pack)
+            const showBlockedButton = !hasOngoing && !isOwnerPreview && (isPackLocked || scheduleStatus === 'scheduled' || scheduleStatus === 'closed' || !!access?.blocked_reason)
             const cardAccessNotes: string[] = []
-            if (isPackLocked) cardAccessNotes.push(isOwnerPreview ? 'Dikunci untuk siswa' : 'Dikunci guru')
+            if (isPackLocked && (isOwnerPreview || hasOngoing)) cardAccessNotes.push(isOwnerPreview ? 'Dikunci untuk siswa' : 'Percobaan baru dikunci')
             if (hasOngoing) cardAccessNotes.push('Sesi belum selesai')
             else if (access && access.max_attempts != null) cardAccessNotes.push(`Sisa ${access.remaining_attempts ?? 0}/${access.max_attempts}×`)
             else if (pack.attempt_limit != null) cardAccessNotes.push(`Maks ${pack.attempt_limit}×`)
-            if (scheduleStatus !== 'always') {
+            if (!opensAt && scheduleStatus !== 'always' && (!isPackLocked || scheduleStatus === 'scheduled')) {
               cardAccessNotes.push(describePackSchedule({
                 opens_at: pack.opens_at,
                 closes_at: pack.closes_at,
@@ -359,9 +471,9 @@ export function ArcadeLobby({ selectedId, onStart, onPractice, onHistory }: { se
                 ? <>Uji coba</>
                 : isPackLocked
                   ? <>Terkunci</>
-                  : access?.blocked_reason === 'not_open_yet'
+                  : scheduleStatus === 'scheduled'
                     ? <>Belum buka</>
-                    : access?.blocked_reason === 'schedule_closed'
+                    : scheduleStatus === 'closed'
                       ? <>Ditutup</>
                       : access?.blocked_reason === 'attempt_limit_reached'
                         ? <>Kuota habis</>
@@ -369,6 +481,7 @@ export function ArcadeLobby({ selectedId, onStart, onPractice, onHistory }: { se
             return <li key={pack.id} data-arcade-pack={pack.id} className={`am-challenge-card am-challenge-${coverStyle(cover).tone}`}>
             <div className="am-challenge-art am-pack-cover">
               <ArcadeCoverArt cover={cover} />
+              <button type="button" className="am-card-share" aria-label={`Bagikan ${pack.title}`} title="Bagikan tantangan" aria-haspopup="dialog" onClick={() => { audio.controls.playClick(); setSharePack(pack) }}><Icon name="share" /></button>
               <button type="button" className="am-card-ranking" aria-label={`Lihat leaderboard ${pack.title}`} title={`Papan peringkat ${pack.title}`} onClick={() => choose(pack, true)}><Icon name="trophy" /></button>
             </div>
             <div className="am-challenge-body">
@@ -377,8 +490,9 @@ export function ArcadeLobby({ selectedId, onStart, onPractice, onHistory }: { se
               <span className="am-card-duration">{arenaDuration(pack.flow)}</span>
               <p className="am-card-meta">{pack.questions_count} soal <span>·</span> {pack.types.length} jenis game</p>
               {cardAccessNotes.length > 0 && <p className="am-card-access-note">{cardAccessNotes.join(' · ')}</p>}
+              {opensAt && <p className="am-card-access-note am-opening-schedule"><ArcadeOpeningSchedule opensAt={opensAt} manuallyLocked={isPackLocked} /></p>}
               <div className="am-card-actions">
-                <button type="button" className="am-play-button" aria-label={hasOngoing ? `Lanjutkan ${pack.title}` : isOwnerPreview ? `Uji coba ${pack.title}` : isBlockedCard ? `Terkunci: ${pack.title}` : 'Main Sekarang'} onClick={() => choose(pack)}><Icon name={isBlockedCard && !hasOngoing ? 'lock' : 'play'} /><span>{playLabel}</span></button>
+                <button type="button" className={`am-play-button${showBlockedButton ? ' is-blocked' : ''}`} aria-label={hasOngoing ? `Lanjutkan ${pack.title}` : isOwnerPreview ? `Uji coba ${pack.title}` : showBlockedButton ? `Terkunci: ${pack.title}` : 'Main Sekarang'} onClick={() => choose(pack)}><Icon name={showBlockedButton ? 'lock' : 'play'} /><span>{playLabel}</span></button>
                 <button type="button" className="am-card-info" aria-label={`Info tantangan ${pack.title}`} title="Info dan cara main" aria-haspopup="dialog" onClick={() => { audio.controls.playClick(); setInfoPack(pack) }}><Icon name="help" /></button>
               </div>
             </div>
@@ -392,11 +506,15 @@ export function ArcadeLobby({ selectedId, onStart, onPractice, onHistory }: { se
     </div>
     {warmupOpen && <ArcadeWarmupDialog onClose={() => setWarmupOpen(false)} onPractice={(sample) => { setWarmupOpen(false); audio.controls.playClick(); onPractice(sample) }} />}
     {infoPack && <GameDialog title="Info dan cara main" onClose={() => setInfoPack(null)}><ArcadePackInfo pack={infoPack} /></GameDialog>}
+    {sharePack && <ArcadeShareDialog pack={sharePack} onClose={() => setSharePack(null)} />}
   </div>
 }
 
 function ArcadePackInfo({ pack }: { pack: ArcadeCatalogPack }) {
   const timedFlow = pack.flow && pack.flow.mode !== 'learn' ? pack.flow : null
+  const isLocked = packIsLocked(pack)
+  const scheduleStatus = pack.my_access?.schedule_status ?? pack.schedule_status ?? 'always'
+  const scheduledDate = isLocked ? formatScheduleDate(openingDate(pack), true) : ''
   return <section className="am-pack-info">
     <h3>{pack.title}</h3>
     {pack.description && <p>{pack.description}</p>}
@@ -405,17 +523,18 @@ function ArcadePackInfo({ pack }: { pack: ArcadeCatalogPack }) {
     <p>{pack.flow?.mode === 'sprint' ? 'Tekan Mainkan, konfirmasi kesiapan, lalu ikuti hitung mundur 3–2–1.' : 'Tekan Mainkan untuk memulai.'} Waktu berjalan selama soal aktif, termasuk saat pindah tab atau koneksi terputus. Progres putaran tersimpan dan bisa dilanjutkan setelah memuat ulang.</p>
     <p>{timedFlow ? <>{FLOW_LABELS[timedFlow.mode]}: {arenaDuration(timedFlow)}. {timedFlow.bonusSeconds > 0 && timedFlow.bonusCapSeconds > 0 ? `Setiap 3 soal tuntas memberi +${timedFlow.bonusSeconds} detik, maksimal +${timedFlow.bonusCapSeconds} detik.` : 'Tanpa bonus waktu.'} Pembahasan dibuka setelah selesai.</> : 'Jawaban dan pembahasan tampil setiap selesai soal.'}</p>
     {pack.ruleset === ACCURACY_RULESET && <p>Ketepatan didahulukan: soal tuntas bernilai 100 poin; progres parsial pada tipe yang mendukung tetap dinilai. Skor sama diurutkan berdasarkan total waktu soal aktif hingga milidetik. Waktu persiapan dan pembahasan tidak dihitung. Jika skor dan waktu identik, rekor yang tercatat lebih dulu unggul.</p>}
-    {(pack.attempt_limit != null || (pack.schedule_status && pack.schedule_status !== 'always')) && (
+    {(pack.attempt_limit != null || scheduleStatus !== 'always' || isLocked) && (
       <p>
         {pack.attempt_limit != null ? `Batas percobaan: maksimal ${pack.attempt_limit} kali per akun. ` : ''}
-        {pack.schedule_status && pack.schedule_status !== 'always'
+        {scheduledDate ? `Jadwal mulai ${scheduledDate}. ` : !isLocked && scheduleStatus !== 'always'
           ? `Jadwal: ${describePackSchedule({
               opens_at: pack.opens_at,
               closes_at: pack.closes_at,
-              schedule_status: pack.my_access?.schedule_status ?? pack.schedule_status,
+              schedule_status: scheduleStatus,
               extended_until: pack.my_access?.extended_until,
-            })}.`
+            })}. `
           : ''}
+        {isLocked && 'Guru perlu membuka kunci untuk percobaan baru.'}
       </p>
     )}
     <p>Kejar poin tertinggi dan rebut posisi di leaderboard versi {pack.version}.</p>

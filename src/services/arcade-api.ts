@@ -283,6 +283,10 @@ export type ArcadeRunDetail = {
   }
   items: ArcadeRunQuestionDetail[]
 }
+export function arcadeChallengePath(packId: string): string {
+  return '/?game=arcade&view=play&pack=' + encodeURIComponent(packId)
+}
+
 export function arcadeReportPath(packId?: string): string {
   const params = new URLSearchParams({ view: 'studio', section: 'reports', kind: 'arcade' })
   if (packId) params.set('pack', packId)

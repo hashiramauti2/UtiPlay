@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react'
 import { AppHeader } from '../../ui/AppHeader'
 import { Icon } from '../../ui/Icon'
 import { useUi } from '../../ui/UiContext'
@@ -91,12 +91,52 @@ function ArcadeFramePreview() {
   />
 }
 
+type ArcadePageRoute = { run: string | null; pack: string | null; practice: boolean; history?: boolean; review?: boolean }
+type ArcadeBackGuard = () => Promise<boolean>
+
+function readArcadePageRoute(): ArcadePageRoute {
+  const params = new URLSearchParams(window.location.search)
+  return { run: params.get('run'), pack: params.get('pack'), practice: params.has('demo') || params.has('draft'), history: params.get('history') === '1', review: params.get('review') === '1' }
+}
+
 function ArcadePage() {
-  const [route, setRoute] = useState(() => {
-    const params = new URLSearchParams(window.location.search)
-    return { run: params.get('run'), pack: params.get('pack'), practice: params.has('demo') || params.has('draft'), history: params.get('history') === '1', review: params.get('review') === '1' }
-  })
-  const navigate = (values: { run: string | null; pack: string | null; practice: boolean; history?: boolean; review?: boolean }, demo?: string) => {
+  const [route, setRoute] = useState(readArcadePageRoute)
+  const { confirm } = useUi()
+  const playing = useRef(false)
+  const practiceBackGuard = useRef<ArcadeBackGuard | null>(null)
+  const approvedBack = useRef(false)
+  const setPlaying = useCallback((value: boolean) => { playing.current = value }, [])
+  const setPracticeBackGuard = useCallback((guard: ArcadeBackGuard | null) => { practiceBackGuard.current = guard }, [])
+  const confirmBack = useCallback(() => practiceBackGuard.current?.() ?? confirm({
+    title: 'Kembali ke lobby?',
+    message: 'Progres tersimpan. Waktu soal tetap berjalan saat kamu meninggalkan putaran.',
+    confirmLabel: 'Kembali ke lobby',
+    cancelLabel: 'Lanjut bermain',
+  }), [confirm])
+
+  useEffect(() => {
+    const entry = window.history.state
+    const currentUrl = window.location.href
+    function onPopState() {
+      if ((playing.current || practiceBackGuard.current) && !approvedBack.current && window.location.href === entry?.arcadePrevious) {
+        // Keep the current game mounted while the player decides.
+        window.history.pushState(entry, '', currentUrl)
+        void confirmBack().then(approved => {
+          if (approved && window.location.href === currentUrl) {
+            approvedBack.current = true
+            window.history.back()
+          }
+        })
+        return
+      }
+      approvedBack.current = false
+      setRoute(readArcadePageRoute())
+    }
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [route, confirmBack])
+
+  const navigate = (values: ArcadePageRoute, mode: 'push' | 'replace' = 'push', demo?: string) => {
     const url = new URL(window.location.href)
     for (const key of ['run', 'pack', 'demo', 'draft', 'history', 'review']) url.searchParams.delete(key)
     if (values.run) url.searchParams.set('run', values.run)
@@ -104,17 +144,39 @@ function ArcadePage() {
     if (demo) url.searchParams.set('demo', demo)
     if (values.history) url.searchParams.set('history', '1')
     if (values.review) url.searchParams.set('review', '1')
-    window.history.replaceState(window.history.state, '', url.pathname + url.search)
-    setRoute({ ...values, history: !!values.history, review: !!values.review })
+    if (mode === 'push') window.history.pushState({ ...window.history.state, arcadePrevious: window.location.href }, '', url)
+    else window.history.replaceState(window.history.state, '', url)
+    setRoute(values)
+  }
+  const goBack = async (pack: string | null = null) => {
+    if ((playing.current || practiceBackGuard.current) && !await confirmBack()) return
+    if (window.history.state?.arcadePrevious) {
+      approvedBack.current = true
+      window.history.back()
+    } else {
+      navigate({ run: null, pack, practice: false }, 'replace')
+    }
   }
   const showHistory = () => navigate({ run: null, pack: null, practice: false, history: true })
-  if (route.practice) return <ArcadePractice />
+  if (route.practice) return <ArcadePractice onBack={() => { void goBack() }} onBackGuard={setPracticeBackGuard}
+    onSampleChange={(sample) => navigate({ ...route }, 'replace', sample)} />
   return <div className={`ws-shell arcade-scrollbar arcade-mode${route.run ? '' : ' am-hub-shell lobby-shell'}`}><a className="skip-link" href="#arcade-content">Lewati ke permainan</a><AppHeader current="games" backToGames={!route.run} /><main className={`ws-main${route.run ? '' : ' am-hub-main'}`} id="arcade-content">
-    {route.history ? <ArcadeHistory onBack={() => navigate({ run: null, pack: null, practice: false })} onOpen={(id, review) => navigate({ run: id, pack: null, practice: false, review })} /> : route.run ? <ArcadeOnline key={route.run} runId={route.run} reviewRequested={route.review} onHistory={showHistory} onLobby={() => navigate({ run: null, pack: route.pack, practice: false })} onStart={(id) => navigate({ ...route, run: id, review: false })} /> : <ArcadeLobby selectedId={route.pack} onHistory={showHistory} onStart={(id) => navigate({ run: id, pack: new URLSearchParams(window.location.search).get('pack'), practice: false })} onPractice={(sample) => navigate({ run: null, pack: null, practice: true }, sample)} />}
+    {route.history ? (
+      <ArcadeHistory onBack={() => { void goBack() }} onOpen={(id, review) => navigate({ run: id, pack: null, practice: false, review })} />
+    ) : route.run ? (
+      <ArcadeOnline key={route.run} runId={route.run} reviewRequested={route.review} onHistory={showHistory}
+        onPlayingChange={setPlaying} onLobby={() => { void goBack(route.pack) }}
+        onStart={(id) => navigate({ ...route, run: id, review: false }, 'replace')} />
+    ) : (
+      <ArcadeLobby selectedId={route.pack} onSelect={(id) => navigate({ run: null, pack: id, practice: false })}
+        onBack={() => { void goBack() }} onHistory={showHistory}
+        onStart={(id) => navigate({ run: id, pack: route.pack, practice: false })}
+        onPractice={(sample) => navigate({ run: null, pack: null, practice: true }, 'push', sample)} />
+    )}
   </main></div>
 }
 
-function ArcadePractice({ previewPack, onExit, startImmediately = false, skipExitConfirm = false }: { previewPack?: ArcadePack; onExit?: () => void; startImmediately?: boolean; skipExitConfirm?: boolean }) {
+function ArcadePractice({ previewPack, onExit, onBack, onBackGuard, onSampleChange, startImmediately = false, skipExitConfirm = false }: { previewPack?: ArcadePack; onExit?: () => void; onBack?: () => void; onBackGuard?: (guard: ArcadeBackGuard | null) => void; onSampleChange?: (sample: string) => void; startImmediately?: boolean; skipExitConfirm?: boolean }) {
   const params = new URLSearchParams(window.location.search)
   const draftId = previewPack ? null : params.get('draft')
   const demo = params.get('demo')
@@ -140,21 +202,19 @@ function ArcadePractice({ previewPack, onExit, startImmediately = false, skipExi
   }, [draftId, attempt])
   const chooseSample = (pack: ArcadePack) => {
     setSource({ pack, error: null, login: false })
-    const url = new URL(window.location.href)
-    url.searchParams.set('demo', [...ARCADE_PRACTICE_PACKS, ...ARCADE_TYPE_PRACTICES].find((sample) => sample.pack.id === pack.id)?.key ?? 'mixed')
-    window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}`)
+    onSampleChange?.([...ARCADE_PRACTICE_PACKS, ...ARCADE_TYPE_PRACTICES].find((sample) => sample.pack.id === pack.id)?.key ?? 'mixed')
   }
   return <div className={`ws-shell arcade-scrollbar arcade-mode${previewPack ? ' arcade-mode-embedded' : ''}`}>
     {!previewPack && <><a className="skip-link" href="#arcade-content">Lewati ke permainan</a><AppHeader current="games" /></>}
     <main className="ws-main" id="arcade-content">
       {source.pack
-        ? <ArcadeSession key={`${source.pack.id}-${source.pack.revision}-${replay}`} pack={source.pack} startImmediately={startImmediately} skipExitConfirm={skipExitConfirm} onExit={onExit} onReplay={() => setReplay((value) => value + 1)} onChooseSample={!previewPack && draftId === null ? chooseSample : undefined} />
+        ? <ArcadeSession key={`${source.pack.id}-${source.pack.revision}-${replay}`} pack={source.pack} startImmediately={startImmediately} skipExitConfirm={skipExitConfirm} onExit={onExit} onBack={onBack} onBackGuard={onBackGuard} onReplay={() => setReplay((value) => value + 1)} onChooseSample={!previewPack && draftId === null ? chooseSample : undefined} />
         : <section className="am-card am-intro"><h1>{source.error ? 'Draf belum terbuka' : 'Memuat draf Arcade…'}</h1>{source.error && <><p role="alert">{source.error}</p><div className="am-actions">{source.login ? <a className="ui-button ui-button-primary" href={playLoginUrl()}>Masuk ke UtiPlay</a> : <button type="button" className="ui-button" onClick={() => setAttempt((value) => value + 1)}>Coba lagi</button>}<a className="ui-button" href="/?view=studio&game=arcade">Buka Studio Arcade</a></div></>}</section>}
     </main>
   </div>
 }
 
-function ArcadeSession({ pack, onExit, onReplay, onChooseSample, startImmediately = false, skipExitConfirm = false }: { pack: ArcadePack; onExit?: () => void; onReplay: () => void; onChooseSample?: (pack: ArcadePack) => void; startImmediately?: boolean; skipExitConfirm?: boolean }) {
+function ArcadeSession({ pack, onExit, onBack, onBackGuard, onReplay, onChooseSample, startImmediately = false, skipExitConfirm = false }: { pack: ArcadePack; onExit?: () => void; onBack?: () => void; onBackGuard?: (guard: ArcadeBackGuard | null) => void; onReplay: () => void; onChooseSample?: (pack: ArcadePack) => void; startImmediately?: boolean; skipExitConfirm?: boolean }) {
   const [{ run, now, message }, dispatch] = useReducer(reducer, pack, (input) => {
     const timestamp = Date.now()
     const initial = createArcadeRun(input)
@@ -206,15 +266,25 @@ function ArcadeSession({ pack, onExit, onReplay, onChooseSample, startImmediatel
     }
   }, [run.phase, run.index, audio.controls])
   const start = () => { audio.controls.start(true); audio.controls.playStart(); dispatch({ type: 'start', now: Date.now() }) }
-  const exitPreview = async () => {
-    if (skipExitConfirm && onExit) { onExit(); return }
+  const confirmPracticeExit = useCallback(async () => {
+    if (skipExitConfirm && onExit || !active && run.phase !== 'round-result') return true
     const wasPlaying = run.phase === 'playing'
     if (wasPlaying) pause()
-    if (!active && run.phase !== 'round-result' || await confirm({ title: 'Keluar dari latihan?', message: 'Progres putaran ini akan hilang. Paketmu tetap tersedia.', confirmLabel: 'Keluar latihan', cancelLabel: 'Lanjut bermain' })) {
-      if (onExit) onExit()
-      else { approveNavigation(); leavePage('/?game=arcade&view=play') }
-    }
-    else if (wasPlaying) { audio.controls.start(); resume() }
+    const approved = await confirm({ title: 'Keluar dari latihan?', message: 'Progres putaran ini akan hilang. Paketmu tetap tersedia.', confirmLabel: 'Keluar latihan', cancelLabel: 'Lanjut bermain' })
+    if (!approved && wasPlaying) { audio.controls.start(); resume() }
+    return approved
+  }, [active, audio.controls, confirm, onExit, pause, resume, run.phase, skipExitConfirm])
+  const needsExitConfirmation = active || run.phase === 'round-result'
+  useLayoutEffect(() => {
+    if (!onBackGuard || !needsExitConfirmation) return
+    onBackGuard(confirmPracticeExit)
+    return () => onBackGuard(null)
+  }, [confirmPracticeExit, needsExitConfirmation, onBackGuard])
+  const exitPreview = async () => {
+    if (onBack) { onBack(); return }
+    if (!await confirmPracticeExit()) return
+    if (onExit) onExit()
+    else { approveNavigation(); leavePage('/?game=arcade&view=play') }
   }
   if (active || run.phase === 'round-result') {
     const last = run.results.at(-1)

@@ -191,12 +191,16 @@ test('locked pack remains visible in student lobby with clear locked state', asy
 
   await page.goto('/?game=arcade&view=play')
   const card = page.locator('[data-arcade-pack="locked-sumatif"]')
-  await expect(card).toContainText('Dikunci guru')
-  await card.getByRole('button', { name: 'Terkunci: ' + lockedPack.title, exact: true }).click()
+  await expect(card.getByText('Dikunci guru')).toHaveCount(0)
+  const lockedButton = card.getByRole('button', { name: 'Terkunci: ' + lockedPack.title, exact: true })
+  await expect(lockedButton).toBeEnabled()
+  await expect(lockedButton).toHaveCSS('background-color', 'rgb(72, 81, 95)')
+  await lockedButton.click()
 
   await expect(page.getByRole('heading', { name: lockedPack.title })).toBeVisible()
-  await expect(page.locator('.am-access-pill.is-locked')).toHaveText(/Dikunci guru/)
-  await expect(page.getByRole('button', { name: 'Sedang dikunci guru', exact: true })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Dikunci guru', exact: true })).toBeDisabled()
+  await expect(page.getByText('Dikunci guru', { exact: true })).toHaveCount(1)
+  await expect(page.getByRole('timer')).toHaveCount(0)
 })
 
 test('schedule fields open visual calendar and clock picker in Studio editor without typing', async ({ page }) => {

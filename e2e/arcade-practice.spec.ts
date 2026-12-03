@@ -12,6 +12,27 @@ for (const [width, sample] of [[390, 'mixed'], [1440, 'word-search']] as const) 
   await expect(page.getByRole('region', { name: 'Latihan Arcade', exact: true })).toHaveCount(0)
 })
 
+test('phone Back lets players stay in an active warmup or return to the catalog', async ({ page }) => {
+  await mockUi(page, 'guest')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/?game=arcade&view=play')
+  await page.getByRole('button', { name: 'Pemanasan', exact: true }).click()
+  await page.getByRole('button', { name: 'Soal campuran', exact: true }).click()
+  await page.getByRole('button', { name: 'Mulai putaran', exact: true }).click()
+  await expect(page.locator('.arcade-play')).toBeVisible()
+
+  await page.goBack()
+  const confirm = page.getByRole('dialog', { name: 'Keluar dari latihan?' })
+  await confirm.getByRole('button', { name: 'Lanjut bermain' }).click()
+  await expect(page.locator('.arcade-play')).toBeVisible()
+  await expect(page).toHaveURL(/demo=mixed/)
+
+  await page.goBack()
+  await confirm.getByRole('button', { name: 'Keluar latihan' }).click()
+  await expect(page.getByRole('heading', { name: 'Pilih Tantanganmu' })).toBeVisible()
+  await expect(page).not.toHaveURL(/demo=/)
+})
+
 for (const [width, height] of [[320, 568], [390, 844], [568, 320], [1440, 900]]) test(`practice launch fits ${width}x${height} and keeps all types in one package`, async ({ page }) => {
   await mockUi(page, 'guest')
   await page.setViewportSize({ width, height })

@@ -39,6 +39,10 @@
 .am-launch-play:hover:not(:disabled), .am-stage-secondary:hover { filter: brightness(1.1); transform: translateY(-2px); }.am-launch-play:active:not(:disabled) { transform: translateY(3px); }.am-launch-play:disabled { opacity: .65; cursor: wait; }.am-launch-play.is-blocked:disabled { cursor: not-allowed; background: #1e2d4a; border-color: #55709e; border-bottom-color: #10192d; color: #b7cae6; box-shadow: none; }
 .am-access-panel { display: grid; gap: 10px; padding: 12px 14px; border: 1px solid #486fa366; border-radius: 16px; background: #0b1b39b8; }
 .am-access-badges { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 640px) {
+  .am-access-panel { text-align: center; }
+  .am-access-badges { justify-content: center; }
+}
 .am-access-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; border: 1px solid #42789c; background: #102d48; color: #9eeaff; font-size: 12px; font-weight: 800; }
 .am-access-pill svg { width: 14px; height: 14px; flex-shrink: 0; }
 .am-access-pill.is-scheduled { border-color: #8b7444; background: #362d1c; color: #ffe39c; }

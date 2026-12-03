@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
+import { readFile } from 'node:fs/promises'
 import { mockUi } from './fixtures/studio'
-import { createSampleArcadeQuestions } from './fixtures/arcade-editor'
 
 const API = process.env.E2E_PLAY_API_BASE_URL || 'http://127.0.0.1:8010'
 const lobby = '/?game=arcade&view=play'
@@ -218,6 +218,57 @@ test('Arcade leads the landing grid and retains the same launch route', async ({
   await expect(page.locator('.arcade-game-card').first().getByRole('link', { name: 'Mainkan Arcade', exact: true })).toHaveAttribute('href', '?game=arcade&view=play')
 })
 
+test('a card can be shared to WhatsApp and the recipient returns to that pack after login', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await catalog(page)
+  await page.addInitScript(() => {
+    let text = ''
+    Object.defineProperty(navigator, 'clipboard', { value: {
+      writeText: async (value: string) => { text = value },
+      readText: async () => text,
+    } })
+  })
+  let signedIn = false
+  await page.route(`${API}/api/v1/auth/session`, route => signedIn
+    ? route.fulfill({ json: { data: { id: 'player', name: 'Siswa Arcade', status: 'active', memberships: [], identities: [] } } })
+    : route.fulfill({ status: 401, json: {} }))
+
+  await page.goto(`${lobby}&search=English`)
+  const button = page.getByRole('button', { name: `Bagikan ${titles[1]}`, exact: true })
+  await button.click()
+  const dialog = page.getByRole('dialog', { name: 'Bagikan tantangan' })
+  const destination = `${lobby}&pack=pack-1`
+  const sharedUrl = new URL(destination, page.url()).href
+  await expect(dialog.getByRole('heading', { name: titles[1] })).toBeVisible()
+  await expect(dialog.getByRole('textbox', { name: 'Tautan tantangan' })).toHaveValue(sharedUrl)
+  const whatsapp = new URL((await dialog.getByRole('link', { name: 'Bagikan ke WhatsApp' }).getAttribute('href'))!)
+  expect(whatsapp.origin).toBe('https://wa.me')
+  expect(whatsapp.searchParams.get('text')).toBe(`Ayo main ${titles[1]} di UtiPlay Arcade!\n${sharedUrl}`)
+  await dialog.getByRole('button', { name: 'Salin tautan' }).click()
+  await expect(dialog.getByRole('status')).toHaveText('Tautan disalin.')
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(sharedUrl)
+  await page.keyboard.press('Escape')
+  await expect(button).toBeFocused()
+
+  await page.route(`${API}/auth/uticlass/redirect?**`, async route => {
+    const returnTo = new URL(route.request().url()).searchParams.get('return_to')
+    expect(returnTo).toBe(destination)
+    signedIn = true
+    const callback = new URL('/auth/callback', sharedUrl)
+    callback.searchParams.set('return_to', returnTo!)
+    await route.fulfill({ status: 302, headers: { location: callback.href } })
+  })
+  await page.goto(sharedUrl)
+  await expect(page.getByRole('heading', { name: titles[1], exact: true })).toBeVisible()
+  await page.getByRole('link', { name: 'Masuk & mainkan' }).click()
+  expect(new URL(page.url()).searchParams.get('return_to')).toBe(destination)
+  await page.getByRole('link', { name: 'Lanjutkan dengan UtiClass' }).click()
+  await expect(page).toHaveURL(sharedUrl)
+  await expect(page.getByRole('heading', { name: titles[1], exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Mainkan', exact: true })).toBeEnabled()
+})
+
 test('catalog shows a published upload in full and falls back if an image is unavailable', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -247,7 +298,9 @@ test('catalog shows a published upload in full and falls back if an image is una
 })
 
 test('teacher switches preset, uploads, saves and reopens a cover', async ({ page }) => {
+  test.slow(true, 'Processes a large image, then saves and reopens the account draft')
   await page.setViewportSize({ width: 1440, height: 1000 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   await mockUi(page)
   let saved: Record<string, unknown> | null = null
   await page.route(API + '/api/v1/utiplay/arcade/packs**', async (route) => {
@@ -257,22 +310,54 @@ test('teacher switches preset, uploads, saves and reopens a cover', async ({ pag
     }
     await route.fulfill({ json: { data: saved } })
   })
-  await page.goto('/?view=studio&game=arcade&pack=new')
-  await createSampleArcadeQuestions(page)
-  await page.getByLabel('Mode permainan', { exact: true }).selectOption('learn')
+  await page.goto('/?view=studio&game=arcade&pack=new-mixed')
   await page.getByRole('radio', { name: 'Kartu kata', exact: true }).check()
   await expect(page.getByRole('radio', { name: 'Kartu kata', exact: true })).toBeChecked()
-  await page.getByLabel('Unggah cover sendiri', { exact: true }).setInputFiles('public/assets/arcade/lobby-hero.webp')
+  const upload = page.getByLabel('Unggah cover sendiri', { exact: true })
+  const preview = page.locator('.am-cover-preview img')
+  const smallFile = 'public/assets/arcade/lobby-hero.webp'
+  await upload.setInputFiles(smallFile)
   await expect(page.getByRole('button', { name: 'Gunakan ilustrasi bawaan', exact: true })).toBeVisible()
+  const original = `data:image/webp;base64,${(await readFile(smallFile)).toString('base64')}`
+  expect(await preview.getAttribute('src') === original).toBe(true)
+
+  const largePng = await page.evaluate(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 4800
+    canvas.height = 2700
+    const context = canvas.getContext('2d')!
+    const pixels = context.createImageData(800, 400)
+    let seed = 23
+    for (let offset = 0; offset < pixels.data.length; offset += 4) {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+      pixels.data[offset] = seed >>> 24
+      pixels.data[offset + 1] = (seed >>> 16) & 255
+      pixels.data[offset + 2] = (seed >>> 8) & 255
+      pixels.data[offset + 3] = 255
+    }
+    context.putImageData(pixels, 1500, 800)
+    return canvas.toDataURL('image/png').split(',')[1]
+  })
+  const buffer = Buffer.from(largePng, 'base64')
+  expect(buffer.length).toBeGreaterThan(750 * 1024)
+  await upload.setInputFiles({ name: 'large-cover.png', mimeType: 'image/png', buffer })
+  await expect(page.getByRole('button', { name: 'Gunakan ilustrasi bawaan', exact: true })).toBeEnabled()
+  const compressed = (await preview.getAttribute('src'))!
+  expect(compressed === original).toBe(false)
+  expect(Buffer.from(compressed.split(',')[1], 'base64').length).toBeLessThanOrEqual(200 * 1024)
   await page.locator('.am-cover-editor').scrollIntoViewIfNeeded()
-  await expect(page.locator('.am-cover-preview img')).toHaveCSS('object-fit', 'contain')
+  await expect(preview).toHaveAttribute('data-cover-loaded', 'true')
+  const size = await preview.evaluate((img: HTMLImageElement) => ({ width: img.naturalWidth, height: img.naturalHeight }))
+  expect(size.width).toBeLessThanOrEqual(1600)
+  expect(size.width / size.height).toBeCloseTo(16 / 9, 2)
+  await expect(preview).toHaveCSS('object-fit', 'contain')
   await expect(page.locator('.am-cover-preview .am-pack-cover')).toHaveCSS('aspect-ratio', '16 / 9')
   await page.screenshot({ path: 'test-results/arcade-cover-editor-desktop.png' })
   await page.getByRole('button', { name: 'Simpan ke akun', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Simpan perubahan ke akun', exact: true })).toBeDisabled()
   await expect(page.getByRole('status').filter({ hasText: 'Semua perubahan tersimpan di akun.' })).toBeVisible()
-  expect(saved).toMatchObject({ cover: { preset: 'cards', image: expect.stringMatching(/^data:image\/webp;base64,/) } })
-  await expect(page.locator('.am-cover-preview img')).toHaveAttribute('src', /^data:image\/webp;base64,/)
+  expect(saved).toMatchObject({ cover: { preset: 'cards', image: compressed } })
+  expect(await preview.getAttribute('src') === compressed).toBe(true)
   await page.setViewportSize({ width: 320, height: 844 })
   await page.locator('.am-cover-editor').scrollIntoViewIfNeeded()
   expect(await page.locator('.studio-body').evaluate((body) => body.scrollWidth <= body.clientWidth)).toBe(true)
@@ -285,9 +370,11 @@ test('teacher switches preset, uploads, saves and reopens a cover', async ({ pag
 test('invalid upload keeps the current cover and shows a useful error', async ({ page }) => {
   await mockUi(page)
   await page.goto('/?view=studio&game=arcade&pack=new')
-  await page.getByLabel('Mode permainan', { exact: true }).selectOption('learn')
   await page.getByRole('radio', { name: 'Kamera', exact: true }).check()
-  await page.getByLabel('Unggah cover sendiri', { exact: true }).setInputFiles({ name: 'cover.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg/>') })
-  await expect(page.getByRole('alert')).toHaveText('Pilih PNG, JPG, atau WebP maksimal 750 KB.')
+  const upload = page.getByLabel('Unggah cover sendiri', { exact: true })
+  await upload.setInputFiles({ name: 'cover.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg/>') })
+  await expect(page.getByRole('alert')).toHaveText('Pilih cover berformat PNG, JPG, atau WebP.')
+  await upload.setInputFiles({ name: 'rusak.png', mimeType: 'image/png', buffer: Buffer.from('gambar rusak') })
+  await expect(page.getByRole('alert')).toHaveText('Berkas cover tidak bisa dibaca. Coba pilih gambar lain.')
   await expect(page.getByRole('radio', { name: 'Kamera', exact: true })).toBeChecked()
 })
