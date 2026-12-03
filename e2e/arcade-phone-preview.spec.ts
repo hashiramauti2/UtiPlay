@@ -28,29 +28,30 @@ test('studio single-question phone preview renders directly at 390x844 and 360x6
 
   const iframe = dialog.locator('iframe')
   await expect(iframe).toHaveAttribute('title', 'Pratinjau HP 390×844')
+  await expect(iframe).toHaveAttribute('src', '/arcade/phone-preview?game=arcade&view=preview-frame')
   const frame = page.frameLocator('.arcade-phone-bezel iframe')
 
   // Starts directly on the question without the Mulai putaran screen
   await expect(frame.locator('.arcade-play.ap-phone')).toBeVisible({ timeout: 15000 })
   await expect(frame.getByRole('button', { name: 'Mulai putaran', exact: true })).toHaveCount(0)
   await expect(frame.locator('.mc-prompt')).toContainText(stimulus)
-  await expect(frame.locator('.mc-answer-slot').first()).toContainText(longOption)
+  const longChoice = frame.locator('.mc-answer-slot').filter({ hasText: longOption })
+  await expect(longChoice).toBeVisible()
 
   const phoneMetrics = await frame.locator('.arcade-play.ap-phone').evaluate((arena) => {
     const prompt = arena.querySelector('.mc-prompt [data-fit-text]') as HTMLElement
-    const choice = arena.querySelector('.mc-answer-slot [data-fit-text]') as HTMLElement
     return {
       innerWidth: window.innerWidth,
       innerHeight: window.innerHeight,
       promptSize: parseFloat(getComputedStyle(prompt).fontSize),
-      choiceSize: parseFloat(getComputedStyle(choice).fontSize),
       horizontalOverflow: document.documentElement.scrollWidth > window.innerWidth + 1,
     }
   })
   expect(phoneMetrics.innerWidth).toBe(390)
   expect(phoneMetrics.innerHeight).toBe(844)
   expect(phoneMetrics.promptSize).toBeGreaterThanOrEqual(14)
-  expect(phoneMetrics.choiceSize).toBeGreaterThanOrEqual(13)
+  const choiceSize = await longChoice.locator('[data-fit-text]').evaluate(choice => parseFloat(getComputedStyle(choice).fontSize))
+  expect(choiceSize).toBeGreaterThanOrEqual(13)
   expect(phoneMetrics.horizontalOverflow).toBe(false)
 
   // Switch to compact phone preset (360x640)

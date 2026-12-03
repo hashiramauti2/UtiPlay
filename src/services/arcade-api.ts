@@ -294,7 +294,7 @@ export const arcadeApi = {
   uploadImage: (file: File) => {
     const form = new FormData()
     form.set('image', file)
-    return playApi.writeArcade<Data<{ id: string; imageUrl: string; bytes: number }>>('/images', form).then(value => value.data)
+    return playApi.writeArcadeForm<Data<{ id: string; imageUrl: string; bytes: number }>>('/images', form).then(value => value.data)
   },
   speechOptions: () => playApi.readArcade<Data<ArcadeSpeechOptions>>('/tts').then(value => value.data),
   speech: (text: string, voice: string) => playApi.writeArcade<Data<ArcadeSpeechAudio>>('/tts', { text, voice }, 'POST', 35_000).then(value => value.data),

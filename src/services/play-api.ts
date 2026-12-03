@@ -577,6 +577,10 @@ export class PlayApiClient {
     return this.mutate<T>('/api/v1/utiplay/arcade' + path, body, method, false, timeoutMs, cache)
   }
 
+  async writeArcadeForm<T>(path: string, form: FormData): Promise<T> {
+    return this.mutateForm<T>('/api/v1/utiplay/arcade' + path, form, 'POST')
+  }
+
   async readMysteryBoard<T>(path: string): Promise<T> {
     return this.request<T>('/api/v1/utiplay/mystery-board' + path)
   }

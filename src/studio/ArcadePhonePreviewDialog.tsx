@@ -102,7 +102,7 @@ export function ArcadePhonePreviewDialog({
           <iframe
             ref={iframeRef}
             title={`Pratinjau HP ${preset.width}×${preset.height}`}
-            src="/?game=arcade&view=preview-frame"
+            src="/arcade/phone-preview?game=arcade&view=preview-frame"
             onLoad={sendPayload}
             style={{
               width: `${preset.width}px`,

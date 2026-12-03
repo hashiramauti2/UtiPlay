@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { PlayApiClient, PlayApiError, PLAY_API_BASE_URL, utiClassLoginUrl } from '../services/play-api'
+import { arcadeApi } from '../services/arcade-api'
+import { playApi, PlayApiClient, PlayApiError, PLAY_API_BASE_URL, utiClassLoginUrl } from '../services/play-api'
 
 function jsonResponse(payload: unknown, status = 200): Response {
   return new Response(JSON.stringify(payload), { status, headers: { 'Content-Type': 'application/json' } })
@@ -12,7 +13,10 @@ describe('UtiPlay Studio API client', () => {
     vi.stubGlobal('document', { cookie: 'XSRF-TOKEN=csrf-test-value' })
   })
 
-  afterEach(() => { vi.useRealTimers() })
+  afterEach(() => {
+    vi.useRealTimers()
+    playApi.refreshSession()
+  })
 
   it('reads the wrapped session payload and shares one bootstrap request', async () => {
     const client = new PlayApiClient()
@@ -143,6 +147,28 @@ describe('UtiPlay Studio API client', () => {
     })
     const otherRequests = fetchMock.mock.calls.filter(([url]) => !String(url).endsWith('/commands'))
     for (const [, init] of otherRequests) expect(init).toMatchObject({ cache: 'no-store', credentials: 'include' })
+  })
+
+  it('sends an Arcade question image as a multipart file', async () => {
+    const file = new File([new Uint8Array(53 * 1024)], 'lembar-kerja.png', { type: 'image/png' })
+    const path = '/api/v1/utiplay/arcade/images'
+    const asset = { id: 'image-1', imageUrl: `${path}/image-1`, bytes: file.size }
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+      .mockResolvedValueOnce(jsonResponse({ data: asset }, 201))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(arcadeApi.uploadImage(file)).resolves.toEqual(asset)
+
+    const [url, init] = fetchMock.mock.calls[1] as [string, RequestInit]
+    const request = new Request(url, init)
+    expect(request.url).toBe(`${PLAY_API_BASE_URL}${path}`)
+    expect(request.method).toBe('POST')
+    expect(request.credentials).toBe('include')
+    expect(request.headers.get('X-XSRF-TOKEN')).toBe('csrf-test-value')
+    expect(request.headers.get('Content-Type')).toMatch(/^multipart\/form-data; boundary=/)
+    const form = await request.formData()
+    expect(form.get('image')).toMatchObject({ name: file.name, type: file.type, size: file.size })
   })
 
   it('surfaces the backend error envelope as a typed failure', async () => {
