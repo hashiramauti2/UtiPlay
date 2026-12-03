@@ -17,6 +17,33 @@ for (const width of [1440, 390, 320]) test(`new packages start empty, save autho
   for (const letter of 'ABCD') await expect(page.getByLabel(`Pilihan ${letter} soal 1`, { exact: true })).toHaveValue('')
   await expect(page.getByRole('radio', { checked: true })).toHaveCount(0)
   await expect(page.getByRole('combobox', { name: /Kunci jawaban/ })).toHaveCount(0)
+  const addImage = page.getByRole('button', { name: 'Tambahkan gambar', exact: true })
+  const uploadImage = page.getByLabel('Unggah gambar soal 1', { exact: true })
+  const dropzone = page.locator('.arcade-image-dropzone')
+  const urlCard = page.locator('.arcade-image-url-card')
+  const imageUrl = page.getByLabel('URL gambar soal 1 (opsional)', { exact: true })
+  await expect(addImage).toHaveAttribute('aria-expanded', 'false')
+  await expect(uploadImage).toHaveCount(0)
+  await expect(imageUrl).toHaveCount(0)
+  await page.screenshot({ path: `test-results/arcade-image-collapsed-${width}.png` })
+  await addImage.click()
+  await expect(dropzone).toBeVisible()
+  await expect(imageUrl).toBeVisible()
+  await page.screenshot({ path: `test-results/arcade-image-open-${width}.png` })
+  const dropBox = (await dropzone.boundingBox())!
+  const urlCardBox = (await urlCard.boundingBox())!
+  if (width === 1440) {
+    expect(urlCardBox.y).toBeCloseTo(dropBox.y, 1)
+    expect(urlCardBox.height).toBeCloseTo(dropBox.height, 1)
+    expect(urlCardBox.x).toBeGreaterThan(dropBox.x + dropBox.width)
+  } else {
+    expect(urlCardBox.x).toBeCloseTo(dropBox.x, 1)
+    expect(urlCardBox.y).toBeGreaterThan(dropBox.y + dropBox.height)
+  }
+  const closeImages = page.getByRole('button', { name: 'Tutup opsi gambar', exact: true })
+  await expect(closeImages).toHaveAttribute('aria-expanded', 'true')
+  await closeImages.click()
+  await expect(uploadImage).toHaveCount(0)
   await prompt.fill('Teks yang boleh dihapus')
   await prompt.fill('')
   await expect(prompt).toHaveValue('')
@@ -31,12 +58,14 @@ for (const width of [1440, 390, 320]) test(`new packages start empty, save autho
   await page.getByRole('button', { name: 'Hapus pilihan C soal 1', exact: true }).click()
   await page.getByRole('radio', { name: 'Jadikan pilihan B soal 1 sebagai jawaban benar', exact: true }).check()
   await page.screenshot({ path: `test-results/arcade-authored-${width}.png` })
+  await addImage.click()
   await page.getByRole('button', { name: 'Simpan draf latihan', exact: true }).click()
   await expect(page).not.toHaveURL(/pack=new$/)
   await page.reload()
   await openArcadeQuestion(page, 1)
   await expect(prompt).toHaveValue('Berapa 2 + 2?')
   await expect(first).toHaveValue('3')
+  await expect(addImage).toHaveAttribute('aria-expanded', 'false')
   await expect(page.getByRole('radio', { name: 'Jadikan pilihan B soal 1 sebagai jawaban benar', exact: true })).toBeChecked()
   await openArcadeProperties(page, 1)
   await page.getByRole('button', { name: 'Hapus soal 1', exact: true }).click()
@@ -73,6 +102,14 @@ test('changing game type keeps authored text and never inserts sample answers or
     if (type === 'audio-quiz') await expect(page.getByLabel('Pratinjau audio soal 1', { exact: true })).toHaveCount(0)
     if (type === 'image-quiz') await expect(page.getByLabel('URL gambar soal 1', { exact: true })).toHaveValue('')
     if (type === 'true-false') {
+      const addImage = page.getByRole('button', { name: 'Tambahkan gambar', exact: true })
+      await expect(addImage).toHaveAttribute('aria-expanded', 'false')
+      await addImage.click()
+      await page.getByLabel('URL gambar soal 1 (opsional)', { exact: true }).fill('/assets/brand/utiplay-icon.png')
+      await page.getByLabel('Deskripsi gambar soal 1', { exact: true }).fill('Logo UtiPlay')
+      await expect(page.getByRole('img', { name: 'Logo UtiPlay', exact: true })).toBeVisible()
+      await page.getByRole('button', { name: 'Hapus gambar', exact: true }).click()
+      await expect(addImage).toHaveAttribute('aria-expanded', 'false')
       await expect(page.getByRole('group', { name: 'Tandai jawaban benar soal 1', exact: true }).getByRole('button', { pressed: true })).toHaveCount(0)
       await expect(page.getByRole('combobox', { name: /Kunci/ })).toHaveCount(0)
     }
@@ -81,4 +118,39 @@ test('changing game type keeps authored text and never inserts sample answers or
   await page.getByLabel('Kalimat benar soal 1', { exact: true }).fill('I write my own sentence')
   await page.getByLabel('Jenis permainan soal 1', { exact: true }).selectOption('fill')
   await expect(page.getByLabel('Kalimat lengkap soal 1', { exact: true })).toHaveValue('I write my own sentence')
+})
+
+test('supports drag-and-drop image upload on both collapsed trigger and open dropzone', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 844 })
+  await mockUi(page)
+  await page.goto('/?view=studio&game=arcade&pack=new')
+  await page.getByRole('tab', { name: /^2 Soal/ }).click()
+  await page.getByRole('button', { name: 'Tambah soal', exact: true }).click()
+  await page.getByRole('dialog', { name: 'Tambah soal', exact: true }).getByRole('button', { name: 'Tambah soal Pilihan Ganda', exact: true }).click()
+
+  const dataTransfer = await page.evaluateHandle(() => {
+    const dt = new DataTransfer()
+    const bytes = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j2ioAAAAASUVORK5CYII='), (c) => c.charCodeAt(0))
+    dt.items.add(new File([bytes], 'Diagram_pecahan-baru.png', { type: 'image/png' }))
+    return dt
+  })
+
+  const triggerBar = page.locator('.arcade-image-trigger-bar')
+  await triggerBar.dispatchEvent('dragenter', { dataTransfer })
+  await expect(triggerBar).toHaveClass(/is-dragging/)
+  await triggerBar.dispatchEvent('drop', { dataTransfer })
+
+  await expect(page.locator('.am-upload-preview')).toHaveAttribute('src', /^data:image\/png/)
+  await expect(page.getByLabel('Deskripsi gambar soal 1', { exact: true })).toHaveValue('Diagram pecahan baru')
+  await page.screenshot({ path: 'test-results/arcade-image-uploaded-1440.png' })
+
+  await page.getByRole('button', { name: 'Hapus gambar', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Tambahkan gambar', exact: true })).toHaveAttribute('aria-expanded', 'false')
+
+  await page.getByRole('button', { name: 'Tambahkan gambar', exact: true }).click()
+  const dropzone = page.locator('.arcade-image-dropzone')
+  await dropzone.dispatchEvent('dragenter', { dataTransfer })
+  await expect(dropzone).toHaveClass(/is-dragging/)
+  await dropzone.dispatchEvent('drop', { dataTransfer })
+  await expect(page.locator('.am-upload-preview')).toHaveAttribute('src', /^data:image\/png/)
 })

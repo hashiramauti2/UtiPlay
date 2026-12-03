@@ -91,6 +91,7 @@
 .studio-is-compact .arcade-canvas-hint { margin: 6px 0 10px; }
 .studio-is-compact .arcade-editor .arcade-canvas-meta { margin-bottom: 10px; }
 .studio-is-compact .arcade-editor .arcade-prompt-field { margin-bottom: 12px; }
+.studio-is-compact .arcade-editor .arcade-image-editor { margin: 12px 0 14px; }
 .studio-is-compact .arcade-editor .arcade-prompt-field textarea { min-height: 80px; padding: 10px 12px 22px; font-size: 18px; }
 .studio-is-compact .arcade-editor .arcade-choice-builder { margin-top: 12px; gap: 8px; }
 .studio-is-compact :is(.arcade-choice-grid, .arcade-truth-grid) { gap: 8px; }
