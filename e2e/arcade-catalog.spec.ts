@@ -218,16 +218,32 @@ test('Arcade leads the landing grid and retains the same launch route', async ({
   await expect(page.locator('.arcade-game-card').first().getByRole('link', { name: 'Mainkan Arcade', exact: true })).toHaveAttribute('href', '?game=arcade&view=play')
 })
 
-test('published upload appears on the catalog card', async ({ page }) => {
+test('catalog shows a published upload in full and falls back if an image is unavailable', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   await catalog(page)
+  await page.route('**/missing-cover.webp', route => route.fulfill({ status: 404 }))
   await page.route(API + '/api/v1/utiplay/arcade/catalog?**', async (route) => {
-    await route.fulfill({ json: { data: [{ ...packs[0], cover: { preset: 'cards', image: '/assets/arcade/lobby-hero.webp' } }], meta: { page: 1, last_page: 1, total: 1, subjects: [] } } })
+    const data = [
+      { ...packs[0], cover: { preset: 'cards', image: '/assets/arcade/lobby-hero.webp' } },
+      { ...packs[1], cover: { preset: 'camera', image: '/missing-cover.webp' } },
+    ]
+    await route.fulfill({ json: { data, meta: { page: 1, last_page: 1, total: data.length, subjects: [] } } })
   })
   await page.goto(lobby)
-  const image = page.locator('.am-challenge-art img')
-  await expect(image).toHaveAttribute('src', '/assets/arcade/lobby-hero.webp')
-  await expect.poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBeGreaterThan(0)
-  await expect(page.getByRole('heading', { name: titles[0], exact: true })).toBeVisible()
+  const cards = page.getByRole('list', { name: 'Paket tantangan Arcade' })
+  const uploaded = cards.getByRole('listitem').filter({ hasText: titles[0] })
+  const missing = cards.getByRole('listitem').filter({ hasText: titles[1] })
+  await cards.scrollIntoViewIfNeeded()
+  const image = uploaded.locator('.am-challenge-art img')
+  await expect(image).toHaveAttribute('data-cover-loaded', 'true')
+  await expect(image).toHaveCSS('object-fit', 'contain')
+  const frame = await uploaded.locator('.am-challenge-art').boundingBox()
+  expect(frame!.width / frame!.height).toBeCloseTo(16 / 9, 2)
+  await expect(missing.locator('img[hidden]')).toHaveCount(1)
+  await expect(missing.locator('.am-cover-camera')).toBeVisible()
+  await expect(uploaded.getByRole('heading', { name: titles[0], exact: true })).toBeVisible()
+  await cards.screenshot({ path: 'test-results/arcade-covers-mobile.png' })
 })
 
 test('teacher switches preset, uploads, saves and reopens a cover', async ({ page }) => {
@@ -249,6 +265,8 @@ test('teacher switches preset, uploads, saves and reopens a cover', async ({ pag
   await page.getByLabel('Unggah cover sendiri', { exact: true }).setInputFiles('public/assets/arcade/lobby-hero.webp')
   await expect(page.getByRole('button', { name: 'Gunakan ilustrasi bawaan', exact: true })).toBeVisible()
   await page.locator('.am-cover-editor').scrollIntoViewIfNeeded()
+  await expect(page.locator('.am-cover-preview img')).toHaveCSS('object-fit', 'contain')
+  await expect(page.locator('.am-cover-preview .am-pack-cover')).toHaveCSS('aspect-ratio', '16 / 9')
   await page.screenshot({ path: 'test-results/arcade-cover-editor-desktop.png' })
   await page.getByRole('button', { name: 'Simpan ke akun', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Simpan perubahan ke akun', exact: true })).toBeDisabled()

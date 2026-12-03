@@ -3,8 +3,7 @@
 .am-cover-editor > .studio-help { margin: 0 0 18px; }
 .am-cover-editor-layout { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 24px; align-items: start; }
 .am-cover-preview { border: 1px solid var(--cover-light); border-radius: 18px; overflow: hidden; background: linear-gradient(140deg, var(--cover-top), var(--cover-bottom)); display: flex; flex-direction: column; align-items: center; text-align: center; }
-.am-cover-preview-art { width: 100%; height: 140px; }
-.am-cover-preview strong { color: white; padding: 0 12px; font-size: 1rem; line-height: 1.4; overflow-wrap: anywhere; }
+.am-cover-preview strong { color: white; padding: 8px 12px 0; font-size: 1rem; line-height: 1.4; overflow-wrap: anywhere; }
 .am-cover-preview > span { padding: 6px 12px 16px; color: #fff; font-size: .8rem; }
 .am-cover-options { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 18px; }
 .am-cover-option { position: relative; display: flex; align-items: center; flex-direction: column; min-width: 0; padding: 6px 3px 10px; border: 1px solid #3f5572; border-radius: 13px; background: #0d1d35; cursor: pointer; }

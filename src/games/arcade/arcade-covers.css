@@ -6,3 +6,9 @@
 .am-cover-cards { background-position: right bottom; transform: translate(-46.9%, -42.9%); }
 .am-cover-art > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .am-cover-art > img[hidden] { display: none; }
+.am-pack-cover { position: relative; width: 100%; aspect-ratio: 16 / 9; }
+.am-pack-cover .am-cover-sprite { width: auto; height: 100%; aspect-ratio: 1; max-height: 160px; }
+.am-pack-cover .am-cover-art > img { object-fit: contain; }
+.am-pack-cover .am-cover-art > img[data-cover-loaded] {
+  background: radial-gradient(ellipse at center, color-mix(in srgb, var(--cover-bottom, #244064) 50%, #091425), #091425);
+}

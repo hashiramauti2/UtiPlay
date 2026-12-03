@@ -26,7 +26,6 @@
 .arcade-info-layout .am-editor-question, .arcade-info-layout .am-cover-editor { margin: 0; }
 .arcade-info-layout .am-cover-editor-layout { grid-template-columns: 1fr; gap: 18px; }
 .arcade-info-layout .am-cover-preview { width: 190px; margin-inline: auto; }
-.arcade-info-layout .am-cover-preview-art { height: 100px; }
 .arcade-info-layout .am-cover-option-art, .arcade-info-layout .am-cover-option-art .am-cover-sprite { height: 60px; width: 100%; }
 .arcade-question-workspace { display: grid; grid-template-columns: 248px minmax(0, 1fr); gap: 24px; align-items: start; }
 .arcade-question-main { min-width: 0; }

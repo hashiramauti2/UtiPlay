@@ -8,7 +8,7 @@ type Props = { id: string; title: string; count: number; subject: string; cover?
 export function ArcadeLibraryCard({ id, title, count, subject, cover, status, badge, editLabel, onOpen, selection, selected, locked, disabled, quickAction, menu }: Props) {
   const art = cover ?? defaultArcadeCover(id)
   return <li className={'al-card' + (selected ? ' is-selected' : '') + (locked ? ' is-locked' : '')} data-status={status}>
-    <div className={'al-card-cover al-tone-' + coverStyle(art).tone}>
+    <div className={'al-card-cover am-pack-cover al-tone-' + coverStyle(art).tone}>
       <button type="button" className="al-cover-open" disabled={disabled} aria-label={'Buka editor ' + title} onClick={onOpen}><ArcadeCoverArt cover={art} /></button>
       {selection && <span className="al-card-selection">{selection}</span>}
       <span className="al-card-count">{count} soal</span>

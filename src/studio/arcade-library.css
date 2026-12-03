@@ -20,11 +20,10 @@
 .al-card:hover { border-color:#4d7e99; }
 .al-card.is-selected { border-color:#3ce1ec; box-shadow:0 0 0 2px #3ce1ec44; }
 .al-card.is-locked { border-color:#a5742c; }
-.al-card-cover { position:relative; height:120px; overflow:hidden; border-radius:13px 13px 0 0; background:radial-gradient(ellipse at 70% 0%,#3266a0,#1a284b); }
+.al-card-cover { flex:0 0 auto; overflow:hidden; border-radius:13px 13px 0 0; background:radial-gradient(ellipse at 70% 0%,#3266a0,#1a284b); }
 .al-tone-pink { background:radial-gradient(ellipse at 70% 0%,#6b375e,#242946); }.al-tone-amber { background:radial-gradient(ellipse at 70% 0%,#86633b,#3a2c39); }.al-tone-mint { background:radial-gradient(ellipse at 70% 0%,#326e67,#162e46); }
-.al-cover-open { display:block; width:100%; height:100%; padding:0; border:0; background:none; cursor:pointer; }
+.al-cover-open { position:absolute; inset:0; width:100%; height:100%; padding:0; border:0; background:none; cursor:pointer; }
 .al-cover-open:disabled { cursor:default; }
-.al-card-cover .am-cover-sprite { width:135px; height:135px; }
 .al-card-selection { position:absolute; top:8px; left:8px; z-index:1; }
 .al-card-selection label { display:grid; place-items:center; width:36px; height:36px; background:#07172ddd; border:1px solid #9dc5d977; border-radius:9px; cursor:pointer; }
 .al-card-count { position:absolute; right:9px; bottom:9px; padding:4px 8px; border-radius:6px; background:#06131bdb; color:#f3fbff; font-size:11px; font-weight:700; pointer-events:none; }
@@ -56,8 +55,6 @@
 .arcade-library-panel>.al-account-library { margin-bottom:18px; }
 .al-local-heading { margin:0 0 10px; font-size:15px; }
 .studio-is-compact .al-library-filters :is(input,select) { min-height:34px; padding:6px 9px; }
-.studio-is-compact .al-card-cover { height:100px; }
-.studio-is-compact .al-card-cover .am-cover-sprite { width:115px; height:115px; }
 .studio-is-compact .al-card-copy { padding:10px 12px 8px; }
 .studio-is-compact .al-card-badge { margin-bottom:4px; }
 .studio-is-compact .al-card h3 { font-size:14px; margin-bottom:4px; }

@@ -5,6 +5,14 @@ export function ArcadeCoverArt({ cover, index = 0 }: { cover?: ArcadeCover | nul
   const style = coverStyle(cover, index)
   return <span className="am-cover-art" aria-hidden="true">
     <span className={`am-cover-sprite am-cover-${style.id}`} />
-    {cover?.image && <img key={cover.image} src={cover.image} alt="" loading="lazy" decoding="async" onError={(event) => { event.currentTarget.hidden = true }} />}
+    {cover?.image && <img
+      key={cover.image}
+      src={cover.image}
+      alt=""
+      loading="lazy"
+      decoding="async"
+      onLoad={event => { event.currentTarget.dataset.coverLoaded = 'true' }}
+      onError={event => { event.currentTarget.hidden = true }}
+    />}
   </span>
 }
