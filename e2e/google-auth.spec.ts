@@ -16,7 +16,7 @@ for (const provider of ['google', 'uticlass'] as const) {
       await page.setViewportSize({ width, height: 844 })
       const { state } = await mockAuth(page, true)
       state.session = {
-        ...publicSession, profile_provider: provider, avatar_url: '/api/v1/auth/avatar?v=test-photo',
+        ...publicSession, auth_provider: provider, profile_provider: provider, avatar_url: '/api/v1/auth/avatar?v=test-photo',
         identities: [{ ...publicSession.identities[0], provider, issuer: provider === 'uticlass' ? 'https://class.utiverse.app' : 'https://accounts.google.com' }],
       }
       await context.addCookies([{ name: 'utiplay_session', value: 'test-profile-session', url: API }])
@@ -92,7 +92,7 @@ for (const provider of ['google', 'uticlass'] as const) {
       const { state } = await mockAuth(page, true)
       const email = `${'nama.pemain.yang.panjang.'.repeat(2)}${provider}@example.test`
       state.session = {
-        ...publicSession, name: 'Pemain UtiPlay dengan Nama yang Sangat Panjang', profile_provider: provider, email: 'canonical@example.test',
+        ...publicSession, name: 'Pemain UtiPlay dengan Nama yang Sangat Panjang', auth_provider: provider, profile_provider: provider, email: 'canonical@example.test',
         identities: [
           { provider: 'google', issuer: 'https://accounts.google.com', subject: 'google', email: provider === 'google' ? email : 'other-google@example.test' },
           { provider: 'uticlass', issuer: 'https://class.utiverse.app', subject: 'school', email: provider === 'uticlass' ? email : 'other-school@example.test' },
@@ -104,6 +104,8 @@ for (const provider of ['google', 'uticlass'] as const) {
       await trigger.click()
       const card = page.locator('.account-player-card')
       await expect(card.getByText(email, { exact: true })).toBeVisible()
+      await expect(card.getByText('Akun UtiPlay · Member', { exact: true })).toBeVisible()
+      await expect(trigger.getByText('Superadmin')).toHaveCount(0)
       await expect(card).not.toContainText('canonical@example.test')
       await expect(card).not.toContainText('other-google@example.test')
       await expect(card).not.toContainText('other-school@example.test')
@@ -124,6 +126,50 @@ for (const provider of ['google', 'uticlass'] as const) {
     })
   }
 }
+
+for (const width of [390, 1440]) {
+  test(`Superadmin sees the Utiverse sign-in and Google profile separately at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 })
+    const { state } = await mockAuth(page, true)
+    state.session = {
+      ...publicSession,
+      auth_provider: 'utiverse',
+      profile_provider: 'google',
+      capabilities: { studio: false, superadmin: true },
+      identities: [...publicSession.identities, {
+        provider: 'utiverse', issuer: 'https://id.utiverse.test', subject: 'utiverse-player', email: 'admin@example.test',
+      }],
+    }
+
+    await page.goto('/')
+    const trigger = page.getByRole('button', { name: 'Menu akun Public Player', exact: true })
+    await expect(trigger).toHaveAccessibleDescription('Masuk dengan Utiverse')
+    if (width === 1440) await expect(trigger.getByText('Superadmin', { exact: true })).toBeVisible()
+    await trigger.click()
+
+    const card = page.locator('.account-player-card')
+    await expect(card.getByText('Akun UtiPlay · Superadmin', { exact: true })).toBeVisible()
+    await expect(card.getByText('Masuk dengan Utiverse', { exact: true })).toBeVisible()
+    await expect(card.getByText('admin@example.test', { exact: true })).toBeVisible()
+    await expect(card.getByText('Profil mengikuti Google', { exact: true })).toBeVisible()
+    await expect(card.getByText('player@example.test', { exact: true })).toHaveCount(0)
+    expect(await card.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true)
+  })
+}
+
+test('player with a legacy session sees the profile without a guessed sign-in method', async ({ page }) => {
+  const { state } = await mockAuth(page, true)
+  state.session = { ...publicSession, profile_provider: 'google' }
+
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Menu akun Public Player', exact: true }).click()
+
+  const card = page.locator('.account-player-card')
+  await expect(card.getByText('Email akun', { exact: true })).toBeVisible()
+  await expect(card.getByText('player@example.test', { exact: true })).toBeVisible()
+  await expect(card.getByText('Profil mengikuti Google', { exact: true })).toBeVisible()
+  await expect(card.getByText('Masuk dengan Google', { exact: true })).toHaveCount(0)
+})
 
 test('player card remains scrollable on short screens and reports logout failure without losing the account', async ({ page }) => {
   const { state } = await mockAuth(page, true)
@@ -156,11 +202,11 @@ test('missing provider and email use a neutral game avatar without claiming Goog
   await page.goto('/')
   await page.getByRole('button', { name: 'Menu akun Public Player', exact: true }).click()
   const card = page.locator('.account-player-card')
+  await expect(card.getByText('Email akun', { exact: true })).toBeVisible()
   await expect(card.getByText('Email belum tersedia', { exact: true })).toBeVisible()
   await expect(card.locator('.account-avatar-mascot')).toBeVisible()
   await expect(page.locator('.account-avatar-provider')).toHaveCount(0)
-  await expect(card).not.toContainText('Google')
-  await expect(card).not.toContainText('UtiClass')
+  await expect(card.getByText(/^(Masuk dengan|Profil mengikuti)/)).toHaveCount(0)
 })
 
 async function mockAuth(page: Page, authenticated = false, utiverseAvailable = true) {

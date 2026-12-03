@@ -1,11 +1,15 @@
 import type { GameCatalog, GameStatus, ManagedGame } from '../games/game-visibility'
+
+type AccountProvider = 'uticlass' | 'google' | 'utiverse'
+
 export type PlaySession = {
   student_profile?: { source: 'maba'; source_record_id: string; name: string; nisn: string | null; class_name: string | null; verified_at: string } | null
   school_student?: { id: string; name: string; class_id: string | null; class_name: string | null } | null
   id: string
   name: string
   avatar_url?: string | null
-  profile_provider?: 'uticlass' | 'google' | 'utiverse' | null
+  profile_provider?: AccountProvider | null
+  auth_provider?: AccountProvider | 'password' | null
   email: string | null
   status: string
   capabilities?: { studio: boolean; superadmin?: boolean }

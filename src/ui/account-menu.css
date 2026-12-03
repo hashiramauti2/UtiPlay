@@ -6,7 +6,9 @@
 .account-menu summary { display: flex; align-items: center; gap: .65rem; min-height: 48px; padding: .3rem .65rem .3rem .35rem; border-radius: 1rem; border: 1px solid #66ddff30; background: #0a1b31e8; cursor: pointer; list-style: none; transition: border-color .15s, background .15s; }
 .account-menu summary::-webkit-details-marker { display: none; }
 .account-menu summary:hover, .account-menu[open] summary { border-color: #5cddff99; background: #112a43; }
-.account-name { max-width: 10rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 700; }
+.account-name { min-width: 0; max-width: 10rem; font-weight: 700; }
+.account-display-name { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.account-nav-role { display: block; color: #9ee8cb; font-size: 10px; font-weight: 800; line-height: 1.25; }
 .account-chevron { width: 14px; color: #95b8d0; transition: transform .15s; }
 .account-menu[open] .account-chevron { transform: rotate(180deg); }
 .account-unavailable summary { color: #ffcd90; }
@@ -48,6 +50,7 @@
 .account-player-identity .account-avatar-provider svg { width: 14px; height: 14px; }
 .account-player-identity .account-avatar-cap { top: 1px; right: 4px; width: 23px; height: 18px; }
 .account-role { display: inline-block; margin-top: 8px; padding: 3px 8px; border: 1px solid #a6bdff2b; border-radius: 6px; color: #d2e2fa; background: #101d3a99; font-size: 10px; font-weight: 700; }
+.account-role-superadmin { border-color: #78dbb56b; color: #a4efd2; background: #16453e; }
 .account-card-body { padding: 12px 12px 6px; }
 .account-email { display: flex; align-items: center; gap: 11px; padding: 11px 12px; border: 1px solid #7dbbf324; border-radius: 10px; background: #030e20aa; }
 .account-email > .ui-icon { width: 18px; height: 18px; color: #80b9da; }

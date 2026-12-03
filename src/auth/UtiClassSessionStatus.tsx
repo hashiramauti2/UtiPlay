@@ -15,6 +15,7 @@ type SessionState =
   | { status: 'unavailable' }
 
 const ROLE_LABEL: Record<string, string> = { teacher: 'Guru', admin: 'Admin', creator: 'Kreator', student: 'Siswa', member: 'Member' }
+const PROVIDER_LABEL = { uticlass: 'UtiClass', google: 'Google', utiverse: 'Utiverse', password: 'kata sandi' }
 
 export function UtiClassSessionStatus({ compact = false }: { compact?: boolean }) {
   const sessionChecksEnabled = useContext(SessionChecksContext)
@@ -103,42 +104,50 @@ export function UtiClassSessionStatus({ compact = false }: { compact?: boolean }
   const studentProfile = state.session.student_profile
   const name = studentProfile?.name ?? state.session.name
   const profileProvider = state.session.profile_provider
-  const provider = state.session.profile_provider === 'uticlass' ? 'UtiClass' : state.session.profile_provider === 'google' ? 'Google' : state.session.profile_provider === 'utiverse' ? 'Utiverse' : null
-  const email = state.session.identities.find((identity) => identity.provider === profileProvider)?.email?.trim() || state.session.email?.trim()
+  const authProvider = state.session.auth_provider
+  const profileLabel = profileProvider ? PROVIDER_LABEL[profileProvider] : null
+  const signInLabel = authProvider ? `Masuk dengan ${PROVIDER_LABEL[authProvider]}` : undefined
+  const identityEmail = state.session.identities.find((identity) => identity.provider === (authProvider ?? profileProvider))?.email?.trim()
+  const email = authProvider ? identityEmail : identityEmail || state.session.email?.trim()
   const settingsUrl = profileSettingsUrl(state.session)
+  const superadmin = state.session.capabilities?.superadmin === true
   const membership = state.session.memberships.find((item) => item.status === 'active' && ['teacher', 'admin'].includes(item.role))
     ?? state.session.memberships.find((item) => item.status === 'active')
-  const role = ROLE_LABEL[membership?.role ?? 'member'] ?? 'Member'
+  const role = superadmin ? 'Superadmin' : ROLE_LABEL[membership?.role ?? 'member'] ?? 'Member'
   const linkedProviders = new Set(state.session.identities.map((identity) => identity.provider))
   const linkReturnTo = accountLinkReturnTo()
 
   return <details ref={menu} className={`${className} account-menu account-player-menu`} onToggle={(event) => {
     if (event.currentTarget.open) event.currentTarget.style.setProperty('--account-menu-top', `${event.currentTarget.getBoundingClientRect().bottom + 12}px`)
   }}>
-    <summary role="button" aria-label={`Menu akun ${name}`} aria-description={provider ? `Masuk dengan ${provider}` : undefined}>
+    <summary role="button" aria-label={`Menu akun ${name}`} aria-description={signInLabel}>
       <AccountAvatar photoUrl={photoUrl} provider={profileProvider} />
-      <span className="account-name">{name}</span><Icon name="chevronDown" className="account-chevron" />
+      <span className="account-name">
+        <span className="account-display-name">{name}</span>
+        {superadmin && <small className="account-nav-role">Superadmin</small>}
+      </span>
+      <Icon name="chevronDown" className="account-chevron" />
     </summary>
     <div className="account-popover account-player-card">
       <div className="account-profile">
         <div className="account-card-heading"><span><Icon name="game" />Kartu pemain</span><Icon name="spark" /></div>
         <div className="account-player-identity">
           <AccountAvatar photoUrl={photoUrl} provider={profileProvider} />
-          <div><strong>{name}</strong><small className="account-role">Akun UtiPlay · {role}</small></div>
+          <div><strong>{name}</strong><small className={superadmin ? 'account-role account-role-superadmin' : 'account-role'}>Akun UtiPlay · {role}</small></div>
         </div>
       </div>
       <div className="account-card-body">
-        <div className="account-email"><Icon name="mail" /><div><small>{provider ? `Masuk dengan ${provider}` : 'Email akun'}</small><span>{email || 'Email belum tersedia'}</span></div></div>
+        <div className="account-email"><Icon name="mail" /><div><small>{signInLabel ?? 'Email akun'}</small><span>{email || 'Email belum tersedia'}</span></div></div>
         {studentProfile ? <section className="account-student-profile" aria-label="Profil siswa MABA">
           <p className="account-provider-note"><Icon name="shield" />Identitas siswa dari MABA</p>
           <dl><div><dt>NISN</dt><dd>{studentProfile.nisn || 'Belum tersedia'}</dd></div><div><dt>Kelas</dt><dd>{studentProfile.class_name || 'Belum tersedia'}</dd></div></dl>
           <small>Diperbarui saat masuk. Berbagi profil dikelola di MABA.</small>
-        </section> : provider && <p className="account-provider-note"><Icon name="shield" />Profil mengikuti {provider}</p>}
+        </section> : profileLabel && <p className="account-provider-note"><Icon name="shield" />Profil mengikuti {profileLabel}</p>}
         <a className="account-game-link" href="/#games" onClick={() => menu.current?.removeAttribute('open')}><Icon name="game" />Jelajahi game<Icon name="arrowRight" /></a>
         <div className="account-card-actions">
           {studentProfile && <a href="https://maba.utiverse.app/settings/connected-accounts" target="_blank" rel="noopener noreferrer"><span className="account-action-icon"><Icon name="school" /></span><span>Kelola profil siswa di MABA</span><Icon name="arrowUpRight" /></a>}
           {canAccessStudio(state.session) && <a href="/?view=studio"><span className="account-action-icon"><Icon name="studio" /></span><span>Studio saya</span><Icon name="chevronRight" /></a>}
-          {settingsUrl && <a href={settingsUrl} target="_blank" rel="noopener noreferrer"><span className="account-action-icon"><Icon name="user" /></span><span>Kelola profil di {provider}</span><Icon name="arrowUpRight" /></a>}
+          {settingsUrl && <a href={settingsUrl} target="_blank" rel="noopener noreferrer"><span className="account-action-icon"><Icon name="user" /></span><span>Kelola profil di {profileLabel}</span><Icon name="arrowUpRight" /></a>}
           {profileProvider !== 'utiverse' && linkedProviders.has('utiverse') && <a href="https://account.utiverse.app/account" target="_blank" rel="noopener noreferrer"><span className="account-action-icon"><Icon name="shield" /></span><span>Kelola Akun Utiverse</span><Icon name="arrowUpRight" /></a>}
           {(!linkedProviders.has('utiverse') || !linkedProviders.has('uticlass')) && <p className="account-provider-note"><Icon name="shield" />Hubungkan akun lain agar progres game tetap di akun UtiPlay yang sama.</p>}
           {!linkedProviders.has('utiverse') && <a href={utiverseLinkUrl(linkReturnTo)}><span className="account-action-icon"><Icon name="shield" /></span><span>Hubungkan akun Utiverse</span><Icon name="arrowRight" /></a>}
