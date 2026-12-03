@@ -157,13 +157,13 @@ export class UtiPlayApiClient {
 
   async packs(): Promise<UtiPlayPack[]> {
     if (!this.csrfToken) await this.bootstrapSession()
-    const payload = await this.request<{ packs: UtiPlayPack[] }>('/utiplay/packs')
+    const payload = await this.request<{ packs: UtiPlayPack[] }>('/utiplay/packs', {}, false, 8000, 2)
     return payload.packs
   }
 
   async report(matchId: string): Promise<UtiPlayMatchReport> {
     if (!this.csrfToken) await this.bootstrapSession()
-    return this.request(`/utiplay/matches/${encodeURIComponent(matchId)}/report`)
+    return this.request(`/utiplay/matches/${encodeURIComponent(matchId)}/report`, {}, false, 8000, 2)
   }
 
   async snapshot(matchId: string, afterSequence?: number, pin?: string): Promise<MatchSnapshot | null> {
@@ -213,12 +213,27 @@ export class UtiPlayApiClient {
     })
   }
 
+  private async fetchCsrfCookie(): Promise<Response> {
+    for (let attempt = 0; attempt <= 1; attempt++) {
+      if (attempt > 0) {
+        await new Promise((resolve) => setTimeout(resolve, 400 + Math.floor(Math.random() * 200)))
+      }
+      try {
+        const response = await fetch(`${PLAY_API_BASE_URL}/sanctum/csrf-cookie`, {
+          credentials: 'include', cache: 'no-store', headers: { Accept: 'application/json' },
+        })
+        if (![502, 503, 504].includes(response.status) || attempt === 1) return response
+      } catch (error) {
+        if (attempt === 1) throw error
+      }
+    }
+    throw new UtiPlayApiError(0, 'Backend UtiPlay tidak dapat dijangkau. Periksa koneksi lalu coba lagi.', 'UTIPLAY_NETWORK_ERROR')
+  }
+
   private async mutate<T>(path: string, body: unknown): Promise<T> {
     await this.bootstrapSession()
     if (!this.csrfToken) {
-      const response = await fetch(`${PLAY_API_BASE_URL}/sanctum/csrf-cookie`, {
-        credentials: 'include', cache: 'no-store', headers: { Accept: 'application/json' },
-      })
+      const response = await this.fetchCsrfCookie()
       if (!response.ok) throw new UtiPlayApiError(response.status, 'UtiPlay tidak dapat menyiapkan sesi aman.', 'CSRF_BOOTSTRAP_FAILED')
       this.csrfToken = readCookie('XSRF-TOKEN')
     }
@@ -232,9 +247,7 @@ export class UtiPlayApiClient {
     } catch (error) {
       if (error instanceof UtiPlayApiError && error.status === 419) {
         this.csrfToken = null
-        const response = await fetch(`${PLAY_API_BASE_URL}/sanctum/csrf-cookie`, {
-          credentials: 'include', cache: 'no-store', headers: { Accept: 'application/json' },
-        })
+        const response = await this.fetchCsrfCookie()
         if (response.ok) {
           this.csrfToken = readCookie('XSRF-TOKEN')
           return await this.request<T>(path, {

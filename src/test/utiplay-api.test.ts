@@ -213,6 +213,22 @@ describe('UtiPlay Word Pull API client', () => {
     vi.useRealTimers()
   })
 
+  it('retries transient initial pack reads without changing single-shot snapshot failure', async () => {
+    vi.useFakeTimers()
+    const client = new UtiPlayApiClient()
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(jsonResponse(sessionPayload()))
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValueOnce(jsonResponse({ packs: [{ slug: 'starter', name: 'Starter', description: null, source: 'system', prompt_count: 5, visual_ready_count: 5, pilot_ready: true }] }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    const packsPromise = client.packs()
+    await vi.advanceTimersByTimeAsync(1_200)
+    await expect(packsPromise).resolves.toHaveLength(1)
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+    vi.useRealTimers()
+  })
+
   it('turns an unreachable backend into a UtiPlay connection error', async () => {
     const client = new UtiPlayApiClient()
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))

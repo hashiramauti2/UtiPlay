@@ -44,6 +44,29 @@ describe('UtiPlay Studio API client', () => {
     await expect(client.session()).resolves.toBeNull()
   })
 
+  it('retries a transient network or 503 failure on initial session and CSRF bootstrap', async () => {
+    vi.useFakeTimers()
+    const client = new PlayApiClient()
+    const fetchMock = vi.fn()
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValueOnce(jsonResponse({
+        data: { id: 'usr_1', name: 'Guru Test', email: null, status: 'active', identities: [], memberships: [] },
+      }))
+      .mockResolvedValueOnce(new Response(null, { status: 503 }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+      .mockResolvedValueOnce(jsonResponse({ data: { id: 'pk_1', slug: 'pack-1', name: 'Pack 1', status: 'draft' } }, 201))
+    vi.stubGlobal('fetch', fetchMock)
+
+    const sessionPromise = client.session()
+    await vi.advanceTimersByTimeAsync(1_500)
+    await expect(sessionPromise).resolves.toMatchObject({ id: 'usr_1' })
+
+    const createPromise = client.createPack({ name: 'Pack 1' })
+    await vi.advanceTimersByTimeAsync(700)
+    await expect(createPromise).resolves.toMatchObject({ slug: 'pack-1' })
+    expect(fetchMock).toHaveBeenCalledTimes(5)
+  })
+
   it.each([
     { method: 'session' as const, data: { id: 'usr_1', name: 'Guru Test', email: null, status: 'active', identities: [], memberships: [] } },
     { method: 'authProviders' as const, data: { google: true, uticlass: true } },

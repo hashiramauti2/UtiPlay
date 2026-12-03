@@ -296,7 +296,7 @@ export class PlayApiClient {
 
   session(): Promise<PlaySession | null> {
     if (!this.sessionBootstrap) {
-      const bootstrap = this.request<{ data: PlaySession }>('/api/v1/auth/session', {}, false, ACCOUNT_CHECK_TIMEOUT_MS, 0)
+      const bootstrap = this.request<{ data: PlaySession }>('/api/v1/auth/session', {}, false, ACCOUNT_CHECK_TIMEOUT_MS, 1, false)
         .then((payload) => payload.data)
         .catch((error: unknown) => {
           if (error instanceof PlayApiError && error.status === 401) return null
@@ -615,12 +615,29 @@ export class PlayApiClient {
   private async ensureCsrf(force = false): Promise<void> {
     if (this.csrfToken && !force) return
 
-    const response = await fetch(`${PLAY_API_BASE_URL}/sanctum/csrf-cookie`, {
-      method: 'GET',
-      credentials: 'include',
-      cache: 'no-store',
-      headers: { Accept: 'application/json' },
-    })
+    let response: Response | undefined
+    let lastError: unknown
+    for (let attempt = 0; attempt <= 1; attempt++) {
+      if (attempt > 0) {
+        await new Promise((resolve) => setTimeout(resolve, 400 + Math.floor(Math.random() * 200)))
+      }
+      try {
+        response = await fetch(`${PLAY_API_BASE_URL}/sanctum/csrf-cookie`, {
+          method: 'GET',
+          credentials: 'include',
+          cache: 'no-store',
+          headers: { Accept: 'application/json' },
+        })
+        if (![502, 503, 504].includes(response.status) || attempt === 1) break
+      } catch (error) {
+        lastError = error
+        if (attempt === 1) throw error
+      }
+    }
+
+    if (!response) {
+      throw lastError instanceof Error ? lastError : new PlayApiError(0, 'Backend UtiPlay tidak dapat dijangkau. Periksa koneksi lalu coba lagi.', 'UTIPLAY_NETWORK_ERROR')
+    }
 
     if (!response.ok) {
       throw new PlayApiError(response.status, 'UtiPlay tidak dapat menyiapkan sesi aman. Muat ulang lalu coba lagi.', 'CSRF_BOOTSTRAP_FAILED')
@@ -697,6 +714,7 @@ export class PlayApiClient {
     allowNoContent = false,
     timeoutMs = DEFAULT_TIMEOUT_MS,
     retries = 2,
+    retryOnTimeout = true,
   ): Promise<T> {
     let attempt = 0
     let lastError: unknown
@@ -724,7 +742,7 @@ export class PlayApiClient {
 
         if (allowNoContent && response.status === 204) return null as T
 
-        if ([502, 504].includes(response.status) && attempt < retries) {
+        if ([502, 503, 504].includes(response.status) && attempt < retries) {
           attempt++
           continue
         }
@@ -751,6 +769,11 @@ export class PlayApiClient {
         // Do not retry if aborted by caller's own signal
         if (init.signal && init.signal.aborted) {
           throw error
+        }
+
+        if (!retryOnTimeout && timeout.signal.aborted) {
+          lastError = error
+          break
         }
 
         lastError = error
