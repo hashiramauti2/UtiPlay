@@ -390,5 +390,5 @@ export const arcadeApi = {
     }).then((v) => v.data),
   snapshot: (id: string) => playApi.readArcade<Data<ArcadeSnapshot>>('/runs/' + pathId(id)).then((v) => v.data),
   command: (run: ArcadeSnapshot, action: 'start' | 'next' | 'challenge', commandId: string, command?: ChallengeCommand) =>
-    playApi.writeArcade<Data<ArcadeSnapshot>>('/runs/' + pathId(run.id) + '/commands', { command_id: commandId, sequence: run.sequence, round: run.index, action, ...(command ? { command } : {}) }).then((v) => v.data),
+    playApi.writeArcade<Data<ArcadeSnapshot>>('/runs/' + pathId(run.id) + '/commands', { command_id: commandId, sequence: run.sequence, round: run.index, action, ...(command ? { command } : {}) }, 'POST', 5_000, 0).then((v) => v.data),
 }

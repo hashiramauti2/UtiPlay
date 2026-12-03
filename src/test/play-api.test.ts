@@ -171,6 +171,30 @@ describe('UtiPlay Studio API client', () => {
     expect(form.get('image')).toMatchObject({ name: file.name, type: file.type, size: file.size })
   })
 
+  it('times out stalled live Arcade commands at five seconds without automatic retries', async () => {
+    vi.useFakeTimers()
+    let aborted = 0
+    const fetchMock = vi.fn((url: string, init?: RequestInit) => {
+      if (url.endsWith('/sanctum/csrf-cookie')) return Promise.resolve(new Response(null, { status: 204 }))
+      return new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => {
+          aborted++
+          reject(new DOMException('Aborted', 'AbortError'))
+        }, { once: true })
+      })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const run = { id: 'run-timeout', sequence: 1, index: 0 } as Parameters<typeof arcadeApi.command>[0]
+
+    const attempt = expect(arcadeApi.command(run, 'challenge', 'cmd-1', { kind: 'truth', value: true })).rejects.toMatchObject({ status: 0, code: 'UTIPLAY_NETWORK_TIMEOUT' })
+    await vi.advanceTimersByTimeAsync(4_999)
+    expect(aborted).toBe(0)
+    await vi.advanceTimersByTimeAsync(1)
+    await attempt
+    expect(aborted).toBe(1)
+    expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/commands'))).toHaveLength(1)
+  })
+
   it('surfaces the backend error envelope as a typed failure', async () => {
     const client = new PlayApiClient()
     vi.stubGlobal('fetch', vi.fn()

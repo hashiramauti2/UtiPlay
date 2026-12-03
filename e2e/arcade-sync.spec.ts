@@ -150,6 +150,46 @@ test('failed reads back off and an online event recovers the saved board immedia
   expect(reads).toBe(6)
 })
 
+test('a failed command shows a prominent recovery card and auto-retries when online fires', async ({ page }) => {
+  await prepare(page)
+  const current = snapshot(Date.now())
+  const commandIds: string[] = []
+  let offline = true
+  await page.route(path, route => route.fulfill({ json: { data: current } }))
+  await page.route(path + '/commands', async route => {
+    const body = route.request().postDataJSON() as { command_id: string }
+    commandIds.push(body.command_id)
+    if (offline) return route.abort('connectionfailed')
+    return route.fulfill({ json: { data: {
+      ...current,
+      phase: 'round-result',
+      sequence: 2,
+      deadline: null,
+      score: 100,
+      feedback: 'complete',
+      results: [{ questionId: question.id, questionType: question.type, title: question.title, status: 'complete', found: 1, total: 1, score: 100, remainingMs: 290_000 }],
+    } } })
+  })
+  await page.goto(url)
+  await page.getByRole('button', { name: 'Benar (True)', exact: true }).click()
+  const card = page.locator('.ap-network-card')
+  await expect(card).toBeVisible()
+  await expect(card).toContainText('Koneksi terputus — tindakan belum terkirim')
+  await expect(card.getByRole('button', { name: 'Kirim ulang tindakan', exact: true })).toBeVisible()
+  await page.screenshot({ path: 'test-results/arcade-network-card-desktop.png' })
+  await page.setViewportSize({ width: 360, height: 640 })
+  await expect(card.getByRole('button', { name: 'Kirim ulang tindakan', exact: true })).toBeInViewport({ ratio: 1 })
+  await page.screenshot({ path: 'test-results/arcade-network-card-mobile.png' })
+  expect(commandIds).toHaveLength(1)
+
+  offline = false
+  await page.evaluate(() => window.dispatchEvent(new Event('online')))
+  await expect(page.getByRole('heading', { name: 'Tantangan ditaklukkan!', exact: true })).toBeVisible()
+  await expect(card).toHaveCount(0)
+  expect(commandIds).toHaveLength(2)
+  expect(commandIds[0]).toBe(commandIds[1])
+})
+
 test('an already due Sprint transition is fetched immediately after receiving the snapshot', async ({ page }) => {
   await prepare(page)
   const current = { ...snapshot(Date.now()), phase: 'round-result', autoAdvanceAt: Date.now() - 10 }

@@ -25,6 +25,7 @@ export function ArcadeOnline({ runId, onLobby, onStart, onHistory, reviewRequest
   const [error, setError] = useState('')
   const [login, setLogin] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [slowSend, setSlowSend] = useState(false)
   const [retrying, setRetrying] = useState(false)
   const [syncFailures, setSyncFailures] = useState(0)
   const [clock, setClock] = useState({ server: 0, received: 0 })
@@ -34,6 +35,7 @@ export function ArcadeOnline({ runId, onLobby, onStart, onHistory, reviewRequest
   const [sprintReady, setSprintReady] = useState(true)
   const ranking = useArcadeRanking(snapshot?.phase === 'finished' ? snapshot.pack_id : undefined, snapshot?.version)
   const pendingRef = useRef<Pending | null>(null)
+  const sendRef = useRef<(input: Pending) => Promise<void>>(async () => {})
   const active = useRef(true)
   const inFlight = useRef(false)
   const snapshotInFlight = useRef(false)
@@ -78,12 +80,22 @@ export function ArcadeOnline({ runId, onLobby, onStart, onHistory, reviewRequest
     active.current = true
     void refresh()
     const visibility = () => {
-      if (!document.hidden && latest.current?.phase !== 'finished' && latest.current?.phase !== 'expired' && latest.current?.phase !== 'abandoned') void refresh()
+      if (document.hidden) return
+      if (pendingRef.current) {
+        if (!inFlight.current) void sendRef.current(pendingRef.current)
+        return
+      }
+      if (latest.current?.phase !== 'finished' && latest.current?.phase !== 'expired' && latest.current?.phase !== 'abandoned') void refresh()
     }
     document.addEventListener('visibilitychange', visibility)
     window.addEventListener('online', visibility)
     return () => { active.current = false; document.removeEventListener('visibilitychange', visibility); window.removeEventListener('online', visibility) }
   }, [refresh])
+  useEffect(() => {
+    if (!busy) { setSlowSend(false); return }
+    const timer = window.setTimeout(() => setSlowSend(true), 1200)
+    return () => window.clearTimeout(timer)
+  }, [busy])
   useEffect(() => {
     if (busy || snapshot?.phase === 'finished' || snapshot?.phase === 'expired' || snapshot?.phase === 'abandoned') return
     const delay = syncFailures > 0 ? Math.min(15_000, 2000 * 2 ** Math.min(syncFailures - 1, 3)) : 15_000
@@ -159,6 +171,7 @@ export function ArcadeOnline({ runId, onLobby, onStart, onHistory, reviewRequest
       }
     } finally { inFlight.current = false; if (active.current) setBusy(false) }
   }
+  useEffect(() => { sendRef.current = send })
   const command = (action: Pending['action'], value?: ChallengeCommand) => {
     if (!snapshot || pending || busy) return
     void send({ run: snapshot, action, command: value, id: crypto.randomUUID() })
@@ -205,12 +218,33 @@ export function ArcadeOnline({ runId, onLobby, onStart, onHistory, reviewRequest
     budgetSeconds: snapshot.timer_seconds ?? undefined, wordHint: snapshot.wordHint ?? null, peekUntil, eliminatedChoices: snapshot.eliminatedChoices ?? [],
     accuracyScoring: snapshot.ruleset === ACCURACY_RULESET,
   } : null
+  const recoveryAction = login
+    ? <a className="ui-button ui-button-primary" href={playLoginUrl()}>Masuk kembali</a>
+    : <button type="button" className="ui-button ui-button-primary" disabled={busy} onClick={() => { if (pending) void send(pending); else void refresh() }}>{pending ? 'Kirim ulang tindakan' : 'Sambungkan kembali'}</button>
+  const recoveryHeadline = login
+    ? 'Sesi akunmu berakhir'
+    : pending
+      ? 'Koneksi terputus — tindakan belum terkirim'
+      : 'Koneksi ke server terputus'
+  const recoveryHint = login
+    ? 'Masuk kembali ke akunmu untuk melanjutkan putaran.'
+    : pending
+      ? 'Pastikan internet atau tethering aktif, lalu ketuk tombol di bawah. Tindakan akan dikirim ulang otomatis saat koneksi kembali.'
+      : 'Pastikan internet atau tethering aktif, lalu ketuk tombol di bawah untuk menyambungkan ulang.'
   if (snapshot && q && run && (snapshot.phase === 'playing' || snapshot.phase === 'round-result')) {
     const result = snapshot.phase === 'round-result' ? <div className="am-summary"><span className="ws-eyebrow">{snapshot.flow ? FLOW_LABELS[snapshot.flow.mode] + ' · ' : ''}Soal {snapshot.index + 1} / {snapshot.count}</span><h1>{snapshot.results.at(-1)?.status === 'complete' ? 'Tantangan ditaklukkan!' : snapshot.results.at(-1)?.status === 'timeout' ? 'Waktu habis. Terus berjuang!' : 'Belum tepat. Lanjutkan!'}</h1><strong className="am-final-score">+{snapshot.results.at(-1)?.score}<small>POIN SOAL INI</small></strong>{snapshot.solution ? <AnswerReview question={snapshot.solution} /> : !snapshot.flow && (q.type === 'multiple-choice' || q.type === 'image-quiz' || q.type === 'audio-quiz') ? <AnswerReview question={q} /> : !snapshot.flow && q.type === 'true-false' && typeof q.answer === 'boolean' ? <AnswerReview question={q} /> : null}{powerUpsEnabled && <p className="am-result-power">Streak {run.streak}/3 · {run.charges}/3 charge · {snapshot.results.at(-1)?.powerUpsUsed ?? 0} bantuan pada soal ini</p>}<p>Total sementara: {snapshot.score.toLocaleString('id-ID')} poin. {snapshot.autoAdvanceAt != null ? 'Lanjut otomatis…' : snapshot.flow?.mode === 'staged' ? 'Babak selesai. Mulai babak berikutnya saat siap.' : 'Waktu soal berikutnya dimulai setelah lanjut.'}</p></div> : undefined
-    return <ArcadePlayLayout competitive run={run} now={viewNow} remaining={remaining} score={snapshot.score} index={snapshot.index} count={snapshot.count} presentation={snapshot.presentation} powerEnabled={powerUpsEnabled} blocked={busy || !!pending} onAction={(value) => command('challenge', value)} onExit={onLobby} exitLabel="Kembali ke lobby" result={result}
+    const networkOverlay = error && (pending || login) ? <div className="ap-network-card" role="alert">
+      <div className="ap-network-card-head">
+        <span className="ap-network-icon" aria-hidden="true"><Icon name="alert" /></span>
+        <div><h2>{recoveryHeadline}</h2><p>{recoveryHint}</p></div>
+      </div>
+      <div className="ap-network-card-actions">{recoveryAction}<ReadMore title="Status koneksi" label="Lihat status koneksi">{error}</ReadMore></div>
+    </div> : undefined
+    return <ArcadePlayLayout competitive run={run} now={viewNow} remaining={remaining} score={snapshot.score} index={snapshot.index} count={snapshot.count} presentation={snapshot.presentation} powerEnabled={powerUpsEnabled} blocked={busy || !!pending} sending={slowSend} onAction={(value) => command('challenge', value)} onExit={onLobby} exitLabel="Kembali ke lobby" result={result}
       resultAction={result && snapshot.autoAdvanceAt != null ? <span role="status">Lanjut otomatis…</span> : result ? <button type="button" className="ui-button ui-button-primary" disabled={busy || !!pending} onClick={() => command('next')}>{snapshot.flow?.mode === 'staged' && snapshot.index + 1 < snapshot.count ? 'Mulai babak berikutnya' : snapshot.index + 1 < snapshot.count ? 'Lanjut ke soal ' + (snapshot.index + 2) : 'Simpan dan lihat hasil'}</button> : undefined}
-      feedback={pending && !busy ? 'Tindakan menunggu konfirmasi. Coba kirim ulang.' : busy ? 'Memeriksa…' : remaining === 0 ? 'Menyinkronkan hasil waktu habis…' : snapshot.feedback === 'found' ? 'Benar! Teruskan.' : snapshot.feedback === 'miss' ? 'Belum tepat, coba lagi.' : snapshot.feedback === 'hint' ? 'Clue terbuka · hasil soal dikurangi 50 poin.' : snapshot.feedback === 'power-up' ? 'Bantuan aktif. Waktu tetap berjalan.' : 'Ayo kejar waktunya!'}
-      network={error ? <><ReadMore title="Status koneksi" label="Lihat status koneksi">{error}</ReadMore><span role="alert">{error}</span>{login ? <a className="ui-button" href={playLoginUrl()}>Masuk kembali</a> : <button type="button" className="ui-button" disabled={busy} onClick={() => { if (pending) void send(pending); else void refresh() }}>{pending ? 'Kirim ulang tindakan' : 'Sambungkan kembali'}</button>}</> : undefined} />
+      feedback={pending && !busy ? 'Koneksi terputus. Ketuk Kirim ulang tindakan.' : busy ? 'Memeriksa…' : remaining === 0 ? 'Menyinkronkan hasil waktu habis…' : snapshot.feedback === 'found' ? 'Benar! Teruskan.' : snapshot.feedback === 'miss' ? 'Belum tepat, coba lagi.' : snapshot.feedback === 'hint' ? 'Clue terbuka · hasil soal dikurangi 50 poin.' : snapshot.feedback === 'power-up' ? 'Bantuan aktif. Waktu tetap berjalan.' : 'Ayo kejar waktunya!'}
+      networkOverlay={networkOverlay}
+      network={error && !pending && !login ? <><Icon name="alert" className="ap-network-badge" /><ReadMore title="Status koneksi" label="Lihat status koneksi">{error}</ReadMore><span role="alert">Koneksi terputus.</span>{recoveryAction}</> : undefined} />
   }
   return <ArcadeStage onBack={onLobby} onHistory={onHistory} backLabel="Kembali ke lobby" label="Hasil dan persiapan Arcade">
     <section className={`am-finish${snapshot?.phase === 'ready' ? ' am-ready' : ''}`}>
@@ -268,7 +302,13 @@ export function ArcadeOnline({ runId, onLobby, onStart, onHistory, reviewRequest
         </div>
       </>}
       <ArcadeHistoryButton onClick={onHistory} />
-      {error && <div className="am-stage-error" role="alert"><p>{error}</p>{login ? <a className="ui-button" href={playLoginUrl()}>Masuk kembali</a> : <button type="button" className="ui-button" disabled={busy} onClick={() => { if (pending) void send(pending); else void refresh() }}>{pending ? 'Kirim ulang tindakan' : 'Sambungkan kembali'}</button>}</div>}
+      {error && <div className="am-stage-error" role="alert">
+        <div className="am-stage-error-head">
+          <Icon name="alert" />
+          <div><strong>{recoveryHeadline}</strong><p>{recoveryHint}</p></div>
+        </div>
+        <div className="am-stage-error-actions">{recoveryAction}<ReadMore title="Status koneksi" label="Lihat status koneksi">{error}</ReadMore></div>
+      </div>}
     </section>
     {snapshot?.phase === 'ready' && snapshot.flow?.mode === 'sprint' && sprintReady && !busy && !pending && <ArcadeSprintReady seconds={snapshot.flow.seconds} accuracyScoring={snapshot.ruleset === ACCURACY_RULESET} onCancel={() => setSprintReady(false)} onStart={() => { setSprintReady(false); command('start') }} />}
     {popup === 'ranking' && snapshot?.phase === 'finished' && <GameDialog title="Leaderboard" onClose={() => setPopup(null)}><ArcadeLeaderboard state={ranking} title={snapshot.title} /></GameDialog>}

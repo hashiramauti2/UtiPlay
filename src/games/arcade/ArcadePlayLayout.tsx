@@ -23,7 +23,7 @@ import './arcade-phone.css'
 
 type Props = {
   run: ArcadeRun; now: number; remaining: number; score: number; index: number; count: number
-  competitive?: boolean; powerEnabled?: boolean; blocked?: boolean; feedback: string; network?: ReactNode
+  competitive?: boolean; powerEnabled?: boolean; blocked?: boolean; sending?: boolean; feedback: string; network?: ReactNode; networkOverlay?: ReactNode
   presentation?: ArcadePresentation; onAction: (command: ChallengeCommand) => void
   onPause?: () => void; onResume?: () => void; onExit: () => void; exitLabel: string
   result?: ReactNode; resultAction?: ReactNode
@@ -31,7 +31,7 @@ type Props = {
   confirmExit?: boolean
 }
 
-export function ArcadePlayLayout({ run, now, remaining, score, index, count, competitive = false, powerEnabled = true, blocked = false, feedback, network, presentation, onAction, onPause, onResume, onExit, exitLabel, result, resultAction, modeLabel, confirmExit = true }: Props) {
+export function ArcadePlayLayout({ run, now, remaining, score, index, count, competitive = false, powerEnabled = true, blocked = false, sending = false, feedback, network, networkOverlay, presentation, onAction, onPause, onResume, onExit, exitLabel, result, resultAction, modeLabel, confirmExit = true }: Props) {
   const [menuAt, setMenuAt] = useState<{ question: string; result: boolean } | null>(null)
   const inline = usePhoneLayout()
   const audio = useArcadeAudio()
@@ -75,6 +75,8 @@ export function ArcadePlayLayout({ run, now, remaining, score, index, count, com
       {q.type === 'word-search' && <aside className="ap-targets" inert={paused} aria-hidden={paused || undefined}><h2>Kata incaranmu</h2><div className="ws-word-list" role="list" aria-label="Daftar kata"><PagedGrid sideControls="wide" label="daftar kata" minWidth={q.words.some((word) => word.length > 8) ? 160 : 88} rowHeight={30} maxColumns={3} items={q.words.map((word) => ({ key: word, content: <div role="listitem" className={run.found.includes(word) ? 'is-found' : ''}><span>{word}</span><Icon name={run.found.includes(word) ? 'check' : 'search'} /><span className="ws-sr-only">{run.found.includes(word) ? 'Ditemukan' : 'Belum ditemukan'}</span></div> }))} /></div></aside>}
       {paused && <div className="ap-pause"><Icon name="pause" /><h2>Tarik napas sebentar.</h2><p>Latihan dijeda. Waktu dan progresmu tetap aman.</p><button type="button" className="ui-button ui-button-primary" onClick={() => { audio.controls.start(); onResume?.() }}>Lanjut bermain</button></div>}
     </section>}
+    {sending && !networkOverlay && <div className="ap-sending-pill" role="status">Mengirim jawaban ke server…</div>}
+    {networkOverlay && <div className="ap-network-overlay">{networkOverlay}</div>}
     <footer className={`ap-footer${network ? ' has-network' : ''}`}>
       {network && <div className="ap-network">{network}</div>}
       <p className={`ws-feedback${q.type === 'image-quiz' && !paused && !fullscreen.error && feedback === instructions(q, run.pack.flow, run.accuracyScoring) ? ' iq-default-feedback' : ''}`} role="status">{fullscreen.error || (paused ? 'Permainan dijeda.' : feedback)}</p>
