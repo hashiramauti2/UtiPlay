@@ -18,9 +18,9 @@
 .am-launch-art .am-cover-art { width: 92%; height: 92%; filter: drop-shadow(0 16px 20px #0006); animation: am-stage-float 5s ease-in-out infinite; }
 .am-launch-art .am-cover-upload { border-radius: 30px; }
 .am-launch-art .am-cover-sprite { width: 100%; height: 100%; }
+.am-launch-art .am-cover-art:has(> img[data-cover-loaded]:not([hidden])) > .am-cover-sprite { display: none; }
 .am-launch-art .am-cover-art > img { object-fit: contain; }
-.am-launch-art .am-cover-art > img[data-cover-loaded] { background: radial-gradient(ellipse at center, color-mix(in srgb, var(--cover-bottom, #244064) 50%, #091425), #091425); }
-.am-launch-art .am-cover-art:has(img:not([hidden])) { width: 94%; height: 94%; border-radius: 22px; border: 1px solid color-mix(in srgb, var(--cover-light, #53e3ff) 55%, transparent); }
+.am-launch-art .am-cover-art:has(img:not([hidden])) { width: 94%; height: 94%; border-radius: 22px; }
 .am-art-orbit { position: absolute; inset: 0; border: 1px solid #a28bff44; border-radius: 50%; transform: rotate(-22deg) scaleY(.8); }
 .am-launch-art:has(img:not([hidden])) .am-art-orbit { inset: -12% 4%; }
 .am-art-orbit::after { content: ''; position: absolute; inset: 16px -14px; border: 1px dashed #58c8ff44; border-radius: inherit; transform: rotate(45deg); }

@@ -312,6 +312,8 @@ for (const [width, height] of [[1440, 900], [390, 844], [568, 320]]) {
     const coverImg = page.locator('.am-launch-art img')
     await expect(coverImg).toHaveAttribute('data-cover-loaded', 'true')
     await expect(coverImg).toHaveCSS('object-fit', 'contain')
+    await expect(coverImg).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+    await expect(page.locator('.am-launch-art .am-cover-sprite')).toBeHidden()
     const artBox = await page.locator('.am-launch-art').boundingBox()
     expect(artBox).not.toBeNull()
     expect(artBox!.width / artBox!.height).toBeCloseTo(16 / 9, 1)
