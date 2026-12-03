@@ -2,7 +2,7 @@ import { useContext, useEffect, useRef, useState, type ComponentProps } from 're
 import { playApi } from '../services/play-api'
 import { useUi } from '../ui/UiContext'
 import { StudioAccessDialog } from './StudioAccessDialog'
-import { canAccessStudio } from './studio-access'
+import { canOpenStudio } from './studio-access'
 import { SessionChecksContext } from './SessionChecksContext'
 
 export function StudioLink({ href = '/?view=studio', children, ...props }: ComponentProps<'a'>) {
@@ -17,7 +17,7 @@ export function StudioLink({ href = '/?view=studio', children, ...props }: Compo
     if (!sessionChecksEnabled) return
     let active = true
     void playApi.session().then((session) => {
-      if (active) setVisible(canAccessStudio(session))
+      if (active) setVisible(canOpenStudio(session))
     }).catch(() => { if (active) setVisible(false) })
     return () => { active = false }
   }, [sessionChecksEnabled])
@@ -27,7 +27,7 @@ export function StudioLink({ href = '/?view=studio', children, ...props }: Compo
     setChecking(true)
     try {
       const session = await playApi.session()
-      if (session) await requestNavigation(() => leavePage(canAccessStudio(session) ? href : '/'))
+      if (session) await requestNavigation(() => leavePage(canOpenStudio(session) ? href : '/'))
       else setPrompt('guest')
     } catch { setPrompt('unavailable') }
     finally { setChecking(false) }

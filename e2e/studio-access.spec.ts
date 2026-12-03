@@ -107,7 +107,7 @@ for (const destination of [
     await expect(page).toHaveURL('http://127.0.0.1:5174/')
     await expect(page.getByRole('button', { name: `Menu akun ${student.name}`, exact: true })).toBeVisible()
     await expect(page.locator('.studio-layout')).toHaveCount(0)
-    expect(requests.some((request) => request.includes('/utiplay/'))).toBe(false)
+    expect(requests.some((request) => request.includes('/utiplay/') && !request.endsWith('/game-visibility'))).toBe(false)
   })
 }
 

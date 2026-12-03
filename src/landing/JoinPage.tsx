@@ -8,10 +8,12 @@ import { liveApi } from '../services/live-api'
 import { competitionApi, competitionError, type TournamentInfo } from '../services/tournament-api'
 import { playApi, playLoginUrl, PlayApiError, type PlaySession } from '../services/play-api'
 import { roomJoinPath } from '../services/room-links'
+import { gameAccessLabel, GAME_NAMES, pinGame, useGameVisibility } from '../games/game-visibility'
 import './landing.css'
 import './join-page.css'
 
 export function JoinPage({ onNavigate = destination => window.location.assign(destination) }: { onNavigate?: (destination: string) => void }) {
+  const { catalog } = useGameVisibility()
   const viewport = useVisualViewport<HTMLDivElement>()
   const [lastPin, setLastPin] = useState(() => (new URLSearchParams(window.location.search).get('pin') ?? '').replace(/\s+/g, '').toUpperCase())
   const [session, setSession] = useState<PlaySession | null>()
@@ -43,6 +45,9 @@ export function JoinPage({ onNavigate = destination => window.location.assign(de
     if (busy) return
     setLastPin(pin); setError('')
     window.history.replaceState({}, '', roomJoinPath(pin))
+    const game = pinGame(pin)
+    const access = game && catalog?.games[game]
+    if (game && access && !access.available) { setError(`${GAME_NAMES[game]} · ${gameAccessLabel(access)}`); return }
     if (!pin.startsWith('T')) {
       if (session === undefined || session !== null && session.status !== 'active') return
       if (session === null) { window.location.assign(playLoginUrl(roomJoinPath(pin))); return }
@@ -98,7 +103,7 @@ export function JoinPage({ onNavigate = destination => window.location.assign(de
             </div>
           </>}
         </div>
-        <p className="join-battle-link"><Icon name="bolt" />Mau cari lawan? <a href="/?game=battle">Buka Battle<Icon name="arrowUpRight" /></a></p>
+        {catalog?.games.battle.available && <p className="join-battle-link"><Icon name="bolt" />Mau cari lawan? <a href="/?game=battle">Buka Battle<Icon name="arrowUpRight" /></a></p>}
       </section>
     </main>
     <footer className="join-footer"><span>Belajar seru. Main bersama.</span><a href="/?view=studio"><Icon name="studio" />Guru? Buka Studio<Icon name="arrowUpRight" /></a></footer>

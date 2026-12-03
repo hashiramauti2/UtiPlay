@@ -8,7 +8,7 @@ for (const width of [320, 390, 768, 1440]) test(`mode discovery stays readable a
   await page.setViewportSize({ width, height: 900 })
   await page.goto('/#games')
   const modes = page.getByRole('region', { name: 'Pilih petualanganmu', exact: true })
-  await expect(modes.locator('.arcade-mode-card')).toHaveCount(4)
+  await expect(modes.locator('.arcade-mode-card')).toHaveCount(5)
   await expect(modes.getByRole('link', { name: 'Mainkan Arcade', exact: true })).toHaveAttribute('href', '?game=arcade&view=play')
   await expect(modes.getByRole('link', { name: 'Jelajahi Battle', exact: true })).toHaveAttribute('href', '?game=battle')
   await expect(modes.getByRole('link', { name: 'Jelajahi Live Arena', exact: true })).toHaveAttribute('href', '?game=live-arena&view=host')

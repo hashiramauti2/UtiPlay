@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { gameAccessLabel, useGameVisibility, type ManagedGame } from '../game-visibility'
 import { gameRegistry, type GameDefinition } from '../registry'
 import { AppHeader } from '../../ui/AppHeader'
 import { Icon } from '../../ui/Icon'
@@ -46,6 +47,8 @@ const CARD_STYLE: Record<string, CardPresentation> = {
 }
 
 function ClassroomGameCard({ game }: { game: GameDefinition }) {
+  const { catalog } = useGameVisibility()
+  const access = catalog?.games[game.slug as ManagedGame]
   const style = CARD_STYLE[game.slug] ?? CARD_STYLE['duel-rasi-word-pull']
   return <article className={`ca-game-card ${style.cardClass}`} aria-labelledby={`ca-${game.slug}`}>
     <div className={`arcade-card-art arcade-cover-${style.cover}`} aria-hidden="true">
@@ -57,8 +60,8 @@ function ClassroomGameCard({ game }: { game: GameDefinition }) {
       <p className="ca-game-description">{game.description}</p>
       <p className="ca-game-device"><Icon name="monitor" /><span><span className="arcade-sr-only">Perangkat: </span>{game.presentation.device}</span></p>
       <div className="ca-game-actions">
-        <a className="ca-play" href={game.launchPath} aria-label={`Mainkan ${game.displayName}`}><Icon name="play" />Mainkan</a>
-        <StudioLink className="ca-studio" href={`/?view=studio&game=${style.studioGame}`}><Icon name="studio" />Buka Studio</StudioLink>
+        {access?.available ? <><a className="ca-play" href={game.launchPath} aria-label={`Mainkan ${game.displayName}`}><Icon name="play" />Mainkan</a>
+        <StudioLink className="ca-studio" href={`/?view=studio&game=${style.studioGame}`}><Icon name="studio" />Buka Studio</StudioLink></> : <span><Icon name="lock" /> {gameAccessLabel(access)}</span>}
       </div>
     </div>
   </article>

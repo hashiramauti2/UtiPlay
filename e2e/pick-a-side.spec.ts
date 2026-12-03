@@ -1,3 +1,4 @@
+import { gameVisibilityFixture } from './fixtures/game-visibility'
 import { expect, test, type Page, type Request } from '@playwright/test'
 
 const API_BASE_URL = 'http://127.0.0.1:8010'
@@ -16,6 +17,10 @@ declare global {
 
 async function mockUnauthenticatedApi(page: Page): Promise<void> {
   await page.route(`${API_BASE_URL}/**`, async (route) => {
+    if (new URL(route.request().url()).pathname === '/api/v1/utiplay/game-visibility') {
+      await route.fulfill({ json: { data: gameVisibilityFixture() } })
+      return
+    }
     await route.fulfill({
       status: 401,
       contentType: 'application/json',

@@ -1,5 +1,8 @@
-import { lazy, Suspense, useCallback, useState } from 'react'
+import { lazy, Suspense, useCallback, useState, type ReactNode } from 'react'
 import { getGame } from './games/registry'
+import { GameVisibilityProvider } from './games/GameVisibilityProvider'
+import { GameAccessGate } from './games/GameAccessGate'
+import type { ManagedGame } from './games/game-visibility'
 import { WordPullController } from './games/word-pull/WordPullController'
 import { WordPullHost } from './games/word-pull/WordPullHost'
 import { WordPullOnlineController } from './games/word-pull/WordPullOnlineController'
@@ -23,11 +26,19 @@ const QuizBoardPage = lazy(() => import('./games/papan-kuis/QuizBoardPage').then
 const ClassroomActionLobby = lazy(() => import('./games/classroom-action/ClassroomActionLobby').then((module) => ({ default: module.ClassroomActionLobby })))
 const JoinPage = lazy(() => import('./landing/JoinPage').then((module) => ({ default: module.JoinPage })))
 
+function gamePage(game: ManagedGame, page: ReactNode) {
+  return <GameAccessGate game={game}><Suspense fallback={<PageLoading />}>{page}</Suspense></GameAccessGate>
+}
+
 function App() {
+  return <GameVisibilityProvider><AppRoute /></GameVisibilityProvider>
+}
+
+function AppRoute() {
   const [location, setLocation] = useState(() => window.location.href)
   const url = new URL(location)
   const params = url.searchParams
-  const finishSignIn = useCallback((destination: string) => {
+  const replaceLocation = useCallback((destination: string) => {
     window.history.replaceState({}, '', destination)
     setLocation(window.location.href)
   }, [])
@@ -42,7 +53,7 @@ function App() {
   if (params.has('handoff')) return <UtiClassLaunch />
 
   if (url.pathname === '/auth/callback') {
-    return <AuthCallback onAuthenticated={finishSignIn} />
+    return <AuthCallback onAuthenticated={replaceLocation} />
   }
 
   if (view === 'studio') {
@@ -56,45 +67,46 @@ function App() {
   if (!params.get('room') && !params.has('host') && view !== 'host' && (
     /^\/join\/?$/.test(url.pathname) || view === 'join' || gameSlug === 'live-tournament' || /^[BLT]\d{6}$/i.test(params.get('pin') ?? '')
   )) {
-    return <Suspense fallback={<PageLoading />}><JoinPage onNavigate={finishSignIn} /></Suspense>
+    const join = <JoinPage onNavigate={replaceLocation} />
+    return gameSlug === 'live-tournament' ? gamePage('live-tournament', join) : <Suspense fallback={<PageLoading />}>{join}</Suspense>
   }
 
   if (gameSlug === 'live-tournament') {
-    return <Suspense fallback={<PageLoading />}><TournamentPage /></Suspense>
+    return gamePage('live-tournament', <TournamentPage />)
   }
 
   if (gameSlug === 'classroom-action' || (!gameSlug && !view && url.hash === '#classroom-action')) {
-    return <Suspense fallback={<PageLoading />}><ClassroomActionLobby /></Suspense>
+    return gamePage('classroom-action', <ClassroomActionLobby />)
   }
 
   if (gameSlug === 'pick-a-side-camera-quiz' && view === 'host') {
-    return <Suspense fallback={<PageLoading />}><PickASideHost /></Suspense>
+    return gamePage('pick-a-side-camera-quiz', <PickASideHost />)
   }
 
   if (gameSlug === 'cari-kata') {
-    return <Suspense fallback={<PageLoading />}><WordSearchGame /></Suspense>
+    return gamePage('cari-kata', <WordSearchGame />)
   }
 
   if (gameSlug === 'mystery-board' || gameSlug === 'papan-kuis-kejutan') {
-    return <Suspense fallback={<PageLoading />}><QuizBoardPage /></Suspense>
+    return gamePage('mystery-board', <QuizBoardPage />)
   }
 
   if (gameSlug === 'live-arena' || gameSlug === 'battle' || view === 'join') {
-    return <Suspense fallback={<PageLoading />}><LiveArenaPage /></Suspense>
+    return gamePage(gameSlug === 'battle' ? 'battle' : 'live-arena', <LiveArenaPage onNavigate={replaceLocation} />)
   }
 
   if (gameSlug === 'arcade') {
-    return <Suspense fallback={<PageLoading />}><ArcadeGame /></Suspense>
+    return gamePage('arcade', <ArcadeGame />)
   }
 
   if (gameSlug === 'language-lab') {
-    return <Suspense fallback={<PageLoading />}><LanguageLabPage /></Suspense>
+    return gamePage('language-lab', <LanguageLabPage />)
   }
 
-  if (isWordPull && online && view === 'host') return <WordPullOnlineHost matchId={matchId} />
-  if (isWordPull && online && view === 'controller' && matchId) return <WordPullOnlineController matchId={matchId} requestedTeam={explicitTeam} />
-  if (isWordPull && view === 'host') return <WordPullHost />
-  if (isWordPull && view === 'controller') return <WordPullController team={explicitTeam ?? 'aurora'} />
+  if (isWordPull && online && view === 'host') return gamePage('duel-rasi-word-pull', <WordPullOnlineHost matchId={matchId} />)
+  if (isWordPull && online && view === 'controller' && matchId) return gamePage('duel-rasi-word-pull', <WordPullOnlineController matchId={matchId} requestedTeam={explicitTeam} />)
+  if (isWordPull && view === 'host') return gamePage('duel-rasi-word-pull', <WordPullHost />)
+  if (isWordPull && view === 'controller') return gamePage('duel-rasi-word-pull', <WordPullController team={explicitTeam ?? 'aurora'} />)
 
   const unknownGame = gameSlug && !getGame(gameSlug) ? gameSlug : null
 

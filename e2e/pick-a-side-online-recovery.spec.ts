@@ -1,3 +1,4 @@
+import { gameVisibilityFixture } from './fixtures/game-visibility'
 import { expect, test, type Page } from '@playwright/test'
 import type { PickASideMatchSnapshot, PickASideReport, PickASideRoundSnapshot } from '../src/services/pick-a-side-api'
 
@@ -58,6 +59,10 @@ async function mockOnlineApi(page: Page, initial = makeSnapshot()) {
   })
   await page.context().addCookies([{ name: 'XSRF-TOKEN', value: 'e2e-only', domain: '127.0.0.1', path: '/' }])
   await page.route(`${API_BASE_URL}/**`, async (route) => {
+    if (new URL(route.request().url()).pathname === '/api/v1/utiplay/game-visibility') {
+      await route.fulfill({ json: { data: gameVisibilityFixture() } })
+      return
+    }
     const request = route.request()
     const url = new URL(request.url())
     const path = url.pathname

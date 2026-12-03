@@ -1,3 +1,4 @@
+import { gameVisibilityFixture } from './fixtures/game-visibility'
 import { expect, test, type Page } from '@playwright/test'
 
 const API = process.env.E2E_PLAY_API_BASE_URL || 'http://127.0.0.1:8010'
@@ -104,6 +105,10 @@ async function setupMysteryBoardMock(
   let createdCount = matches.size
 
   await page.route(`${API}/**`, async (route) => {
+    if (new URL(route.request().url()).pathname === '/api/v1/utiplay/game-visibility') {
+      await route.fulfill({ json: { data: gameVisibilityFixture() } })
+      return
+    }
     const req = route.request()
     const url = new URL(req.url())
     const path = url.pathname

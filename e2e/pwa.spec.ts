@@ -1,3 +1,4 @@
+import { gameVisibilityFixture } from './fixtures/game-visibility'
 import { chromium, expect, test, type Page } from '@playwright/test'
 import { createServer } from 'node:http'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
@@ -8,7 +9,8 @@ const API = 'https://api-utiplay.utiverse.app'
 
 async function mockAccount(page: Page) {
   await page.route(`${API}/**`, route => route.fulfill({
-    status: 401, json: { message: 'Unauthenticated.' },
+    ...(new URL(route.request().url()).pathname === '/api/v1/utiplay/game-visibility'
+      ? { status: 200, json: { data: gameVisibilityFixture() } } : { status: 401, json: { message: 'Unauthenticated.' } }),
     headers: { 'Access-Control-Allow-Origin': route.request().headers().origin || 'http://127.0.0.1:4175', 'Access-Control-Allow-Credentials': 'true' },
   }))
 }
@@ -27,7 +29,7 @@ test('account reads avoid custom preflight headers and recover when connectivity
   await page.route(`${API}/**`, route => {
     expect(route.request().headers()['x-requested-with']).toBeUndefined()
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 403 })
-    checks++
+    if (new URL(route.request().url()).pathname === '/api/v1/auth/session') checks++
     return route.fulfill({
       status: connected ? 401 : 503,
       json: { message: connected ? 'Unauthenticated.' : 'Temporarily unavailable.' },

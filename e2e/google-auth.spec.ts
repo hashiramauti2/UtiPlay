@@ -294,7 +294,7 @@ test('Studio session outage still offers login and preserves the destination', a
   const dialog = page.getByRole('dialog', { name: 'Akun belum bisa diperiksa' })
   await expect(dialog).toBeVisible()
   await expect(page.locator('.studio-layout')).toHaveCount(0)
-  expect(requests.some((request) => request.includes('/utiplay/'))).toBe(false)
+  expect(requests.some((request) => request.includes('/utiplay/') && !request.endsWith('/game-visibility'))).toBe(false)
   await dialog.getByRole('link', { name: 'Masuk ke UtiPlay' }).click()
   await expect(page.getByRole('heading', { name: 'Masuk atau daftar' })).toBeVisible()
   expect(new URL(page.url()).searchParams.get('return_to')).toBe(destination)

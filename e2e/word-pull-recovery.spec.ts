@@ -1,3 +1,4 @@
+import { gameVisibilityFixture } from './fixtures/game-visibility'
 import { expect, test, type Page } from '@playwright/test'
 import type { MatchSnapshot } from '../src/services/utiplay-api'
 
@@ -43,6 +44,10 @@ function snapshot(role: 'host' | 'controller', status: 'lobby' | 'playing'): Mat
 async function mockRecoveryApi(page: Page, state: MatchSnapshot): Promise<string[]> {
   const mutations: string[] = []
   await page.route(`${API_BASE_URL}/**`, async (route) => {
+    if (new URL(route.request().url()).pathname === '/api/v1/utiplay/game-visibility') {
+      await route.fulfill({ json: { data: gameVisibilityFixture() } })
+      return
+    }
     const request = route.request()
     const path = new URL(request.url()).pathname
     if (request.method() === 'POST') mutations.push(path)

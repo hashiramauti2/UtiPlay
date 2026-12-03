@@ -8,6 +8,9 @@ import { useUtiverseSignIn } from '../auth/useUtiverseSignIn'
 import { HeroAtmosphere } from './HeroAtmosphere'
 import './landing.css'
 import { InstallApp } from '../pwa/InstallApp'
+import { GameVisibilityControl } from '../studio/GameVisibilityAdmin'
+import { gameAccessLabel, useGameVisibility } from '../games/game-visibility'
+import '../games/game-visibility.css'
 
 type Cover = 'word-pull' | 'pick-a-side' | 'word-builder' | 'word-search' | 'arcade' | 'battle' | 'live-arena' | 'language-lab'
 const modes: { id: GameMode; title: string; description: string; detail: string; icon: IconName; cover: Cover; href?: string; action?: string }[] = [
@@ -19,22 +22,27 @@ const modes: { id: GameMode; title: string; description: string; detail: string;
 ]
 
 function ModeCard({ mode }: { mode: typeof modes[number] }) {
+  const { catalog } = useGameVisibility()
+  const access = catalog?.games[mode.id]
+  const href = access?.available ? mode.href : undefined
   const content = <>
     <div className={`arcade-card-art arcade-cover-${mode.cover}`}>
-      {mode.href && <span className="arcade-category arcade-category-purple"><Icon name={mode.icon} />Tersedia</span>}
-      {!mode.href && <span className="arcade-coming-soon"><Icon name="clock" />Belum tersedia</span>}
+      {href && <span className="arcade-category arcade-category-purple"><Icon name={mode.icon} />{gameAccessLabel(access)}</span>}
+      {!href && <span className="arcade-coming-soon"><Icon name={access ? 'lock' : 'clock'} />{gameAccessLabel(access)}</span>}
     </div>
     <div className="arcade-card-body"><div><h3>{mode.title}</h3><p>{mode.description}</p><p className="arcade-mode-detail">{mode.detail}</p></div>
-      {mode.href && <span className="arcade-card-action" aria-hidden="true"><span className="arcade-card-action-label">Jelajahi</span><Icon name="chevronRight" /></span>}
+      {href && <span className="arcade-card-action" aria-hidden="true"><span className="arcade-card-action-label">Jelajahi</span><Icon name="chevronRight" /></span>}
     </div>
   </>
-  return <article className={`arcade-game-card arcade-mode-card${mode.href ? '' : ' arcade-game-planned'}`} data-mode={mode.id}>
-    {mode.href ? <a href={mode.href} aria-label={mode.action}>{content}</a> : <div className="arcade-planned-content">{content}</div>}
+  return <article className={`arcade-game-card arcade-mode-card${href ? '' : ' arcade-game-planned'}`} data-mode={mode.id}>
+    {href ? <a href={href} aria-label={mode.action}>{content}</a> : <div className="arcade-planned-content">{content}</div>}
+    <GameVisibilityControl game={mode.id} onCard />
   </article>
 }
 
 export function LandingPage({ unknownGame }: { unknownGame: string | null }) {
   useUtiverseSignIn()
+  const { catalog, failed, refresh } = useGameVisibility()
   const [headerScrolled, setHeaderScrolled] = useState(false)
 
   useEffect(() => {
@@ -82,10 +90,11 @@ export function LandingPage({ unknownGame }: { unknownGame: string | null }) {
           <div><p className="arcade-eyebrow">Cara bermain</p><h2 id="games-title">Pilih petualanganmu</h2></div>
           <p className="arcade-mode-intro">Main mandiri atau hidupkan suasana kelas. Pilih yang pas untukmu.</p>
         </div>
+        {catalog?.superadmin && <p><a className="ui-button" href="/?view=studio&section=game-access"><Icon name="settings" /> Kelola akses semua game</a></p>}
+        {!catalog && failed && <p className="arcade-alert" role="alert">Status akses game belum dapat diperiksa. <button type="button" className="ui-button" onClick={refresh}>Coba lagi</button></p>}
         <div className="arcade-game-grid">
           {modes.map(mode => <ModeCard key={mode.id} mode={mode} />)}
         </div>
-        <p className="arcade-collection-note">Latih bahasa Inggrismu di SpeakQuest, main mandiri di Arcade, gerakkan kelas lewat Classroom Action, tantang teman di Battle, atau ikuti sesi bersama di Live Arena.</p>
       </section>
 
       <section className="arcade-how" id="how-it-works" aria-labelledby="how-title">

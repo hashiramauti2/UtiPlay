@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 
 const API = process.env.E2E_PLAY_API_BASE_URL || 'http://127.0.0.1:8010'
 
-test.skip(process.env.E2E_SPEAKQUEST_SEEDED !== '1', 'Memerlukan API lokal yang sudah dimigrasi dan di-seed.')
+test.skip(process.env.E2E_SPEAKQUEST_SEEDED !== '1', 'Memerlukan API lokal yang sudah dimigrasi, di-seed, dan SpeakQuest berstatus publik.')
 
 for (const width of [320, 1440]) {
   test('database starter topics render and open without fixtures at ' + width, async ({ page, request }) => {

@@ -19,7 +19,10 @@ import { AppHeader } from '../ui/AppHeader'
 import { StudioNavigation } from './StudioNavigation'
 import { StudioDashboard } from './StudioDashboard'
 import { StudioSettings } from './StudioSettings'
-import { readStudioLocation, writeStudioLocation, type StudioSection, type StudioGame } from './studio-navigation'
+import { GameVisibilityAdmin } from './GameVisibilityAdmin'
+import { GameAccessGate } from '../games/GameAccessGate'
+import { useGameVisibility } from '../games/game-visibility'
+import { readStudioLocation, writeStudioLocation, STUDIO_GAME_ACCESS, type StudioSection, type StudioGame } from './studio-navigation'
 import { Icon } from '../ui/Icon'
 import { useUi } from '../ui/UiContext'
 import './studio.css'
@@ -64,6 +67,7 @@ export function StudioPage({ session }: { session: PlaySession }) {
     try { return localStorage.getItem(`utiplay.studio.compact.${session.id}`) !== 'false' } catch { return true }
   })
   const { requestNavigation } = useUi()
+  const { catalog } = useGameVisibility()
   const historyIndex = useRef<number>(window.history.state?.studioIndex ?? 0)
   const restorePop = useRef<(() => void) | null>(null)
   const approvedPop = useRef(false)
@@ -125,9 +129,10 @@ export function StudioPage({ session }: { session: PlaySession }) {
     }
   }, [])
 
+  const pickAvailable = catalog?.games['pick-a-side-camera-quiz'].available === true
   useEffect(() => {
-    if (section === 'games' && game === 'pick-a-side' && (canAuthor || tab !== 'mine')) void loadPacks(tab)
-  }, [tab, section, game, canAuthor, loadPacks])
+    if (pickAvailable && section === 'games' && game === 'pick-a-side' && (canAuthor || tab !== 'mine')) void loadPacks(tab)
+  }, [tab, section, game, canAuthor, loadPacks, pickAvailable])
 
   const openPack = (packId: string) => {
     setEditingPackId(packId)
@@ -196,8 +201,8 @@ export function StudioPage({ session }: { session: PlaySession }) {
       && (!query || `${pack.name} ${pack.description ?? ''} ${pack.subject ?? ''}`.toLocaleLowerCase('id').includes(query)))
   }, [packs, search, statusFilter])
 
-  const bankEditorOpen = section === 'games' && game === 'question-bank' && editingPackId !== null
-  const arcadeEditorOpen = section === 'games' && game === 'arcade' && editingPackId !== null && canAuthor
+  const bankEditorOpen = catalog?.games['live-tournament'].available && section === 'games' && game === 'question-bank' && editingPackId !== null
+  const arcadeEditorOpen = catalog?.games.arcade.available && section === 'games' && game === 'arcade' && editingPackId !== null && canAuthor
   const focusedEditorOpen = bankEditorOpen || arcadeEditorOpen
 
   return (
@@ -208,13 +213,14 @@ export function StudioPage({ session }: { session: PlaySession }) {
       {!focusedEditorOpen && <StudioNavigation section={section} game={game} onNavigate={navigate} />}
       <main className="studio-body arcade-scrollbar" id="studio-content" tabIndex={-1} key={`${section}-${game}`}>
         {!focusedEditorOpen && <div className="studio-page-heading">
-          <h1>{section === 'reports' ? 'Laporan' : section === 'dashboard' ? 'Dashboard' : section === 'settings' ? 'Pengaturan' : game === 'question-bank' ? 'Bank Soal' : game === 'language-lab' ? 'SpeakQuest' : game === 'arcade' ? 'Arcade' : game === 'word-search' ? 'Cari Kata' : game === 'word-pull' ? 'Word Pull' : 'Pick A Side'}</h1>
+          <h1>{section === 'reports' ? 'Laporan' : section === 'dashboard' ? 'Dashboard' : section === 'game-access' ? 'Akses Game' : section === 'settings' ? 'Pengaturan' : game === 'question-bank' ? 'Bank Soal' : game === 'language-lab' ? 'SpeakQuest' : game === 'arcade' ? 'Arcade' : game === 'word-search' ? 'Cari Kata' : game === 'word-pull' ? 'Word Pull' : 'Pick A Side'}</h1>
           <a className="studio-button studio-back-games" href="/#games"><Icon name="game" />Koleksi game<Icon name="arrowUpRight" /></a>
         </div>}
         {section === 'dashboard' && <StudioDashboard session={session} canAuthor={canAuthor} onSelectGame={(next) => navigate('games', next)} />}
+        {section === 'game-access' && <GameVisibilityAdmin />}
         {section === 'settings' && <StudioSettings session={session} compact={compact} onCompactChange={setCompact} />}
         {section === 'reports' && <StudioReports key={reportLocation} canAuthor={canAuthor} onPushLocation={(url) => { historyIndex.current += 1; window.history.pushState({ studioIndex: historyIndex.current }, '', url); setReportLocation(window.location.search) }} />}
-        {section === 'games' && <>
+        {section === 'games' && <GameAccessGate game={STUDIO_GAME_ACCESS[game]} inStudio>
         {game === 'question-bank' && <QuestionBankStudio key={editingPackId ?? 'list'} owner={session.id} packId={editingPackId} canAuthor={canAuthor} onOpen={openPack} onExit={closePack} />}
         {game === 'arcade' && <ArcadeStudio key={editingPackId ?? 'list'} owner={session.id} packId={editingPackId} canAuthor={canAuthor} onOpen={openPack} onExit={closePack} navigation={arcadeEditorOpen ? <StudioNavigation section={section} game={game} onNavigate={navigate} compact /> : undefined} />}
         {game === 'language-lab' && <LanguageLabStudio key={editingPackId ?? 'list'} packId={editingPackId} onOpen={openPack} onExit={closePack} />}
@@ -342,7 +348,7 @@ export function StudioPage({ session }: { session: PlaySession }) {
             )}
           </>
         )}
-        </>}
+        </GameAccessGate>}
       </main>
       </div>
     </div>
@@ -367,6 +373,8 @@ function StudioReports({ canAuthor, onPushLocation }: { canAuthor: boolean; onPu
       <button type="button" className={kind === 'tournament' ? 'is-active' : ''} aria-pressed={kind === 'tournament'} onClick={() => switchKind('tournament')}>Live Tournament</button>
       <button type="button" className={kind === 'arcade' ? 'is-active' : ''} aria-pressed={kind === 'arcade'} onClick={() => switchKind('arcade')}>Arcade (Riwayat Siswa)</button>
     </nav>
-    {kind === 'arcade' ? <ArcadeReports canAuthor={canAuthor} /> : <TournamentReports canAuthor={canAuthor} />}
+    <GameAccessGate game={kind === 'arcade' ? 'arcade' : 'live-tournament'} inStudio>
+      {kind === 'arcade' ? <ArcadeReports canAuthor={canAuthor} /> : <TournamentReports canAuthor={canAuthor} />}
+    </GameAccessGate>
   </>
 }

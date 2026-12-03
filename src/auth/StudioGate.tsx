@@ -4,7 +4,7 @@ import { LandingPage } from '../landing/LandingPage'
 import { PageLoading } from '../landing/PageLoading'
 import { useUi } from '../ui/UiContext'
 import { StudioAccessDialog } from './StudioAccessDialog'
-import { canAccessStudio } from './studio-access'
+import { canOpenStudio } from './studio-access'
 
 const StudioPage = lazy(() => import('../studio/StudioPage').then((module) => ({ default: module.StudioPage })))
 type State = { status: 'loading' | 'guest' | 'unavailable' } | { status: 'ready'; session: PlaySession }
@@ -16,7 +16,7 @@ export function StudioGate() {
     let active = true
     void playApi.session().then((session) => {
       if (!active) return
-      if (session && !canAccessStudio(session)) { leavePage('/', true); return }
+      if (session && !canOpenStudio(session)) { leavePage('/', true); return }
       setState(session ? { status: 'ready', session } : { status: 'guest' })
     }).catch(() => { if (active) setState({ status: 'unavailable' }) })
     return () => { active = false }

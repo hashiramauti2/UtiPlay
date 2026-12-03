@@ -1,0 +1,81 @@
+.game-visibility-control {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: .65rem;
+}
+
+.game-visibility-control label {
+  display: grid;
+  flex: 1 1 10rem;
+  gap: .35rem;
+  font-size: .9rem;
+  font-weight: 650;
+}
+
+.game-visibility-control select {
+  width: 100%;
+  min-height: 2.6rem;
+  border: 1px solid var(--studio-border, #74768d);
+  border-radius: .6rem;
+  background: var(--studio-surface, #252638);
+  color: var(--studio-text, #fff);
+  padding: .4rem .7rem;
+}
+
+.game-visibility-control p {
+  flex: 1 0 100%;
+  margin: 0;
+  font-size: .85rem;
+}
+
+.game-visibility-on-card {
+  padding: .75rem 1rem 1rem;
+  border-top: 1px solid rgb(255 255 255 / 16%);
+}
+
+.game-visibility-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 1rem;
+}
+
+.game-visibility-list form {
+  padding: .85rem;
+  border: 1px solid var(--studio-border, #74768d);
+  border-radius: .75rem;
+}
+
+
+.arcade-game-card:has(> .game-visibility-control) {
+  display: flex;
+  flex-direction: column;
+}
+
+.arcade-game-card:has(> .game-visibility-control) > :is(a, .arcade-planned-content) {
+  flex: 1;
+  height: auto;
+}
+
+.game-access-notice {
+  display: grid;
+  justify-items: start;
+  gap: 1rem;
+  max-width: 38rem;
+  margin: 2rem auto;
+  padding: 1.4rem;
+  border: 1px solid #34516c;
+  border-radius: 1rem;
+  background: #101e33;
+  color: #eef4ff;
+}
+
+.game-access-notice :is(h1, p) {
+  margin: 0;
+}
+
+.game-access-notice svg {
+  width: 1em;
+  height: 1em;
+  vertical-align: -.12em;
+}

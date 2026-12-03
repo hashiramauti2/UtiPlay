@@ -1,5 +1,14 @@
 export type StudioGame = 'pick-a-side' | 'word-pull' | 'word-search' | 'arcade' | 'language-lab' | 'question-bank'
-export type StudioSection = 'dashboard' | 'games' | 'reports' | 'settings'
+export type StudioSection = 'dashboard' | 'games' | 'reports' | 'settings' | 'game-access'
+
+export const STUDIO_GAME_ACCESS = {
+  'language-lab': 'language-lab',
+  arcade: 'arcade',
+  'word-pull': 'duel-rasi-word-pull',
+  'pick-a-side': 'pick-a-side-camera-quiz',
+  'word-search': 'cari-kata',
+  'question-bank': 'live-tournament',
+} as const satisfies Record<StudioGame, import('../games/game-visibility').ManagedGame>
 
 export const STUDIO_GAMES = [
   { id: 'language-lab', name: 'SpeakQuest', tag: 'Speaking · Listening', description: 'Buat latihan dengar dan bicara dengan level bertahap, respons percakapan, serta pembahasan.', icon: 'mic', launch: '/?game=language-lab' },
@@ -13,7 +22,7 @@ export function readStudioLocation(): { section: StudioSection; game: StudioGame
   const params = new URLSearchParams(window.location.search)
   const section = params.get('section')
   return {
-    section: section === 'reports' ? 'reports' : section === 'settings' ? 'settings' : section === 'dashboard' ? 'dashboard' : params.has('game') || params.has('pack') || section === 'games' ? 'games' : 'dashboard',
+    section: section === 'reports' ? 'reports' : section === 'game-access' ? 'game-access' : section === 'settings' ? 'settings' : section === 'dashboard' ? 'dashboard' : params.has('game') || params.has('pack') || section === 'games' ? 'games' : 'dashboard',
     game: params.get('game') === 'question-bank' ? 'question-bank' : params.get('game') === 'language-lab' ? 'language-lab' : params.get('game') === 'arcade' ? 'arcade' : params.get('game') === 'word-search' ? 'word-search' : params.get('game') === 'word-pull' ? 'word-pull' : 'pick-a-side',
   }
 }

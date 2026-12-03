@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test'
+import { gameVisibilityFixture } from './game-visibility'
 
 const API = process.env.E2E_PLAY_API_BASE_URL || 'http://127.0.0.1:8010'
 export const teacherName = 'Guru UtiPlay dengan Nama Lengkap yang Sangat Panjang'
@@ -37,6 +38,7 @@ export async function mockUi(page: Page, mode: 'teacher' | 'guest' | 'offline' =
     }
     if (path === '/sanctum/csrf-cookie') { await route.fulfill({ status: 204 }); return }
     if (path === '/api/v1/auth/session') { await route.fulfill({ status: mode === 'guest' ? 401 : 200, json: { data: session } }); return }
+    if (path === '/api/v1/utiplay/game-visibility') { await route.fulfill({ json: { data: gameVisibilityFixture() } }); return }
     if (path === '/api/v1/auth/providers') { await route.fulfill({ json: { data: { google: true, uticlass: true } } }); return }
     if (path.endsWith('/my-packs') || path.endsWith('/library')) { await route.fulfill({ json: { data: [pickPack] } }); return }
     if (path === '/api/v1/utiplay/pick-a-side/packs/pick-pack') {

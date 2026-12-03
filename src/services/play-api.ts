@@ -1,3 +1,4 @@
+import type { GameCatalog, GameStatus, ManagedGame } from '../games/game-visibility'
 export type PlaySession = {
   student_profile?: { source: 'maba'; source_record_id: string; name: string; nisn: string | null; class_name: string | null; verified_at: string } | null
   school_student?: { id: string; name: string; class_id: string | null; class_name: string | null } | null
@@ -7,7 +8,7 @@ export type PlaySession = {
   profile_provider?: 'uticlass' | 'google' | 'utiverse' | null
   email: string | null
   status: string
-  capabilities?: { studio: boolean }
+  capabilities?: { studio: boolean; superadmin?: boolean }
   identities: Array<{ provider: string; issuer: string; subject: string; email: string | null }>
   memberships: Array<{
     organization: { id: string; name: string; slug: string; type: string }
@@ -546,6 +547,16 @@ export class PlayApiClient {
     return this.request<T>('/api/v1/utiplay/arcade' + path)
   }
 
+  async gameVisibility(): Promise<GameCatalog> {
+    const payload = await this.request<{ data: GameCatalog }>('/api/v1/utiplay/game-visibility', {}, false, ACCOUNT_CHECK_TIMEOUT_MS, 0)
+    return payload.data
+  }
+
+  async updateGameVisibility(game: ManagedGame, status: GameStatus): Promise<GameCatalog> {
+    const payload = await this.writeCompetition<{ data: GameCatalog }>(`/game-visibility/${game}`, { status }, 'PUT')
+    return payload.data
+  }
+
   async readCompetition<T>(path: string): Promise<T> {
     return this.request<T>('/api/v1/utiplay' + path)
   }
@@ -709,7 +720,7 @@ export class PlayApiClient {
 
         if (allowNoContent && response.status === 204) return null as T
 
-        if ([502, 503, 504].includes(response.status) && attempt < retries) {
+        if ([502, 504].includes(response.status) && attempt < retries) {
           attempt++
           continue
         }
@@ -729,7 +740,7 @@ export class PlayApiClient {
         clearTimeout(timeoutId)
 
         // Do not retry 4xx client/validation/auth errors
-        if (error instanceof PlayApiError && error.status >= 400 && error.status < 500) {
+        if (error instanceof PlayApiError && (error.code === 'game_locked' || error.status >= 400 && error.status < 500)) {
           throw error
         }
 
