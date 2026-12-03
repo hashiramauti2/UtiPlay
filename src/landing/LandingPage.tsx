@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { getGame, type GameMode } from '../games/registry'
 import { AppHeader } from '../ui/AppHeader'
 import { Brand } from '../ui/Brand'
@@ -37,7 +37,14 @@ export function LandingPage({ unknownGame }: { unknownGame: string | null }) {
   useUtiverseSignIn()
   const [headerScrolled, setHeaderScrolled] = useState(false)
 
-  return <div className={`arcade-shell arcade-scrollbar${headerScrolled ? ' arcade-is-scrolled' : ''}`} onScroll={(event) => setHeaderScrolled(event.currentTarget.scrollTop > 16)}>
+  useEffect(() => {
+    const update = () => setHeaderScrolled(window.scrollY > 16)
+    update()
+    window.addEventListener('scroll', update, { passive: true })
+    return () => window.removeEventListener('scroll', update)
+  }, [])
+
+  return <div className={`arcade-shell landing-page arcade-scrollbar${headerScrolled ? ' arcade-is-scrolled' : ''}`}>
     <a className="arcade-skip-link" href="#main-content">Lewati ke konten utama</a>
     <AppHeader current="games" />
 

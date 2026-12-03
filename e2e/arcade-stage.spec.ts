@@ -74,3 +74,66 @@ test('a maximum length challenge title stays readable above the play button on a
   await expect(page.getByRole('button', { name: 'Mainkan', exact: true })).toBeInViewport({ ratio: 1 })
   await expect.poll(() => page.locator('.am-launch').evaluate(root => { const box = root.getBoundingClientRect(); return box.top >= 60 && box.bottom <= innerHeight && root.scrollWidth <= root.clientWidth })).toBe(true)
 })
+
+for (const [width, height] of [[608, 780], [390, 760]]) {
+  test(`locked scheduled launch keeps history in action row and fits 100dvh at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await setup(page)
+    const lockedPack = {
+      ...pack,
+      title: 'KISI-KISI SUMATIF AKHIR INFORMATIKA',
+      questions_count: 50,
+      ruleset: 'arcade.competitive.v6',
+      is_locked: true,
+      opens_at: '2026-12-05T07:00:00+08:00',
+      schedule_status: 'scheduled',
+      my_access: {
+        is_locked: true,
+        schedule_status: 'scheduled',
+        blocked_reason: 'pack_locked',
+        can_start_new: false,
+        can_abandon_and_start: false,
+        max_attempts: null,
+        used_attempts: 0,
+        remaining_attempts: null,
+        extra_attempts: 0,
+        extended_until: null,
+        ongoing_run: null,
+      },
+    }
+    await page.route(API + '/api/v1/utiplay/arcade/catalog/' + pack.id, route => route.fulfill({ json: { data: lockedPack } }))
+    await page.goto(lobby + '&pack=' + pack.id)
+    await expect(page.getByRole('button', { name: 'Sedang dikunci guru', exact: true })).toBeDisabled()
+    await expect(page.locator('.am-stage-header .am-stage-history')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Riwayat belajar', exact: true })).toBeInViewport({ ratio: 1 })
+    await expect(page.getByRole('button', { name: 'Leaderboard', exact: true })).toBeInViewport({ ratio: 1 })
+    await expect(page.getByRole('button', { name: 'Info dan cara main', exact: true })).toBeInViewport({ ratio: 1 })
+    await expect(page.getByText('Tantangan ini sedang dikunci oleh guru. Tunggu hingga dibuka kembali.', { exact: true })).toBeInViewport({ ratio: 1 })
+    await expect.poll(() => page.locator('.am-launch').evaluate(root => { const box = root.getBoundingClientRect(); return box.top >= 50 && box.bottom <= innerHeight + 1 && root.scrollWidth <= root.clientWidth })).toBe(true)
+    await page.screenshot({ path: `test-results/arcade-launch-locked-${width}x${height}.png` })
+  })
+}
+
+test('landing enables native root scroll for pull-to-refresh while other pages keep body locked', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await mockUi(page, 'guest')
+  await page.goto('/')
+  const landingScroll = await page.evaluate(() => ({
+    htmlOverflow: getComputedStyle(document.documentElement).overflowY,
+    htmlOverscroll: getComputedStyle(document.documentElement).overscrollBehaviorY,
+    bodyOverflow: getComputedStyle(document.body).overflowY,
+    scrollHeight: document.documentElement.scrollHeight,
+    innerHeight: window.innerHeight,
+  }))
+  expect(landingScroll.bodyOverflow).toBe('visible')
+  expect(landingScroll.htmlOverscroll).toBe('auto')
+  expect(landingScroll.scrollHeight).toBeGreaterThan(landingScroll.innerHeight)
+
+  await page.evaluate(() => window.scrollTo(0, 120))
+  await expect(page.locator('.arcade-shell')).toHaveClass(/arcade-is-scrolled/)
+
+  await page.route(API + '/api/v1/utiplay/arcade/catalog?**', route => route.fulfill({ json: { data: [], meta: { page: 1, last_page: 1, total: 0, subjects: [] } } }))
+  await page.goto(lobby)
+  expect(await page.evaluate(() => getComputedStyle(document.body).overflowY)).toBe('hidden')
+})

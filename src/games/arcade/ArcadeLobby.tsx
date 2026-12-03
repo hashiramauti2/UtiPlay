@@ -160,7 +160,7 @@ export function ArcadeLobby({ selectedId, onStart, onPractice, onHistory }: { se
               ? `Kesempatan habis (${access.used_attempts}/${access.max_attempts}×)`
               : ''
     const ongoing = access?.ongoing_run ?? null
-    return <ArcadeStage onBack={() => choose(null)} onHistory={onHistory}>
+    return <ArcadeStage onBack={() => choose(null)}>
     <section className={`am-launch${selected.title.length > 70 ? ' am-launch-long-title' : ''}`} aria-label="Siap bermain">
       <div className={`am-launch-art am-challenge-${coverStyle(selected.cover ?? defaultArcadeCover(selected.id)).tone}`} aria-hidden="true"><span className="am-art-orbit" /><ArcadeCoverArt cover={selected.cover ?? defaultArcadeCover(selected.id)} /><span className="am-art-spark am-art-spark-one"><Icon name="spark" /></span><span className="am-art-spark am-art-spark-two"><Icon name="bolt" /></span></div>
       <div className="am-launch-copy">
@@ -231,7 +231,8 @@ export function ArcadeLobby({ selectedId, onStart, onPractice, onHistory }: { se
               </button>
             )
           ) : session === null ? <a className="am-launch-play" href={playLoginUrl()}><Icon name="play" />Masuk &amp; mainkan</a> : <div className="am-account-state"><p role="status">{session ? 'Akunmu belum dapat bermain.' : 'Menyiapkan akun…'}</p><button type="button" className="ui-button" onClick={() => { playApi.refreshSession(); setAttempt((v) => v + 1) }}>Cek akun lagi</button></div>}
-          <button type="button" className="am-stage-secondary" onClick={() => setPopup('ranking')} aria-haspopup="dialog"><Icon name="trophy" />Leaderboard</button>
+          <button type="button" className="am-stage-secondary am-launch-ranking" aria-label="Leaderboard" title="Leaderboard" onClick={() => setPopup('ranking')} aria-haspopup="dialog"><Icon name="trophy" /><span>Leaderboard</span></button>
+          <button type="button" className="am-stage-secondary am-launch-history" aria-label="Riwayat belajar" title="Riwayat belajar" onClick={onHistory}><Icon name="layers" /><span>Riwayat</span></button>
           <button type="button" className="am-stage-help ws-icon-button" aria-label="Info dan cara main" title="Info dan cara main" aria-haspopup="dialog" onClick={() => setPopup('info')}><Icon name="help" /></button>
         </div>
         {session?.status === 'active' && ongoing && !access?.can_abandon_and_start && (
@@ -254,7 +255,6 @@ export function ArcadeLobby({ selectedId, onStart, onPractice, onHistory }: { se
                   : 'Semua kesempatan mengerjakan paket ini sudah terpakai. Hubungi guru jika memerlukan +1 kesempatan.'}
           </p>
         )}
-        <ArcadeHistoryButton onClick={onHistory} />
         {detailError && <p className="am-stage-error" role="alert">{detailError}</p>}
       </div>
     </section>
