@@ -54,8 +54,7 @@
 .am-challenge-card:hover { transform: translateY(-5px); box-shadow: inset 0 2px 1px #fff9, 0 16px 40px var(--cover-glow); }
 .am-challenge-art { height: 146px; position: relative; flex: 0 0 auto; }
 .am-challenge-art > .am-cover-art { border-radius: 20px 20px 0 0; }
-.am-challenge-art .am-cover-sprite { width: 170px; height: 170px; top: 44%; filter: drop-shadow(0 8px 12px #00144b33); }
-.am-challenge-art .am-cover-calculator, .am-challenge-art .am-cover-cards { top: 58%; }
+.am-challenge-art .am-cover-sprite { width: 154px; height: 154px; max-width: none; filter: drop-shadow(0 8px 12px #00144b33); }
 .am-card-letter, .am-card-ranking { position: absolute; display: grid; place-items: center; top: 15px; width: 40px; height: 44px; border-radius: 17px; color: #fff; background: color-mix(in srgb, var(--cover-bright), white 16%); border: 1px solid #ffffff44; box-shadow: inset 0 1px 2px #fff4; }
 .am-card-letter { left: 15px; font-weight: 900; font-size: 1.5rem; }
 .am-card-ranking { right: 12px; width: 32px; height: 32px; top: 16px; border-radius: 50%; background: #0413306b; cursor: pointer; }
@@ -157,8 +156,8 @@
   .am-subjects button { min-height: 44px; padding-inline: 13px; }
   .am-catalog { gap: 12px; }
   .am-challenge-card { border-radius: 16px; }
-  .am-challenge-art { height: 82px; }
-  .am-challenge-art .am-cover-sprite { width: 104px; height: 104px; top: 50%; }
+  .am-challenge-art { height: 88px; }
+  .am-challenge-art .am-cover-sprite { width: 88px; height: 88px; }
   .am-card-letter { display: none; }
   .am-card-ranking { width: 44px; height: 44px; top: 4px; right: 4px; background: #0413309c; }
   .am-challenge-body { padding: 8px 8px 10px; }

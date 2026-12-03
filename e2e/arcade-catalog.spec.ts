@@ -75,9 +75,30 @@ for (const width of [1440, 768, 390, 320]) test(`published pack titles and count
   await expect(page.getByRole('list', { name: 'Paket tantangan Arcade' }).locator('li')).toHaveCount(4)
   await expect(page.getByRole('heading', { name: titles[0], exact: true })).toBeVisible()
   await expect(page.getByText('12 soal', { exact: false })).toBeVisible()
-  const layout = await page.locator('.am-hub-shell').evaluate((shell) => ({ fits: shell.scrollWidth <= shell.clientWidth, columns: getComputedStyle(shell.querySelector('.am-catalog')!).gridTemplateColumns.split(' ').length }))
+  const layout = await page.locator('.am-hub-shell').evaluate((shell) => ({
+    fits: shell.scrollWidth <= shell.clientWidth,
+    columns: getComputedStyle(shell.querySelector('.am-catalog')!).gridTemplateColumns.split(' ').length,
+    sprites: Array.from(shell.querySelectorAll<HTMLElement>('.am-challenge-art')).map((art) => {
+      const artBox = art.getBoundingClientRect()
+      const sprite = art.querySelector<HTMLElement>('.am-cover-sprite')!
+      const spriteBox = sprite.getBoundingClientRect()
+      return {
+        square: Math.abs(spriteBox.width - spriteBox.height) <= 1,
+        artHeight: Math.round(artBox.height),
+        spriteHeight: Math.round(spriteBox.height),
+        centerOffsetX: Math.abs((spriteBox.left + spriteBox.right) / 2 - (artBox.left + artBox.right) / 2),
+        centerOffsetY: Math.abs((spriteBox.top + spriteBox.bottom) / 2 - (artBox.top + artBox.bottom) / 2),
+      }
+    }),
+  }))
   expect(layout.fits).toBe(true)
   expect(layout.columns).toBe(width === 1440 ? 4 : width === 320 ? 1 : 2)
+  for (const sprite of layout.sprites) {
+    expect(sprite.square).toBe(true)
+    expect(sprite.spriteHeight).toBeLessThanOrEqual(width <= 600 ? sprite.artHeight : sprite.artHeight + 10)
+    expect(sprite.centerOffsetX).toBeLessThanOrEqual(sprite.spriteHeight * 0.08)
+    expect(sprite.centerOffsetY).toBeLessThanOrEqual(sprite.spriteHeight * 0.14)
+  }
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.screenshot({ path: `test-results/arcade-catalog-${width}.png` })
   if (width <= 768) {
