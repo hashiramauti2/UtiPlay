@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { QUESTION_LABELS, type QuestionType } from '../games/arcade/engine'
 import { GameDialog } from '../games/shared/GameDialog'
 import { Icon } from '../ui/Icon'
@@ -27,31 +27,24 @@ function questionProblem(question: ArcadeQuestionDraft) {
   try { packOf({ id: 'editor-check', revision: 1, title: 'Periksa soal', description: '', questions: [question] }); return '' }
   catch (error) { return error instanceof Error ? error.message.replace(/^Periksa soal 1:\s*/, '') : 'Periksa isian soal.' }
 }
-function questionSummary(q: ArcadeQuestionDraft) {
-  if (['multiple-choice', 'true-false', 'image-quiz', 'audio-quiz'].includes(q.type)) return q.prompt
-  if (q.type === 'word-search') return q.words.replace(/\n/g, ' · ')
-  if (q.type === 'memory' || q.type === 'matching') return q.pairs.replace(/\|/g, ' ↔ ').replace(/\n/g, ' · ')
-  if (q.type === 'grouping') return q.groups.replace(/\|/g, ': ').replace(/\n/g, ' · ')
-  return q.sentence.replace(/\*/g, '')
-}
-
 export function ArcadeQuestionWorkspace({ draft, onChange, selectedId, onSelect, update, move, remove, busy, onAudioBusy, onPreview, onPhonePreview }: Props) {
-  const [search, setSearch] = useState('')
   const [adding, setAdding] = useState(false)
   const [propertiesOpen, setPropertiesOpen] = useState(false)
   const wide = useSyncExternalStore(subscribeViewport, wideViewport)
   const selectedButton = useRef<HTMLButtonElement>(null)
+  const canvasScroll = useRef<HTMLDivElement>(null)
   const selectedIndex = Math.max(0, draft.questions.findIndex(q => q.id === selectedId))
   const q = draft.questions[selectedIndex]
   const issues = useMemo(() => draft.questions.map(questionProblem), [draft.questions])
-  const query = search.trim().toLocaleLowerCase('id')
-  const filtered = draft.questions.map((question, index) => ({ question, index })).filter(({ question }) => !query || `${question.title} ${questionSummary(question)} ${QUESTION_LABELS[question.type]}`.toLocaleLowerCase('id').includes(query))
-  useEffect(() => { selectedButton.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }, [q?.id])
+  useLayoutEffect(() => {
+    if (canvasScroll.current) canvasScroll.current.scrollTop = 0
+    selectedButton.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [q?.id])
   const add = (type: QuestionType) => {
     if (busy || draft.questions.length >= 50) return
     const next = { ...newArcadeQuestion(type), title: `Tantangan ${draft.questions.length + 1}` }
     onChange({ ...draft, questions: [...draft.questions, next] })
-    setSearch(''); setAdding(false); onSelect(next.id)
+    setAdding(false); onSelect(next.id)
   }
   if (!q) return <section className="arcade-question-empty" aria-label="Kanvas soal Arcade">
     <Icon name="spark" />
@@ -65,7 +58,7 @@ export function ArcadeQuestionWorkspace({ draft, onChange, selectedId, onSelect,
     if (busy || draft.questions.length >= 50) return
     const id = crypto.randomUUID()
     onChange({ ...draft, questions: [...draft.questions.slice(0, selectedIndex + 1), { ...q, id }, ...draft.questions.slice(selectedIndex + 1)] })
-    setSearch(''); onSelect(id)
+    onSelect(id)
   }
   const properties = <fieldset className="arcade-properties-fields" disabled={busy}>
     <legend className="arcade-editor-sr-only">Pengaturan soal {selectedIndex + 1}</legend>
@@ -74,20 +67,35 @@ export function ArcadeQuestionWorkspace({ draft, onChange, selectedId, onSelect,
   </fieldset>
   return <div className="arcade-question-workspace">
     <aside className="arcade-question-sidebar" aria-label="Koleksi soal Arcade">
-      <div className="arcade-question-list-heading"><div><span className="arcade-editor-eyebrow">KOLEKSI SOAL</span><h3>Soal <span>{draft.questions.length}/50</span></h3></div><Icon name="layers" /></div>
-      <div className="arcade-rail-search"><Icon name="search" /><input aria-label="Cari soal Arcade" placeholder="Cari soal…" value={search} onChange={event => setSearch(event.target.value)} /></div>
-      <nav className="studio-question-picker" aria-label="Daftar soal Arcade"><ol>{filtered.map(({ question: item, index }) => <li key={item.id}><button type="button" ref={item.id === q.id ? selectedButton : undefined} aria-label={`Buka soal ${index + 1} · ${QUESTION_LABELS[item.type]}`} aria-current={item.id === q.id ? 'step' : undefined} disabled={busy} onClick={() => onSelect(item.id)}>
-        <span className="arcade-mini-top"><strong>{index + 1}</strong><span>{QUESTION_LABELS[item.type]}</span>{issues[index] && <Icon name="alert" />}</span>
-        <span className="arcade-mini-body"><span className={'arcade-mini-icon arcade-type-' + item.type}><Icon name={ARCADE_EDITOR_TYPES[item.type].icon} /></span><span>{questionSummary(item) || 'Isi tantanganmu…'}</span></span>
-        <span className="arcade-mini-title">{item.title || 'Soal tanpa judul'}</span>
-        <span className="arcade-mini-foot"><span><Icon name="clock" />{!draft.flow || draft.flow.mode === 'learn' ? `${item.seconds || '—'} dtk` : draft.flow.mode === 'sprint' ? 'Sprint' : 'Per Babak'}</span><span>{issues[index] ? 'Periksa isian' : 'Siap'}</span></span>
-      </button></li>)}</ol></nav>
-      {!filtered.length && <p className="arcade-rail-empty">Tidak ada soal yang cocok.</p>}
-      <button type="button" className="studio-button studio-button-primary arcade-add-question" aria-label="Tambah soal" aria-haspopup="dialog" disabled={busy || draft.questions.length >= 50} onClick={() => setAdding(true)}><Icon name="plus" /><span>Tambah soal</span></button>
+      <div className="arcade-question-list-heading"><h3>Soal <span>{draft.questions.length}/50</span></h3></div>
+      <nav className="arcade-question-numbers" aria-label="Daftar soal Arcade">
+        <ol>{draft.questions.map((item, index) => {
+          const current = item.id === q.id
+          const complete = !issues[index]
+          const label = `Buka soal ${index + 1} · ${complete ? 'Lengkap' : 'Perlu diperiksa'}`
+          return <li key={item.id}><button
+            type="button"
+            ref={current ? selectedButton : undefined}
+            aria-label={label}
+            aria-current={current ? 'step' : undefined}
+            title={item.title ? `${label} · ${item.title}` : label}
+            data-complete={complete}
+            disabled={busy}
+            onClick={() => onSelect(item.id)}
+          >{index + 1}</button></li>
+        })}</ol>
+      </nav>
+      <div className="arcade-question-sidebar-footer">
+        <div className="arcade-question-legend">
+          <span><i data-complete="true" aria-hidden="true" />Lengkap</span>
+          <span><i data-complete="false" aria-hidden="true" />Perlu diperiksa</span>
+        </div>
+        <button type="button" className="studio-button studio-button-primary arcade-add-question" aria-label="Tambah soal" aria-haspopup="dialog" disabled={busy || draft.questions.length >= 50} onClick={() => setAdding(true)}><Icon name="plus" /><span>Tambah soal</span></button>
+      </div>
     </aside>
     <section className="arcade-question-main" aria-label="Kanvas soal Arcade">
-      <div className="arcade-question-toolbar"><div><span className="arcade-editor-eyebrow">RUANG KREASIMU</span><h3>Soal {selectedIndex + 1}</h3></div><div className="arcade-canvas-actions"><select aria-label="Lompat ke soal Arcade" value={q.id} disabled={busy} onChange={event => onSelect(event.target.value)}>{draft.questions.map((question, index) => <option key={question.id} value={question.id}>Soal {index + 1}</option>)}</select><button type="button" className="studio-button" aria-label="Soal sebelumnya" disabled={busy || selectedIndex === 0} onClick={() => onSelect(draft.questions[selectedIndex - 1].id)}><Icon name="arrowLeft" /></button><button type="button" className="studio-button" aria-label="Soal berikutnya" disabled={busy || selectedIndex === draft.questions.length - 1} onClick={() => onSelect(draft.questions[selectedIndex + 1].id)}><Icon name="arrowRight" /></button><button type="button" className="studio-button arcade-properties-toggle" aria-label="Properti soal" aria-haspopup="dialog" disabled={busy} onClick={() => setPropertiesOpen(true)}><Icon name="settings" /><span>Properti soal</span></button></div></div>
-      <div className="arcade-canvas-scroll">
+      <div className="arcade-question-toolbar"><h3>Soal {selectedIndex + 1}</h3><div className="arcade-canvas-actions"><button type="button" className="studio-button" aria-label="Soal sebelumnya" disabled={busy || selectedIndex === 0} onClick={() => onSelect(draft.questions[selectedIndex - 1].id)}><Icon name="arrowLeft" /></button><button type="button" className="studio-button" aria-label="Soal berikutnya" disabled={busy || selectedIndex === draft.questions.length - 1} onClick={() => onSelect(draft.questions[selectedIndex + 1].id)}><Icon name="arrowRight" /></button><button type="button" className="studio-button arcade-properties-toggle" aria-label="Properti soal" aria-haspopup="dialog" disabled={busy} onClick={() => setPropertiesOpen(true)}><Icon name="settings" /><span>Properti soal</span></button></div></div>
+      <div className="arcade-canvas-scroll" ref={canvasScroll}>
         <fieldset className="am-editor-question arcade-question-canvas" id="arcade-question-editor" tabIndex={-1} disabled={busy}>
           <legend className="arcade-editor-sr-only">Isi soal {selectedIndex + 1}</legend>
           <div className="arcade-canvas-meta"><span><Icon name={ARCADE_EDITOR_TYPES[q.type].icon} />{QUESTION_LABELS[q.type]}</span><div className="arcade-canvas-preview-actions">{onPhonePreview && <button id="arcade-question-phone-preview" type="button" className="studio-button" aria-label="Pratinjau soal ini di HP" onClick={() => onPhonePreview(q.id)} disabled={busy}><Icon name="smartphone" /><span>Coba di HP</span></button>}<button id="arcade-question-preview" type="button" className="studio-button" aria-label="Pratinjau soal ini" onClick={() => onPreview(q.id)} disabled={busy}><Icon name="play" /><span>Coba soal</span></button></div></div>

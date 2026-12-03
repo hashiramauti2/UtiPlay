@@ -13,7 +13,7 @@
 .arcade-info-layout { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(300px, 1fr); gap: 22px; align-items: start; }
 .arcade-info-main, .arcade-review-main { display: grid; gap: 22px; min-width: 0; }
 .arcade-editor-card { min-width: 0; padding: 22px; border: 1px solid #28465d; border-radius: 16px; background: #0a1c2c; }
-.arcade-editor-card h3, .arcade-question-list-heading h3 { margin: 0; font-size: 16px; }
+.arcade-editor-card h3 { margin: 0; font-size: 16px; }
 .arcade-editor-card > .studio-help { margin: 8px 0 20px; }
 .arcade-editor .studio-help { font-size: 12px; line-height: 1.65; color: #9ab0c5; }
 .arcade-editor-card > .studio-field + .studio-field, .arcade-editor-card > .studio-field-row { margin-top: 18px; }
@@ -29,17 +29,6 @@
 .arcade-info-layout .am-cover-preview-art { height: 100px; }
 .arcade-info-layout .am-cover-option-art, .arcade-info-layout .am-cover-option-art .am-cover-sprite { height: 60px; width: 100%; }
 .arcade-question-workspace { display: grid; grid-template-columns: 248px minmax(0, 1fr); gap: 24px; align-items: start; }
-.arcade-question-sidebar { position: sticky; top: 106px; min-width: 0; padding: 16px; border: 1px solid #28465d; border-radius: 14px; background: #07192b; }
-.arcade-question-sidebar .studio-question-picker { margin: 0; }
-.arcade-question-list-heading { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.arcade-question-list-heading > span { color: #9ab0c5; font-size: 12px; white-space: nowrap; }
-.arcade-question-sidebar .studio-question-picker ol { grid-template-columns: minmax(0, 1fr); max-height: min(44vh, 440px); margin: 12px -4px; padding: 4px; }
-.arcade-question-sidebar .studio-question-picker button { min-height: 60px; }
-.arcade-question-sidebar .studio-question-picker button[aria-current] { border-color: #32d6ec; background: #103544; }
-.arcade-question-sidebar .studio-question-picker button > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.arcade-question-sidebar .studio-question-picker strong { display: grid; place-items: center; height: 28px; border-radius: 7px; background: #163347; font-size: 12px; }
-.arcade-add-question { display: grid; gap: 10px; padding-top: 14px; border-top: 1px solid #28465d; }
-.arcade-add-question .studio-button { justify-content: center; width: 100%; margin: 0; }
 .arcade-question-main { min-width: 0; }
 .arcade-question-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .arcade-question-toolbar > span { color: #8faec4; font-size: 11px; font-weight: 800; letter-spacing: .1em; }
@@ -89,11 +78,6 @@
   .arcade-editor-tabs small, .arcade-step-count { display: none; }
   .arcade-step-number { flex-basis: auto; width: 26px; height: 26px; }
   .arcade-question-workspace, .arcade-review-layout { grid-template-columns: minmax(0, 1fr); gap: 18px; }
-  .arcade-question-sidebar { position: static; padding: 12px; }
-  .arcade-question-sidebar .studio-question-picker ol { grid-template-columns: repeat(2, minmax(0, 1fr)); max-height: 148px; }
-  .arcade-question-sidebar .studio-question-picker button { min-height: 58px; gap: 6px; padding: 8px; }
-  .arcade-add-question { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
-  .arcade-add-question .studio-button { min-height: 42px; padding-inline: 10px; }
   .arcade-question-metadata { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .arcade-editor .arcade-choice-builder { grid-template-columns: minmax(0, 1fr); }
   .arcade-question-metadata > .studio-field:nth-child(2) { grid-column: auto; }

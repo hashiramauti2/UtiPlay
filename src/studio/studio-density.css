@@ -83,9 +83,6 @@
 .studio-is-compact .arcade-editor-card > .studio-field-row { margin-top: 10px; }
 .studio-is-compact :is(.arcade-info-layout, .arcade-info-main, .arcade-review-layout) { gap: 12px; }
 .studio-is-compact .arcade-question-sidebar { padding: 10px 8px; }
-.studio-is-compact .arcade-question-list-heading { padding-bottom: 8px; }
-.studio-is-compact .arcade-question-sidebar .studio-question-picker ol { gap: 6px; }
-.studio-is-compact .arcade-question-sidebar .studio-question-picker button { min-height: 96px; gap: 5px; padding: 8px; }
 .studio-is-compact .arcade-question-toolbar { padding: 8px 14px; }
 .studio-is-compact .arcade-editor .arcade-question-canvas { padding: 14px; }
 .studio-is-compact .arcade-canvas-hint { margin: 6px 0 10px; }
