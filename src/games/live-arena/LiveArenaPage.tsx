@@ -138,7 +138,9 @@ function LiveSetup({ session, battle, onEnter }: { session: PlaySession; battle:
       </div>
     </section> : canHost ? <LiveArenaModePicker value={mode} disabled={busy} onChange={chooseMode} />
       : <section className="live-panel arena-account"><div><h2>Gabung ke arena kelas</h2><p>Gunakan PIN atau scan QR dari gurumu.</p></div><a className="ui-button ui-button-primary" href="/join"><Icon name="scan" />Gabung permainan</a></section>}
-    {battle && duel === 'public' && <section className="arena-settings" aria-label="Tantangan publik"><BattlePublicLobby onEnter={onEnter} /></section>}
+    {battle && duel === 'public' && <GameDialog title="Battle publik" onClose={() => setDuel(null)}>
+      <div className="battle-public-dialog"><BattlePublicLobby onEnter={onEnter} /></div>
+    </GameDialog>}
     {packMode && settingsOpen && <GameDialog title={packMode === 'battle-private' ? 'Siapkan duel privat' : 'Siapkan ' + LIVE_MODE_LABELS[packMode]} onClose={() => setSettingsOpen(false)}>
       <div className="live-panel arena-settings arena-settings-dialog">
         {loading ? <p role="status" className="live-loading-status"><Icon name="refresh" />Memuat paket soal…</p> : <form onSubmit={event => { event.preventDefault(); void submit() }}>

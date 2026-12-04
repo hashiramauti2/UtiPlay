@@ -56,6 +56,11 @@
 .arena-settings-dialog .live-field-control select { width: auto; min-width: 170px; min-height: 42px; }
 .arena-settings-dialog .live-field-suffix { color: #7f9cc0; font-size: 12px; font-weight: 800; }
 .arena-settings-dialog .live-field-limit { color: #8faecf; font-size: 11px; }
+.game-dialog:has(.battle-public-dialog) { width: min(780px, calc(100% - 24px)); }
+.game-dialog:has(.battle-public-dialog) .game-dialog-body { white-space: normal; }
+.game-dialog .battle-public-dialog .battle-public.live-panel { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.game-dialog .battle-public-dialog .battle-public > h2 { display: none; }
+.game-dialog .battle-public-dialog .battle-public .live-setup-grid { margin-top: 14px; }
 .arena-account, .arena-tournament { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
 .arena-account > div, .arena-tournament > div:first-child { flex: 1 1 16rem; }
 .arena-account p, .arena-tournament p { margin: 4px 0 0; }
