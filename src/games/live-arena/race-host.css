@@ -27,17 +27,7 @@
 .race-stale { display: flex; align-items: center; gap: 8px; color: #ffe2a2; }
 .race-projector-footer { justify-content: flex-end; border-bottom: 0; border-top: 1px solid #355268; }
 .race-projector-footer:empty { display: none; }
-.race-lobby-stage { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: clamp(12px, 3vw, 30px); align-items: start; }
-.race-join-tile, .race-roster { padding: clamp(14px, 3vw, 28px); border: 1px solid var(--race-line); border-radius: 19px; background: #0c2138; }
-.race-join-tile { display: grid; justify-items: center; gap: 14px; text-align: center; }
-.race-join-tile h1 { font-size: clamp(1.28rem, 2.4vw, 2rem); }
-.race-join-tile img { width: clamp(120px, 30vh, 285px); height: auto; border-radius: 12px; background: white; }
-.race-join-tile .live-pin-display { margin: 0; color: var(--race-mint); font-size: clamp(1.8rem, 4vw, 3.6rem); }
-.race-roster h2, .race-section-heading h2 { display: flex; align-items: center; gap: 9px; font-size: clamp(1.12rem, 2vw, 1.65rem); }
-.race-roster h2 + p { margin-top: 12px; color: #b8d3e3; }
-.race-roster ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; list-style: none; padding: 0; margin: 14px 0 0; }
-.race-roster li { display: flex; align-items: center; gap: 7px; min-width: 0; padding: 8px; border-radius: 8px; background: #183450; overflow-wrap: anywhere; }
-.race-roster li .ui-icon { width: 16px; height: 16px; color: var(--race-mint); }
+.race-section-heading h2 { display: flex; align-items: center; gap: 9px; font-size: clamp(1.12rem, 2vw, 1.65rem); }
 .race-countdown { flex: 1; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 20px 0; text-align: center; }
 .race-countdown h1 { font-size: clamp(1.3rem, 4vw, 3rem); }
 .race-countdown strong {
@@ -328,7 +318,6 @@
   .race-projector-header { flex-wrap: wrap; gap: 8px; }
   .race-projector-actions { flex-wrap: wrap; }
   .race-projector-actions .ui-button { padding: 6px 8px; font-size: .8rem; }
-  .race-lobby-stage { grid-template-columns: minmax(0, 1fr); }
   .race-board-grid { column-gap: 6px; }
   .race-board-grid > li { grid-template-columns: auto minmax(0, 1fr) auto; padding: 2px 5px; gap: 5px; border-radius: 10px; }
   .race-projector-playing .race-board-grid > li { grid-template-columns: auto minmax(0, 1fr) auto; padding: 2px 5px; gap: 5px; border-radius: 10px; }

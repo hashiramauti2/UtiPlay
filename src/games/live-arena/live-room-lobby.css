@@ -1,0 +1,179 @@
+.live-host-lobby .race-projector-main {
+  container-type: size;
+  scrollbar-gutter: auto;
+}
+
+.live-host-lobby-grid {
+  display: grid;
+  grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+  gap: clamp(12px, 2.5vw, 30px);
+  align-items: start;
+}
+
+.live-host-lobby-invite,
+.live-host-lobby-players {
+  min-width: 0;
+  padding: clamp(12px, 3cqh, 28px) clamp(12px, 2.4vw, 28px);
+  border: 1px solid var(--race-line);
+  border-radius: 20px;
+  background: #0c2138;
+}
+
+.live-host-lobby-invite {
+  display: grid;
+  justify-items: center;
+  gap: clamp(8px, 2cqh, 14px);
+  text-align: center;
+}
+
+.live-host-lobby-invite h1 { font-size: clamp(1.25rem, 2.6vw, 2rem); }
+.live-host-lobby-invite img { width: min(100%, clamp(100px, 42cqh, 285px)); height: auto; border-radius: 12px; background: white; }
+.live-host-lobby-invite .live-pin-display {
+  max-width: 100%;
+  margin: 0;
+  padding: clamp(5px, 1.4cqh, 12px) clamp(9px, 2vw, 20px);
+  color: var(--race-mint);
+  font-size: clamp(1.55rem, min(5vw, 12cqh), 3.6rem);
+  line-height: 1.2;
+}
+
+.live-host-lobby-players {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-block-size: max(9rem, 100cqh);
+}
+.live-host-lobby-players h2 { display: flex; align-items: center; gap: 9px; font-size: clamp(1.05rem, 2.3vw, 1.65rem); }
+.live-lobby-roster-scroll { min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.live-lobby-empty { color: #b8d3e3; }
+.live-host-lobby .live-lobby-start-note { margin-right: auto; color: #b8d3e3; font-size: .9rem; }
+.live-host-lobby .race-projector-footer .ui-button:disabled { opacity: .58; cursor: not-allowed; }
+.live-lobby-help { gap: 7px; }
+
+.live-lobby-roster {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.live-lobby-roster li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #183450;
+  overflow-wrap: anywhere;
+}
+.live-lobby-roster li .ui-icon { width: 16px; height: 16px; color: #98ffe2; }
+
+.game-viewport.live-student-lobby {
+  --student-accent: #7ae9ff;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  background:
+    radial-gradient(ellipse at 50% 29%, color-mix(in srgb, var(--student-accent) 13%, transparent), transparent 65%),
+    radial-gradient(ellipse at 80% 100%, #24234d, transparent 61%), #081425;
+}
+.game-viewport.live-student-lobby-battle-royale { --student-accent: #ffcf70; }
+.game-viewport.live-student-lobby-boss-raid { --student-accent: #82efb6; }
+.game-viewport.live-student-lobby-live-quiz { --student-accent: #c5baff; }
+
+.live-student-lobby-header,
+.live-student-lobby-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right));
+  background: #081727e8;
+}
+.live-student-lobby-header { padding-block: max(8px, env(safe-area-inset-top)) 8px; border-bottom: 1px solid #314d65; }
+.live-student-lobby-header .brand-image { width: clamp(90px, 16vw, 132px); height: auto; }
+.live-student-lobby-footer {
+  justify-content: center;
+  padding-block: 3px max(3px, env(safe-area-inset-bottom));
+  border-top: 1px solid #314d65;
+}
+.live-student-lobby-footer a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: #c5dced; font-weight: 700; }
+
+.live-student-lobby-main {
+  display: grid;
+  justify-items: center;
+  align-content: safe center;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: clamp(10px, 3dvh, 28px) max(12px, env(safe-area-inset-left)) clamp(10px, 3dvh, 28px) max(12px, env(safe-area-inset-right));
+}
+.live-student-lobby-card {
+  width: min(100%, 540px);
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+  gap: clamp(7px, 1.5dvh, 13px);
+  padding: clamp(14px, 4dvh, 32px) clamp(13px, 4vw, 32px);
+  border: 1px solid color-mix(in srgb, var(--student-accent) 38%, #20354b);
+  border-radius: clamp(17px, 4vw, 28px);
+  text-align: center;
+  background: radial-gradient(ellipse at 50% 0, color-mix(in srgb, var(--student-accent) 13%, transparent), transparent 61%), #0c2036;
+  box-shadow: 0 12px 35px #030b16a0;
+}
+.live-student-lobby-emblem {
+  display: grid;
+  place-items: center;
+  width: clamp(44px, 10dvh, 72px);
+  aspect-ratio: 1;
+  border: 1px solid currentColor;
+  border-radius: 25%;
+  background: color-mix(in srgb, var(--student-accent) 12%, #0c2036);
+  color: var(--student-accent);
+}
+.live-student-lobby-emblem .ui-icon { width: 56%; height: 56%; }
+.live-student-lobby-card h1 { font-size: clamp(1.25rem, 5vw, 2rem); line-height: 1.15; }
+.live-student-lobby-title { color: #c5d9ed; overflow-wrap: anywhere; }
+.live-student-lobby-status {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 9px;
+  border-radius: 12px;
+  background: #081627;
+  color: #c9dcee;
+}
+.live-student-lobby-member { display: flex; align-items: center; justify-content: center; gap: 6px; overflow-wrap: anywhere; }
+.live-student-lobby-member .ui-icon { color: #87ffbf; width: 1.05em; height: 1.05em; }
+.live-student-lobby-details { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 18px; }
+.live-student-lobby-details > span { color: #c3d1e5; font-size: .86rem; }
+.live-student-lobby-details > span strong { color: var(--student-accent); letter-spacing: .07em; }
+.live-student-lobby-details .ui-button { gap: 6px; }
+
+@media (max-width: 700px) {
+  .live-host-lobby-grid { grid-template-columns: minmax(0, 1fr); }
+  .live-host-lobby-invite { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .live-host-lobby-invite h1, .live-host-lobby-invite p { grid-column: 1 / -1; }
+  .live-host-lobby-invite img { width: clamp(72px, 27vw, 138px); }
+  .live-host-lobby .race-projector-actions { flex-basis: 100%; }
+  .live-host-lobby .race-projector-footer { justify-content: center; }
+  .live-host-lobby .race-projector-footer .ui-button { min-height: 38px; padding-inline: 8px; font-size: .83rem; }
+  .live-host-lobby .live-lobby-start-note { width: 100%; margin: 0; text-align: center; }
+}
+
+@media (max-height: 430px) {
+  .live-student-lobby-main { padding-block: 5px; }
+  .live-student-lobby-card { gap: 5px; padding-block: 7px; }
+  .live-student-lobby-emblem { display: none; }
+  .live-student-lobby-header { padding-block: max(3px, env(safe-area-inset-top)) 3px; }
+  .live-student-lobby-status { padding: 6px; }
+}
+
+@media (max-height: 500px) {
+  .live-host-lobby-invite { gap: 6px; padding-block: 10px; }
+}
+
+@media (max-width: 390px) {
+  .live-lobby-roster { grid-template-columns: minmax(0, 1fr); }
+}

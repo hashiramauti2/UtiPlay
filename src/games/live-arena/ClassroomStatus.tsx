@@ -1,11 +1,11 @@
 import type { LiveSnapshot } from '../../services/live-api'
 import { Icon } from '../../ui/Icon'
+import { CLASSROOM_RULES, type LiveArenaMode } from './game-definition'
 import { LiveResultBanner, LiveRulebook } from './LiveVisuals'
 
-export function ClassroomRules({ mode }: { mode: LiveSnapshot['mode'] }) {
-  if (mode === 'battle-royale') return <LiveRulebook><p className="live-rules">Tiga nyawa. Salah atau tidak menjawab mengurangi satu nyawa saat pembahasan dibuka. Peserta gugur dapat menjawab sebagai latihan, tanpa menambah skor kompetitif. Satu survivor menang; saat soal habis, nyawa lalu skor menentukan pemenang. Nilai sama menjadi pemenang bersama. Jika semuanya gugur bersamaan, skor kompetitif menentukan hasil. Tanpa power-up; jeda guru berlaku untuk semua.</p></LiveRulebook>
-  if (mode === 'boss-raid') return <LiveRulebook><p className="live-rules">Kerja sama kelas: satu jawaban benar menyumbang satu damage saat pembahasan dibuka. Target boss = pembulatan ke atas 60% dari jumlah peserta × jumlah soal, minimal satu; dibekukan saat mulai. Semua peserta mendapat waktu pada ronde yang sama. Kelas menang ketika target tercapai, atau boss bertahan saat soal habis/guru mengakhiri sesi. Tidak ada ranking versus atau power-up. Jeda guru berlaku untuk semua.</p></LiveRulebook>
-  return null
+export function ClassroomRules({ mode }: { mode: LiveArenaMode }) {
+  const rules = CLASSROOM_RULES[mode]
+  return rules ? <LiveRulebook><p className="live-rules">{rules}</p></LiveRulebook> : null
 }
 
 export function ClassroomStatus({ snapshot }: { snapshot: LiveSnapshot }) {
