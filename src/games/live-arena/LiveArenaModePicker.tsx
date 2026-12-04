@@ -27,6 +27,7 @@ export function LiveArenaModePicker({ value, disabled, onChange }: {
         className={'arena-mode-card arena-mode-' + mode.id}
         style={{ '--arena-accent': mode.color } as CSSProperties}
         aria-pressed={value === mode.id}
+        aria-haspopup="dialog"
         aria-label={LIVE_MODE_LABELS[mode.id]}
         aria-describedby={'arena-description-' + mode.id}
         disabled={disabled}

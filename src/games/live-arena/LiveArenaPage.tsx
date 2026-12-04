@@ -82,6 +82,7 @@ function LiveSetup({ session, battle, onEnter }: { session: PlaySession; battle:
   const canHost = canAccessStudio(session)
   const [mode, setMode] = useState<LiveArenaMode | null>(known && !battle ? 'live-quiz' : null)
   const [duel, setDuel] = useState<'private' | 'public' | null>(known && battle ? 'private' : null)
+  const [settingsOpen, setSettingsOpen] = useState(Boolean(known))
   const packMode = battle ? duel === 'private' ? 'battle-private' : null : canHost ? mode : null
   const [raceSeconds, setRaceSeconds] = useState(900)
   const [loading, setLoading] = useState(true)
@@ -103,22 +104,13 @@ function LiveSetup({ session, battle, onEnter }: { session: PlaySession; battle:
     return () => { alive = false }
   }, [known, attempt, packMode])
   const pack = packs.find(item => item.id === selected)
-  const settings = useRef<HTMLElement>(null)
-  const revealSettings = () => {
-    requestAnimationFrame(() => {
-      const panel = settings.current
-      if (!panel) return
-      const bounds = panel.getBoundingClientRect()
-      if (bounds.top > window.innerHeight - 90 || bounds.top < 0) panel.scrollIntoView({ block: 'start' })
-    })
-  }
   const chooseDuel = (choice: 'private' | 'public') => {
     if (duel !== choice) { setError(''); setLoading(true); setDuel(choice) }
-    revealSettings()
+    if (choice === 'private') setSettingsOpen(true)
   }
   const chooseMode = (choice: LiveArenaMode) => {
     if (mode !== choice) { setError(''); setLoading(true); setMode(choice) }
-    revealSettings()
+    setSettingsOpen(true)
   }
   const submit = async () => {
     if (busy || loading || !pack?.compatible || !packMode || (!battle && (capacity < 1 || capacity > maxCapacity))) return
@@ -147,9 +139,9 @@ function LiveSetup({ session, battle, onEnter }: { session: PlaySession; battle:
       </div>
     </section> : canHost ? <LiveArenaModePicker value={mode} disabled={busy} onChange={chooseMode} />
       : <section className="live-panel arena-account"><div><h2>Gabung ke arena kelas</h2><p>Gunakan PIN atau scan QR dari gurumu.</p></div><a className="ui-button ui-button-primary" href="/join"><Icon name="scan" />Gabung permainan</a></section>}
-    {battle && duel === 'public' && <section className="arena-settings" ref={settings} aria-label="Tantangan publik"><BattlePublicLobby onEnter={onEnter} /></section>}
-    {packMode && <section className="live-panel arena-settings" ref={settings} aria-labelledby="arena-settings-title">
-        <h2 id="arena-settings-title"><Icon name={battle ? 'bolt' : 'settings'} />{packMode === 'battle-private' ? 'Siapkan duel privat' : 'Siapkan ' + LIVE_MODE_LABELS[packMode]}</h2>
+    {battle && duel === 'public' && <section className="arena-settings" aria-label="Tantangan publik"><BattlePublicLobby onEnter={onEnter} /></section>}
+    {packMode && settingsOpen && <GameDialog title={packMode === 'battle-private' ? 'Siapkan duel privat' : 'Siapkan ' + LIVE_MODE_LABELS[packMode]} onClose={() => setSettingsOpen(false)}>
+      <div className="live-panel arena-settings arena-settings-dialog">
         {loading ? <p role="status" className="live-loading-status"><Icon name="refresh" />Memuat paket soal…</p> : <form onSubmit={event => { event.preventDefault(); void submit() }}>
           <div className="live-field-group">
             <label htmlFor="live-pack">Paket soal</label>
@@ -260,8 +252,9 @@ function LiveSetup({ session, battle, onEnter }: { session: PlaySession; battle:
             </button>
           </div>
         </form>}
-      </section>}
-    {error && <p className="live-error" role="alert">{error}</p>}
+        {error && <p className="live-error" role="alert">{error}</p>}
+      </div>
+    </GameDialog>}
     {!battle && mode && <ClassroomRules mode={mode} />}
     {battle && <BattleGuide />}
     {(battle || mode && mode !== 'boss-raid') && <LiveRulebook><p className="live-rules">{!battle && mode === 'arcade-race' ? 'Race: soal tuntas mendapat 100 + 10 poin tiap detik tersisa. Bonus waktu: Cari Kata +10 detik/kata, Memory +5 detik/pasangan, Matching +3 detik/pasangan. Saat timeout puzzle, nilai parsial = floor(100 × bagian tuntas/total); soal lain 0. Petunjuk lama mengurangi 50 poin. Tiga soal tuntas beruntun memberi satu charge (maksimal tiga), mengikuti versi sumber. Batas sesi tetap berlaku saat bonus, membaca, berpindah soal, atau terputus. Hasil dan ranking hanya untuk sesi ini.' : <>Benar: 1.000 poin + bonus kecepatan hingga 500. Salah atau waktu habis: 0. Satu jawaban per soal. Tanpa power-up; hasil sesi terpisah dari leaderboard Arcade.{battle && ' Casual tanpa rating. Ronde otomatis: kedua pemain menjawab atau waktu habis, lalu pembahasan 3 detik. Skor sama berarti seri. Putus koneksi diberi 60 detik pemulihan; timer tetap berjalan, lalu forfeit. Jika keduanya pergi, pertandingan dibatalkan.'}</>}</p></LiveRulebook>}

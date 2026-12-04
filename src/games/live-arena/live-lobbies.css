@@ -44,6 +44,12 @@
 .arena-settings { margin: 0 0 20px; scroll-margin-top: 110px; }
 .arena-settings form { display: grid; gap: 8px; }
 .arena-settings .live-field-group { min-width: 0; }
+.game-dialog:has(.arena-settings-dialog) { width: min(580px, calc(100% - 24px)); }
+.game-dialog:has(.arena-settings-dialog) .game-dialog-body { white-space: normal; }
+.game-dialog .arena-settings-dialog.live-panel { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.game-dialog .arena-settings-dialog form { margin-top: 0; }
+.game-dialog .arena-settings-dialog .live-field-help { margin: 2px 0 0; }
+.game-dialog .arena-settings-dialog .live-empty-pack-hint { margin: 4px 0 0; }
 .arena-account, .arena-tournament { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
 .arena-account > div, .arena-tournament > div:first-child { flex: 1 1 16rem; }
 .arena-account p, .arena-tournament p { margin: 4px 0 0; }
