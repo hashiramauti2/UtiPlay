@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import QRCode from 'qrcode'
 import { AppHeader } from '../../ui/AppHeader'
 import { Brand } from '../../ui/Brand'
@@ -58,6 +58,7 @@ export function LiveArenaPage({ onNavigate }: { onNavigate: (destination: string
   if (session?.status === 'active' && roomId) return <LiveRoom key={roomId} id={roomId} onEnter={enter} />
   return <div className="live-page arcade-scrollbar lobby-shell"><AppHeader current="games" backToGames /><main className="live-width">
     <LiveHero mode={battle ? 'battle' : 'live-arena'} label={battle ? 'Battle · 1 lawan 1' : 'Live Arena · Main bersama'} title={<>{battle ? 'Tantang teman.' : 'Belajar bersama.'}<br /><span className="live-hero-highlight">{battle ? 'Siap bersama.' : 'Jawab bersama.'}</span></>} description={battle ? 'Adu cepat dalam duel privat atau temukan lawan di Battle publik.' : 'Pilih permainan, siapkan materi, lalu ajak satu kelompok atau sekelas bermain.'} icon={battle ? 'bolt' : 'users'} />
+    {battle && <BattleGuide />}
     {session === undefined ? <section className="live-panel"><p role={accountError ? 'alert' : 'status'}>{accountError || 'Menyiapkan akun…'}</p>{accountError && <button className="ui-button" onClick={() => { playApi.refreshSession(); setAttempt(v => v + 1) }}>Coba hubungkan akun</button>}</section>
       : session === null ? <section className="live-panel arena-account"><div><h2>{battle ? 'Siap berduel?' : 'Main bersama kelas'}</h2><p>Masuk untuk {battle ? 'membuat tantangan atau mencari lawan' : 'membuat room permainan'}.</p></div><a className="ui-button ui-button-primary" href={playLoginUrl()}>Masuk ke akun</a><a className="ui-button" href="/join"><Icon name="scan" />Punya PIN? Gabung</a></section>
         : session.status !== 'active' ? <p role="alert">Akunmu belum aktif untuk bermain.</p> : <LiveSetup session={session} battle={battle} onEnter={enter} />}
@@ -199,7 +200,6 @@ function LiveSetup({ session, battle, onEnter }: { session: PlaySession; battle:
       </div>
     </GameDialog>}
     {!battle && mode && <ClassroomRules mode={mode} />}
-    {battle && <BattleGuide />}
     {(battle || mode && mode !== 'boss-raid') && <LiveRulebook><p className="live-rules">{!battle && mode === 'arcade-race' ? 'Race: soal tuntas mendapat 100 + 10 poin tiap detik tersisa. Bonus waktu: Cari Kata +10 detik/kata, Memory +5 detik/pasangan, Matching +3 detik/pasangan. Saat timeout puzzle, nilai parsial = floor(100 × bagian tuntas/total); soal lain 0. Petunjuk lama mengurangi 50 poin. Tiga soal tuntas beruntun memberi satu charge (maksimal tiga), mengikuti versi sumber. Batas sesi tetap berlaku saat bonus, membaca, berpindah soal, atau terputus. Hasil dan ranking hanya untuk sesi ini.' : <>Benar: 1.000 poin + bonus kecepatan hingga 500. Salah atau waktu habis: 0. Satu jawaban per soal. Tanpa power-up; hasil sesi terpisah dari leaderboard Arcade.{battle && ' Casual tanpa rating. Ronde otomatis: kedua pemain menjawab atau waktu habis, lalu pembahasan 3 detik. Skor sama berarti seri. Putus koneksi diberi 60 detik pemulihan; timer tetap berjalan, lalu forfeit. Jika keduanya pergi, pertandingan dibatalkan.'}</>}</p></LiveRulebook>}
   </>
 }
@@ -284,6 +284,7 @@ function LiveRoom({ id, onEnter }: { id: string; onEnter: (room: LiveSnapshot) =
   const won = !!snapshot.me && snapshot.outcome?.winners.includes(snapshot.me.id) === true
   const outcomeLabel = snapshot.outcome?.winners.length === 2 ? 'Seri!' : won ? 'Kamu menang!' : 'Lawan menang'
   const outcomeReason = snapshot.outcome?.reason === 'disconnect' ? 'Batas pemulihan koneksi 60 detik terlewati.' : snapshot.outcome?.reason === 'surrender' ? 'Salah satu pemain menyerah.' : snapshot.outcome?.reason === 'both-disconnected' ? 'Kedua pemain terputus lebih dari 60 detik.' : snapshot.outcome?.reason === 'opponent-left' ? 'Salah satu pemain meninggalkan lobby.' : 'Skor dihitung dari jawaban dan waktu penerimaan server.'
+  if (battle && snapshot.status === 'lobby') return <BattleLobby snapshot={snapshot} qr={qr} joinUrl={joinUrl} ready={ready} disabled={disabled} message={message} onControl={control} />
   if (race && snapshot.role === 'participant' && snapshot.status === 'active' && snapshot.race?.phase !== 'finished') return <RacePlayer snapshot={snapshot} connected={room.connected} accept={room.accept} refresh={room.refresh} serverNow={room.serverNow} connectionMessage={message} />
   if (snapshot.status === 'lobby' || terminal || race && snapshot.status === 'active') return <div className="live-page arcade-scrollbar" data-mode={snapshot.mode}><AppHeader current="games" /><main className={`live-width${terminal ? ' live-results' : ''}`}>
     <LiveHero compact mode={battle ? 'battle' : 'live-arena'} label={label + ' · ' + (host ? 'Host' : battle ? 'Pemain' : 'Peserta')} title={race && snapshot.status === 'active' ? 'Putaranmu selesai' : terminal ? snapshot.status === 'finished' ? 'Hasil ' + label : snapshot.status === 'expired' ? 'Sesi kedaluwarsa' : 'Sesi dibatalkan' : 'Lobby ' + label} description={snapshot.title} icon={boss ? 'shield' : royale ? 'crown' : race ? 'rocket' : battle ? 'bolt' : 'users'} />{message}{snapshot.status === 'lobby' && <ClassroomRules mode={snapshot.mode} />}
@@ -350,6 +351,70 @@ function LiveRoom({ id, onEnter }: { id: string; onEnter: (room: LiveSnapshot) =
     </footer>
     {dialog && <GameDialog title={dialog === 'participants' ? 'Peserta ' + label : 'Soal dan pembahasan'} onClose={() => setDialog(null)}>{dialog === 'participants' ? <ParticipantList snapshot={snapshot} /> : <><h2>{question?.prompt}</h2>{question?.imageUrl && (imageFailed ? <p role="alert" className="live-error">Gambar soal belum dapat dimuat.</p> : <img key={imageKey} className="live-detail-image" src={liveImageUrl(question.imageUrl)} alt={question.imageAlt ?? 'Gambar soal'} onError={() => setFailedImageKey(imageKey)} />)}<ol>{choices.map((option, index) => <li key={index}>{option.label}{revealed && question?.answer === option.value ? ' · Jawaban benar' : ''}</li>)}</ol>{revealed && <p>{question?.explanation}</p>}</>}</GameDialog>}
   </GameViewport>
+}
+
+function BattleLobby({ snapshot, qr, joinUrl, ready, disabled, message, onControl }: {
+  snapshot: LiveSnapshot
+  qr: string
+  joinUrl: string
+  ready: boolean
+  disabled: boolean
+  message: ReactNode
+  onControl: (action: LiveAction) => void
+}) {
+  const host = snapshot.role === 'host'
+  const automatic = snapshot.lobby_kind === 'queue'
+  const open = snapshot.lobby_kind === 'open'
+  const privateRoom = !automatic && !open
+  return <div className="live-page live-battle-lobby arcade-scrollbar" data-mode={snapshot.mode}>
+    <AppHeader current="games" />
+    <main className="live-width battle-lobby-main">
+      <header className="battle-lobby-head">
+        <div className="battle-lobby-heading">
+          <p className="live-eyebrow"><Icon name="bolt" />Battle · {host ? 'Host' : 'Pemain'}</p>
+          <h1>Lobby Battle</h1>
+          <p className="battle-lobby-title">{snapshot.title}</p>
+        </div>
+        <div className="battle-lobby-head-actions">
+          <BattleGuide />
+          <a className="ui-button" href="/?game=battle"><Icon name="arrowLeft" />Kembali</a>
+        </div>
+      </header>
+      {message}
+      <div className="battle-lobby-grid">
+        <section className="live-panel battle-lobby-invite">
+          <h2>{automatic ? 'Pencarian lawan' : open ? 'Tantangan publik' : 'PIN room'}</h2>
+          {privateRoom ? <>
+            <div className="battle-lobby-code">
+              <div>
+                <strong className="live-pin-display">{snapshot.pin}</strong>
+                <p className="live-muted">Bagikan PIN atau QR ini.</p>
+              </div>
+              {qr && <img className="live-qr" src={qr} alt="QR untuk bergabung Battle" width={160} height={160} />}
+            </div>
+            <label htmlFor="live-join-link">Tautan peserta</label>
+            <input id="live-join-link" readOnly value={joinUrl} onFocus={event => event.currentTarget.select()} />
+            <p className="live-muted">Peserta baru hanya bisa masuk sebelum sesi dimulai.</p>
+          </> : <div className="battle-lobby-search" role="status">
+            <Icon name={automatic ? 'search' : 'users'} />
+            <strong>{automatic ? snapshot.participants.length === 1 ? 'Mencari lawan…' : 'Lawan ditemukan. Bersiap…' : snapshot.participants.length === 1 ? 'Menunggu pemain menerima tantangan.' : 'Tantangan diterima. Kedua pemain perlu siap.'}</strong>
+            <p className="live-muted">{automatic ? snapshot.participants.length === 1 ? 'Belum ada lawan yang cocok. Pemain lain perlu memilih paket dan tingkat yang sama, lalu menekan Cari lawan otomatis. Room ini dipasangkan oleh sistem tanpa PIN. Untuk main dengan teman lewat PIN, batalkan pencarian lalu buat Battle private.' : 'Lawan sudah bergabung. Room ini dipasangkan oleh sistem tanpa PIN; kedua pemain perlu siap untuk memulai.' : 'Tantangan publik tidak memakai PIN. Pemain lain dapat menerimanya dari daftar tantangan terbuka di Battle publik.'}</p>
+          </div>}
+          <LiveRulebook><p className="live-rules">Benar: 1.000 poin + bonus kecepatan hingga 500. Salah atau waktu habis: 0. Satu jawaban per soal. Tanpa power-up; hasil sesi terpisah dari leaderboard Arcade. Casual tanpa rating. Ronde otomatis: kedua pemain menjawab atau waktu habis, lalu pembahasan 3 detik. Skor sama berarti seri. Putus koneksi diberi 60 detik pemulihan; timer tetap berjalan, lalu forfeit. Jika keduanya pergi, pertandingan dibatalkan.</p></LiveRulebook>
+        </section>
+        <section className="live-panel battle-lobby-players">
+          <h2>Peserta ({snapshot.participants.length}/{snapshot.capacity})</h2>
+          <BattleDuelSlots snapshot={snapshot} />
+          <div className="live-actions battle-lobby-actions">
+            <button className="ui-button ui-button-primary" disabled={disabled} onClick={() => { onControl(ready ? 'unready' : 'ready') }}>{ready ? 'Batal siap' : 'Saya siap'}</button>
+            {snapshot.creator && (snapshot.mode !== 'battle-public' || snapshot.participants.length === 1) && <button className="ui-button" disabled={disabled} onClick={() => { onControl('cancel') }}>Batalkan room</button>}
+            {snapshot.participants.length === 2 && <button className="ui-button" disabled={disabled} onClick={() => { onControl('leave') }}>Tinggalkan lobby</button>}
+            <p role="status">{ready ? 'Menunggu lawan siap…' : 'Kedua pemain harus siap untuk memulai.'}</p>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
 }
 
 function LiveChoiceButton({ inline, fitPhone, index, isTrueFalse, letter, label, selected, correct, dimmed, disabled, onChoose }: { inline: boolean; fitPhone: boolean; index: number; isTrueFalse: boolean; letter?: string; label: string; selected: boolean; correct: boolean; dimmed: boolean; disabled: boolean; onChoose: () => void }) {

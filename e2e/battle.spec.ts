@@ -80,6 +80,33 @@ for (const kind of ['private', 'queue'] as const) test(`Battle ${kind} lobby sho
   await page.screenshot({ path: `test-results/battle-lobby-${kind}.png`, fullPage: true })
 })
 
+test('Battle lobby fits a desktop viewport without page scroll', async ({ page }) => {
+  const room: LiveSnapshot = {
+    id: 'battle-room', pin: 'B123456', mode: 'battle-private', ruleset: 'battle-private.v1',
+    title: 'Paket Battle', role: 'participant', creator: true, lobby_kind: 'private', match_level: 'standard',
+    status: 'lobby', round_phase: 'waiting', round: 0, count: 3, sequence: 1, server_now: Date.now(), deadline: null, remaining_ms: null,
+    capacity: 2, question: null, answered_count: 0, me: { id: 'player1', answered: false, choice: null, result: null },
+    participants: [{ id: 'player1', name: 'Siswa Pertama', score: 0, answered: false, is_me: true, ready: false }],
+  }
+  await mockUi(page)
+  await page.route(API + '/api/v1/utiplay/rooms**', route => {
+    const path = new URL(route.request().url()).pathname
+    const data = path.endsWith('/packs') ? [] : path.endsWith('/battle') ? { challenges: [], active: null } : room
+    return route.fulfill({ json: { data } })
+  })
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await page.goto('/?game=battle&room=battle-room')
+  await expect(page.getByRole('heading', { name: 'Lobby Battle', exact: true })).toBeVisible()
+  const metrics = await page.evaluate(() => {
+    const live = document.querySelector<HTMLElement>('.live-page')!
+    return { document: document.documentElement.scrollHeight, viewport: window.innerHeight, live: live.scrollHeight, client: live.clientHeight }
+  })
+  expect(metrics.document).toBeLessThanOrEqual(metrics.viewport + 1)
+  expect(metrics.live).toBeLessThanOrEqual(metrics.client + 1)
+  await expect(page.getByRole('button', { name: 'Saya siap', exact: true })).toBeInViewport()
+  await expect(page.getByRole('button', { name: 'Panduan Battle', exact: true })).toBeInViewport()
+})
+
 for (const [width, height] of [[320, 568], [390, 844], [568, 320]]) for (const longCopy of [false, true]) test(`Battle phone reading matches Arcade at ${width}x${height}, long=${longCopy}`, async ({ page }) => {
   await page.setViewportSize({ width, height })
   await mockUi(page)

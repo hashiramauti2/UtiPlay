@@ -39,7 +39,7 @@ test.describe('Public Battle, Royale and Raid through the isolated API', () => {
     }
     await page.screenshot({ path: 'test-results/battle-public-lobby.png', fullPage: true })
     await page.getByRole('button', { name: 'Pasang tantangan', exact: true }).click()
-    await expect(page.getByText('Tantangan publik · Menunggu pemain menerima tantangan.', { exact: true })).toBeVisible()
+    await expect(page.getByText('Menunggu pemain menerima tantangan.', { exact: true })).toBeVisible()
     const id = new URL(page.url()).searchParams.get('room')!
     const context = await browser.newContext()
     try {

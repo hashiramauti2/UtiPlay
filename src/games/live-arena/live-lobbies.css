@@ -97,6 +97,56 @@
 .battle-duel-slots [data-ready='true'] small { background: #144435; color: #b5ffce; }
 .battle-versus { position: absolute; top: 35px; left: 50%; transform: translateX(-50%); display: grid; place-items: center; background: #0a1525; color: #ffe299; border: 1px solid #ffc76b; border-radius: 50%; font-weight: 900; width: 39px; aspect-ratio: 1; }
 
+.live-battle-lobby { display: flex; flex-direction: column; overflow: hidden; }
+.live-battle-lobby > .app-header { flex: 0 0 auto; }
+.battle-lobby-main { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; width: min(1200px, calc(100% - 48px)); margin: 14px auto 16px; }
+.battle-lobby-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 20px; flex: 0 0 auto; padding: 0 2px 12px; }
+.battle-lobby-heading { min-width: 0; }
+.battle-lobby-heading h1 { margin: 2px 0; font-size: clamp(1.5rem, 2.6vw, 2.2rem); }
+.battle-lobby-title { max-width: min(62vw, 620px); margin: 0; overflow: hidden; color: #bfd0e7; text-overflow: ellipsis; white-space: nowrap; }
+.battle-lobby-head-actions { display: flex; align-items: center; gap: 8px; }
+.battle-lobby-head-actions .battle-help { margin: 0; }
+.battle-lobby-head-actions .ui-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; }
+.battle-lobby-grid { display: grid; flex: 1 1 auto; grid-template-columns: minmax(0, 1.06fr) minmax(0, .94fr); gap: 16px; min-height: 0; }
+@media (min-width: 901px) {
+  .battle-lobby-main { justify-content: center; }
+  .battle-lobby-grid { flex: 0 1 640px; max-height: 640px; }
+}
+.battle-lobby-grid > .live-panel { display: flex; flex-direction: column; min-height: 0; margin: 0; padding: 18px 20px; overflow: auto; }
+.battle-lobby-grid > .live-panel h2 { margin-bottom: 10px; }
+.battle-lobby-code { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+.battle-lobby-code > div { min-width: 0; }
+.battle-lobby-code .live-pin-display { margin: 0 0 6px; font-size: clamp(1.8rem, 3.6vw, 2.8rem); }
+.battle-lobby-code .live-muted { margin: 0; }
+.battle-lobby-code .live-qr { flex: 0 0 auto; width: clamp(112px, 13vw, 156px); height: auto; margin: 0; border-radius: 10px; }
+.battle-lobby-invite > label { margin-top: 10px; }
+.battle-lobby-invite > input { min-height: 42px; }
+.battle-lobby-invite > .live-muted { margin: 6px 0 0; font-size: 12px; }
+.battle-lobby-invite .live-rulebook { margin: auto 0 0; }
+.battle-lobby-search { display: flex; flex: 1 1 auto; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 0; padding: 12px; text-align: center; }
+.battle-lobby-search > svg { width: 40px; height: 40px; color: #8eeaff; }
+.battle-lobby-search > strong { font-size: 1.05rem; }
+.battle-lobby-search .live-muted { max-width: 46ch; margin: 0; }
+.battle-lobby-players .battle-duel-slots { display: flex; flex: 1 1 auto; align-items: center; min-height: 0; }
+.battle-lobby-players .battle-duel-slots .live-participants { width: 100%; margin: 0; gap: 14px; }
+.battle-lobby-players .battle-duel-slots .live-participants li { padding: 16px 8px; }
+.battle-lobby-actions { margin-top: auto; padding-top: 10px; }
+.battle-lobby-actions p { flex-basis: 100%; margin: 0; color: #b4c8e5; font-size: 12px; text-align: center; }
+
+@media (max-width: 900px) {
+  .live-battle-lobby { overflow: auto; }
+  .battle-lobby-main { display: block; width: calc(100% - 24px); margin: 8px auto 6px; }
+  .battle-lobby-head { align-items: flex-start; padding-bottom: 8px; }
+  .battle-lobby-title { max-width: 100%; white-space: normal; }
+  .battle-lobby-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .battle-lobby-grid > .live-panel { overflow: visible; padding: 14px; }
+  .battle-lobby-invite > .live-muted { display: none; }
+  .battle-lobby-players .battle-duel-slots { min-height: 156px; }
+  .battle-lobby-players .battle-duel-slots .live-participants li { padding: 12px 6px; gap: 8px; }
+  .battle-lobby-players .battle-slot-avatar { width: 42px; }
+  .battle-lobby-actions { padding-top: 6px; }
+}
+
 @media (max-width: 870px) { .arena-mode-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) {
   .live-page.lobby-shell .live-hero:not(.live-hero-compact) { padding-top: 142px; }
