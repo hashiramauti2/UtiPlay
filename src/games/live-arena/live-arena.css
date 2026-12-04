@@ -371,30 +371,6 @@
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border-width: 0; }
 
 .live-field-group { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
-.live-capacity-header { display: flex; justify-content: space-between; align-items: baseline; }
-.live-capacity-badge { color: #53e3ff; font-weight: 900; font-size: 13px; }
-.live-capacity-subhint { font-size: 11px; color: #8faecf; }
-.live-capacity-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-block: 4px; }
-.live-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 6px 12px;
-  border: 1px solid #365077;
-  border-radius: 10px;
-  background: #0a1b38;
-  color: #bad1ef;
-  font-size: 12px;
-  font-weight: 800;
-  cursor: pointer;
-  transition: all .15s;
-}
-.live-chip:hover { border-color: #53e3ff; color: #fff; background: #102952; }
-.live-chip.is-active { border-color: #53e3ff; background: #093455; color: #79ebff; box-shadow: inset 0 0 0 1px #53e3ff60; }
-.live-chip svg { width: 14px; height: 14px; }
-.live-capacity-input-row { display: flex; align-items: center; gap: 8px; max-width: 140px; position: relative; }
-.live-input-unit { position: absolute; right: 12px; font-size: 12px; font-weight: 800; color: #7f9cc0; pointer-events: none; }
-.live-field-help { margin: 2px 0 0; font-size: 11px; line-height: 1.4; color: #89a7cb; }
 .live-empty-pack-hint { margin: 4px 0 0; font-size: 12px; color: #ffe1a7; }
 .live-loading-status { display: flex; align-items: center; gap: 8px; color: #9bc2ea; font-size: 13px; }
 .live-loading-status svg { animation: spin 1s linear infinite; }

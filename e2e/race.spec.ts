@@ -67,8 +67,8 @@ test.describe('Arcade Race through the isolated API', () => {
     await page.goto('/?game=live-arena')
     await page.getByRole('button', { name: 'Arcade Race', exact: true }).click()
     await page.getByLabel('Paket soal', { exact: true }).selectOption(fixture!.race_pack_id)
-    await page.getByRole('button', { name: '100 Siswa', exact: true }).click()
-    await expect(page.getByLabel('Batas peserta')).toHaveValue('100')
+    await page.getByLabel('Batas peserta', { exact: true }).fill('100')
+    await expect(page.getByLabel('Batas peserta', { exact: true })).toHaveValue('100')
     const [created] = await Promise.all([
       page.waitForResponse(response => response.request().method() === 'POST' && response.url().endsWith('/api/v1/utiplay/rooms')),
       page.getByRole('button', { name: 'Buat room private', exact: true }).click(),

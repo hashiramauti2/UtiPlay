@@ -65,13 +65,12 @@ export function LiveArenaPage({ onNavigate }: { onNavigate: (destination: string
   </main></div>
 }
 
-const CAPACITY_PRESETS = [
-  { size: 5, label: '5 Siswa (Party Kecil)' },
-  { size: 10, label: '10 Siswa (Kelompok)' },
-  { size: 30, label: '30 Siswa (Satu Kelas)' },
-  { size: 50, label: '50 Siswa' },
-  { size: 100, label: '100 Siswa' },
-]
+const RACE_DURATIONS = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60]
+
+function raceDurationLabel(minutes: number): string {
+  if (minutes === 60) return '1 jam'
+  return minutes === 15 ? '15 menit (bawaan)' : `${minutes} menit`
+}
 
 function LiveSetup({ session, battle, onEnter }: { session: PlaySession; battle: boolean; onEnter: (room: LiveSnapshot) => void }) {
   const known = new URLSearchParams(window.location.search).get('pack') ?? ''
@@ -150,28 +149,9 @@ function LiveSetup({ session, battle, onEnter }: { session: PlaySession; battle:
           {!packs.length && !error && <p className="live-empty-pack-hint">Belum ada paket yang tersedia. Siapkan paket di <a href="/?view=studio&game=arcade">Studio Arcade</a>.</p>}
           {pack && !pack.compatible && <p role="alert" className="live-error">Paket ini memiliki tipe yang belum didukung: {pack.unsupported.join(', ')}. Semua soal harus kompatibel; tidak ada soal yang dilewati.</p>}
           {!battle && (
-            <div className="live-field-group live-capacity-box">
-              <div className="live-capacity-header">
-                <label htmlFor="live-capacity">
-                  <strong>Batas peserta</strong> <span className="live-capacity-badge">({capacity} siswa)</span>
-                </label>
-                <span className="live-capacity-subhint">1 s.d. {maxCapacity} pemain</span>
-              </div>
-              <div className="live-capacity-chips" role="group" aria-label="Pilihan cepat kapasitas">
-                {CAPACITY_PRESETS.filter(({ size }) => size <= maxCapacity).map(({ size, label }) => (
-                  <button
-                    key={size}
-                    type="button"
-                    className={'live-chip' + (capacity === size ? ' is-active' : '')}
-                    aria-pressed={capacity === size}
-                    onClick={() => setCapacity(size)}
-                    disabled={busy}
-                  >
-                    <Icon name="users" /> {label}
-                  </button>
-                ))}
-              </div>
-              <div className="live-capacity-input-row">
+            <div className="live-field-row">
+              <label htmlFor="live-capacity">Batas peserta</label>
+              <div className="live-field-control">
                 <input
                   id="live-capacity"
                   type="number"
@@ -182,63 +162,24 @@ function LiveSetup({ session, battle, onEnter }: { session: PlaySession; battle:
                   onChange={event => setCapacity(Number(event.target.value))}
                   required
                 />
-                <span className="live-input-unit">siswa</span>
+                <span className="live-field-suffix">siswa</span>
+                <span className="live-field-limit">maks. {maxCapacity}</span>
               </div>
-              <p className="live-field-help">Pilih tombol cepat di atas (misal 5 siswa untuk tanding kelompok/party), atau ketik angka kapasitas yang diinginkan.</p>
             </div>
           )}
           {!battle && mode === 'arcade-race' && (
-            <div className="live-field-group live-race-duration-box">
-              <div className="live-capacity-header">
-                <label htmlFor="race-duration">
-                  <strong>Batas akhir sesi (detik)</strong> <span className="live-capacity-badge">({Math.round(raceSeconds / 60)} menit)</span>
-                </label>
+            <div className="live-field-row">
+              <label htmlFor="race-duration">Batas akhir sesi</label>
+              <div className="live-field-control">
+                <select
+                  id="race-duration"
+                  value={raceSeconds}
+                  disabled={busy}
+                  onChange={event => setRaceSeconds(Number(event.target.value))}
+                >
+                  {RACE_DURATIONS.map(minutes => <option key={minutes} value={minutes * 60}>{raceDurationLabel(minutes)}</option>)}
+                </select>
               </div>
-              <div className="live-capacity-chips" role="group" aria-label="Pilihan cepat durasi">
-                <button
-                  type="button"
-                  className={`live-chip${raceSeconds === 300 ? ' is-active' : ''}`}
-                  onClick={() => setRaceSeconds(300)}
-                  disabled={busy}
-                >
-                  5 Menit
-                </button>
-                <button
-                  type="button"
-                   className={`live-chip${raceSeconds === 600 ? ' is-active' : ''}`}
-                  onClick={() => setRaceSeconds(600)}
-                  disabled={busy}
-                >
-                  10 Menit
-                </button>
-                <button
-                  type="button"
-                  className={`live-chip${raceSeconds === 900 ? ' is-active' : ''}`}
-                  onClick={() => setRaceSeconds(900)}
-                  disabled={busy}
-                >
-                  15 Menit (Bawaan)
-                </button>
-                <button
-                  type="button"
-                  className={`live-chip${raceSeconds === 1200 ? ' is-active' : ''}`}
-                  onClick={() => setRaceSeconds(1200)}
-                  disabled={busy}
-                >
-                  20 Menit
-                </button>
-              </div>
-              <input
-                id="race-duration"
-                type="number"
-                min={60}
-                max={3600}
-                value={raceSeconds}
-                disabled={busy}
-                onChange={event => setRaceSeconds(Number(event.target.value))}
-                required
-              />
-              <p className="live-field-help">Semua peserta mulai bersama lalu maju sendiri. Tanpa jeda individual. Timer per soal dan bonus puzzle berlaku; sesi berakhir paling lambat pada batas ini.</p>
             </div>
           )}
           <div className="live-form-actions">
