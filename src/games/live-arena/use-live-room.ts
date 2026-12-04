@@ -24,18 +24,24 @@ export function useLiveRoom(id: string) {
       if (running) { queued = true; return }
       running = true
       clearTimeout(timer)
+      const previous = current.current
       let retry = true
       try {
-        const value = await liveApi.snapshot(id, current.current?.sequence)
+        const value = await liveApi.snapshot(id, previous?.sequence)
         if (!alive) return
         if (value) accept(value)
         else { setConnected(true); setError('') }
         failures = 0
       } catch (problem) {
-        if (!alive) return
+        if (!alive || current.current !== previous) return
+        clearTimeout(pushTimer)
+        const status = problem instanceof PlayApiError ? problem.status : undefined
         failures++
-        setConnected(false); setError(problem instanceof Error ? problem.message : 'Sesi belum dapat dihubungkan.')
-        if (problem instanceof PlayApiError && [401, 403, 404].includes(problem.status)) retry = false
+        setConnected(false)
+        setError(status === 0 || status === 429 || (status !== undefined && status >= 500)
+          ? 'Sambungan ke sesi terganggu. UtiPlay akan mencoba menghubungkan ulang.'
+          : problem instanceof Error ? problem.message : 'Sesi belum dapat dihubungkan.')
+        if (status === 401 || status === 403 || status === 404) retry = false
       } finally {
         running = false
         const value = current.current
@@ -44,8 +50,9 @@ export function useLiveRoom(id: string) {
           const controller = value?.role === 'host'
           const largeRace = value?.mode === 'arcade-race' && value.capacity > 30 && !controller
           const normalInterval = liveRefreshInterval(realtime, !realtime || controller, document.hidden, status === 'lobby', failures)
-          const interval = queued && !failures ? 100
-            : largeRace && !realtime && !document.hidden && !failures ? 2200 + Math.random() * 1200
+          const interval = failures ? normalInterval + Math.random() * 500
+            : queued ? 100
+            : largeRace && !realtime && !document.hidden ? 2200 + Math.random() * 1200
             : normalInterval
           queued = false
           timer = setTimeout(() => { void refresh() }, interval)
@@ -53,10 +60,10 @@ export function useLiveRoom(id: string) {
       }
     }
     const stopRealtime = connectLiveRealtime(() => liveApi.realtime(id), sequence => {
-      if (sequence <= (current.current?.sequence ?? -1)) return
+      if (failures || sequence <= (current.current?.sequence ?? -1)) return
       clearTimeout(pushTimer)
       pushTimer = setTimeout(() => { void refresh() }, 150 + Math.random() * 200)
-    }, active => { if (realtime === active) return; realtime = active; void refresh() })
+    }, active => { if (realtime === active) return; realtime = active; if (!failures) void refresh() })
     refreshRef.current = refresh
     const visible = () => { if (!document.hidden) void refresh() }
     const online = () => { void refresh() }

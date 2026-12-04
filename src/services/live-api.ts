@@ -38,7 +38,7 @@ export const liveApi = {
   packs: (known = '', mode: LiveSnapshot['mode'] = 'live-quiz') => packOptions(known, mode).then(value => value.data),
   create: (body: { pack_id: string; version: number; capacity: number; command_id: string; mode?: LiveSnapshot['mode']; race_seconds?: number; lobby_kind?: 'open' | 'queue'; match_level?: MatchLevel }) => playApi.writeLive<Data<LiveSnapshot>>('', { mode: 'live-quiz', ...body }).then(v => v.data),
   join: (pin: string, commandId: string) => playApi.writeLive<Data<LiveSnapshot>>('/join', { pin, command_id: commandId }).then(v => v.data),
-  snapshot: (id: string, sequence?: number) => playApi.readLive<Data<LiveSnapshot> | null>('/' + encodeURIComponent(id) + '/snapshot' + (sequence === undefined ? '' : '?after_sequence=' + sequence), true).then(v => v?.data ?? null),
+  snapshot: (id: string, sequence?: number) => playApi.readLiveSnapshot<Data<LiveSnapshot>>(id, sequence).then(v => v?.data ?? null),
   mutate: (id: string, body: LiveMutation) => playApi.writeLive<Data<LiveSnapshot>>('/' + encodeURIComponent(id) + ('action' in body ? '/commands' : '/answers'), body).then(v => v.data),
   results: (id: string) => playApi.readLive<Data<LiveResults>>('/' + encodeURIComponent(id) + '/results').then(v => v.data),
   rematch: (id: string, commandId: string) => playApi.writeLive<Data<LiveSnapshot>>('/' + encodeURIComponent(id) + '/rematch', { command_id: commandId }).then(v => v.data),

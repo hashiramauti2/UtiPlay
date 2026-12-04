@@ -185,6 +185,7 @@ export class PlayApiError extends Error {
 export const PLAY_API_BASE_URL = (import.meta.env.VITE_PLAY_API_BASE_URL || 'http://127.0.0.1:8010').replace(/\/$/, '')
 const ACCOUNT_CHECK_TIMEOUT_MS = 15_000
 const DEFAULT_TIMEOUT_MS = 15_000
+const LIVE_POLL_TIMEOUT_MS = 8_000
 
 export function profileSettingsUrl(session: PlaySession): string | null {
   if (session.profile_provider === 'utiverse') return 'https://account.utiverse.app/account'
@@ -589,8 +590,16 @@ export class PlayApiClient {
     return this.mutate<T>('/api/v1/utiplay/language-lab' + path, body, method)
   }
 
-  async readLive<T>(path: string, allowNoContent = false): Promise<T> {
-    return this.request<T>('/api/v1/utiplay/rooms' + path, {}, allowNoContent)
+  async readLive<T>(path: string): Promise<T> {
+    return this.request<T>('/api/v1/utiplay/rooms' + path)
+  }
+
+  async readLiveSnapshot<T>(roomId: string, sequence?: number): Promise<T | null> {
+    const path = '/api/v1/utiplay/rooms/' + encodeURIComponent(roomId) + '/snapshot'
+    const query = sequence === undefined ? '' : '?after_sequence=' + sequence
+    const timeout = sequence === undefined ? DEFAULT_TIMEOUT_MS : LIVE_POLL_TIMEOUT_MS
+    // The room poller schedules retries so each poll sends only one request.
+    return this.request<T | null>(path + query, {}, true, timeout, 0)
   }
 
   async writeLive<T>(path: string, body: unknown): Promise<T> {

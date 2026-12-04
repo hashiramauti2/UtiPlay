@@ -59,6 +59,42 @@ async function memory(page: Page) {
 
 test.describe('Arcade Race through the isolated API', () => {
   test.skip(!fixture, 'Requires LIVE_API_FIXTURE and isolated API.')
+  test('the host lobby keeps its roster and recovers automatically from an interrupted snapshot', async ({ page, request }) => {
+    test.setTimeout(45000)
+    const room = await create(request)
+    await call(request, 'student1', '/join', { pin: room.pin, command_id: randomUUID() })
+    await connect(page, 'teacher')
+    const snapshotUrl = API + '/api/v1/utiplay/rooms/' + room.id + '/snapshot'
+    let interrupted = false
+    let failures = 0
+    await page.route(snapshotUrl + '*', async route => {
+      if (interrupted) {
+        failures++
+        await route.abort('connectionrefused')
+        return
+      }
+      await route.continue({ url: route.request().url().replace(API, fixture!.api), headers: { ...route.request().headers(), Authorization: 'Bearer ' + fixture!.tokens.teacher } })
+    })
+    await page.goto('/?game=live-arena&room=' + room.id)
+    const start = page.getByRole('button', { name: 'Mulai Arcade Race' })
+    const roster = page.getByRole('heading', { name: 'Peserta (1/30)' })
+    await expect(roster).toBeVisible({ timeout: 15000 })
+    await expect(start).toBeEnabled()
+
+    interrupted = true
+    await expect(page.getByRole('button', { name: 'Hubungkan ulang', exact: true })).toBeVisible()
+    expect(failures).toBe(1)
+    await expect(roster).toBeVisible()
+    await expect(start).toBeDisabled()
+
+    const recovered = page.waitForResponse(response => response.url().includes('/' + room.id + '/snapshot?after_sequence=') && response.status() === 204)
+    interrupted = false
+    await recovered
+    await expect(start).toBeEnabled()
+    await start.click()
+    await expect(page.getByRole('heading', { name: /^(Bersiap untuk balapan|Pantau Arcade Race)$/ })).toBeVisible({ timeout: 10000 })
+  })
+
   test('a room created for 100 racers fills, preserves rejoin and gives everyone a consistent podium', async ({ page, request }) => {
     test.setTimeout(180_000)
     const capacity = 100
