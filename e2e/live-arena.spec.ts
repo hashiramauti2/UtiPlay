@@ -38,6 +38,7 @@ test.describe('Live Quiz through the isolated real API', () => {
     test.setTimeout(120000)
     await connect(page, 'teacher')
     await page.goto('/?game=live-arena&view=host')
+    await page.getByRole('button', { name: 'Live Quiz', exact: true }).click()
     await page.getByLabel('Paket soal', { exact: true }).selectOption(fixture!.pack_id)
     await page.getByRole('button', { name: 'Buat room private', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Lobby Live Quiz', exact: true })).toBeVisible()

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Brand } from '../ui/Brand'
 import { Icon } from '../ui/Icon'
 import { RoomPinForm } from '../games/live-arena/RoomPinForm'
@@ -7,8 +7,9 @@ import { useVisualViewport } from '../games/shared/use-visual-viewport'
 import { liveApi } from '../services/live-api'
 import { competitionApi, competitionError, type TournamentInfo } from '../services/tournament-api'
 import { playApi, playLoginUrl, PlayApiError, type PlaySession } from '../services/play-api'
-import { roomJoinPath } from '../services/room-links'
+import { roomJoinPath, type ScannedRoom } from '../services/room-links'
 import { gameAccessLabel, GAME_NAMES, pinGame, useGameVisibility } from '../games/game-visibility'
+import { RoomQrScanner } from './RoomQrScanner'
 import './landing.css'
 import './join-page.css'
 
@@ -19,6 +20,7 @@ export function JoinPage({ onNavigate = destination => window.location.assign(de
   const [session, setSession] = useState<PlaySession | null>()
   const [accountError, setAccountError] = useState('')
   const [attempt, setAttempt] = useState(0)
+  const [scanOpen, setScanOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [tournament, setTournament] = useState<{ pin: string; info: TournamentInfo } | null>(null)
@@ -43,7 +45,7 @@ export function JoinPage({ onNavigate = destination => window.location.assign(de
 
   const join = async (pin: string) => {
     if (busy) return
-    setLastPin(pin); setError('')
+    setError('')
     window.history.replaceState({}, '', roomJoinPath(pin))
     const game = pinGame(pin)
     const access = game && catalog?.games[game]
@@ -58,7 +60,7 @@ export function JoinPage({ onNavigate = destination => window.location.assign(de
         const caps = await competitionApi.capabilities()
         if (!caps.enabled) { if (mounted.current) setError('Tournament belum tersedia. Hubungi guru atau panitia.'); return }
         const info = await competitionApi.info(pin)
-        if (mounted.current) setTournament({ pin, info })
+        if (mounted.current) { setLastPin(pin); setTournament({ pin, info }) }
       } else {
         const room = await liveApi.join(pin, crypto.randomUUID())
         if (mounted.current) onNavigate('/?game=' + (room.mode.startsWith('battle-') && room.mode !== 'battle-royale' ? 'battle' : 'live-arena') + '&room=' + encodeURIComponent(room.id))
@@ -69,6 +71,13 @@ export function JoinPage({ onNavigate = destination => window.location.assign(de
         : competitionError(problem))
     } finally { if (mounted.current) setBusy(false) }
   }
+
+  const useScan = useCallback((result: ScannedRoom) => {
+    setScanOpen(false)
+    if (result.kind === 'controller') { window.location.assign(result.path); return }
+    setLastPin(result.pin)
+    setError('')
+  }, [])
 
   const retryAccount = () => { playApi.refreshSession(); setAccountError(''); setAttempt(value => value + 1) }
 
@@ -91,7 +100,7 @@ export function JoinPage({ onNavigate = destination => window.location.assign(de
         <div className="join-card">
           {tournament ? <TournamentEntry pin={tournament.pin} info={tournament.info} session={session} accountError={accountError} onRetryAccount={retryAccount} onEnter={snapshot => onNavigate('/?game=live-tournament&room=' + encodeURIComponent(snapshot.id))} onBack={() => { setTournament(null); setError('') }} /> : <>
             <div className="join-card-heading"><span><Icon name="game" />GABUNG PERMAINAN</span><span className="join-card-stars" aria-hidden="true"><Icon name="star" /><Icon name="star" /><Icon name="star" /></span></div>
-            <RoomPinForm initialPin={lastPin} busy={busy} disabled={session === undefined || session !== null && session.status !== 'active'} loginRequired={session === null} onPinChange={() => setError('')} onJoin={pin => { void join(pin) }} />
+            <RoomPinForm pin={lastPin} busy={busy} disabled={session === undefined || session !== null && session.status !== 'active'} loginRequired={session === null} onPinChange={pin => { setLastPin(pin); setError('') }} onJoin={pin => { void join(pin) }} onScan={() => setScanOpen(true)} />
             {error && <p className="join-error" role="alert">{error}</p>}
             {accountError ? <p className="join-account-note" role="alert">{accountError} <button type="button" onClick={retryAccount}>Coba lagi</button></p>
               : session === undefined ? <p className="join-account-note" role="status">Memeriksa akun… PIN Tournament tetap bisa diperiksa.</p>
@@ -106,6 +115,7 @@ export function JoinPage({ onNavigate = destination => window.location.assign(de
         {catalog?.games.battle.available && <p className="join-battle-link"><Icon name="bolt" />Mau cari lawan? <a href="/?game=battle">Buka Battle<Icon name="arrowUpRight" /></a></p>}
       </section>
     </main>
+    {scanOpen && <RoomQrScanner onClose={() => setScanOpen(false)} onRead={useScan} />}
     <footer className="join-footer"><span>Belajar seru. Main bersama.</span><a href="/?view=studio"><Icon name="studio" />Guru? Buka Studio<Icon name="arrowUpRight" /></a></footer>
   </div>
 }

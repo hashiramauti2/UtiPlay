@@ -17,6 +17,7 @@ export type LiveSnapshot = {
   question: LiveQuestion | null; participants: LiveParticipant[]; answered_count: number
   me: { id: string; answered: boolean; choice: LiveChoice | null; result: { choice: LiveChoice; correct: boolean; points: number; practice?: boolean; practice_points?: number } | null } | null
 }
+export type MyRace = { id: string; title: string; status: 'countdown' | 'active' | 'finished' }
 export type LivePack = { id: string; title: string; version: number; visibility: string; is_locked?: boolean; count: number; compatible: boolean; unsupported: string[] }
 export type LiveResults = { room: LiveSnapshot; records: { name: string; score: number; correct: number; answered: number; total: number; lives?: number; practice_score?: number; contribution?: number; rounds: { round: number; correct: boolean; points: number; answered: boolean }[] }[] }
 export type MatchLevel = 'easy' | 'standard' | 'hard'
@@ -25,9 +26,16 @@ export type PublicLobby = { challenges: BattleChallenge[]; active: { id: string;
 export type LiveMutation = { command_id: string; sequence: number; action: LiveAction } | { command_id: string; round: number; choice: LiveChoice }
 export type RaceMutation = { command_id: string; sequence: number; round: number; action: 'challenge'; command: ChallengeCommand }
 type Data<T> = { data: T }
+function packOptions(known = '', mode: LiveSnapshot['mode'] = 'live-quiz') {
+  const query = new URLSearchParams({ mode, ...(known ? { pack: known } : {}) })
+  return playApi.readLive<Data<LivePack[]> & { meta?: { max_capacity: number } }>('/packs?' + query)
+}
+
 export const liveApi = {
+  packOptions,
+  myRace: () => playApi.readLive<Data<MyRace | null>>('/my-race').then(value => value.data),
   realtime: (id: string) => playApi.readLive<Data<LiveRealtimeCredentials>>('/' + encodeURIComponent(id) + '/realtime').then(v => v.data),
-  packs: (known = '', mode: LiveSnapshot['mode'] = 'live-quiz') => playApi.readLive<Data<LivePack[]>>('/packs?mode=' + mode + (known ? '&pack=' + encodeURIComponent(known) : '')).then(v => v.data),
+  packs: (known = '', mode: LiveSnapshot['mode'] = 'live-quiz') => packOptions(known, mode).then(value => value.data),
   create: (body: { pack_id: string; version: number; capacity: number; command_id: string; mode?: LiveSnapshot['mode']; race_seconds?: number; lobby_kind?: 'open' | 'queue'; match_level?: MatchLevel }) => playApi.writeLive<Data<LiveSnapshot>>('', { mode: 'live-quiz', ...body }).then(v => v.data),
   join: (pin: string, commandId: string) => playApi.writeLive<Data<LiveSnapshot>>('/join', { pin, command_id: commandId }).then(v => v.data),
   snapshot: (id: string, sequence?: number) => playApi.readLive<Data<LiveSnapshot> | null>('/' + encodeURIComponent(id) + '/snapshot' + (sequence === undefined ? '' : '?after_sequence=' + sequence), true).then(v => v?.data ?? null),

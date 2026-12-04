@@ -420,3 +420,13 @@ html:has(> body > #root > .landing-page) {
   .arcade-atmosphere *, .arcade-atmosphere *::before, .arcade-atmosphere *::after { animation: none !important; }
   .arcade-shell *, .arcade-shell *::before, .arcade-shell *::after { transition: none !important; }
 }
+
+.landing-race-resume {
+  display: flex; align-items: center; gap: 10px; width: fit-content; max-width: 100%; margin: 12px 0;
+  border: 1px solid #63e1ca; border-radius: 13px; padding: 9px 13px; background: #0a343b; color: #d8fff7;
+  text-decoration: none;
+}
+.landing-race-resume:hover { background: #114955; }
+.landing-race-resume > span { display: grid; gap: 2px; min-width: 0; }
+.landing-race-resume small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.landing-race-resume > .ui-icon { flex: 0 0 18px; width: 18px; height: 18px; color: #98ffe5; }

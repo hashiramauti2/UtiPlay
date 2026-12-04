@@ -124,3 +124,10 @@
 .join-page[data-short-viewport] .join-identity h2 { margin-block: 6px 10px; font-size: 18px; }
 .join-page[data-short-viewport] .join-identity-form { gap: 10px; }
 @media (prefers-reduced-motion: reduce) { .join-page .ui-button-primary { transition: none; } }
+
+.room-pin-input-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.join-page .join-scan-button { align-self: stretch; gap: 6px; padding-inline: 9px; font-size: .78rem; white-space: nowrap; color: #bdf4ff; }
+.join-scan-button .ui-icon { width: 17px; height: 17px; }
+.join-scanner { display: grid; gap: 12px; text-align: center; }
+.join-scanner video { width: min(100%, 480px); max-height: 47dvh; min-height: 96px; margin: 0 auto; border: 1px solid #578da4; border-radius: 12px; background: #06111c; object-fit: contain; }
+.join-scanner p { margin: 0; }

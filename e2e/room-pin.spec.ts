@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
+import QRCode from 'qrcode'
 import { mockUi } from './fixtures/studio'
 
 const API = process.env.E2E_PLAY_API_BASE_URL || 'http://127.0.0.1:8010'
@@ -93,4 +94,55 @@ test.describe('Shared PIN form with the isolated API', () => {
     await expect(page).toHaveURL(new RegExp('game=' + (battle ? 'battle' : 'live-arena') + '&room=' + room.id))
     await expect(page.getByRole('button', { name: 'Saya siap', exact: true })).toHaveCount(battle ? 1 : 0)
   })
+})
+
+test('in-app camera reads a room QR and stops its stream', async ({ page }) => {
+  await mockUi(page)
+  const qr = await QRCode.toDataURL('http://127.0.0.1:5174/join?pin=L123456', { width: 420 })
+  await page.addInitScript(data => {
+    Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
+      value: async () => {
+        const image = new Image()
+        image.src = data
+        await image.decode()
+        const canvas = document.createElement('canvas')
+        canvas.width = canvas.height = 420
+        const context = canvas.getContext('2d')!
+        context.drawImage(image, 0, 0)
+        const stream = canvas.captureStream(10)
+        const track = stream.getVideoTracks()[0] as CanvasCaptureMediaStreamTrack
+        const stopTrack = track.stop.bind(track)
+        const capture = setInterval(() => { context.drawImage(image, 0, 0); track.requestFrame() }, 90)
+        track.stop = () => {
+          clearInterval(capture)
+          stopTrack()
+          document.documentElement.dataset.scanStopped = track.readyState
+        }
+        return stream
+      },
+    })
+  }, qr)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/join')
+  await page.getByRole('button', { name: 'Scan QR', exact: true }).click()
+  await expect(page.getByLabel('PIN room', { exact: true })).toHaveValue('L123456')
+  await expect(page.getByRole('dialog', { name: 'Scan QR' })).toHaveCount(0)
+  await expect(page.locator('html')).toHaveAttribute('data-scan-stopped', 'ended')
+  await expect(page.getByRole('button', { name: 'Gabung Live Arena', exact: true })).toBeEnabled()
+})
+
+test('denied camera leaves manual PIN available', async ({ page }) => {
+  await mockUi(page, 'guest')
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
+      value: () => Promise.reject(new DOMException('Denied', 'NotAllowedError')),
+    })
+  })
+  await page.goto('/join')
+  await page.getByRole('button', { name: 'Scan QR', exact: true }).click()
+  const scanner = page.getByRole('dialog', { name: 'Scan QR' })
+  await expect(scanner.getByRole('status')).toContainText('Izin kamera ditolak')
+  await scanner.getByRole('button', { name: 'Masukkan PIN' }).click()
+  await page.getByLabel('PIN room', { exact: true }).fill('B123456')
+  await expect(page.getByRole('button', { name: 'Masuk & gabung Battle' })).toBeEnabled()
 })

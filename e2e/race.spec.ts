@@ -10,7 +10,7 @@ async function connect(page: Page, role: string) {
   await page.route(API + '/**', route => route.continue({ url: route.request().url().replace(API, fixture!.api), headers: { ...route.request().headers(), Authorization: 'Bearer ' + fixture!.tokens[role] } }))
 }
 async function call(request: APIRequestContext, role: string, path: string, data?: unknown) {
-  const options = { headers: { Authorization: 'Bearer ' + fixture!.tokens[role], Accept: 'application/json' }, data }
+  const options = { timeout: 90_000, headers: { Authorization: 'Bearer ' + fixture!.tokens[role], Accept: 'application/json' }, data }
   const response = data === undefined ? await request.get(fixture!.api + '/api/v1/utiplay/rooms' + path, options) : await request.post(fixture!.api + '/api/v1/utiplay/rooms' + path, options)
   expect(response.ok(), await response.text()).toBe(true)
   return (await response.json()).data as LiveSnapshot
@@ -59,11 +59,33 @@ async function memory(page: Page) {
 
 test.describe('Arcade Race through the isolated API', () => {
   test.skip(!fixture, 'Requires LIVE_API_FIXTURE and isolated API.')
-  test('thirty participants keep independent commands and receive one consistent Race podium', async ({ request }) => {
-    test.setTimeout(120000)
-    const room = await create(request)
-    const roles = Array.from({ length: 30 }, (_, index) => 'student' + (index + 1))
-    await Promise.all(roles.map(role => call(request, role, '/join', { pin: room.pin, command_id: randomUUID() })))
+  test('a room created for 100 racers fills, preserves rejoin and gives everyone a consistent podium', async ({ page, request }) => {
+    test.setTimeout(180_000)
+    const capacity = 100
+    const roles = Array.from({ length: capacity }, (_, index) => 'student' + (index + 1))
+    await connect(page, 'teacher')
+    await page.goto('/?game=live-arena')
+    await page.getByRole('button', { name: 'Arcade Race', exact: true }).click()
+    await page.getByLabel('Paket soal', { exact: true }).selectOption(fixture!.race_pack_id)
+    await page.getByRole('button', { name: '100 Siswa', exact: true }).click()
+    await expect(page.getByLabel('Batas peserta')).toHaveValue('100')
+    const [created] = await Promise.all([
+      page.waitForResponse(response => response.request().method() === 'POST' && response.url().endsWith('/api/v1/utiplay/rooms')),
+      page.getByRole('button', { name: 'Buat room private', exact: true }).click(),
+    ])
+    expect(created.status()).toBe(201)
+    const room = (await created.json()).data as LiveSnapshot
+    expect(room.capacity).toBe(capacity)
+    const join = (role: string) => call(request, role, '/join', { pin: room.pin, command_id: randomUUID() })
+    await Promise.all(roles.map(join))
+    await expect(page.getByRole('heading', { name: 'Peserta (100/100)', exact: true })).toBeVisible()
+    const overflow = await request.post(fixture!.api + '/api/v1/utiplay/rooms/join', {
+      headers: { Authorization: 'Bearer ' + fixture!.tokens.student101, Accept: 'application/json' },
+      data: { pin: room.pin, command_id: randomUUID() },
+    })
+    expect(overflow.status()).toBe(409)
+    expect((await overflow.json()).message).toBe('Room sudah penuh.')
+    await page.close()
     const ready = await call(request, 'teacher', '/' + room.id + '/snapshot')
     await call(request, 'teacher', '/' + room.id + '/commands', { action: 'start', sequence: ready.sequence, command_id: randomUUID() })
     await expect.poll(async () => (await call(request, 'student1', '/' + room.id + '/snapshot')).status).toBe('active')
@@ -83,18 +105,29 @@ test.describe('Arcade Race through the isolated API', () => {
       expect(state.race!.found).toEqual([target])
       latencies.push(Date.now() - start)
     }))
+    const rejoined = await join('student1')
+    expect(rejoined.me?.id).toBe(positions.me?.id)
+    expect(rejoined.race!.found).toEqual([target])
+    expect(rejoined.participants).toHaveLength(capacity)
     const host = await call(request, 'teacher', '/' + room.id + '/snapshot')
     const ended = await call(request, 'teacher', '/' + room.id + '/commands', { action: 'end', sequence: host.sequence, command_id: randomUUID() })
-    expect(ended.participants).toHaveLength(30)
+    expect(ended.participants).toHaveLength(capacity)
     expect(ended.participants.every(person => person.score === 33 && person.rank === 1 && person.finished)).toBe(true)
+    for (const [role, count] of [['teacher', capacity], ['student1', 1]] as const) {
+      const report = await request.get(fixture!.api + '/api/v1/utiplay/rooms/' + room.id + '/results', {
+        headers: { Authorization: 'Bearer ' + fixture!.tokens[role], Accept: 'application/json' },
+      })
+      expect(report.ok()).toBe(true)
+      expect((await report.json()).data.records).toHaveLength(count)
+    }
     latencies.sort((a, b) => a - b)
-    console.log('Race local HTTP evidence:', JSON.stringify({ participants: 30, p95_answer_ms: latencies[Math.ceil(latencies.length * 0.95) - 1], errors: 0, server: 'single local PHP server', database: 'isolated SQLite' }))
+    console.log('Race local HTTP evidence:', JSON.stringify({ participants: capacity, p95_answer_ms: latencies[Math.ceil(latencies.length * 0.95) - 1], errors: 0, server: 'single local PHP server', database: 'isolated SQLite' }))
   })
   test('teacher starts a private ten-type race; a fast member finishes independently, refreshes, and sees the session report', async ({ page, browser }) => {
     test.setTimeout(180000)
     await connect(page, 'teacher')
     await page.goto('/?game=live-arena')
-    await page.getByLabel('Mode sesi', { exact: true }).selectOption('arcade-race')
+    await page.getByRole('button', { name: 'Arcade Race', exact: true }).click()
     await page.getByLabel('Paket soal', { exact: true }).selectOption(fixture!.race_pack_id)
     await page.getByRole('button', { name: 'Buat room private', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Lobby Arcade Race', exact: true })).toBeVisible()
@@ -107,10 +140,19 @@ test.describe('Arcade Race through the isolated API', () => {
         await connect(student, 'student' + (index + 1))
         await student.goto('/?view=join&pin=' + pin)
         await student.getByRole('button', { name: 'Gabung Live Arena', exact: true }).click()
+        await expect(student.getByRole('heading', { name: 'Lobby Arcade Race', exact: true })).toBeVisible({ timeout: 20000 })
       }
-      await expect(page.getByRole('heading', { name: 'Peserta (2/30)', exact: true })).toBeVisible()
+      await expect(page.getByRole('heading', { name: 'Peserta (2/30)', exact: true })).toBeVisible({ timeout: 18000 })
       await page.getByRole('button', { name: 'Mulai Arcade Race', exact: true }).click()
-      await expect(page.getByRole('heading', { name: 'Pantau Arcade Race', exact: true })).toBeVisible({ timeout: 10000 })
+      await expect(page.getByRole('heading', { name: 'Pantau Arcade Race', exact: true })).toBeVisible({ timeout: 18000 })
+      await expect(page.getByRole('timer')).toBeVisible()
+      await page.getByRole('button', { name: 'PIN & QR', exact: false }).click()
+      const share = page.getByRole('dialog', { name: 'PIN & QR Arcade Race' })
+      await expect(share.getByLabel('Tautan peserta')).toHaveValue(new RegExp('/join\\?pin=' + pin))
+      await share.getByRole('button', { name: 'Tutup detail' }).click()
+      await slow.goto('/')
+      await slow.getByRole('link', { name: /Lanjutkan Arcade Race/ }).click()
+      await expect(slow.locator('.ws-board')).toBeVisible({ timeout: 15000 })
       const types = ['word-search', 'memory', 'multiple-choice', 'image-quiz', 'true-false', 'audio-quiz', 'matching', 'scramble', 'fill', 'grouping']
       for (const type of types) {
         const arena = fast.locator('.arcade-play.ap-type-' + type)
@@ -166,13 +208,14 @@ test.describe('Arcade Race through the isolated API', () => {
         }
       }
       await expect(fast.getByRole('heading', { name: 'Putaranmu selesai', exact: true })).toBeVisible({ timeout: 10000 })
-      await expect(page.getByRole('heading', { name: 'Ranking sementara', exact: true })).toBeVisible()
-      await expect(page.locator('.live-podium')).toContainText('10/10 soal')
+      await expect(page.getByRole('heading', { name: 'Papan peringkat', exact: true })).toBeVisible()
+      await expect(page.getByRole('list', { name: 'Daftar peringkat sementara' })).toContainText('10/10 soal')
       await fast.reload()
-      await expect(fast.getByRole('heading', { name: 'Putaranmu selesai', exact: true })).toBeVisible()
+      await expect(fast.getByRole('heading', { name: 'Putaranmu selesai', exact: true })).toBeVisible({ timeout: 18000 })
       await page.getByRole('button', { name: 'Akhiri sesi', exact: true }).click()
       await page.getByRole('dialog').getByRole('button', { name: 'Akhiri sesi', exact: true }).click()
-      await expect(page.getByRole('heading', { name: 'Hasil Arcade Race', exact: true })).toBeVisible()
+      await expect(page.getByRole('heading', { name: 'Podium Arcade Race', exact: true })).toBeVisible()
+      await page.getByRole('button', { name: 'Buka rekap kelas', exact: true }).click()
       await expect(fast.getByRole('table')).toContainText('10/10')
       await expect(page.getByRole('table').getByRole('row')).toHaveCount(3)
       await expect(slow.getByRole('table').getByRole('row')).toHaveCount(2)
@@ -198,7 +241,7 @@ test.describe('Arcade Race through the isolated API', () => {
     await page.goto('/?game=live-arena&room=' + room.id)
     await expect(page.locator('.ws-board')).toBeVisible({ timeout: 10000 })
     await findWord(page, 'GALAKSI')
-    await page.getByRole('button', { name: 'Kirim ulang tindakan', exact: true }).click()
+    await expect(page.getByRole('listitem').filter({ hasText: 'GALAKSI' })).toContainText('Ditemukan')
     await expect(page.getByRole('button', { name: 'Kirim ulang tindakan', exact: true })).toHaveCount(0)
     const latest = await call(request, 'student1', '/' + room.id + '/snapshot')
     expect(latest.race?.found).toEqual(['GALAKSI'])

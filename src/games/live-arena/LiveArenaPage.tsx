@@ -15,15 +15,17 @@ import { usePhoneLayout } from '../shared/use-phone-layout'
 import { useFitText } from '../arcade/use-fit-text'
 import { useLiveRoom } from './use-live-room'
 import { RacePlayer } from './RacePlayer'
+import { RaceHostStage } from './RaceHostStage'
 import { BattlePublicLobby } from './BattlePublicLobby'
 import { BattleGuide } from './BattleGuide'
-import { RoomPinForm } from './RoomPinForm'
 import { LiveArenaModePicker } from './LiveArenaModePicker'
+import { LIVE_MODE_LABELS, type LiveArenaMode } from './game-definition'
 import { roomJoinPath } from '../../services/room-links'
 import { ClassroomRules, ClassroomStatus, ClassroomOutcome } from './ClassroomStatus'
 import { LiveHero, LiveResultBanner, LiveRulebook } from './LiveVisuals'
 import { gameAccessLabel, useGameVisibility } from '../game-visibility'
 import './live-arena.css'
+import './live-lobbies.css'
 
 function problemText(problem: unknown): string {
   if (problem instanceof PlayApiError && problem.details) return [...new Set(Object.values(problem.details).flat())].join(' ')
@@ -34,8 +36,7 @@ export function LiveArenaPage({ onNavigate }: { onNavigate: (destination: string
   const { catalog } = useGameVisibility()
   const tournamentAccess = catalog?.games['live-tournament']
   const params = new URLSearchParams(window.location.search)
-  const joinOnly = params.get('view') === 'join'
-  const battle = params.get('game') === 'battle' || /^B/i.test((params.get('pin') ?? '').trim())
+  const battle = params.get('game') === 'battle'
   const [roomId, setRoomId] = useState(params.get('room') ?? '')
   const [session, setSession] = useState<PlaySession | null>()
   const [accountError, setAccountError] = useState('')
@@ -56,21 +57,32 @@ export function LiveArenaPage({ onNavigate }: { onNavigate: (destination: string
   }
   if (session?.status === 'active' && roomId) return <LiveRoom key={roomId} id={roomId} onEnter={enter} />
   return <div className="live-page arcade-scrollbar lobby-shell"><AppHeader current="games" backToGames /><main className="live-width">
-    <LiveHero mode={battle ? 'battle' : 'live-arena'} label={joinOnly ? 'Battle private · Live Arena' : battle ? 'Battle · 1 lawan 1' : 'Live Arena · Main bersama'} title={<>{joinOnly ? 'Gabung room.' : battle ? 'Tantang teman.' : 'Belajar bersama.'}<br /><span className="live-hero-highlight">{joinOnly ? 'Masukkan PIN-mu.' : battle ? 'Siap bersama.' : 'Jawab bersama.'}</span></>} description={joinOnly ? 'Satu form untuk Battle private dan Live Arena. Masukkan PIN lengkap dari pembuat room; jenis permainan dikenali otomatis.' : battle ? 'Main 1v1 lewat PIN, terima tantangan publik, atau cari lawan otomatis. Kedua pemain menyatakan siap sebelum mulai.' : 'Pilih cara main kelasmu: kuis bersama, balapan Arcade, bertahan dengan nyawa, atau kerja sama menaklukkan boss.'} icon={battle && !joinOnly ? 'bolt' : 'users'} />
-    {battle && !joinOnly && <BattleGuide />}
-    {!battle && !joinOnly && catalog?.tournament_enabled && <section className="live-panel"><h2>Live Tournament</h2><p>Bank soal Excel, babak acak tanpa pengulangan, dan peserta tanpa akun. Setiap siswa menjawab sendiri.</p>{tournamentAccess?.available && tournamentAvailable ? <><a className="ui-button ui-button-primary" href="/?game=live-tournament">Buka Tournament</a><a className="ui-button" href="/?view=studio&game=question-bank">Kelola Bank Soal</a></> : <p><Icon name="lock" /> {tournamentAccess?.available ? 'Belum tersedia' : gameAccessLabel(tournamentAccess)}</p>}</section>}
+    <LiveHero mode={battle ? 'battle' : 'live-arena'} label={battle ? 'Battle · 1 lawan 1' : 'Live Arena · Main bersama'} title={<>{battle ? 'Tantang teman.' : 'Belajar bersama.'}<br /><span className="live-hero-highlight">{battle ? 'Siap bersama.' : 'Jawab bersama.'}</span></>} description={battle ? 'Adu cepat dalam duel privat atau temukan lawan di Battle publik.' : 'Pilih permainan, siapkan materi, lalu ajak satu kelompok atau sekelas bermain.'} icon={battle ? 'bolt' : 'users'} />
     {session === undefined ? <section className="live-panel"><p role={accountError ? 'alert' : 'status'}>{accountError || 'Menyiapkan akun…'}</p>{accountError && <button className="ui-button" onClick={() => { playApi.refreshSession(); setAttempt(v => v + 1) }}>Coba hubungkan akun</button>}</section>
-      : session === null ? <section className="live-panel"><h2>Masuk untuk bergabung</h2><p>Gunakan akun UtiPlay yang sudah kamu miliki. PIN room tetap tersedia setelah masuk.</p><a className="ui-button ui-button-primary" href={playLoginUrl()}>Masuk ke akun</a></section>
-        : session.status !== 'active' ? <p role="alert">Akunmu belum aktif untuk bermain.</p> : <LiveSetup session={session} battle={battle} joinOnly={joinOnly} onEnter={enter} />}
+      : session === null ? <section className="live-panel arena-account"><div><h2>{battle ? 'Siap berduel?' : 'Main bersama kelas'}</h2><p>Masuk untuk {battle ? 'membuat tantangan atau mencari lawan' : 'membuat room permainan'}.</p></div><a className="ui-button ui-button-primary" href={playLoginUrl()}>Masuk ke akun</a><a className="ui-button" href="/join"><Icon name="scan" />Punya PIN? Gabung</a></section>
+        : session.status !== 'active' ? <p role="alert">Akunmu belum aktif untuk bermain.</p> : <LiveSetup session={session} battle={battle} onEnter={enter} />}
+    {!battle && catalog?.tournament_enabled && <section className="arena-tournament live-panel"><div><h2><Icon name="trophy" />Live Tournament</h2><p>Lomba kelas dengan bank soal dan peringkat individual.</p></div>{tournamentAccess?.available && tournamentAvailable ? <div className="live-actions"><a className="ui-button" href="/?game=live-tournament">Buka Tournament</a>{session && canAccessStudio(session) && <a className="ui-button" href="/?view=studio&game=question-bank">Kelola Bank Soal</a>}</div> : <p><Icon name="lock" /> {tournamentAccess?.available ? 'Belum tersedia' : gameAccessLabel(tournamentAccess)}</p>}</section>}
   </main></div>
 }
 
-function LiveSetup({ session, battle, joinOnly, onEnter }: { session: PlaySession; battle: boolean; joinOnly: boolean; onEnter: (room: LiveSnapshot) => void }) {
+const CAPACITY_PRESETS = [
+  { size: 5, label: '5 Siswa (Party Kecil)' },
+  { size: 10, label: '10 Siswa (Kelompok)' },
+  { size: 30, label: '30 Siswa (Satu Kelas)' },
+  { size: 50, label: '50 Siswa' },
+  { size: 100, label: '100 Siswa' },
+]
+
+function LiveSetup({ session, battle, onEnter }: { session: PlaySession; battle: boolean; onEnter: (room: LiveSnapshot) => void }) {
   const known = new URLSearchParams(window.location.search).get('pack') ?? ''
   const [packs, setPacks] = useState<LivePack[]>([])
   const [selected, setSelected] = useState('')
   const [capacity, setCapacity] = useState(30)
-  const [mode, setMode] = useState<'live-quiz' | 'arcade-race' | 'battle-royale' | 'boss-raid'>('live-quiz')
+  const [maxCapacity, setMaxCapacity] = useState(30)
+  const canHost = canAccessStudio(session)
+  const [mode, setMode] = useState<LiveArenaMode | null>(known && !battle ? 'live-quiz' : null)
+  const [duel, setDuel] = useState<'private' | 'public' | null>(known && battle ? 'private' : null)
+  const packMode = battle ? duel === 'private' ? 'battle-private' : null : canHost ? mode : null
   const [raceSeconds, setRaceSeconds] = useState(900)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -78,74 +90,72 @@ function LiveSetup({ session, battle, joinOnly, onEnter }: { session: PlaySessio
   const [attempt, setAttempt] = useState(0)
   const createAttempt = useRef<{ signature: string; id: string } | null>(null)
   useEffect(() => {
-    if (joinOnly || !battle && !canAccessStudio(session)) return
+    if (!packMode) return
     let alive = true
-    void liveApi.packs(known, battle ? 'battle-private' : mode).then(items => {
+    void liveApi.packOptions(known, packMode).then(({ data: items, meta }) => {
       if (!alive) return
+      const limit = meta?.max_capacity ?? 30
+      setMaxCapacity(limit)
+      setCapacity(current => Math.min(current, limit))
       setPacks(items); setSelected(known ? items.find(pack => pack.id === known)?.id ?? '' : items.find(pack => pack.compatible)?.id ?? '')
       setLoading(false); setError(known && !items.some(pack => pack.id === known) ? 'Paket dari tautan tidak tersedia untuk akunmu. Pilih paket yang kamu miliki atau paket publik.' : '')
     }).catch(problem => { if (alive) { setLoading(false); setError(problemText(problem)) } })
     return () => { alive = false }
-  }, [session, known, attempt, battle, mode, joinOnly])
+  }, [known, attempt, packMode])
   const pack = packs.find(item => item.id === selected)
-  const submit = async (kind: 'join' | 'create', joinedPin = '') => {
-    if (busy) return
-    if (kind === 'join' && joinedPin.startsWith('T')) { window.location.assign(roomJoinPath(joinedPin)); return }
+  const settings = useRef<HTMLElement>(null)
+  const revealSettings = () => {
+    requestAnimationFrame(() => {
+      const panel = settings.current
+      if (!panel) return
+      const bounds = panel.getBoundingClientRect()
+      if (bounds.top > window.innerHeight - 90 || bounds.top < 0) panel.scrollIntoView({ block: 'start' })
+    })
+  }
+  const chooseDuel = (choice: 'private' | 'public') => {
+    if (duel !== choice) { setError(''); setLoading(true); setDuel(choice) }
+    revealSettings()
+  }
+  const chooseMode = (choice: LiveArenaMode) => {
+    if (mode !== choice) { setError(''); setLoading(true); setMode(choice) }
+    revealSettings()
+  }
+  const submit = async () => {
+    if (busy || loading || !pack?.compatible || !packMode || (!battle && (capacity < 1 || capacity > maxCapacity))) return
     setBusy(true); setError('')
     try {
-      if (kind === 'join') onEnter(await liveApi.join(joinedPin, crypto.randomUUID()))
-      else if (pack) {
-        const signature = JSON.stringify([pack.id, pack.version, battle ? 2 : capacity, battle, mode, raceSeconds])
-        if (createAttempt.current?.signature !== signature) createAttempt.current = { signature, id: crypto.randomUUID() }
-        onEnter(await liveApi.create({ pack_id: pack.id, version: pack.version, capacity: battle ? 2 : capacity, mode: battle ? 'battle-private' : mode, ...(mode === 'arcade-race' && !battle ? { race_seconds: raceSeconds } : {}), command_id: createAttempt.current.id }))
-      }
-    } catch (problem) { setError(kind === 'join' && problem instanceof PlayApiError && problem.status === 404 ? 'Room tidak ditemukan atau tidak tersedia lewat PIN. Periksa PIN lengkap dari pembuat room. Untuk Battle, gunakan room private; pencarian otomatis dipasangkan oleh sistem.' : problemText(problem)) }
+      const signature = JSON.stringify([pack.id, pack.version, battle ? 2 : capacity, packMode, raceSeconds])
+      if (createAttempt.current?.signature !== signature) createAttempt.current = { signature, id: crypto.randomUUID() }
+      onEnter(await liveApi.create({ pack_id: pack.id, version: pack.version, capacity: battle ? 2 : capacity, mode: packMode, ...(packMode === 'arcade-race' ? { race_seconds: raceSeconds } : {}), command_id: createAttempt.current.id }))
+    } catch (problem) { setError(problemText(problem)) }
     finally { setBusy(false) }
   }
   return <>
-    {battle && !joinOnly && (
-      <>
-        <div className="battle-party-tip">
-          <Icon name="spark" />
-          <span>Mau main beramai-ramai (3–5 teman atau sekelas)? Gunakan mode multiplayer di <a href="/?game=live-arena&view=host">Live Arena (Arcade Race / Battle Royale) →</a></span>
-        </div>
-        <BattlePublicLobby onEnter={onEnter} />
-      </>
-    )}
-    <div className={`live-setup-grid${joinOnly ? ' live-join-only' : ''}`}>
-      <section className="live-panel live-join-panel">
-        <div className="live-panel-pill live-pill-student">
-          <Icon name="users" />
-          <span>{battle ? 'GABUNG DUEL' : 'UNTUK SISWA / PESERTA'}</span>
-        </div>
-        <h2><Icon name="game" />Masuk dengan PIN</h2>
-        <p className="live-panel-desc">{battle ? 'Masukkan PIN Battle dari lawanmu untuk langsung memulai duel 1 lawan 1.' : 'Punya 6 angka PIN dari guru atau teman? Masukkan di sini untuk langsung bergabung ke room.'}</p>
-        <RoomPinForm initialPin={new URLSearchParams(window.location.search).get('pin') ?? ''} busy={busy} defaultMode={joinOnly ? 'room' : battle ? 'Battle' : 'Live Arena'} onJoin={pin => { void submit('join', pin) }} />
-        <p className="live-muted">Cari lawan otomatis dipasangkan oleh sistem melalui halaman Battle, tanpa PIN. Duel Rasi memakai QR atau tautan controller dari host.</p>
-      </section>
-      {!joinOnly && (battle || canAccessStudio(session)) && <section className="live-panel live-host-panel">
-        <div className="live-panel-pill live-pill-teacher">
-          <Icon name={battle ? 'bolt' : 'crown'} />
-          <span>{battle ? 'TANTANGAN 1 VS 1' : 'UNTUK GURU / PEMBUAT ROOM'}</span>
-        </div>
-        <h2><Icon name={battle ? 'bolt' : 'monitor'} />{battle ? 'Buat tantangan' : 'Host Live Arena'}</h2>
-        <p className="live-panel-desc">{battle ? 'Pilih paket soal untuk membuat room duel private dan bagikan PIN ke lawan.' : 'Pilih gaya bermain, paket materi, dan jumlah peserta untuk membuka arena baru.'}</p>
-        {!battle && (
-          <LiveArenaModePicker
-            value={mode}
-            disabled={busy}
-            onChange={newMode => {
-              setLoading(true)
-              setMode(newMode)
-            }}
-          />
-        )}
-        {loading ? <p role="status" className="live-loading-status"><Icon name="refresh" />Memuat paket soal…</p> : <form onSubmit={event => { event.preventDefault(); void submit('create') }}>
+    {battle ? <section className="arena-picker" aria-labelledby="battle-picker-title">
+      <div className="arena-lobby-heading"><h2 id="battle-picker-title">Pilih cara berduel</h2><a href="/join"><Icon name="scan" />Punya PIN? Gabung</a></div>
+      <div className="battle-choice-grid" role="group" aria-label="Cara bermain Battle">
+        <button className="battle-choice battle-choice-private" type="button" aria-pressed={duel === 'private'} aria-label="Tantang teman" disabled={busy} onClick={() => chooseDuel('private')}>
+          <span className="battle-choice-symbol" aria-hidden="true"><Icon name="users" /></span>
+          <span><strong>Tantang teman</strong><small>Buat duel privat dan bagikan PIN atau QR ke temanmu.</small></span>
+          <Icon name={duel === 'private' ? 'check' : 'chevronRight'} />
+        </button>
+        <button className="battle-choice battle-choice-public" type="button" aria-pressed={duel === 'public'} aria-label="Cari lawan publik" disabled={busy} onClick={() => chooseDuel('public')}>
+          <span className="battle-choice-symbol" aria-hidden="true"><Icon name="bolt" /></span>
+          <span><strong>Cari lawan publik</strong><small>Cari lawan otomatis atau terima tantangan terbuka.</small></span>
+          <Icon name={duel === 'public' ? 'check' : 'chevronRight'} />
+        </button>
+      </div>
+    </section> : canHost ? <LiveArenaModePicker value={mode} disabled={busy} onChange={chooseMode} />
+      : <section className="live-panel arena-account"><div><h2>Gabung ke arena kelas</h2><p>Gunakan PIN atau scan QR dari gurumu.</p></div><a className="ui-button ui-button-primary" href="/join"><Icon name="scan" />Gabung permainan</a></section>}
+    {battle && duel === 'public' && <section className="arena-settings" ref={settings} aria-label="Tantangan publik"><BattlePublicLobby onEnter={onEnter} /></section>}
+    {packMode && <section className="live-panel arena-settings" ref={settings} aria-labelledby="arena-settings-title">
+        <h2 id="arena-settings-title"><Icon name={battle ? 'bolt' : 'settings'} />{packMode === 'battle-private' ? 'Siapkan duel privat' : 'Siapkan ' + LIVE_MODE_LABELS[packMode]}</h2>
+        {loading ? <p role="status" className="live-loading-status"><Icon name="refresh" />Memuat paket soal…</p> : <form onSubmit={event => { event.preventDefault(); void submit() }}>
           <div className="live-field-group">
             <label htmlFor="live-pack">Paket soal</label>
             <select id="live-pack" value={selected} onChange={event => setSelected(event.target.value)} disabled={busy}><option value="">Pilih paket</option>{packs.map(item => <option key={item.id} value={item.id} disabled={!item.compatible}>{item.title} · {item.count} soal · {item.visibility}{item.is_locked ? ' · Dikunci (hanya Anda)' : ''}{!item.compatible ? ' · Belum kompatibel' : ''}</option>)}</select>
           </div>
-          {!packs.length && <p className="live-empty-pack-hint">Belum ada paket terbit. Siapkan Pilihan Ganda, Benar/Salah, atau Tebak Gambar di <a href="/?view=studio&game=arcade">Studio Arcade</a>.</p>}
+          {!packs.length && !error && <p className="live-empty-pack-hint">Belum ada paket yang tersedia. Siapkan paket di <a href="/?view=studio&game=arcade">Studio Arcade</a>.</p>}
           {pack && !pack.compatible && <p role="alert" className="live-error">Paket ini memiliki tipe yang belum didukung: {pack.unsupported.join(', ')}. Semua soal harus kompatibel; tidak ada soal yang dilewati.</p>}
           {!battle && (
             <div className="live-field-group live-capacity-box">
@@ -153,40 +163,28 @@ function LiveSetup({ session, battle, joinOnly, onEnter }: { session: PlaySessio
                 <label htmlFor="live-capacity">
                   <strong>Batas peserta</strong> <span className="live-capacity-badge">({capacity} siswa)</span>
                 </label>
-                <span className="live-capacity-subhint">1 s.d. 30 pemain</span>
+                <span className="live-capacity-subhint">1 s.d. {maxCapacity} pemain</span>
               </div>
               <div className="live-capacity-chips" role="group" aria-label="Pilihan cepat kapasitas">
-                <button
-                  type="button"
-                  className={`live-chip${capacity === 5 ? ' is-active' : ''}`}
-                  onClick={() => setCapacity(5)}
-                  disabled={busy}
-                >
-                  <Icon name="users" /> 5 Siswa (Party Kecil)
-                </button>
-                <button
-                  type="button"
-                  className={`live-chip${capacity === 10 ? ' is-active' : ''}`}
-                  onClick={() => setCapacity(10)}
-                  disabled={busy}
-                >
-                  <Icon name="users" /> 10 Siswa (Kelompok)
-                </button>
-                <button
-                  type="button"
-                  className={`live-chip${capacity === 30 ? ' is-active' : ''}`}
-                  onClick={() => setCapacity(30)}
-                  disabled={busy}
-                >
-                  <Icon name="users" /> 30 Siswa (Satu Kelas)
-                </button>
+                {CAPACITY_PRESETS.filter(({ size }) => size <= maxCapacity).map(({ size, label }) => (
+                  <button
+                    key={size}
+                    type="button"
+                    className={'live-chip' + (capacity === size ? ' is-active' : '')}
+                    aria-pressed={capacity === size}
+                    onClick={() => setCapacity(size)}
+                    disabled={busy}
+                  >
+                    <Icon name="users" /> {label}
+                  </button>
+                ))}
               </div>
               <div className="live-capacity-input-row">
                 <input
                   id="live-capacity"
                   type="number"
                   min={1}
-                  max={30}
+                  max={maxCapacity}
                   value={capacity}
                   disabled={busy}
                   onChange={event => setCapacity(Number(event.target.value))}
@@ -263,10 +261,10 @@ function LiveSetup({ session, battle, joinOnly, onEnter }: { session: PlaySessio
           </div>
         </form>}
       </section>}
-    </div>
     {error && <p className="live-error" role="alert">{error}</p>}
-    {!joinOnly && !battle && <ClassroomRules mode={mode} />}
-    {!joinOnly && (battle || mode !== 'boss-raid') && <LiveRulebook><p className="live-rules">{!battle && mode === 'arcade-race' ? 'Race: soal tuntas mendapat 100 + 10 poin tiap detik tersisa. Bonus waktu: Cari Kata +10 detik/kata, Memory +5 detik/pasangan, Matching +3 detik/pasangan. Saat timeout puzzle, nilai parsial = floor(100 × bagian tuntas/total); soal lain 0. Petunjuk lama mengurangi 50 poin. Tiga soal tuntas beruntun memberi satu charge (maksimal tiga), mengikuti versi sumber. Batas sesi tetap berlaku saat bonus, membaca, berpindah soal, atau terputus. Hasil dan ranking hanya untuk sesi ini.' : <>Benar: 1.000 poin + bonus kecepatan hingga 500. Salah atau waktu habis: 0. Satu jawaban per soal. Tanpa power-up; hasil sesi terpisah dari leaderboard Arcade.{battle && ' Casual tanpa rating. Ronde otomatis: kedua pemain menjawab atau waktu habis, lalu pembahasan 3 detik. Skor sama berarti seri. Putus koneksi diberi 60 detik pemulihan; timer tetap berjalan, lalu forfeit. Jika keduanya pergi, pertandingan dibatalkan.'}</>}</p></LiveRulebook>}
+    {!battle && mode && <ClassroomRules mode={mode} />}
+    {battle && <BattleGuide />}
+    {(battle || mode && mode !== 'boss-raid') && <LiveRulebook><p className="live-rules">{!battle && mode === 'arcade-race' ? 'Race: soal tuntas mendapat 100 + 10 poin tiap detik tersisa. Bonus waktu: Cari Kata +10 detik/kata, Memory +5 detik/pasangan, Matching +3 detik/pasangan. Saat timeout puzzle, nilai parsial = floor(100 × bagian tuntas/total); soal lain 0. Petunjuk lama mengurangi 50 poin. Tiga soal tuntas beruntun memberi satu charge (maksimal tiga), mengikuti versi sumber. Batas sesi tetap berlaku saat bonus, membaca, berpindah soal, atau terputus. Hasil dan ranking hanya untuk sesi ini.' : <>Benar: 1.000 poin + bonus kecepatan hingga 500. Salah atau waktu habis: 0. Satu jawaban per soal. Tanpa power-up; hasil sesi terpisah dari leaderboard Arcade.{battle && ' Casual tanpa rating. Ronde otomatis: kedua pemain menjawab atau waktu habis, lalu pembahasan 3 detik. Skor sama berarti seri. Putus koneksi diberi 60 detik pemulihan; timer tetap berjalan, lalu forfeit. Jika keduanya pergi, pertandingan dibatalkan.'}</>}</p></LiveRulebook>}
   </>
 }
 
@@ -304,7 +302,7 @@ function LiveRoom({ id, onEnter }: { id: string; onEnter: (room: LiveSnapshot) =
   const joinUrl = snapshot && !automatic ? window.location.origin + roomJoinPath(snapshot.pin) : ''
   useEffect(() => {
     let alive = true
-    if (joinUrl) void QRCode.toDataURL(joinUrl, { width: 220, margin: 2 }).then(value => { if (alive) setQr(value) }).catch(() => { if (alive) setQr('') })
+    if (joinUrl) void QRCode.toDataURL(joinUrl, { width: 320, margin: 4 }).then(value => { if (alive) setQr(value) }).catch(() => { if (alive) setQr('') })
     return () => { alive = false }
   }, [joinUrl])
   useEffect(() => {
@@ -339,24 +337,29 @@ function LiveRoom({ id, onEnter }: { id: string; onEnter: (room: LiveSnapshot) =
   const message = <>{(error || room.error) && <p className="live-error" role="alert">{error || room.error}</p>}{!room.connected && <div className="live-actions"><button className="ui-button" onClick={() => { void room.refresh() }}>Hubungkan ulang</button><a className="ui-button" href={playLoginUrl()}>Masuk ke akun</a></div>}{needsRetry && <button className="ui-button" disabled={busy || !room.connected} onClick={() => { if (pending.current) void perform(pending.current) }}>Kirim ulang tindakan</button>}</>
   if (!snapshot) return <div className="live-page"><AppHeader current="games" /><main className="live-width"><LiveHero compact label="Live Arena" title="Menghubungkan sesi…" icon="game" />{message}<a className="live-home" href="/?game=live-arena">Kembali ke Live Arena</a></main></div>
   const host = snapshot.role === 'host'
+  const remaining = snapshot.status === 'paused' ? snapshot.remaining_ms ?? 0 : Math.max(0, (snapshot.deadline ?? room.serverNow(now)) - room.serverNow(now))
+  const recap = <LiveRecap report={report} boss={boss} royale={royale} onRetry={() => setReportAttempt(value => value + 1)} />
+  if (race && host) {
+    return <RaceHostStage snapshot={snapshot} remaining={remaining} connected={room.connected} disabled={disabled}
+      fullscreen={fullscreen} message={message} qr={qr} joinUrl={joinUrl} recap={recap}
+      onStart={() => { void control('start') }} onEnd={() => { void control('end') }} onCancel={() => { void control('cancel') }} />
+  }
   const ready = snapshot.participants.find(person => person.is_me)?.ready === true
   const won = !!snapshot.me && snapshot.outcome?.winners.includes(snapshot.me.id) === true
   const outcomeLabel = snapshot.outcome?.winners.length === 2 ? 'Seri!' : won ? 'Kamu menang!' : 'Lawan menang'
   const outcomeReason = snapshot.outcome?.reason === 'disconnect' ? 'Batas pemulihan koneksi 60 detik terlewati.' : snapshot.outcome?.reason === 'surrender' ? 'Salah satu pemain menyerah.' : snapshot.outcome?.reason === 'both-disconnected' ? 'Kedua pemain terputus lebih dari 60 detik.' : snapshot.outcome?.reason === 'opponent-left' ? 'Salah satu pemain meninggalkan lobby.' : 'Skor dihitung dari jawaban dan waktu penerimaan server.'
   if (race && snapshot.role === 'participant' && snapshot.status === 'active' && snapshot.race?.phase !== 'finished') return <RacePlayer snapshot={snapshot} connected={room.connected} accept={room.accept} refresh={room.refresh} serverNow={room.serverNow} connectionMessage={message} />
   if (snapshot.status === 'lobby' || terminal || race && snapshot.status === 'active') return <div className="live-page arcade-scrollbar" data-mode={snapshot.mode}><AppHeader current="games" /><main className={`live-width${terminal ? ' live-results' : ''}`}>
-    <LiveHero compact mode={battle ? 'battle' : 'live-arena'} label={label + ' · ' + (host ? 'Host' : battle ? 'Pemain' : 'Peserta')} title={race && snapshot.status === 'active' ? host ? 'Pantau Arcade Race' : 'Putaranmu selesai' : terminal ? snapshot.status === 'finished' ? 'Hasil ' + label : snapshot.status === 'expired' ? 'Sesi kedaluwarsa' : 'Sesi dibatalkan' : 'Lobby ' + label} description={snapshot.title} icon={boss ? 'shield' : royale ? 'crown' : race ? 'rocket' : battle ? 'bolt' : 'users'} />{message}{snapshot.status === 'lobby' && <ClassroomRules mode={snapshot.mode} />}
-    {race && snapshot.status === 'active' && <section className="live-panel"><h2>Ranking sementara</h2><p role="status">{host ? 'Peserta maju dengan kecepatan masing-masing.' : 'Skormu tersimpan. Ranking akhir muncul saat semua selesai atau batas sesi tercapai.'} Sisa sesi: {Math.max(0, Math.ceil(((snapshot.deadline ?? room.serverNow(now)) - room.serverNow(now)) / 1000))} detik.</p><RaceRanking snapshot={snapshot} />{host && <button className="ui-button" disabled={disabled} onClick={() => { void control('end') }}>Akhiri sesi</button>}</section>}
-    {battle && snapshot.status === 'lobby' && <BattleGuide />}
-    {snapshot.status === 'lobby' ? <div className="live-setup-grid"><section className="live-panel"><h2>{automatic ? 'Pencarian lawan' : 'PIN room'}</h2>{!automatic && <><strong className="live-pin-display">{snapshot.pin}</strong>{(host || battle) && <>{qr && <img className="live-qr" src={qr} alt={"QR untuk bergabung " + label} width={220} height={220} />}<label htmlFor="live-join-link">Tautan peserta</label><input id="live-join-link" readOnly value={joinUrl} onFocus={event => event.currentTarget.select()} /></>}<p>Peserta baru hanya bisa masuk sebelum sesi dimulai.</p></>}{battle && snapshot.lobby_kind === 'queue' && snapshot.participants.length === 1 && <p role="status">Mencari lawan… Belum ada lawan yang cocok. Pemain lain perlu memilih paket dan tingkat yang sama, lalu menekan Cari lawan otomatis. Room ini dipasangkan oleh sistem tanpa PIN. Untuk main dengan teman lewat PIN, batalkan pencarian lalu buat Battle private.</p>}{battle && snapshot.lobby_kind === 'open' && <p role="status">Tantangan publik · {snapshot.participants.length === 1 ? 'Menunggu pemain menerima tantangan.' : 'Tantangan diterima. Kedua pemain perlu siap.'}</p>}<LiveRulebook><p className="live-muted">{boss ? 'Jawaban benar menyumbang satu damage setelah pembahasan. Kontribusi dicatat sekali; hasil berupa menang/kalah kelas tanpa ranking versus.' : race ? `Race dimulai bersama. Batas sesi ${snapshot.race_seconds} detik, tanpa jeda individual. Soal tuntas: 100 + 10 poin/detik tersisa. Bonus Cari Kata +10 detik/kata, Memory +5 detik/pasangan, Matching +3 detik/pasangan. Puzzle timeout mendapat floor(100 x bagian tuntas/total), lainnya 0. Petunjuk lama mengurangi 50 poin; 3 soal tuntas beruntun memberi 1 charge (maksimal 3) pada versi yang mendukung. Bonus tidak melewati batas sesi. Susunan puzzle sama; skor identik berbagi peringkat. Hasil terpisah dari solo.` : <>Benar: 1.000 + bonus kecepatan hingga 500 poin. Satu jawaban per soal; {battle ? 'pembahasan terbuka setelah kedua pemain menjawab atau waktu habis, lalu lanjut otomatis setelah 3 detik. Putus koneksi: pemulihan 60 detik dengan timer tetap berjalan, lalu forfeit. Tanpa rating.' : 'guru membuka pembahasan.'}</>}</p></LiveRulebook>{battle ? <div className="live-actions"><button className="ui-button ui-button-primary" disabled={disabled} onClick={() => { void control(ready ? 'unready' : 'ready') }}>{ready ? 'Batal siap' : 'Saya siap'}</button>{snapshot.creator && (snapshot.mode !== 'battle-public' || snapshot.participants.length === 1) && <button className="ui-button" disabled={disabled} onClick={() => { void control('cancel') }}>Batalkan room</button>}{snapshot.participants.length === 2 && <button className="ui-button" disabled={disabled} onClick={() => { void control('leave') }}>Tinggalkan lobby</button>}<p role="status">{ready ? 'Menunggu lawan siap…' : 'Kedua pemain harus siap untuk memulai.'}</p></div> : host ? <div className="live-actions"><button className="ui-button ui-button-primary" disabled={disabled || snapshot.participants.length < (royale ? 2 : 1)} onClick={() => { void control('start') }}>Mulai {label}</button><button className="ui-button" disabled={disabled} onClick={() => { void control('cancel') }}>Batalkan room</button></div> : <p role="status">Menunggu guru memulai sesi…</p>}</section><section className="live-panel"><h2>Peserta ({snapshot.participants.length}/{snapshot.capacity})</h2><ParticipantList snapshot={snapshot} /></section></div>
-      : snapshot.status === 'finished' && <><ClassroomOutcome snapshot={snapshot} />{battle && <LiveResultBanner title={outcomeLabel} description={outcomeReason}><p className="live-result-tag">Battle casual · Tanpa rating</p></LiveResultBanner>}{!battle && !royale && !boss && <LiveResultBanner title={race ? 'Race tuntas!' : 'Sesi tuntas!'} description={host ? 'Skor, progres, dan jawaban kelas tersimpan di sesi ini.' : 'Lihat poin dan jawabanmu pada rekap sesi.'} />}<section className="live-panel"><h2>{boss ? 'Kontribusi kelas' : 'Podium sesi'}</h2><RaceRanking snapshot={snapshot} /></section><section className="live-panel"><h2>{host ? 'Rekap kelas' : 'Rekap jawabanmu'}</h2>{report ? <div className="live-report"><table><caption>Hasil jawaban per peserta</caption><thead><tr><th>Nama</th><th>Benar</th><th>Dijawab</th><th>{boss ? 'Damage' : 'Skor'}</th>{royale && <><th>Nyawa</th><th>Latihan</th></>}</tr></thead><tbody>{report.records.map((record, index) => <tr key={index}><td>{record.name}</td><td>{record.correct}/{record.total}</td><td>{record.answered}/{record.total}</td><td>{boss ? record.contribution : record.score}</td>{royale && <><td>{record.lives}/3</td><td>{record.practice_score} poin</td></>}</tr>)}</tbody></table><details><summary>Detail hasil per ronde</summary>{report.records.map((record, index) => <section key={index}><h3>{record.name}</h3><ol>{record.rounds.map(round => <li key={round.round}>Soal {round.round}: {round.answered ? round.correct ? 'Benar' : 'Belum tepat' : 'Tidak menjawab'} · {boss ? round.correct ? '1 damage' : '0 damage' : `${round.points} poin`}</li>)}</ol></section>)}</details></div> : <><p role="status">Memuat rekap…</p><button className="ui-button" onClick={() => setReportAttempt(value => value + 1)}>Muat ulang rekap</button></>}</section></>}
+    <LiveHero compact mode={battle ? 'battle' : 'live-arena'} label={label + ' · ' + (host ? 'Host' : battle ? 'Pemain' : 'Peserta')} title={race && snapshot.status === 'active' ? 'Putaranmu selesai' : terminal ? snapshot.status === 'finished' ? 'Hasil ' + label : snapshot.status === 'expired' ? 'Sesi kedaluwarsa' : 'Sesi dibatalkan' : 'Lobby ' + label} description={snapshot.title} icon={boss ? 'shield' : royale ? 'crown' : race ? 'rocket' : battle ? 'bolt' : 'users'} />{message}{snapshot.status === 'lobby' && <ClassroomRules mode={snapshot.mode} />}
+    {race && snapshot.status === 'active' && <section className="live-panel"><h2>Ranking sementara</h2><p role="status">Skormu tersimpan. Ranking akhir muncul saat semua selesai atau batas sesi tercapai. Sisa sesi: {Math.max(0, Math.ceil(((snapshot.deadline ?? room.serverNow(now)) - room.serverNow(now)) / 1000))} detik.</p><RaceRanking snapshot={snapshot} /></section>}
+        {snapshot.status === 'lobby' ? <div className="live-setup-grid"><section className="live-panel"><h2>{automatic ? 'Pencarian lawan' : 'PIN room'}</h2>{!automatic && <><strong className="live-pin-display">{snapshot.pin}</strong>{(host || battle) && <>{qr && <img className="live-qr" src={qr} alt={"QR untuk bergabung " + label} width={220} height={220} />}<label htmlFor="live-join-link">Tautan peserta</label><input id="live-join-link" readOnly value={joinUrl} onFocus={event => event.currentTarget.select()} /></>}<p>Peserta baru hanya bisa masuk sebelum sesi dimulai.</p></>}{battle && snapshot.lobby_kind === 'queue' && snapshot.participants.length === 1 && <p role="status">Mencari lawan… Belum ada lawan yang cocok. Pemain lain perlu memilih paket dan tingkat yang sama, lalu menekan Cari lawan otomatis. Room ini dipasangkan oleh sistem tanpa PIN. Untuk main dengan teman lewat PIN, batalkan pencarian lalu buat Battle private.</p>}{battle && snapshot.lobby_kind === 'open' && <p role="status">Tantangan publik · {snapshot.participants.length === 1 ? 'Menunggu pemain menerima tantangan.' : 'Tantangan diterima. Kedua pemain perlu siap.'}</p>}<LiveRulebook><p className="live-muted">{boss ? 'Jawaban benar menyumbang satu damage setelah pembahasan. Kontribusi dicatat sekali; hasil berupa menang/kalah kelas tanpa ranking versus.' : race ? `Race dimulai bersama. Batas sesi ${snapshot.race_seconds} detik, tanpa jeda individual. Soal tuntas: 100 + 10 poin/detik tersisa. Bonus Cari Kata +10 detik/kata, Memory +5 detik/pasangan, Matching +3 detik/pasangan. Puzzle timeout mendapat floor(100 x bagian tuntas/total), lainnya 0. Petunjuk lama mengurangi 50 poin; 3 soal tuntas beruntun memberi 1 charge (maksimal 3) pada versi yang mendukung. Bonus tidak melewati batas sesi. Susunan puzzle sama; skor identik berbagi peringkat. Hasil terpisah dari solo.` : <>Benar: 1.000 + bonus kecepatan hingga 500 poin. Satu jawaban per soal; {battle ? 'pembahasan terbuka setelah kedua pemain menjawab atau waktu habis, lalu lanjut otomatis setelah 3 detik. Putus koneksi: pemulihan 60 detik dengan timer tetap berjalan, lalu forfeit. Tanpa rating.' : 'guru membuka pembahasan.'}</>}</p></LiveRulebook>{battle ? <div className="live-actions"><button className="ui-button ui-button-primary" disabled={disabled} onClick={() => { void control(ready ? 'unready' : 'ready') }}>{ready ? 'Batal siap' : 'Saya siap'}</button>{snapshot.creator && (snapshot.mode !== 'battle-public' || snapshot.participants.length === 1) && <button className="ui-button" disabled={disabled} onClick={() => { void control('cancel') }}>Batalkan room</button>}{snapshot.participants.length === 2 && <button className="ui-button" disabled={disabled} onClick={() => { void control('leave') }}>Tinggalkan lobby</button>}<p role="status">{ready ? 'Menunggu lawan siap…' : 'Kedua pemain harus siap untuk memulai.'}</p></div> : host ? <div className="live-actions"><button className="ui-button ui-button-primary" disabled={disabled || snapshot.participants.length < (royale ? 2 : 1)} onClick={() => { void control('start') }}>Mulai {label}</button><button className="ui-button" disabled={disabled} onClick={() => { void control('cancel') }}>Batalkan room</button></div> : <p role="status">Menunggu guru memulai sesi…</p>}</section><section className="live-panel"><h2>Peserta ({snapshot.participants.length}/{snapshot.capacity})</h2>{battle ? <BattleDuelSlots snapshot={snapshot} /> : <ParticipantList snapshot={snapshot} />}</section></div>
+      : snapshot.status === 'finished' && <><ClassroomOutcome snapshot={snapshot} />{battle && <LiveResultBanner title={outcomeLabel} description={outcomeReason}><p className="live-result-tag">Battle casual · Tanpa rating</p></LiveResultBanner>}{!battle && !royale && !boss && <LiveResultBanner title={race ? 'Race tuntas!' : 'Sesi tuntas!'} description={host ? 'Skor, progres, dan jawaban kelas tersimpan di sesi ini.' : 'Lihat poin dan jawabanmu pada rekap sesi.'} />}<section className="live-panel"><h2>{boss ? 'Kontribusi kelas' : 'Podium sesi'}</h2><RaceRanking snapshot={snapshot} /></section><section className="live-panel"><h2>{host ? 'Rekap kelas' : 'Rekap jawabanmu'}</h2>{recap}</section></>}
     {battle && terminal && snapshot.participants.length === 2 && <section className="live-panel"><p>{outcomeReason}</p><button className="ui-button ui-button-primary" disabled={disabled} onClick={() => { void rematch() }}>Rematch</button><p>Pertandingan baru memakai paket dan aturan yang sama. Kedua pemain perlu siap kembali.</p></section>}
     <a className="live-home" href={home}>Kembali ke {battle ? 'Battle' : 'Live Arena'}</a>
   </main></div>
   const question = snapshot.question
   const imageKey = question?.imageUrl ? `${snapshot.id}:${snapshot.round}:${question.imageUrl}` : ''
   const imageFailed = imageKey !== '' && failedImageKey === imageKey
-  const remaining = snapshot.status === 'paused' ? snapshot.remaining_ms ?? 0 : Math.max(0, (snapshot.deadline ?? room.serverNow(now)) - room.serverNow(now))
   const totalMs = question?.seconds ? question.seconds * 1000 : 30_000
   const timePercent = snapshot.status === 'countdown' || snapshot.status === 'paused' ? 100 : snapshot.deadline ? Math.min(100, Math.max(0, (remaining / totalMs) * 100)) : 0
   const urgentTimer = snapshot.status === 'active' && snapshot.round_phase === 'answering' && remaining > 0 && remaining <= 10_000
@@ -423,6 +426,37 @@ function LiveChoiceButton({ inline, fitPhone, index, isTrueFalse, letter, label,
       <span className="ap-tile-text live-choice-label" data-floor-copy={fitPhone ? label : undefined}><strong data-fit-text>{label}</strong></span>
       {correct && <small className="live-correct-pill"><Icon name="check" />Jawaban benar</small>}
     </button>
+  </div>
+}
+
+function LiveRecap({ report, boss, royale, onRetry }: { report: LiveResults | null; boss: boolean; royale: boolean; onRetry: () => void }) {
+  if (!report) return <><p role="status">Memuat rekap…</p><button className="ui-button" onClick={onRetry}>Muat ulang rekap</button></>
+  return <div className="live-report">
+    <table>
+      <caption>Hasil jawaban per peserta</caption>
+      <thead><tr><th>Nama</th><th>Benar</th><th>Dijawab</th><th>{boss ? 'Damage' : 'Skor'}</th>{royale && <><th>Nyawa</th><th>Latihan</th></>}</tr></thead>
+      <tbody>{report.records.map((record, index) => <tr key={index}>
+        <td>{record.name}</td><td>{record.correct}/{record.total}</td><td>{record.answered}/{record.total}</td><td>{boss ? record.contribution : record.score}</td>
+        {royale && <><td>{record.lives}/3</td><td>{record.practice_score} poin</td></>}
+      </tr>)}</tbody>
+    </table>
+    <details><summary>Detail hasil per ronde</summary>{report.records.map((record, index) => <section key={index}>
+      <h3>{record.name}</h3>
+      <ol>{record.rounds.map(round => <li key={round.round}>Soal {round.round}: {round.answered ? round.correct ? 'Benar' : 'Belum tepat' : 'Tidak menjawab'} · {boss ? round.correct ? '1 damage' : '0 damage' : round.points + ' poin'}</li>)}</ol>
+    </section>)}</details>
+  </div>
+}
+
+function BattleDuelSlots({ snapshot }: { snapshot: LiveSnapshot }) {
+  const player = snapshot.participants.find(person => person.is_me)
+  const rival = snapshot.participants.find(person => !person.is_me)
+  return <div className="battle-duel-slots">
+    <ol className="live-participants" aria-label="Daftar peserta">{[player, rival].map((person, index) => <li key={index} data-ready={person?.ready}>
+      <span className="battle-slot-avatar" aria-hidden="true"><Icon name={person ? 'user' : 'users'} /></span>
+      <strong>{person ? person.name : index ? 'Menunggu lawan' : 'Menunggu pemain'}{person?.is_me ? ' (Kamu)' : ''}</strong>
+      <small>{person?.ready ? 'Siap' : person ? 'Belum siap' : 'Slot kosong'}</small>
+    </li>)}</ol>
+    <span className="battle-versus" aria-hidden="true">VS</span>
   </div>
 }
 

@@ -22,6 +22,7 @@ async function command(request: APIRequestContext, role: string, id: string, act
 }
 async function publicSetup(page: Page, level = 'standard') {
   await page.goto('/?game=battle')
+  await page.getByRole('button', { name: 'Cari lawan publik', exact: true }).click()
   await page.getByLabel('Paket Battle publik', { exact: true }).selectOption(fixture!.battle_pack_id)
   await page.getByLabel('Tingkat tantangan', { exact: true }).selectOption(level)
 }
@@ -77,10 +78,10 @@ test.describe('Public Battle, Royale and Raid through the isolated API', () => {
     await publicSetup(page, 'easy')
     await page.getByRole('button', { name: 'Cari lawan otomatis', exact: true }).click()
     await expect(page.getByRole('status').filter({ hasText: 'Belum ada lawan yang cocok.' })).toBeVisible()
-    await expect(page.locator('.live-participants li')).toHaveCount(1)
+    await expect(page.getByRole('list', { name: 'Daftar peserta' })).toContainText('Menunggu lawan')
     const id = new URL(page.url()).searchParams.get('room')
     await page.reload()
-    await expect(page.locator('.live-participants li')).toHaveCount(1)
+    await expect(page.getByRole('list', { name: 'Daftar peserta' })).toContainText('Menunggu lawan')
     const context = await browser.newContext()
     try {
       const rival = await context.newPage()
@@ -146,7 +147,7 @@ test.describe('Public Battle, Royale and Raid through the isolated API', () => {
     test.setTimeout(150000)
     await connect(page, 'teacher')
     await page.goto('/?game=live-arena')
-    await page.getByLabel('Mode sesi', { exact: true }).selectOption('battle-royale')
+    await page.getByRole('button', { name: 'Battle Royale', exact: true }).click()
     await page.getByLabel('Paket soal', { exact: true }).selectOption(fixture!.class_pack_id)
     await page.getByRole('button', { name: 'Buat room private', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Lobby Battle Royale', exact: true })).toBeVisible()
@@ -205,7 +206,7 @@ test.describe('Public Battle, Royale and Raid through the isolated API', () => {
     test.setTimeout(120000)
     await connect(page, 'teacher')
     await page.goto('/?game=live-arena')
-    await page.getByLabel('Mode sesi', { exact: true }).selectOption('boss-raid')
+    await page.getByRole('button', { name: 'Boss Raid', exact: true }).click()
     await page.getByLabel('Paket soal', { exact: true }).selectOption(fixture!.class_pack_id)
     await page.getByRole('button', { name: 'Buat room private', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Lobby Boss Raid', exact: true })).toBeVisible()

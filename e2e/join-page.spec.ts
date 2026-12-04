@@ -149,6 +149,7 @@ test('visual viewport keyboard resize keeps identity actions visible', async ({ 
 
 for (const pin of ['B123456', 'L123456', 'T123456']) test(`both provider links and the auth callback retain ${pin}`, async ({ page }) => {
   await mockUi(page, 'guest')
+  await page.route(API + '/api/v1/auth/providers', route => route.fulfill({ json: { data: { utiverse: true, uticlass: true } } }))
   if (pin.startsWith('T')) {
     await mockTournament(page)
     await page.route(API + '/api/v1/utiplay/tournaments/join/' + pin, route => route.fulfill({ json: { data: { id: tournamentRoom.id, title: tournamentRoom.title, identity_mode: 'account', status: 'lobby' } } }))
@@ -160,7 +161,7 @@ for (const pin of ['B123456', 'L123456', 'T123456']) test(`both provider links a
   } else await page.getByRole('button', { name: pin.startsWith('B') ? 'Masuk & gabung Battle' : 'Masuk & gabung Live Arena', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Masuk atau daftar', exact: true })).toBeVisible()
   let returnTo = ''
-  for (const provider of ['Google', 'UtiClass']) {
+  for (const provider of ['Utiverse', 'UtiClass']) {
     const href = await page.getByRole('link', { name: 'Lanjutkan dengan ' + provider, exact: true }).getAttribute('href')
     returnTo = new URL(href!).searchParams.get('return_to')!
     expect(returnTo).toMatch(/^\/\?/)

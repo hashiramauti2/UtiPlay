@@ -61,6 +61,7 @@ for (const kind of ['private', 'queue'] as const) test(`Battle ${kind} lobby sho
   })
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/?game=battle')
+  await page.getByRole('button', { name: kind === 'queue' ? 'Cari lawan publik' : 'Tantang teman', exact: true }).click()
   await page.getByRole('button', { name: kind === 'queue' ? 'Cari lawan otomatis' : 'Buat Battle private', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Lobby Battle', exact: true })).toBeVisible()
   if (kind === 'queue') {
@@ -152,6 +153,7 @@ test.describe('Battle with the isolated API', () => {
     test.setTimeout(90000)
     await connect(page, 'student1')
     await page.goto('/?game=battle')
+    await page.getByRole('button', { name: 'Tantang teman', exact: true }).click()
     await page.getByLabel('Paket soal', { exact: true }).selectOption(fixture!.battle_pack_id)
     await page.getByRole('button', { name: 'Buat Battle private', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Lobby Battle', exact: true })).toBeVisible()

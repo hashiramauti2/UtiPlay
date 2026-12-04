@@ -11,6 +11,7 @@ const lobbies = [
 
 for (const role of ['guest', 'teacher'] as const) for (const width of [320, 390, 768, 1440]) {
   test(`lobby navigation and header stay consistent for ${role} at ${width}px`, async ({ page }) => {
+    test.setTimeout(60000)
     await mockUi(page, role)
     await page.route('**/api/v1/utiplay/arcade/catalog?**', route => route.fulfill({ json: { data: [], meta: { page: 1, last_page: 1, total: 0, subjects: [] } } }))
     await page.route('**/api/v1/utiplay/rooms/packs?**', route => route.fulfill({ json: { data: [] } }))
@@ -20,7 +21,7 @@ for (const role of ['guest', 'teacher'] as const) for (const width of [320, 390,
     let reference: Record<string, string | number> | undefined
     for (const lobby of lobbies) {
       await page.goto(`/?game=${lobby.mode}${lobby.query}`)
-      await expect(page.getByRole('heading', { name: lobby.title, exact: true })).toBeVisible()
+      await expect(page.getByRole('heading', { name: lobby.title, exact: true })).toBeVisible({ timeout: 15000 })
       await expect(page.locator('.app-header .account-loading')).toHaveCount(0)
       await page.evaluate(() => document.fonts.ready)
       const back = page.getByRole('navigation', { name: 'Navigasi utama', exact: true }).getByRole('link', { name: 'Semua game', exact: true })

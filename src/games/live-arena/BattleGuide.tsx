@@ -6,15 +6,14 @@ export function BattleGuide() {
   const [open, setOpen] = useState(false)
   return <>
     <div className="battle-help">
-      <p>Main dengan teman? Pilih <strong>Buat Battle private</strong> lalu bagikan PIN.</p>
       <button type="button" className="ui-button" onClick={() => setOpen(true)}><Icon name="help" />Panduan Battle</button>
     </div>
     {open && <GameDialog title="Panduan Battle" onClose={() => setOpen(false)}>
       <div className="battle-guide">
         <section><h3>1. Room private · main dengan teman</h3><ol>
-          <li>Pembuat room memilih paket soal di bagian <strong>Buat tantangan</strong>, lalu menekan <strong>Buat Battle private</strong>.</li>
+          <li>Pembuat room memilih paket soal setelah memilih <strong>Tantang teman</strong>, lalu menekan <strong>Buat Battle private</strong>.</li>
           <li>Bagikan PIN, QR, atau tautan room kepada teman.</li>
-          <li>Teman masuk dengan akun sendiri, lalu mengisi PIN di <strong>Masuk dengan PIN</strong> dan menekan <strong>Gabung Battle</strong>. QR atau tautan juga bisa dipakai.</li>
+          <li>Teman masuk dengan akun sendiri, lalu memilih <strong>Gabung dengan PIN</strong> di beranda. Masukkan PIN atau gunakan <strong>Scan QR</strong>.</li>
         </ol></section>
         <section><h3>2. Cari lawan otomatis</h3><ol>
           <li>Kedua pemain memilih <strong>paket soal dan tingkat tantangan yang sama</strong> di bagian Battle publik.</li>

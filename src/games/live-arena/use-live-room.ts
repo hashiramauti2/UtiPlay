@@ -38,10 +38,15 @@ export function useLiveRoom(id: string) {
         if (problem instanceof PlayApiError && [401, 403, 404].includes(problem.status)) retry = false
       } finally {
         running = false
-        const status = current.current?.status
+        const value = current.current
+        const status = value?.status
         if (alive && retry && !['finished', 'expired', 'cancelled'].includes(status ?? '')) {
-          const controller = current.current?.role === 'host'
-          const interval = queued && !failures ? 100 : liveRefreshInterval(realtime, !realtime || controller, document.hidden, status === 'lobby', failures)
+          const controller = value?.role === 'host'
+          const largeRace = value?.mode === 'arcade-race' && value.capacity > 30 && !controller
+          const normalInterval = liveRefreshInterval(realtime, !realtime || controller, document.hidden, status === 'lobby', failures)
+          const interval = queued && !failures ? 100
+            : largeRace && !realtime && !document.hidden && !failures ? 2200 + Math.random() * 1200
+            : normalInterval
           queued = false
           timer = setTimeout(() => { void refresh() }, interval)
         }

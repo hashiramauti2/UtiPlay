@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff7a4"/><stop offset=".36" stop-color="#ffe16c"/><stop offset=".56" stop-color="#ffc426"/><stop offset="1" stop-color="#dd8200"/></linearGradient>
+    <linearGradient id="silver" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f4fcff"/><stop offset=".43" stop-color="#a8cfed"/><stop offset="1" stop-color="#6397c6"/></linearGradient>
+    <linearGradient id="bronze" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffddb6"/><stop offset=".39" stop-color="#eea370"/><stop offset="1" stop-color="#ab562e"/></linearGradient>
+    <linearGradient id="avatar" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#76edff"/><stop offset="1" stop-color="#43aedc"/></linearGradient>
+    <pattern id="checker" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#051639"/><path d="M0 0h6v6H0zm6 6h6v6H6z" fill="#f5faff"/></pattern>
+    <path id="plate" d="M12 26Q16 21 29 21h31q14 0 17 6l-3 30q-.8 6.5-7 9L45 77 21 66q-6-3-7-10z"/>
+    <path id="facet" d="M15 30q.6-6 17-6h25q11.5 0 16 4l-2.5 28.5q-.5 4-5 6.5l-21 10-22-10q-4.5-2-5-6.5Z"/>
+    <path id="crown" d="m27 9 9 7 8-11 8 11 9-7-4 16H31z"/>
+    <path id="mini-shield" d="M17 19q4-4 12-4h26q10 0 15 6l-1.5 29-3.5 5-19 8-21.5-8-5-6z"/>
+  </defs>
+
+  <symbol id="gold-medal" viewBox="0 0 88 80">
+    <path d="m14 26-10 4-3 7 5 8-4 9 4 6 14 6-4-11 4-24z" fill="#fff7cf"/>
+    <use href="#plate" fill="url(#gold)" stroke="#fff08b" stroke-width="3"/>
+    <use href="#facet" fill="none" stroke="#ffeb76" stroke-width="2"/>
+    <use href="#crown" fill="url(#gold)" stroke="#ffe57b" stroke-width="2.4" stroke-linejoin="round"/>
+    <path d="M32 22h24" stroke="#9d5708" stroke-width="1.7"/>
+  </symbol>
+  <symbol id="silver-medal" viewBox="0 0 88 80">
+    <use href="#plate" fill="url(#silver)" stroke="#e3f7ff" stroke-width="3"/>
+    <use href="#facet" fill="none" stroke="#d1efff" stroke-width="2"/>
+    <use href="#crown" fill="url(#silver)" stroke="#e7f6ff" stroke-width="2.4" stroke-linejoin="round"/>
+    <path d="M32 22h24" stroke="#416485" stroke-width="1.7"/>
+  </symbol>
+  <symbol id="bronze-medal" viewBox="0 0 88 80">
+    <path d="m14 26-10 4-3 7 5 8-4 9 4 6 14 6-4-11 4-24z" fill="#fff3ee"/>
+    <use href="#plate" fill="url(#bronze)" stroke="#ffd0ae" stroke-width="3"/>
+    <use href="#facet" fill="none" stroke="#f8a273" stroke-width="2"/>
+    <use href="#crown" fill="url(#bronze)" stroke="#fcb991" stroke-width="2.4" stroke-linejoin="round"/>
+    <path d="M32 22h24" stroke="#8b472a" stroke-width="1.7"/>
+  </symbol>
+  <symbol id="rank-shield" viewBox="0 0 88 80">
+    <use href="#mini-shield" fill="#173d77" opacity=".7"/>
+  </symbol>
+  <symbol id="players" viewBox="0 0 44 38">
+    <path d="M1 30v-2.5c0-5.3 3.2-8.5 7.8-8.5 1.9 0 3.3.4 4.6 1.4C9.8 23.3 8.7 26 8.7 31.7H3Q1 31.7 1 30zm42 0q0 1.7-2 1.7h-5.7c0-5.7-1.2-8.4-4.8-11.3a7 7 0 0 1 4.6-1.4c4.6 0 7.9 3.2 7.9 8.5z" fill="url(#avatar)"/>
+    <ellipse cx="8.8" cy="12.9" rx="5" ry="5.8" fill="url(#avatar)"/><ellipse cx="35.2" cy="12.9" rx="5" ry="5.8" fill="url(#avatar)"/>
+    <ellipse cx="22" cy="10.5" rx="6.6" ry="7.6" fill="url(#avatar)"/>
+    <path d="M11.3 32v-3.2c0-6 4.2-10.8 10.7-10.8s10.7 4.8 10.7 10.8V32q0 2.4-2.5 2.4H13.8q-2.5 0-2.5-2.4Z" fill="url(#avatar)"/>
+  </symbol>
+  <symbol id="hourglass" viewBox="0 0 49 68">
+    <path d="M6 4h37M6 64h37M11 7v11q0 9 10 15v3q-10 7-10 17v8m27-54v11q0 9-10 15v3q10 7 10 17v8" fill="none" stroke="#65bde5" stroke-width="5" stroke-linecap="round"/>
+    <path d="M16 18h17q-1.7 5-8.5 10-6.8-5-8.5-10zm8.5 22q4 8 8.5 13v5H16v-5q4.5-5 8.5-13z" fill="#67caea"/><path d="M21 28h7l-3.4 6v2H24v-2z" fill="#ffe08a"/>
+  </symbol>
+  <symbol id="finish-flag" viewBox="0 0 34 34">
+    <path d="M5 30 9 3m-.4 2.5c8-4.5 11 8.5 22 3.2l-3 15c-9 5.2-13-8.5-21-4Z" fill="url(#checker)" stroke="#071c3d" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="trophy" viewBox="0 0 67 42">
+    <path d="M22 8h-7v4q0 10 11 10m19-14h6v4q0 10-11 10" fill="none" stroke="#ffc148" stroke-width="3"/>
+    <path d="M22 3h24v9q0 10-10 15v6h5l2 5H25l2-5h5v-6q-10-5-10-15z" fill="url(#gold)" stroke="#ffdd67" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="m7 9 4 3M3 21l7-2m-3 11 5-5M56 8l5-4m-3 13 8-1m-9 9 5 5" stroke="#ffcf69" stroke-width="3" stroke-linecap="round"/>
+  </symbol>
+</svg>

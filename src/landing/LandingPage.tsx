@@ -4,6 +4,7 @@ import { AppHeader } from '../ui/AppHeader'
 import { Brand } from '../ui/Brand'
 import { Icon, type IconName } from '../ui/Icon'
 import { StudioLink } from '../auth/StudioLink'
+import { useRaceResume } from './use-race-resume'
 import { useUtiverseSignIn } from '../auth/useUtiverseSignIn'
 import { HeroAtmosphere } from './HeroAtmosphere'
 import './landing.css'
@@ -18,7 +19,7 @@ const modes: { id: GameMode; title: string; description: string; detail: string;
   { id: 'arcade', title: 'Arcade', description: 'Main sendiri, campur jenis game, dan kejar rekor.', detail: 'Cari Kata · Susun Kata · Memory · Kuis', icon: 'game', cover: 'arcade', href: getGame('arcade')!.launchPath, action: 'Mainkan Arcade' },
   { id: 'classroom-action', title: 'Classroom Action', description: 'Hidupkan kelas lewat kerja sama tim dan gerak.', detail: 'Duel Rasi · Pick A Side · Mystery Board', icon: 'users', cover: 'pick-a-side', href: '?game=classroom-action', action: 'Jelajahi Classroom Action' },
   { id: 'battle', title: 'Battle', description: 'Duel 1 lawan 1 adu cepat dan kecerdasan. Tantang teman via PIN atau temukan lawan publik.', detail: '1 vs 1 · 2 Pemain · Head-to-Head', icon: 'bolt', cover: 'battle', href: '?game=battle', action: 'Jelajahi Battle' },
-  { id: 'live-arena', title: 'Live Arena', description: 'Main seru bareng satu kelas atau kelompok: Balapan Arcade Race, Battle Royale 3 nyawa, Boss Raid, atau Kuis.', detail: 'Multiplayer 2–30 Pemain · Race · Royale · Boss Raid', icon: 'monitor', cover: 'live-arena', href: getGame('live-arena')!.launchPath, action: 'Jelajahi Live Arena' },
+  { id: 'live-arena', title: 'Live Arena', description: 'Main seru bareng satu kelas atau kelompok: Balapan Arcade Race, Battle Royale 3 nyawa, Boss Raid, atau Kuis.', detail: 'Arcade Race hingga 100 pemain', icon: 'monitor', cover: 'live-arena', href: getGame('live-arena')!.launchPath, action: 'Jelajahi Live Arena' },
 ]
 
 function ModeCard({ mode }: { mode: typeof modes[number] }) {
@@ -43,6 +44,7 @@ function ModeCard({ mode }: { mode: typeof modes[number] }) {
 export function LandingPage({ unknownGame }: { unknownGame: string | null }) {
   useUtiverseSignIn()
   const { catalog, failed, refresh } = useGameVisibility()
+  const race = useRaceResume(catalog?.games['live-arena'].available === true)
   const [headerScrolled, setHeaderScrolled] = useState(false)
 
   useEffect(() => {
@@ -70,6 +72,11 @@ export function LandingPage({ unknownGame }: { unknownGame: string | null }) {
             <p className="arcade-eyebrow"><span className="arcade-status-dot" />Learning Arcade</p>
             <h1 id="app-title">Belajar seru.<br /><span>Main bersama.</span></h1>
             <p className="arcade-hero-subtitle">Game interaktif untuk kelas yang lebih hidup.</p>
+            {race && <a className="landing-race-resume" href={'/?game=live-arena&room=' + encodeURIComponent(race.id)}>
+              <Icon name={race.status === 'finished' ? 'trophy' : 'rocket'} />
+              <span><strong>{race.status === 'finished' ? 'Lihat hasil Arcade Race' : 'Lanjutkan Arcade Race'}</strong><small>{race.title}</small></span>
+              <Icon name="arrowRight" />
+            </a>}
             <div className="arcade-hero-actions">
               <a className="arcade-button arcade-button-primary" href="#games">Jelajahi game <Icon name="chevronRight" /></a>
               <StudioLink className="arcade-button arcade-button-secondary"><Icon name="studio" />Buka Studio</StudioLink>
