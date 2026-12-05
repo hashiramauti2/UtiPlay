@@ -75,3 +75,19 @@ describe('Arcade flow', () => {
     expect(() => validateArcadePack({ ...input, questions: [...input.questions, ...input.questions] })).toThrow('ID')
   })
 })
+
+it('local shuffle moves questions within stages and retains the stage timers', () => {
+  const input = { ...pack(6), flow: { ...flow, mode: 'staged' as const, shuffleQuestions: true } }
+  input.questions[0].stageSeconds = 27
+  input.questions[3] = { ...input.questions[3], stageStart: true, stageSeconds: 40 }
+  const run = createArcadeRun(input, 42)
+  const sourceIds = input.questions.map(q => q.id)
+  const shuffledIds = run.pack.questions.map(q => q.id)
+
+  expect(shuffledIds).not.toEqual(sourceIds)
+  expect(shuffledIds.slice(0, 3).sort()).toEqual(sourceIds.slice(0, 3).sort())
+  expect(shuffledIds.slice(3, 6).sort()).toEqual(sourceIds.slice(3, 6).sort())
+  expect(run.pack.questions.map(q => q.stageStart)).toEqual([undefined, undefined, undefined, true, undefined, undefined])
+  expect(run.pack.questions.map(q => q.stageSeconds)).toEqual([27, undefined, undefined, 40, undefined, undefined])
+  expect(startArcadeRound(run, 1000).deadline).toBe(28_000)
+})

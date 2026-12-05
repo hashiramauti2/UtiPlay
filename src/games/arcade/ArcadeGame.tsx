@@ -227,12 +227,13 @@ function ArcadePractice({ previewPack, onExit, onBack, onBackGuard, onSampleChan
   </div>
 }
 
-function ArcadeSession({ pack, onExit, onBack, onBackGuard, onReplay, onChooseSample, startImmediately = false, skipExitConfirm = false }: { pack: ArcadePack; onExit?: () => void; onBack?: () => void; onBackGuard?: (guard: ArcadeBackGuard | null) => void; onReplay: () => void; onChooseSample?: (pack: ArcadePack) => void; startImmediately?: boolean; skipExitConfirm?: boolean }) {
-  const [{ run, now, message }, dispatch] = useReducer(reducer, pack, (input) => {
+function ArcadeSession({ pack: inputPack, onExit, onBack, onBackGuard, onReplay, onChooseSample, startImmediately = false, skipExitConfirm = false }: { pack: ArcadePack; onExit?: () => void; onBack?: () => void; onBackGuard?: (guard: ArcadeBackGuard | null) => void; onReplay: () => void; onChooseSample?: (pack: ArcadePack) => void; startImmediately?: boolean; skipExitConfirm?: boolean }) {
+  const [{ run, now, message }, dispatch] = useReducer(reducer, inputPack, (input) => {
     const timestamp = Date.now()
     const initial = createArcadeRun(input)
-    return { run: startImmediately ? startArcadeRound(initial, timestamp) : initial, now: timestamp, message: instructions(input.questions[0], input.flow) }
+    return { run: startImmediately ? startArcadeRound(initial, timestamp) : initial, now: timestamp, message: instructions(initial.pack.questions[0], initial.pack.flow) }
   })
+  const { pack } = run
   const audio = useArcadeAudio()
   const [reviewOpen, setReviewOpen] = useState(false)
   const { confirm, leavePage } = useUi()

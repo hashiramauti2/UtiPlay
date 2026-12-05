@@ -38,9 +38,29 @@ export function seededRandom(seed: number) {
 function emptyRound(q: ArcadeQuestion) { return { found: [] as string[], opened: [] as number[], revealUntil: null, arrangement: [] as number[], fill: q.type === 'fill' ? fillParts(q.sentence).answers.map(() => null) : [], hintUsed: false, roundPowerUpsUsed: 0, wordHint: null, peekUntil: null, eliminatedChoices: [] as number[] } }
 export function sharedArcadeTime(run: ArcadeRun): boolean { return run.pack.flow?.mode === 'sprint' || run.pack.flow?.mode === 'staged' }
 export function arcadeStageEnd(run: ArcadeRun): boolean { return run.index + 1 === run.pack.questions.length || run.pack.flow?.mode === 'staged' && !!run.pack.questions[run.index + 1].stageStart }
+function shuffleQuestionsForRun(pack: ArcadePack, random: () => number): ArcadeQuestion[] {
+  const { questions } = pack
+  if (pack.flow?.mode !== 'staged') return shuffled(questions, random)
+
+  const order: ArcadeQuestion[] = []
+  let start = 0
+  for (let end = 1; end <= questions.length; end++) {
+    if (end < questions.length && !questions[end].stageStart) continue
+    const stage = questions.slice(start, end)
+    order.push(...shuffled(stage, random).map((question, index) => ({
+      ...question,
+      stageStart: stage[index].stageStart,
+      stageSeconds: stage[index].stageSeconds,
+    })))
+    start = end
+  }
+  return order
+}
+
 export function createArcadeRun(input: ArcadePack, seed = crypto.getRandomValues(new Uint32Array(1))[0]): ArcadeRun {
   const pack = validateArcadePack(input)
   const random = seededRandom(seed)
+  if (pack.flow?.shuffleQuestions) pack.questions = shuffleQuestionsForRun(pack, random)
   const puzzles = pack.questions.map((q) => q.type === 'word-search' ? createPuzzle(q.words, q.difficulty, random) : null)
   const decks = pack.questions.map((q) => q.type === 'memory' ? shuffled(q.pairs.flatMap((pair) => [{ pairId: pair.id, text: pair.left }, { pairId: pair.id, text: pair.right }]), random) : [])
   const orders = pack.questions.map((q) => {

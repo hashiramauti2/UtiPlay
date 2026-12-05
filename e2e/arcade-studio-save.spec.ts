@@ -66,3 +66,28 @@ test('a delayed create response does not reopen the editor after leaving Studio 
   await expect(page).toHaveURL(/section=settings/)
   await expect(page.getByLabel('Nama paket', { exact: true })).toHaveCount(0)
 })
+
+test('Studio saves and reopens the Arcade question shuffle setting', async ({ page }) => {
+  await mockUi(page)
+  let saved = { ...pack }
+  await page.route(API + '/api/v1/utiplay/arcade/packs/save-pack', async (route) => {
+    if (route.request().method() === 'OPTIONS') return route.fallback()
+    if (route.request().method() === 'PUT') {
+      const body = route.request().postDataJSON()
+      expect(body.flow).toMatchObject({ mode: 'learn', shuffleQuestions: true })
+      saved = { ...pack, ...body, revision: 2 }
+    }
+    await route.fulfill({ json: { data: saved } })
+  })
+  await page.goto('/?view=studio&game=arcade&pack=cloud:save-pack')
+  const shuffle = page.getByRole('checkbox', { name: 'Acak urutan soal' })
+  await expect(shuffle).toBeVisible({ timeout: 15000 })
+  await expect(shuffle).not.toBeChecked()
+  await shuffle.check()
+  await page.getByRole('button', { name: 'Simpan perubahan ke akun', exact: true }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Paket tersimpan di akun.' })).toBeVisible()
+  await page.reload()
+  await expect(shuffle).toBeChecked({ timeout: 15000 })
+  await page.getByRole('tab', { name: /^3 Tinjau/ }).click()
+  await expect(page.getByText('Belajar · Urutan soal acak', { exact: true })).toBeVisible()
+})

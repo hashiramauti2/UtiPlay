@@ -7,6 +7,10 @@ export function ArcadeFlowFields({ draft, onChange }: { draft: ArcadeDraft; onCh
   return <fieldset className="am-editor-question"><legend>Alur permainan</legend>
     <div className="studio-field"><label htmlFor="arcade-flow-mode">Mode permainan</label><select id="arcade-flow-mode" value={flow.mode} onChange={e => change({ mode: e.target.value as ArcadeFlow['mode'] })}>{Object.entries(FLOW_LABELS).map(([value, label]) => <option value={value} key={value}>{label}</option>)}</select></div>
     <p className="studio-help">{flow.mode === 'sprint' ? 'Satu timer untuk seluruh paket. Skor tampil singkat, lalu otomatis lanjut. Pembahasan dibuka di akhir.' : flow.mode === 'staged' ? 'Otomatis lanjut dalam babak. Tandai soal yang memulai babak baru untuk memberi jeda. Pembahasan dibuka di akhir putaran.' : 'Waktu per soal. Jawaban dan pembahasan tampil setiap selesai soal, lalu pemain menekan Lanjut.'}</p>
+    <div className="studio-field">
+      <label><input type="checkbox" checked={flow.shuffleQuestions ?? false} aria-describedby="arcade-shuffle-help" onChange={e => change({ shuffleQuestions: e.target.checked })} />Acak urutan soal</label>
+      <p id="arcade-shuffle-help" className="studio-help">{flow.mode === 'staged' ? 'Arcade solo dan Race mengacak soal di dalam tiap babak.' : 'Arcade solo dan Race mengacak urutan soal untuk setiap pemain.'}</p>
+    </div>
     {flow.mode !== 'learn' && <>
       <div className="studio-field"><label htmlFor="arcade-flow-seconds">{flow.mode === 'sprint' ? 'Waktu total (detik)' : 'Waktu bawaan tiap babak (detik)'}</label><input id="arcade-flow-seconds" type="number" min={10} max={3600} required value={Number.isNaN(flow.seconds) ? '' : flow.seconds} onChange={e => change({ seconds: e.target.valueAsNumber })} /></div>
       <div className="studio-field"><label htmlFor="arcade-flow-bonus">Bonus setiap 3 soal tuntas beruntun (detik)</label><input id="arcade-flow-bonus" type="number" min={0} max={60} required value={Number.isNaN(flow.bonusSeconds) ? '' : flow.bonusSeconds} onChange={e => change({ bonusSeconds: e.target.valueAsNumber })} /></div>

@@ -4,7 +4,7 @@ import { SAMPLE_AUDIO_URL, validAudioSource } from './audio-source'
 import { isRuntimeImagePath, isStoredImagePath } from './image-source'
 
 type BaseQuestion = { id: string; title: string; seconds: number; stageStart?: boolean; stageSeconds?: number; explanation?: string }
-export type ArcadeFlow = { mode: 'sprint' | 'staged' | 'learn'; seconds: number; bonusSeconds: number; bonusCapSeconds: number }
+export type ArcadeFlow = { mode: 'sprint' | 'staged' | 'learn'; seconds: number; bonusSeconds: number; bonusCapSeconds: number; shuffleQuestions?: boolean }
 export const FLOW_LABELS = { sprint: 'Sprint', staged: 'Per Babak', learn: 'Belajar' }
 export const DEFAULT_ARCADE_FLOW: ArcadeFlow = { mode: 'sprint', seconds: 180, bonusSeconds: 10, bonusCapSeconds: 60 }
 export type WordSearchQuestion = BaseQuestion & { type: 'word-search'; difficulty: Difficulty; words: string[] }
@@ -81,7 +81,8 @@ export function validateArcadePack(value: unknown): ArcadePack {
   if (value.flow != null) {
     const f = value.flow
     if (!record(f) || !['sprint', 'staged', 'learn'].includes(String(f.mode)) || !Number.isInteger(f.seconds) || Number(f.seconds) < 10 || Number(f.seconds) > 3600 || !Number.isInteger(f.bonusSeconds) || Number(f.bonusSeconds) < 0 || Number(f.bonusSeconds) > 60 || !Number.isInteger(f.bonusCapSeconds) || Number(f.bonusCapSeconds) < 0 || Number(f.bonusCapSeconds) > 600) throw new Error('Periksa mode, waktu 10–3600 detik, dan batas bonus waktu.')
-    flow = { mode: f.mode as ArcadeFlow['mode'], seconds: Number(f.seconds), bonusSeconds: Number(f.bonusSeconds), bonusCapSeconds: Number(f.bonusCapSeconds) }
+    if (f.shuffleQuestions !== undefined && typeof f.shuffleQuestions !== 'boolean') throw new Error('Periksa pengaturan acak urutan soal.')
+    flow = { mode: f.mode as ArcadeFlow['mode'], seconds: Number(f.seconds), bonusSeconds: Number(f.bonusSeconds), bonusCapSeconds: Number(f.bonusCapSeconds), ...(f.shuffleQuestions !== undefined ? { shuffleQuestions: f.shuffleQuestions } : {}) }
   }
   const ids = new Set<string>()
   const questions = value.questions.map((q: unknown, index: number): ArcadeQuestion => {
