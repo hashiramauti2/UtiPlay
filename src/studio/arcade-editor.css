@@ -19,7 +19,6 @@
 .arcade-editor-card > .studio-field + .studio-field, .arcade-editor-card > .studio-field-row { margin-top: 18px; }
 .arcade-editor .studio-field { min-width: 0; }
 .arcade-editor .studio-field input:not([type=checkbox], [type=radio]), .arcade-editor .studio-field select, .arcade-editor .studio-field textarea { width: 100%; min-width: 0; box-sizing: border-box; }
-.arcade-question-source { margin-bottom: 16px; }
 .arcade-question-source > .studio-field { max-width: 320px; }
 .arcade-bank-fields { margin-top: 16px; }
 .arcade-bank-quotas { display: grid; gap: 8px; list-style: none; margin: 16px 0; padding: 0; }
