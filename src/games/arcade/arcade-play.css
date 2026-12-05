@@ -17,8 +17,15 @@
 .ap-input[aria-hidden='true'], .ap-targets[aria-hidden='true'] { visibility: hidden; }
 .ap-stage-word { grid-template-columns: minmax(0, 1fr) minmax(180px, 270px); gap: 18px; border: 0; padding: 0; background: none; }
 .ap-stage-word > .ap-input { container-type: size; place-items: center; }
-.arcade-play .ws-board { width: min(100cqw, 100cqh); height: min(100cqw, 100cqh); gap: clamp(1px, .45cqh, 4px); padding: clamp(2px, 1cqh, 8px); }
-.arcade-play .ws-cell { font-size: clamp(12px, 4cqh, 28px); aspect-ratio: auto; height: 100%; min-height: 0; border-radius: 4px; }
+.arcade-play .ws-board {
+  --word-board-size: min(100cqw, 100cqh);
+  width: var(--word-board-size);
+  height: var(--word-board-size);
+  grid-template-rows: repeat(var(--ws-size), minmax(0, 1fr));
+  gap: clamp(1px, calc(var(--word-board-size) * .0045), 4px);
+  padding: clamp(2px, calc(var(--word-board-size) * .01), 8px);
+}
+.arcade-play .ws-cell { font-size: clamp(10px, calc(var(--word-board-size) / var(--ws-size) * .65), 28px); aspect-ratio: auto; height: 100%; min-height: 0; border-radius: 4px; }
 .ap-targets { min-width: 0; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 8px; padding: 12px; border: 1px solid #29465d; border-radius: 16px; background: #102238; }
 .ap-targets h2 { font-size: 16px; }
 .arcade-play .ws-word-list { display: block; min-height: 0; margin: 0; padding: 0; list-style: none; }
