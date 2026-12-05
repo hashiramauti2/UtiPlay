@@ -1,10 +1,10 @@
 import { FLOW_LABELS, DEFAULT_ARCADE_FLOW, type ArcadeFlow } from '../games/arcade/content'
 import type { ArcadeDraft, ArcadeQuestionDraft } from './arcade-draft'
 
-export function ArcadeFlowFields({ draft, onChange }: { draft: ArcadeDraft; onChange: (draft: ArcadeDraft) => void }) {
+export function ArcadeFlowFields({ draft, onChange, showLegend = true, disabled = false }: { draft: ArcadeDraft; onChange: (draft: ArcadeDraft) => void; showLegend?: boolean; disabled?: boolean }) {
   const flow = draft.flow ?? { ...DEFAULT_ARCADE_FLOW, mode: 'learn' }
   const change = (values: Partial<ArcadeFlow>) => onChange({ ...draft, flow: { ...flow, ...values } })
-  return <fieldset className="am-editor-question"><legend>Alur permainan</legend>
+  return <fieldset className="am-editor-question" disabled={disabled}>{showLegend && <legend>Alur permainan</legend>}
     <div className="studio-field"><label htmlFor="arcade-flow-mode">Mode permainan</label><select id="arcade-flow-mode" value={flow.mode} onChange={e => change({ mode: e.target.value as ArcadeFlow['mode'] })}>{Object.entries(FLOW_LABELS).map(([value, label]) => <option value={value} key={value}>{label}</option>)}</select></div>
     <p className="studio-help">{flow.mode === 'sprint' ? 'Satu timer untuk seluruh paket. Skor tampil singkat, lalu otomatis lanjut. Pembahasan dibuka di akhir.' : flow.mode === 'staged' ? 'Otomatis lanjut dalam babak. Tandai soal yang memulai babak baru untuk memberi jeda. Pembahasan dibuka di akhir putaran.' : 'Waktu per soal. Jawaban dan pembahasan tampil setiap selesai soal, lalu pemain menekan Lanjut.'}</p>
     <div className="studio-field">

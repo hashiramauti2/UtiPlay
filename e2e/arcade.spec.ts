@@ -1,4 +1,4 @@
-import { createSampleArcadeQuestions, openArcadeQuestion, deleteArcadeQuestion } from './fixtures/arcade-editor'
+import { createSampleArcadeQuestions, openArcadeQuestion, deleteArcadeQuestion, setArcadeFlowMode } from './fixtures/arcade-editor'
 import { expect, test, type Page } from '@playwright/test'
 import { mockUi } from './fixtures/studio'
 
@@ -188,7 +188,7 @@ test('teacher edits, reorders, duplicates, saves and previews a local multi-boar
 test('unsaved local drafts are guarded and invalid words remain editable', async ({ page }) => {
   await mockUi(page); await page.goto(`${studioUrl}&pack=new`)
   await createSampleArcadeQuestions(page)
-  await page.getByLabel('Mode permainan', { exact: true }).selectOption('learn')
+  await setArcadeFlowMode(page, 'learn')
   await openArcadeQuestion(page, 1)
   await page.getByLabel('Daftar kata soal 1', { exact: true }).fill('BUMI, BUMI, LAUT')
   await page.getByRole('button', { name: 'Pratinjau putaran' }).click()
@@ -204,7 +204,7 @@ test('failed storage retains the editor and still allows a practice preview', as
   await page.addInitScript(() => { const save = Storage.prototype.setItem; Storage.prototype.setItem = function (key: string, value: string) { if (key.startsWith('utiplay.arcade.drafts')) throw new DOMException('Full', 'QuotaExceededError'); save.call(this, key, value) } })
   await page.goto(`${studioUrl}&pack=new`)
   await createSampleArcadeQuestions(page)
-  await page.getByLabel('Mode permainan', { exact: true }).selectOption('learn')
+  await setArcadeFlowMode(page, 'learn')
   await page.getByLabel('Nama paket', { exact: true }).fill('Draf tetap aman')
   await page.getByRole('button', { name: 'Simpan draf latihan' }).click()
   await expect(page.getByRole('alert')).toContainText('Browser belum dapat menyimpan')
@@ -254,7 +254,7 @@ test('a member cannot open local drafts or the authoring page', async ({ page })
 for (const width of [320, 390]) test(`Arcade editor remains usable at ${width}px`, async ({ page }) => {
   await mockUi(page); await page.setViewportSize({ width, height: 844 }); await page.goto(`${studioUrl}&pack=new`)
   await createSampleArcadeQuestions(page)
-  await page.getByLabel('Mode permainan', { exact: true }).selectOption('learn')
+  await setArcadeFlowMode(page, 'learn')
   await openArcadeQuestion(page, 1)
   await expect(page.getByLabel('Daftar kata soal 1', { exact: true })).toBeVisible()
   expect(await page.locator('.studio-body').evaluate((node) => node.scrollWidth <= node.clientWidth + 1)).toBe(true)

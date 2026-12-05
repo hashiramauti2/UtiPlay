@@ -40,7 +40,7 @@ test('Studio previews, saves and publishes Arcade quotas from four banks', async
   await page.goto('/?view=studio&game=arcade&pack=cloud:bank-pack')
   const questionsTab = page.getByRole('tab', { name: /^2 Soal/ })
   await expect(questionsTab).toBeVisible({ timeout: 15000 })
-  await page.getByLabel('Sumber soal', { exact: true }).selectOption('banks')
+  await page.getByRole('group', { name: 'Sumber soal', exact: true }).getByRole('button', { name: 'Bank Soal', exact: true }).click()
   await questionsTab.click()
   for (const [index, bank] of banks.entries()) {
     await page.getByLabel('Pilih Bank Soal', { exact: true }).selectOption(bank.id)
@@ -64,7 +64,7 @@ test('Studio previews, saves and publishes Arcade quotas from four banks', async
   expect(saved.flow?.shuffleQuestions).toBe(true)
 
   await page.reload()
-  await expect(page.getByLabel('Sumber soal', { exact: true })).toHaveValue('banks', { timeout: 15000 })
+  await expect(page.getByRole('group', { name: 'Sumber soal', exact: true }).getByRole('button', { name: 'Bank Soal', exact: true })).toHaveAttribute('aria-pressed', 'true', { timeout: 15000 })
   await questionsTab.click()
   await expect(ipa).toHaveValue('10')
   await page.getByRole('tab', { name: /^3 Tinjau/ }).click()

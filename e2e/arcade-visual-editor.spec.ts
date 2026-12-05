@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { QUESTION_LABELS, SAMPLE_MIXED_PACK } from '../src/games/arcade/engine'
 import { mockUi } from './fixtures/studio'
-import { closeArcadeProperties, fillArcadeQuestion, openArcadeProperties, openArcadeQuestion, showArcadeQuestionNumbers } from './fixtures/arcade-editor'
+import { closeArcadeProperties, fillArcadeQuestion, openArcadeProperties, openArcadeQuestion, showArcadeQuestionNumbers, setArcadeFlowMode } from './fixtures/arcade-editor'
 
 const API = process.env.E2E_PLAY_API_BASE_URL || 'http://127.0.0.1:8010'
 
@@ -105,7 +105,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1366, height: 768
 test('previewing one question isolates it from other incomplete questions and returns to the same draft', async ({ page }) => {
   const requests = await mockUi(page)
   await page.goto('/?view=studio&game=arcade&pack=new-mixed')
-  await page.getByLabel('Mode permainan', { exact: true }).selectOption('learn')
+  await setArcadeFlowMode(page, 'learn')
   await openArcadeQuestion(page, 1)
   await page.getByLabel('Daftar kata soal 1', { exact: true }).fill('X')
   const number = SAMPLE_MIXED_PACK.questions.findIndex(q => q.type === 'true-false') + 1
@@ -249,7 +249,7 @@ test('mobile cards choose the key directly and property actions preserve the ori
 test('a single-question preview inherits the current stage time', async ({ page }) => {
   await mockUi(page)
   await page.goto('/?view=studio&game=arcade&pack=new-mixed')
-  await page.getByLabel('Mode permainan', { exact: true }).selectOption('staged')
+  await setArcadeFlowMode(page, 'staged')
   await openArcadeQuestion(page, 1)
   await page.getByLabel('Waktu babak mulai soal 1 (detik)', { exact: true }).fill('120')
   await openArcadeQuestion(page, 3)

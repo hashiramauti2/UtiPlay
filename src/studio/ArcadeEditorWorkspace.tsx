@@ -2,7 +2,9 @@ import { useMemo, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { QUESTION_LABELS } from '../games/arcade/engine'
 import { DEFAULT_ARCADE_FLOW, FLOW_LABELS } from '../games/arcade/content'
 import { formatScheduleDate } from '../games/arcade/access-schedule'
+import { coverStyle } from '../games/arcade/covers'
 import { arcadeChallengePath, arcadeReportPath, type ArcadeCloudPack, type ArcadeVisibility } from '../services/arcade-api'
+import { GameDialog } from '../games/shared/GameDialog'
 import { Icon } from '../ui/Icon'
 import { ArcadeCoverArt } from '../games/arcade/ArcadeCoverArt'
 import { ArcadeBankFields } from './ArcadeBankFields'
@@ -45,8 +47,10 @@ type Props = {
 export function ArcadeEditorWorkspace(props: Props) {
   const { draft, onChange, step, onStep, onSelect } = props
   const [unlockHint, setUnlockHint] = useState(false)
+  const [infoDialog, setInfoDialog] = useState<'flow' | 'access' | 'cover' | null>(null)
   const bankQuotas = draft.question_banks
   const questionCount = bankQuotas ? arcadeBankTotal(bankQuotas) : draft.questions.length
+  const flow = draft.flow ?? { ...DEFAULT_ARCADE_FLOW, mode: 'learn' as const }
   const stepIndex = STEPS.findIndex(item => item.id === step)
   const problem = useMemo(() => {
     try { studioPackOf(draft); return '' }
@@ -86,6 +90,12 @@ export function ArcadeEditorWorkspace(props: Props) {
           props.opensAtLocal ? `Buka ${formatScheduleDate(new Date(props.opensAtLocal).toISOString(), true)}` : '',
           props.closesAtLocal ? `Tutup ${formatScheduleDate(new Date(props.closesAtLocal).toISOString(), true)}` : '',
         ].filter(Boolean).join(' · ')
+  const invalidWindow =
+    props.opensAtLocal.trim() !== '' &&
+    props.closesAtLocal.trim() !== '' &&
+    new Date(props.closesAtLocal).getTime() <= new Date(props.opensAtLocal).getTime()
+  const accessSummary = `${props.attemptLimit != null ? `Maksimal ${props.attemptLimit}× per akun` : 'Tanpa batas percobaan'} · ${scheduleSummary}${props.isLocked ? ' · Dikunci sementara' : ''}`
+  const flowSummary = `${FLOW_LABELS[flow.mode]}${flow.shuffleQuestions ? ' · urutan acak' : ''}${flow.mode === 'learn' ? ' · waktu per soal' : ` · ${Number.isFinite(flow.seconds) ? flow.seconds : '—'} detik`}`
   return <>
     <div id="arcade-editor-tabs" className="arcade-editor-tabs" role="tablist" aria-label="Tahap editor Arcade">
       {STEPS.map((item, index) => <button type="button" role="tab" key={item.id} id={'arcade-tab-' + item.id} aria-controls={'arcade-panel-' + item.id} aria-selected={step === item.id} tabIndex={step === item.id ? 0 : -1} onClick={() => changeStep(item.id)} onKeyDown={event => tabKey(event, index)}><span className="arcade-step-number">{index + 1}</span><span>{item.label}</span>{item.id === 'questions' && <span className="arcade-step-count">{questionCount}</span>}</button>)}
@@ -93,79 +103,51 @@ export function ArcadeEditorWorkspace(props: Props) {
     {props.feedback}
     <div role="tabpanel" id={'arcade-panel-' + step} aria-labelledby={'arcade-tab-' + step} className="arcade-editor-panel">
       {step === 'information' && <div className="arcade-info-layout">
-        <div className="arcade-info-main">
-          <section className="arcade-editor-card arcade-question-source">
+        <section className="arcade-editor-card arcade-source-bar">
+          <div className="arcade-source-copy">
             <h3>Sumber soal</h3>
-            <p className="studio-help">Pilih menyusun soal sendiri atau mengambil jatah dari Bank Soal yang sudah terbit.</p>
-            <div className="studio-field">
-              <label htmlFor="arcade-question-source">Sumber soal</label>
-              <select id="arcade-question-source" value={bankQuotas ? 'banks' : 'manual'} onChange={event => {
-                if (event.target.value === 'manual') onChange({ ...draft, question_banks: null })
-                else onChange({ ...draft, question_banks: [], flow: { ...(draft.flow ?? { ...DEFAULT_ARCADE_FLOW, mode: 'learn' }), shuffleQuestions: true } })
-              }}>
-                <option value="manual">Susun sendiri</option>
-                <option value="banks">Ambil dari Bank Soal</option>
-              </select>
+            <p className="studio-help">Susun sendiri atau ambil jatah dari Bank Soal yang sudah terbit.</p>
+            {bankQuotas && <p className="studio-help arcade-source-note">Jatah bank diatur di tahap <strong>Soal</strong>.</p>}
+          </div>
+          <div className="arcade-source-switch" role="group" aria-label="Sumber soal">
+            <button type="button" aria-pressed={!bankQuotas} disabled={props.busy} onClick={() => { if (bankQuotas) onChange({ ...draft, question_banks: null }) }}>Susun sendiri</button>
+            <button type="button" aria-pressed={!!bankQuotas} disabled={props.busy} onClick={() => { if (!bankQuotas) onChange({ ...draft, question_banks: [], flow: { ...(draft.flow ?? { ...DEFAULT_ARCADE_FLOW, mode: 'learn' }), shuffleQuestions: true } }) }}>Bank Soal</button>
+          </div>
+        </section>
+        <section className="arcade-editor-card arcade-identity-card">
+          <div className="arcade-cover-thumb">
+            <div className={`arcade-cover-thumb-preview am-challenge-${coverStyle(draft.cover ?? { preset: 'controller' }).tone}`}>
+              <div className="arcade-cover-thumb-art"><ArcadeCoverArt cover={draft.cover ?? { preset: 'controller' }} /></div>
+              <strong>{draft.title || 'Judul paket'}</strong>
+              <span>{questionCount} soal</span>
             </div>
-          </section>
-          <section className="arcade-editor-card">
-            <h3>Informasi paket</h3>
+            <button type="button" className="studio-button arcade-cover-thumb-button" aria-haspopup="dialog" disabled={props.busy} onClick={() => setInfoDialog('cover')}><Icon name="image" />Ganti cover</button>
+          </div>
+          <div className="arcade-identity-fields">
+            <div className="arcade-identity-heading">
+              <h3>Informasi paket</h3>
+              <p className="studio-help">Nama, mapel, dan deskripsi tampil di kartu tantangan.</p>
+            </div>
             <div className="studio-field"><label htmlFor="arcade-pack-name">Nama paket</label><input id="arcade-pack-name" maxLength={120} minLength={3} required value={draft.title} onChange={event => onChange({ ...draft, title: event.target.value })} /></div>
             {props.remote && <><div className="studio-field-row">
               <div className="studio-field"><label htmlFor="arcade-subject">Mata pelajaran</label><input id="arcade-subject" required maxLength={64} value={props.subject} onChange={event => props.onSubject(event.target.value)} /></div>
               <div className="studio-field"><label htmlFor="arcade-visibility">Akses tantangan</label><select id="arcade-visibility" value={props.visibility} onChange={event => props.onVisibility(event.target.value as ArcadeVisibility)}><option value="unlisted">Melalui tautan</option><option value="public">Tampil di lobby publik</option><option value="private">Pribadi</option></select></div>
             </div>
-            <p className="studio-help">Akses berlaku setelah disimpan ke akun, termasuk untuk versi yang sudah terbit.</p></>}
+            <p className="studio-help arcade-identity-note">Akses berlaku setelah disimpan ke akun, termasuk untuk versi yang sudah terbit.</p></>}
             <div className="studio-field"><label htmlFor="arcade-pack-description">Deskripsi</label><textarea id="arcade-pack-description" maxLength={500} rows={3} value={draft.description} onChange={event => onChange({ ...draft, description: event.target.value })} /></div>
+          </div>
+        </section>
+        <div className="arcade-setting-rows">
+          <section className="arcade-editor-card arcade-setting-row">
+            <div className="arcade-setting-copy"><h3>Alur permainan</h3><p className="arcade-setting-summary">{flowSummary}</p></div>
+            <button type="button" className="studio-button" aria-haspopup="dialog" aria-label="Ubah alur permainan" disabled={props.busy} onClick={() => setInfoDialog('flow')}><Icon name="settings" />Ubah</button>
           </section>
-          <section className="arcade-editor-card">
-            <h3>Batas percobaan &amp; jadwal</h3>
-            <p className="studio-help">{props.remote ? 'Perubahan batas dan jadwal langsung berlaku saat disimpan ke akun tanpa membuat versi leaderboard baru.' : 'Pengaturan ini aktif setelah paket disimpan ke akun & diterbitkan.'}</p>
-            <ArcadeAccessFields
-              idPrefix="editor-access"
-              attemptLimit={props.attemptLimit}
-              opensAtLocal={props.opensAtLocal}
-              closesAtLocal={props.closesAtLocal}
-              onAttemptLimit={props.onAttemptLimit}
-              onOpensAtLocal={props.onOpensAtLocal}
-              onClosesAtLocal={props.onClosesAtLocal}
-            />
-            <label className="arcade-lock-toggle">
-              <input
-                type="checkbox"
-                checked={props.isLocked}
-                disabled={props.busy}
-                onChange={event => props.onIsLocked(event.target.checked)}
-              />
-              <span>Kunci akses tantangan sementara (tahan percobaan baru siswa)</span>
-            </label>
-            {props.remote && (hasRestrictions || props.onDuplicatePublic) && (
-              <div className="ar-access-presets">
-                {hasRestrictions && (
-                  <button type="button" className="studio-button" disabled={props.busy} onClick={openUnlockPublic}>
-                    <Icon name="users" />
-                    Buka bebas untuk umum
-                  </button>
-                )}
-                {props.onDuplicatePublic && (
-                  <button type="button" className="studio-button" disabled={props.busy} onClick={props.onDuplicatePublic}>
-                    <Icon name="layers" />
-                    Duplikasi jadi paket umum baru
-                  </button>
-                )}
-              </div>
-            )}
-            {unlockHint && props.remote && (
-              <p className="studio-notice" role="status">
-                Disiapkan terbuka di lobby publik tanpa batas &amp; jadwal. Unduh{' '}
-                <a href={arcadeReportPath(props.remote.id)}>laporan Excel</a> terlebih dahulu bila nilai lama ingin
-                dibekukan, lalu klik <strong>Simpan</strong>.
-              </p>
-            )}
+          <section className="arcade-editor-card arcade-setting-row">
+            <div className="arcade-setting-copy"><h3>Akses &amp; jadwal</h3><p className={invalidWindow ? 'arcade-setting-summary is-error' : 'arcade-setting-summary'}>{invalidWindow ? <><Icon name="alert" />Jadwal perlu diperiksa</> : accessSummary}</p></div>
+            <button type="button" className="studio-button" aria-haspopup="dialog" aria-label="Ubah akses & jadwal" disabled={props.busy} onClick={() => setInfoDialog('access')}><Icon name="settings" />Ubah</button>
           </section>
-          <ArcadeFlowFields draft={draft} onChange={onChange} />
         </div>
-        <ArcadeCoverEditor value={draft.cover} title={draft.title} count={questionCount} disabled={props.busy} onBusy={props.onCoverBusy} onChange={cover => onChange({ ...draft, cover })} />
+        <p className="arcade-info-footnote"><Icon name="help" />Perubahan tersimpan saat kamu menekan <strong>Simpan</strong>.</p>
       </div>}
       {step === 'questions' && (bankQuotas
         ? <section className="arcade-editor-card">
@@ -182,6 +164,70 @@ export function ArcadeEditorWorkspace(props: Props) {
         </div>
       </div>}
     </div>
+    {infoDialog === 'flow' && <GameDialog
+      title="Atur alur permainan"
+      onClose={() => setInfoDialog(null)}
+      footer={<div className="arcade-info-dialog-footer is-single"><button type="button" className="studio-button studio-button-primary" onClick={() => setInfoDialog(null)}>Selesai</button></div>}
+    >
+      <div className="arcade-editor arcade-info-dialog arcade-flow-dialog">
+        <ArcadeFlowFields draft={draft} onChange={onChange} showLegend={false} disabled={props.busy} />
+      </div>
+    </GameDialog>}
+    {infoDialog === 'access' && <GameDialog
+      title="Atur akses & jadwal"
+      onClose={() => setInfoDialog(null)}
+      footer={<div className="arcade-info-dialog-footer">
+        <div className="arcade-info-dialog-presets">
+          {props.remote && hasRestrictions && <button type="button" className="studio-button" disabled={props.busy} onClick={openUnlockPublic}><Icon name="users" />Buka bebas untuk umum</button>}
+          {props.remote && props.onDuplicatePublic && <button type="button" className="studio-button" disabled={props.busy} onClick={() => { setInfoDialog(null); props.onDuplicatePublic?.() }}><Icon name="layers" />Duplikasi jadi paket umum baru</button>}
+        </div>
+        <button type="button" className="studio-button studio-button-primary" onClick={() => setInfoDialog(null)}>Selesai</button>
+      </div>}
+    >
+      <div className="arcade-editor arcade-info-dialog arcade-access-dialog">
+        <p className={invalidWindow ? 'arcade-dialog-summary is-error' : 'arcade-dialog-summary'}>{invalidWindow ? <><Icon name="alert" />Jadwal perlu diperiksa sebelum disimpan.</> : accessSummary}</p>
+        <fieldset className="arcade-dialog-fieldset" disabled={props.busy}>
+          <ArcadeAccessFields
+            idPrefix="editor-access"
+            attemptLimit={props.attemptLimit}
+            opensAtLocal={props.opensAtLocal}
+            closesAtLocal={props.closesAtLocal}
+            onAttemptLimit={props.onAttemptLimit}
+            onOpensAtLocal={props.onOpensAtLocal}
+            onClosesAtLocal={props.onClosesAtLocal}
+          />
+          <label className="arcade-lock-toggle">
+            <input
+              type="checkbox"
+              checked={props.isLocked}
+              disabled={props.busy}
+              onChange={event => props.onIsLocked(event.target.checked)}
+            />
+            <span>Kunci akses tantangan sementara (tahan percobaan baru siswa)</span>
+          </label>
+        </fieldset>
+        <details className="studio-inline-help">
+          <summary>Cara kerja batas &amp; jadwal</summary>
+          <p>{props.remote ? 'Perubahan batas dan jadwal langsung berlaku saat disimpan ke akun tanpa membuat versi leaderboard baru.' : 'Pengaturan ini aktif setelah paket disimpan ke akun & diterbitkan.'} Batas berlaku per paket lintas versi terbit. Klik batal sebelum soal ke-1 tidak memakai kuota; sesi yang dihentikan paksa atau kedaluwarsa sesudah soal dibuka tetap terhitung.</p>
+        </details>
+        {unlockHint && props.remote && (
+          <p className="studio-notice" role="status">
+            Disiapkan terbuka di lobby publik tanpa batas &amp; jadwal. Unduh{' '}
+            <a href={arcadeReportPath(props.remote.id)}>laporan Excel</a> terlebih dahulu bila nilai lama ingin
+            dibekukan, lalu klik <strong>Simpan</strong>.
+          </p>
+        )}
+      </div>
+    </GameDialog>}
+    {infoDialog === 'cover' && <GameDialog
+      title="Cover paket"
+      onClose={() => setInfoDialog(null)}
+      footer={<div className="arcade-info-dialog-footer is-single"><button type="button" className="studio-button studio-button-primary" onClick={() => setInfoDialog(null)}>Selesai</button></div>}
+    >
+      <div className="arcade-editor arcade-info-dialog arcade-cover-dialog">
+        <ArcadeCoverEditor value={draft.cover} title={draft.title} count={questionCount} disabled={props.busy} onBusy={props.onCoverBusy} onChange={cover => onChange({ ...draft, cover })} />
+      </div>
+    </GameDialog>}
     <nav className="arcade-step-navigation" aria-label="Pindah tahap editor"><span>{stepIndex + 1} / 3</span><div>{stepIndex > 0 && <button type="button" className="studio-button" onClick={() => changeStep(STEPS[stepIndex - 1].id)}><Icon name="arrowLeft" />Kembali</button>}{stepIndex < STEPS.length - 1 && <button type="button" className="studio-button" onClick={() => changeStep(STEPS[stepIndex + 1].id)}>{step === 'information' ? 'Lanjut ke soal' : 'Tinjau paket'}<Icon name="arrowRight" /></button>}</div></nav>
   </>
 }

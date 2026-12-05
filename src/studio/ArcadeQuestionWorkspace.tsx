@@ -166,11 +166,23 @@ export function ArcadeQuestionWorkspace({ draft, onChange, selectedId, onSelect,
       <div className="arcade-question-sidebar-footer">{legend}{addButton}</div>
     </aside>}
     <section className="arcade-question-main" aria-label="Kanvas soal Arcade">
-      <div className="arcade-question-toolbar"><h3>Soal {selectedIndex + 1}</h3><div className="arcade-canvas-actions"><button type="button" className="studio-button" aria-label="Soal sebelumnya" disabled={busy || selectedIndex === 0} onClick={() => onSelect(draft.questions[selectedIndex - 1].id)}><Icon name="arrowLeft" /></button><button type="button" className="studio-button" aria-label="Soal berikutnya" disabled={busy || selectedIndex === draft.questions.length - 1} onClick={() => onSelect(draft.questions[selectedIndex + 1].id)}><Icon name="arrowRight" /></button><button type="button" className="studio-button arcade-properties-toggle" aria-label="Properti soal" aria-haspopup="dialog" disabled={busy} onClick={() => setPropertiesOpen(true)}><Icon name="settings" /><span>Properti soal</span></button></div></div>
+      <div className="arcade-question-toolbar">
+        <div className="arcade-question-heading">
+          <h3>Soal {selectedIndex + 1}</h3>
+          <span className="arcade-question-type"><Icon name={ARCADE_EDITOR_TYPES[q.type].icon} /><span>{QUESTION_LABELS[q.type]}</span></span>
+        </div>
+        <div className="arcade-canvas-actions">
+          <button type="button" className="studio-button" aria-label="Soal sebelumnya" title="Soal sebelumnya" disabled={busy || selectedIndex === 0} onClick={() => onSelect(draft.questions[selectedIndex - 1].id)}><Icon name="arrowLeft" /></button>
+          <button type="button" className="studio-button" aria-label="Soal berikutnya" title="Soal berikutnya" disabled={busy || selectedIndex === draft.questions.length - 1} onClick={() => onSelect(draft.questions[selectedIndex + 1].id)}><Icon name="arrowRight" /></button>
+          <span className="arcade-canvas-divider" aria-hidden="true" />
+          {onPhonePreview && <button id="arcade-question-phone-preview" type="button" className="studio-button" aria-label="Pratinjau soal ini di HP" title="Pratinjau soal ini di HP" onClick={() => onPhonePreview(q.id)} disabled={busy}><Icon name="smartphone" /></button>}
+          <button id="arcade-question-preview" type="button" className="studio-button" aria-label="Pratinjau soal ini" title="Pratinjau soal ini di layar penuh" onClick={() => onPreview(q.id)} disabled={busy}><Icon name="monitor" /></button>
+          <button type="button" className="studio-button arcade-properties-toggle" aria-label="Properti soal" aria-haspopup="dialog" disabled={busy} onClick={() => setPropertiesOpen(true)}><Icon name="settings" /><span>Properti soal</span></button>
+        </div>
+      </div>
       <div className="arcade-canvas-scroll" ref={canvasScroll}>
         <fieldset className="am-editor-question arcade-question-canvas" id="arcade-question-editor" tabIndex={-1} disabled={busy}>
           <legend className="arcade-editor-sr-only">Isi soal {selectedIndex + 1}</legend>
-          <div className="arcade-canvas-meta"><span><Icon name={ARCADE_EDITOR_TYPES[q.type].icon} />{QUESTION_LABELS[q.type]}</span><div className="arcade-canvas-preview-actions">{onPhonePreview && <button id="arcade-question-phone-preview" type="button" className="studio-button" aria-label="Pratinjau soal ini di HP" onClick={() => onPhonePreview(q.id)} disabled={busy}><Icon name="smartphone" /><span>Coba di HP</span></button>}<button id="arcade-question-preview" type="button" className="studio-button" aria-label="Pratinjau soal ini" onClick={() => onPreview(q.id)} disabled={busy}><Icon name="play" /><span>Coba soal</span></button></div></div>
           {ARCADE_EDITOR_TYPES[q.type].family === 'puzzle' && <p className="arcade-canvas-hint">{ARCADE_EDITOR_TYPES[q.type].hint}</p>}
           {issues[selectedIndex] && <p className="arcade-question-issue"><Icon name="alert" />{issues[selectedIndex]}</p>}
           <ArcadeQuestionFields key={q.id} q={q} index={selectedIndex} timed={!draft.flow || draft.flow.mode === 'learn'} update={change} onAudioBusy={onAudioBusy} />

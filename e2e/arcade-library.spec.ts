@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { SAMPLE_ARCADE_PACK } from '../src/games/arcade/engine'
 import type { ArcadeCloudSummary } from '../src/services/arcade-api'
 import { mockUi } from './fixtures/studio'
+import { closeArcadeAccess, openArcadeAccess } from './fixtures/arcade-editor'
 
 const API = process.env.E2E_PLAY_API_BASE_URL || 'http://127.0.0.1:8010'
 function fixtures(): ArcadeCloudSummary[] {
@@ -14,7 +15,7 @@ async function library(page: Page, options: { delayed?: Promise<void>; fail?: ()
   await page.route(API + '/api/v1/utiplay/arcade/packs/archive', async route => {
     const ids = route.request().postDataJSON().ids as string[]; batches.push(ids)
     if (options.delayed) await options.delayed
-    if (options.fail?.()) { await route.fulfill({ status: 503, json: { message: 'Arsip sedang terganggu.' } }); return }
+    if (options.fail?.()) { await route.fulfill({ status: 400, json: { message: 'Arsip sedang terganggu.' } }); return }
     for (const pack of packs) if (ids.includes(pack.id)) pack.status = 'archived'
     await route.fulfill({ json: { data: { archived_ids: ids, changed_count: ids.length } } })
   })
@@ -198,7 +199,7 @@ test('locked pack remains visible in student lobby with clear locked state', asy
   await lockedButton.click()
 
   await expect(page.getByRole('heading', { name: lockedPack.title })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Dikunci guru', exact: true })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Terkunci', exact: true })).toBeDisabled()
   await expect(page.getByText('Dikunci guru', { exact: true })).toHaveCount(1)
   await expect(page.getByRole('timer')).toHaveCount(0)
 })
@@ -233,6 +234,7 @@ test('schedule fields open visual calendar and clock picker in Studio editor wit
 
   await page.setViewportSize({ width: 1366, height: 768 })
   await page.goto('/?view=studio&game=arcade&pack=cloud%3Aschedule-pack')
+  await openArcadeAccess(page)
 
   const opensTrigger = page.getByRole('button', { name: /^Jam mulai buka:/ })
   const closesTrigger = page.getByRole('button', { name: /^Jam berakhir tutup:/ })
@@ -259,6 +261,7 @@ test('schedule fields open visual calendar and clock picker in Studio editor wit
   await expect(closesTrigger).toContainText('23:59')
 
   await page.setViewportSize({ width: 1366, height: 768 })
+  await closeArcadeAccess(page)
   await page.getByRole('button', { name: 'Simpan perubahan ke akun', exact: true }).click()
   await expect.poll(() => savedPayloads.length).toBe(1)
   expect(savedPayloads[0]?.opens_at).toBeTruthy()

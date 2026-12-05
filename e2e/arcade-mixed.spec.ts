@@ -1,4 +1,4 @@
-import { openArcadeQuestion } from './fixtures/arcade-editor'
+import { openArcadeQuestion, setArcadeFlowMode } from './fixtures/arcade-editor'
 import { expect, test, type Page } from '@playwright/test'
 import { mockUi } from './fixtures/studio'
 import { SAMPLE_MIXED_PACK, QUESTION_LABELS, type ArcadePack, type QuestionType } from '../src/games/arcade/content'
@@ -145,7 +145,7 @@ test('teacher can choose, save and reload all supported kinds and upload an imag
   test.setTimeout(60_000)
   await mockUi(page); await page.goto(studioUrl)
   await page.getByRole('button', { name: 'Mulai dari paket campuran', exact: true }).click()
-  await page.getByLabel('Mode permainan', { exact: true }).selectOption('learn')
+  await setArcadeFlowMode(page, 'learn')
   await page.getByLabel('Nama paket', { exact: true }).fill('Campuran Bu Guru')
   await openArcadeQuestion(page, 1)
   await expect(page.getByRole('navigation', { name: 'Daftar soal Arcade' }).getByRole('button')).toHaveCount(SAMPLE_MIXED_PACK.questions.length)
@@ -197,7 +197,7 @@ test.describe('mobile mixed games', () => {
   })
   test('the mixed editor shows all type fields without horizontal overflow', async ({ page }) => {
     await mockUi(page); await page.goto(`${studioUrl}&pack=new-mixed`)
-    await page.getByLabel('Mode permainan', { exact: true }).selectOption('learn')
+    await setArcadeFlowMode(page, 'learn')
     await openArcadeQuestion(page, 8)
     await expect(page.getByLabel('Nama kategori 1', { exact: true })).toBeVisible()
     expect(await page.locator('.studio-body').evaluate((node) => node.scrollWidth <= node.clientWidth + 1)).toBe(true)

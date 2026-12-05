@@ -1,4 +1,4 @@
-import { addArcadeQuestion } from './fixtures/arcade-editor'
+import { addArcadeQuestion, setArcadeFlowMode } from './fixtures/arcade-editor'
 import { SAMPLE_MIXED_PACK } from '../src/games/arcade/engine'
 import { readFileSync } from 'node:fs'
 import { expect, test, type Locator, type Page } from '@playwright/test'
@@ -97,7 +97,7 @@ test.describe('Arcade with real local API and isolated test accounts', () => {
     test.setTimeout(120_000)
     await connect(page, 'teacher')
     await page.goto('/?view=studio&game=arcade&pack=new')
-    await page.getByLabel('Mode permainan', { exact: true }).selectOption('learn')
+    await setArcadeFlowMode(page, 'learn')
     await page.getByRole('textbox', { name: 'Nama paket', exact: true }).fill('Tantangan HTTP Nyata')
     await addArcadeQuestion(page, SAMPLE_MIXED_PACK.questions.find(question => question.type === 'multiple-choice')!)
     await page.getByRole('button', { name: 'Simpan ke akun', exact: true }).click()
@@ -144,7 +144,7 @@ test.describe('Arcade with real local API and isolated test accounts', () => {
     test.setTimeout(60_000)
     await connect(page, 'teacher')
     await page.goto('/?view=studio&game=arcade&pack=new')
-    await page.getByLabel('Mode permainan', { exact: true }).selectOption('learn')
+    await setArcadeFlowMode(page, 'learn')
     await page.getByRole('textbox', { name: 'Nama paket', exact: true }).fill('Batas Waktu Panel Detail')
     await addArcadeQuestion(page, SAMPLE_MIXED_PACK.questions.find(question => question.type === 'multiple-choice')!)
     await page.getByLabel('Waktu awal soal 1 (detik)', { exact: true }).fill('10')
@@ -200,7 +200,7 @@ test.describe('Arcade with real local API and isolated test accounts', () => {
     test.setTimeout(180_000)
     await connect(page, 'teacher')
     await page.goto('/?view=studio&game=arcade&pack=new-mixed')
-    await page.getByLabel('Mode permainan', { exact: true }).selectOption('learn')
+    await setArcadeFlowMode(page, 'learn')
     await page.getByRole('textbox', { name: 'Nama paket', exact: true }).fill('Campuran HTTP Semua Tipe')
     await page.getByRole('button', { name: 'Simpan ke akun', exact: true }).click()
     await expect(page.getByLabel('Akses tantangan')).toBeVisible()

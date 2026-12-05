@@ -77,6 +77,45 @@ export async function showArcadeQuestionNumbers(page: Page) {
   if (!await drawer.isVisible() && await trigger.isVisible()) await trigger.click()
 }
 
+export async function openArcadeFlow(page: Page) {
+  const mode = page.getByLabel('Mode permainan', { exact: true })
+  if (!await mode.isVisible()) await page.getByRole('button', { name: 'Ubah alur permainan', exact: true }).click()
+  return mode
+}
+
+export async function closeArcadeFlow(page: Page) {
+  const dialog = page.getByRole('dialog', { name: 'Atur alur permainan', exact: true })
+  if (await dialog.isVisible()) await dialog.locator('footer').getByRole('button', { name: 'Selesai', exact: true }).click()
+}
+
+export async function setArcadeFlowMode(page: Page, mode: 'sprint' | 'staged' | 'learn') {
+  await openArcadeFlow(page)
+  await page.getByLabel('Mode permainan', { exact: true }).selectOption(mode)
+  await closeArcadeFlow(page)
+}
+
+export async function openArcadeAccess(page: Page) {
+  if (!await page.getByRole('button', { name: /^Jam mulai buka:/ }).isVisible()) {
+    await page.getByRole('button', { name: 'Ubah akses & jadwal', exact: true }).click()
+  }
+}
+
+export async function closeArcadeAccess(page: Page) {
+  const dialog = page.getByRole('dialog', { name: 'Atur akses & jadwal', exact: true })
+  if (await dialog.isVisible()) await dialog.locator('footer').getByRole('button', { name: 'Selesai', exact: true }).click()
+}
+
+export async function openArcadeCover(page: Page) {
+  if (!await page.getByLabel('Unggah cover sendiri', { exact: true }).isVisible()) {
+    await page.getByRole('button', { name: 'Ganti cover', exact: true }).click()
+  }
+}
+
+export async function closeArcadeCover(page: Page) {
+  const dialog = page.getByRole('dialog', { name: 'Cover paket', exact: true })
+  if (await dialog.isVisible()) await dialog.locator('footer').getByRole('button', { name: 'Selesai', exact: true }).click()
+}
+
 export async function openArcadeProperties(page: Page, number: number) {
   if (!await page.getByLabel(`Judul soal ${number}`, { exact: true }).isVisible()) {
     await page.getByRole('button', { name: 'Properti soal', exact: true }).click()

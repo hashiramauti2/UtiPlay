@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { SAMPLE_ARCADE_PACK } from '../src/games/arcade/engine'
 import { mockUi } from './fixtures/studio'
-import { createSampleArcadeQuestions, openArcadeQuestion } from './fixtures/arcade-editor'
+import { closeArcadeFlow, createSampleArcadeQuestions, openArcadeFlow, openArcadeQuestion, setArcadeFlowMode } from './fixtures/arcade-editor'
 
 const API = process.env.E2E_PLAY_API_BASE_URL || 'http://127.0.0.1:8010'
 const pack = { ...SAMPLE_ARCADE_PACK, id: 'save-pack', subject: 'IPA', visibility: 'unlisted', status: 'draft', published_version: null, questions_count: 3 }
@@ -53,7 +53,7 @@ test('a delayed create response does not reopen the editor after leaving Studio 
   })
   await page.goto('/?view=studio&game=arcade&pack=new')
   await createSampleArcadeQuestions(page)
-  await page.getByLabel('Mode permainan', { exact: true }).selectOption('learn')
+  await setArcadeFlowMode(page, 'learn')
   await page.getByRole('button', { name: 'Simpan ke akun', exact: true }).click()
   await expect(page.getByLabel('Nama paket', { exact: true })).toBeDisabled()
   await page.getByRole('button', { name: 'Menu Studio', exact: true }).click()
@@ -80,14 +80,18 @@ test('Studio saves and reopens the Arcade question shuffle setting', async ({ pa
     await route.fulfill({ json: { data: saved } })
   })
   await page.goto('/?view=studio&game=arcade&pack=cloud:save-pack')
+  await openArcadeFlow(page)
   const shuffle = page.getByRole('checkbox', { name: 'Acak urutan soal' })
   await expect(shuffle).toBeVisible({ timeout: 15000 })
   await expect(shuffle).not.toBeChecked()
   await shuffle.check()
+  await closeArcadeFlow(page)
   await page.getByRole('button', { name: 'Simpan perubahan ke akun', exact: true }).click()
   await expect(page.getByRole('status').filter({ hasText: 'Paket tersimpan di akun.' })).toBeVisible()
   await page.reload()
+  await openArcadeFlow(page)
   await expect(shuffle).toBeChecked({ timeout: 15000 })
+  await closeArcadeFlow(page)
   await page.getByRole('tab', { name: /^3 Tinjau/ }).click()
   await expect(page.getByText('Belajar · Urutan soal acak', { exact: true })).toBeVisible()
 })

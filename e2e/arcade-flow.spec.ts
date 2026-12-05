@@ -1,4 +1,4 @@
-import { addArcadeQuestion, closeArcadeProperties, openArcadeProperties, openArcadeQuestion } from './fixtures/arcade-editor'
+import { addArcadeQuestion, closeArcadeFlow, closeArcadeProperties, openArcadeFlow, openArcadeProperties, openArcadeQuestion } from './fixtures/arcade-editor'
 import { expect, test, type Page } from '@playwright/test'
 import { mockUi } from './fixtures/studio'
 import type { ArcadeSnapshot } from '../src/services/arcade-api'
@@ -6,8 +6,10 @@ import type { ArcadeSnapshot } from '../src/services/arcade-api'
 async function editor(page: Page, mode: 'sprint' | 'staged' | 'learn') {
   await mockUi(page)
   await page.goto('/?view=studio&game=arcade&pack=new')
+  await openArcadeFlow(page)
   await expect(page.getByLabel('Mode permainan', { exact: true })).toHaveValue('sprint', { timeout: 15_000 })
   await page.getByLabel('Mode permainan', { exact: true }).selectOption(mode)
+  await closeArcadeFlow(page)
   for (let i = 1; i <= 3; i++) await addArcadeQuestion(page, { id: `truth-${i}`, type: 'true-false', title: 'Pernyataan', seconds: 30, prompt: 'Bumi mengelilingi Matahari.', answer: true })
   await openArcadeQuestion(page, 1)
   await openArcadeProperties(page, 1)
@@ -29,7 +31,9 @@ test('Sprint skips per-question pauses and opens the wrong-answer discussion aft
   await editor(page, 'sprint')
   await expect(page.getByLabel('Waktu awal soal 1 (detik)', { exact: true })).toHaveCount(0)
   await page.getByRole('tab', { name: /^1 Informasi game/ }).click()
+  await openArcadeFlow(page)
   await page.getByLabel('Waktu total (detik)', { exact: true }).fill('180')
+  await closeArcadeFlow(page)
   await preview(page, true)
   await page.getByRole('button', { name: 'Salah (False)', exact: true }).click()
   await expect(page.locator('.am-answer-review')).toHaveCount(0)
@@ -68,7 +72,9 @@ test('Belajar reveals the answer and explanation immediately and preserves the s
   await editor(page, 'learn')
   await page.getByRole('button', { name: 'Simpan draf latihan', exact: true }).click()
   await page.reload()
+  await openArcadeFlow(page)
   await expect(page.getByLabel('Mode permainan', { exact: true })).toHaveValue('learn')
+  await closeArcadeFlow(page)
   await openArcadeQuestion(page, 1)
   await expect(page.getByLabel('Pembahasan soal 1 (opsional)', { exact: true })).toHaveValue('Bumi berevolusi mengelilingi Matahari.')
   await preview(page)

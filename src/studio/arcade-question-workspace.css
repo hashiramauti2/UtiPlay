@@ -49,18 +49,19 @@
 .arcade-question-legend i { flex: 0 0 9px; height: 9px; border-radius: 3px; }
 .arcade-question-sidebar .arcade-add-question { justify-content: center; min-height: 40px; padding: 8px; border-radius: 8px; font-size: 12px; }
 .arcade-question-main { display: flex; flex-direction: column; min-height: 0; background: radial-gradient(ellipse at 50% 0, #16395b66, transparent 70%), #06162a; }
-.arcade-question-toolbar { display: flex; flex-shrink: 0; align-items: center; justify-content: space-between; gap: 8px; margin: 0; padding: 12px 22px; border-bottom: 1px solid #203b53; }
-.arcade-question-toolbar h3 { margin: 0; font-size: 17px; }
+.arcade-question-toolbar { display: flex; flex-shrink: 0; align-items: center; justify-content: space-between; gap: 10px; margin: 0; padding: 10px 22px; border-bottom: 1px solid #203b53; }
+.arcade-question-heading { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.arcade-question-toolbar h3 { margin: 0; font-size: 17px; white-space: nowrap; }
+.arcade-question-type { display: inline-flex; align-items: center; gap: 6px; min-height: 26px; min-width: 0; padding: 3px 9px; border: 1px solid #2f5570; border-radius: 999px; background: #0d2a42; color: #8edff0; font-size: 10px; font-weight: 750; white-space: nowrap; }
+.arcade-question-type .ui-icon { width: 13px; height: 13px; }
 .arcade-canvas-actions { display: flex; align-items: center; gap: 6px; }
+.arcade-canvas-actions .studio-button { min-width: 34px; justify-content: center; }
+.arcade-canvas-divider { width: 1px; height: 22px; margin-inline: 2px; background: #28465d; }
 .arcade-question-toolbar .studio-button { min-height: 34px; padding: 6px 8px; font-size: 10px; }
 .arcade-editor .arcade-properties-toggle { display: none; }
 .arcade-canvas-scroll { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #28516a transparent; scroll-padding-block: 20px; }
-.arcade-editor .arcade-question-canvas { display: block; min-width: 0; margin: 0; padding: 24px; border: 0; border-radius: 0; background: transparent; }
-.arcade-canvas-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.arcade-canvas-meta > span { display: flex; align-items: center; gap: 8px; color: #72dff0; font-size: 11px; font-weight: 800; }
-.arcade-canvas-preview-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.arcade-editor .arcade-canvas-meta .studio-button { min-height: 32px; font-size: 11px; padding: 6px 10px; }
-.arcade-canvas-hint { margin: 9px 0 22px; color: #9fb8d0; font-size: 12px; line-height: 1.6; }
+.arcade-editor .arcade-question-canvas { display: block; min-width: 0; margin: 0; padding: 20px 24px 24px; border: 0; border-radius: 0; background: transparent; }
+.arcade-canvas-hint { margin: 0 0 16px; color: #9fb8d0; font-size: 12px; line-height: 1.6; }
 .arcade-question-issue { display: flex; align-items: start; gap: 8px; padding: 12px; border: 1px solid #8a6738; border-radius: 9px; background: #382b1b; color: #ffdea5; font-size: 12px; line-height: 1.6; }
 .arcade-question-issue .ui-icon { flex-shrink: 0; width: 17px; margin-top: 1px; }
 .arcade-editor .arcade-prompt-field { position: relative; margin-bottom: 24px; }
@@ -272,7 +273,7 @@
   .arcade-question-numbers ol { grid-template-columns: repeat(10, minmax(0, 1fr)); }
   .arcade-question-numbers button { height: 36px; border-radius: 6px; }
   .arcade-question-toolbar { padding: 8px 14px; }.arcade-question-toolbar h3 { font-size: 15px; }.arcade-canvas-actions { gap: 4px; }.arcade-question-toolbar .studio-button { min-height: 32px; padding: 5px; }.arcade-question-toolbar .studio-button .ui-icon { width: 16px; }
-  .arcade-canvas-meta { gap: 6px; }.arcade-canvas-meta > span { font-size: 10px; }.arcade-canvas-meta .studio-button { padding: 5px 8px; font-size: 10px; }#arcade-question-phone-preview { display: none; }.arcade-canvas-hint { font-size: 11px; margin-bottom: 18px; }
+  #arcade-question-phone-preview { display: none; }.arcade-canvas-hint { font-size: 11px; margin-bottom: 14px; }
   .arcade-editor .arcade-prompt-field textarea { min-height: 96px; padding: 14px 12px 27px; font-size: 18px; }.arcade-choice-grid, .arcade-truth-grid { gap: 9px; }.arcade-answer-card { padding: 10px; }.arcade-answer-heading > label:first-child > span:last-child { display: none; }.arcade-editor .arcade-answer-card > textarea { font-size: 14px; }.arcade-answer-footer > small { font-size: 8px; }.arcade-answer-footer > button > span { display: none; }.arcade-truth-grid strong { font-size: 19px; }
   .arcade-editor .arcade-step-navigation { flex-direction: row; justify-content: flex-end; padding: 10px 12px; }.arcade-step-navigation > span { display: none; }
   .game-dialog:has(.arcade-type-picker) { width: calc(100% - 20px); max-height: calc(100dvh - 20px); padding: 16px; border-radius: 15px; }.game-dialog:has(.arcade-type-picker) > header { top: -16px; }.arcade-type-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }.arcade-type-grid > button { min-height: 150px; padding: 13px; }.arcade-type-grid strong { font-size: 11px; }.arcade-type-picker > p { font-size: 11px; }
@@ -281,12 +282,11 @@
   .arcade-question-sheet[open] { animation: arcade-question-sheet-enter 180ms ease-out; }
 }
 @keyframes arcade-question-sheet-enter { from { transform: translateY(100%); } }
+@media (max-width: 420px) { .arcade-question-type { display: none; } }
 @media (max-width: 359px) { .arcade-answer-footer > small { font-size: 7px; }.arcade-answer-letter { width: 22px; height: 22px; }.arcade-answer-key { flex-basis: 30px; }.arcade-type-grid > button { padding: 11px; } }
 @media (prefers-reduced-motion: reduce) { .arcade-type-grid > button, .arcade-image-trigger-bar, .arcade-image-dropzone, .arcade-image-stage, .arcade-image-replace-zone { transition: none; } }
 
-.arcade-editor .arcade-canvas-hint { margin: 9px 0 22px; }
-
-.arcade-editor .arcade-canvas-meta { margin-bottom: 18px; }
+.arcade-editor .arcade-canvas-hint { margin: 0 0 16px; }
 
 .game-dialog:has(.arcade-phone-preview) { display: flex; flex-direction: column; width: min(560px, calc(100% - 24px)); height: min(940px, calc(100dvh - 20px)); max-height: calc(100dvh - 20px); padding: 14px 16px; border-radius: 20px; background: #08182a; overflow: hidden; }
 .game-dialog:has(.arcade-phone-preview) > header { position: static; flex-shrink: 0; padding: 2px 0 10px; background: transparent; }

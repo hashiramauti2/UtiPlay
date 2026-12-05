@@ -81,12 +81,11 @@
 .studio-is-compact .arcade-editor-card > .studio-help { margin: 6px 0 10px; }
 .studio-is-compact .arcade-editor-card > .studio-field + .studio-field,
 .studio-is-compact .arcade-editor-card > .studio-field-row { margin-top: 10px; }
-.studio-is-compact :is(.arcade-info-layout, .arcade-info-main, .arcade-review-layout) { gap: 12px; }
+.studio-is-compact :is(.arcade-info-layout, .arcade-review-layout) { gap: 12px; }
 .studio-is-compact .arcade-question-sidebar { padding: 10px 8px; }
-.studio-is-compact .arcade-question-toolbar { padding: 8px 14px; }
+.studio-is-compact .arcade-question-toolbar { padding: 7px 14px; }
 .studio-is-compact .arcade-editor .arcade-question-canvas { padding: 14px; }
 .studio-is-compact .arcade-canvas-hint { margin: 6px 0 10px; }
-.studio-is-compact .arcade-editor .arcade-canvas-meta { margin-bottom: 10px; }
 .studio-is-compact .arcade-editor .arcade-prompt-field { margin-bottom: 12px; }
 .studio-is-compact .arcade-editor .arcade-image-editor { margin: 12px 0 14px; }
 .studio-is-compact .arcade-editor .arcade-prompt-field textarea { min-height: 80px; padding: 10px 12px 22px; font-size: 18px; }

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { mockUi } from './fixtures/studio'
-import { addArcadeQuestion, openArcadeQuestion } from './fixtures/arcade-editor'
+import { addArcadeQuestion, openArcadeQuestion, setArcadeFlowMode } from './fixtures/arcade-editor'
 import { SAMPLE_AUDIO_PACK } from '../src/games/arcade/content'
 import type { ArcadeSpeechAudio, ArcadeSpeechOptions } from '../src/services/arcade-api'
 
@@ -19,7 +19,7 @@ const options: ArcadeSpeechOptions = {
 
 async function editor(page: Page) {
   await page.goto('/?view=studio&game=arcade&pack=new')
-  await page.getByLabel('Mode permainan', { exact: true }).selectOption('learn')
+  await setArcadeFlowMode(page, 'learn')
   await addArcadeQuestion(page, SAMPLE_AUDIO_PACK.questions[0])
   await expect(page.getByRole('region', { name: 'Buat suara soal 1', exact: true })).toBeVisible()
 }

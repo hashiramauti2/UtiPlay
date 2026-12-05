@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { SAMPLE_MIXED_PACK } from '../src/games/arcade/engine'
 import { mockUi } from './fixtures/studio'
-import { closeArcadeProperties, openArcadeProperties, openArcadeQuestion } from './fixtures/arcade-editor'
+import { closeArcadeProperties, openArcadeProperties, openArcadeQuestion, setArcadeFlowMode } from './fixtures/arcade-editor'
 
 const API = process.env.E2E_PLAY_API_BASE_URL || 'http://127.0.0.1:8010'
 const pack = { ...SAMPLE_MIXED_PACK, id: 'workspace-pack', subject: 'Bahasa Inggris', visibility: 'public', status: 'published', published_version: 1, questions_count: 30, questions: Array.from({ length: 30 }, (_, index) => ({ ...SAMPLE_MIXED_PACK.questions[2], id: 'question-' + index, title: `Percakapan sehari-hari ${index + 1}` })) }
@@ -16,7 +16,7 @@ for (const width of [1440, 1280, 390, 320]) test(`Arcade separates information, 
   await expect(page.getByLabel('Jenis permainan soal 1', { exact: true })).toHaveCount(0)
   await expect(page.getByLabel('Tautan tantangan')).toHaveCount(0)
   await page.getByLabel('Nama paket', { exact: true }).fill('English Unlocked')
-  await page.getByLabel('Mode permainan', { exact: true }).selectOption('learn')
+  await setArcadeFlowMode(page, 'learn')
   await page.locator('#arcade-editor-form').evaluate(node => node.scrollIntoView({ block: 'start', behavior: 'instant' }))
   await page.screenshot({ path: `test-results/arcade-editor-information-${width}.png`, animations: 'disabled' })
   await page.getByRole('button', { name: 'Lanjut ke soal', exact: true }).click()

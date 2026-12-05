@@ -1,4 +1,4 @@
-import { addArcadeQuestion, openArcadeQuestion } from './fixtures/arcade-editor'
+import { addArcadeQuestion, openArcadeQuestion, setArcadeFlowMode } from './fixtures/arcade-editor'
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { mockUi } from './fixtures/studio'
@@ -44,7 +44,7 @@ test('practice plays a recording explicitly, background music ducks, pause stops
 test('Studio rejects an invalid recording, saves an upload across reload and previews it without autoplay', async ({ page }) => {
   await mockUi(page)
   await page.goto('/?view=studio&game=arcade&pack=new')
-  await page.getByLabel('Mode permainan', { exact: true }).selectOption('learn')
+  await setArcadeFlowMode(page, 'learn')
   await addArcadeQuestion(page, SAMPLE_AUDIO_PACK.questions[0])
   const upload = page.getByLabel('Unggah audio soal 1', { exact: true })
   await upload.setInputFiles({ name: 'bad.txt', mimeType: 'text/plain', buffer: Buffer.from('not audio') })
@@ -134,7 +134,7 @@ test('real API publishes an uploaded recording, serves it to the player and save
   const connect = async (target: Page, role: string) => target.route(API + '/**', (route) => route.continue({ url: route.request().url().replace(API, 'http://127.0.0.1:8011'), headers: { ...route.request().headers(), Authorization: 'Bearer ' + fixture.tokens[role] } }))
   await connect(page, 'teacher')
   await page.goto('/?view=studio&game=arcade&pack=new')
-  await page.getByLabel('Mode permainan', { exact: true }).selectOption('learn')
+  await setArcadeFlowMode(page, 'learn')
   await addArcadeQuestion(page, SAMPLE_AUDIO_PACK.questions[0])
   await page.getByLabel('Unggah audio soal 1', { exact: true }).setInputFiles(recording)
   await expect(page.getByRole('status').filter({ hasText: 'Memeriksa rekaman audio' })).toHaveCount(0)

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { mockUi } from './fixtures/studio'
+import { setArcadeFlowMode } from './fixtures/arcade-editor'
 import { expectArcadeViewport as fit, expectArcadeFittedText } from './fixtures/viewport'
 import { SAMPLE_MIXED_PACK, validateArcadePack, type ArcadePack, type ArcadeQuestion } from '../src/games/arcade/content'
 import { createArcadeRun, totalUnits } from '../src/games/arcade/engine'
@@ -237,7 +238,7 @@ test('maximum token, slot, matching and group pages remain actionable through co
 test('unsaved Studio preview fills viewport and restores draft, editor position and focus', async ({ page }) => {
   await mockUi(page); await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/?view=studio&game=arcade&pack=new-mixed')
-  await page.getByLabel('Mode permainan', { exact: true }).selectOption('learn')
+  await setArcadeFlowMode(page, 'learn')
   await page.getByLabel('Nama paket', { exact: true }).fill('Perubahan belum disimpan')
   const preview = page.getByRole('button', { name: 'Pratinjau putaran', exact: true })
   await preview.scrollIntoViewIfNeeded()

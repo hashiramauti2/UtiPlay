@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { openArcadeQuestion } from './fixtures/arcade-editor'
+import { openArcadeQuestion, setArcadeFlowMode } from './fixtures/arcade-editor'
 import { mockUi } from './fixtures/studio'
 import { expectArcadeViewport } from './fixtures/viewport'
 import { SAMPLE_TRUE_FALSE_PACK, validateArcadePack, type ArcadePack, type TrueFalseQuestion } from '../src/games/arcade/content'
@@ -43,7 +43,7 @@ test('true-false practice answers both values, finishes and replays', async ({ p
 test('Studio saves a false key, reloads it and previews it inside a mixed pack', async ({ page }) => {
   await mockUi(page)
   await page.goto('/?view=studio&game=arcade&pack=new-mixed')
-  await page.getByLabel('Mode permainan', { exact: true }).selectOption('learn')
+  await setArcadeFlowMode(page, 'learn')
   await openArcadeQuestion(page, 1)
   await page.getByLabel('Jenis permainan soal 1', { exact: true }).selectOption('true-false')
   await page.getByLabel('Pernyataan soal 1', { exact: true }).fill(statement.prompt)
