@@ -3,6 +3,7 @@ import { validateArcadePack, type ArcadePack, type ArcadeQuestion, type Pair, ty
 import type { Difficulty } from '../games/word-search/engine'
 import type { ArcadeCover } from '../games/arcade/covers'
 import type { ArcadeFlow } from '../games/arcade/content'
+import type { ArcadeBankQuota, ArcadePackSave } from '../services/arcade-api'
 import { SAMPLE_AUDIO_URL } from '../games/arcade/audio-source'
 
 export type ArcadeQuestionDraft = {
@@ -12,7 +13,7 @@ export type ArcadeQuestionDraft = {
   pairRefs: Pair[]; groupRefs: { id: string; title: string }[]
   speechText?: string; speechVoice?: string
 }
-export type ArcadeDraft = { id: string; revision: number; title: string; description: string; cover?: ArcadeCover; flow?: ArcadeFlow | null; questions: ArcadeQuestionDraft[] }
+export type ArcadeDraft = { id: string; revision: number; title: string; description: string; cover?: ArcadeCover; flow?: ArcadeFlow | null; question_banks?: ArcadeBankQuota[] | null; questions: ArcadeQuestionDraft[] }
 export const lines = (value: string) => value.split(/\r?\n/).map((entry) => entry.trim()).filter(Boolean)
 export const arcadeChoiceRows = (value: string) => value.split(/\r?\n/)
 export function removeArcadeChoice(question: ArcadeQuestionDraft, index: number): Pick<ArcadeQuestionDraft, 'options' | 'answer'> {
@@ -43,7 +44,22 @@ export function questionDraftOf(question: ArcadeQuestion): ArcadeQuestionDraft {
     case 'grouping': return { ...draft, groups: question.groups.map((g) => `${g.title}|${g.items.join(', ')}`).join('\n'), groupRefs: question.groups.map((g) => ({ id: g.id, title: g.title })) }
   }
 }
-export function draftOf(pack: ArcadePack): ArcadeDraft { return { ...pack, questions: pack.questions.map(questionDraftOf) } }
+export function draftOf(pack: ArcadePackSave): ArcadeDraft { return { ...pack, questions: pack.questions.map(questionDraftOf) } }
+export function arcadeBankTotal(quotas: ArcadeBankQuota[]): number {
+  return quotas.reduce((total, quota) => total + quota.count, 0)
+}
+
+export function studioPackOf(draft: ArcadeDraft): ArcadePackSave {
+  const quotas = draft.question_banks
+  if (!quotas) return packOf(draft)
+
+  if (!quotas.length) throw new Error('Tambahkan minimal satu Bank Soal.')
+  if (quotas.some(quota => !Number.isInteger(quota.count) || quota.count < 1)) throw new Error('Isi jumlah soal yang diambil dari setiap bank.')
+  if (arcadeBankTotal(quotas) > 50) throw new Error('Jumlah soal dari Bank Soal maksimal 50 per putaran.')
+
+  return { ...validateArcadePack({ ...draft, questions: [] }, true), question_banks: quotas }
+}
+
 export function packOf(draft: ArcadeDraft): ArcadePack {
   for (const [index, question] of draft.questions.entries()) {
     const promptLimit = question.type === 'image-quiz' || question.type === 'audio-quiz' ? 240 : 500

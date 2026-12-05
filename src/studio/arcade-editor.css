@@ -19,6 +19,19 @@
 .arcade-editor-card > .studio-field + .studio-field, .arcade-editor-card > .studio-field-row { margin-top: 18px; }
 .arcade-editor .studio-field { min-width: 0; }
 .arcade-editor .studio-field input:not([type=checkbox], [type=radio]), .arcade-editor .studio-field select, .arcade-editor .studio-field textarea { width: 100%; min-width: 0; box-sizing: border-box; }
+.arcade-question-source { margin-bottom: 16px; }
+.arcade-question-source > .studio-field { max-width: 320px; }
+.arcade-bank-fields { margin-top: 16px; }
+.arcade-bank-quotas { display: grid; gap: 8px; list-style: none; margin: 16px 0; padding: 0; }
+.arcade-bank-quota, .arcade-bank-add { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 12px; }
+.arcade-bank-quota { grid-template-columns: minmax(0, 1fr) minmax(120px, 180px) auto; padding: 12px; border: 1px solid #28465d; border-radius: 10px; }
+.arcade-bank-quota > div:first-child { align-self: center; overflow-wrap: anywhere; }
+.arcade-bank-quota small { display: block; color: #9ab0c5; font-size: 12px; }
+.arcade-bank-add { max-width: 620px; }
+@media (max-width: 520px) {
+  .arcade-bank-quota { grid-template-columns: minmax(0, 1fr) auto; }
+  .arcade-bank-quota > div:first-child { grid-column: 1 / -1; }
+}
 .arcade-lock-toggle { display: inline-flex; align-items: center; gap: 9px; margin-top: 12px; font-size: 13px; color: var(--ink); cursor: pointer; }
 .arcade-lock-toggle input { width: 18px; height: 18px; margin: 0; accent-color: #36d8ed; }
 .arcade-editor textarea { resize: vertical; line-height: 1.55; }

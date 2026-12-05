@@ -1,15 +1,16 @@
 import { useMemo, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { QUESTION_LABELS } from '../games/arcade/engine'
-import { FLOW_LABELS } from '../games/arcade/content'
+import { DEFAULT_ARCADE_FLOW, FLOW_LABELS } from '../games/arcade/content'
 import { formatScheduleDate } from '../games/arcade/access-schedule'
 import { arcadeChallengePath, arcadeReportPath, type ArcadeCloudPack, type ArcadeVisibility } from '../services/arcade-api'
 import { Icon } from '../ui/Icon'
 import { ArcadeCoverArt } from '../games/arcade/ArcadeCoverArt'
+import { ArcadeBankFields } from './ArcadeBankFields'
 import { ArcadeAccessFields } from './ArcadeAccessFields'
 import { ArcadeCoverEditor } from './ArcadeCoverEditor'
 import { ArcadeFlowFields } from './ArcadeFlowFields'
 import { ArcadeQuestionWorkspace } from './ArcadeQuestionWorkspace'
-import { packOf, type ArcadeDraft, type ArcadeQuestionDraft } from './arcade-draft'
+import { arcadeBankTotal, studioPackOf, type ArcadeDraft, type ArcadeQuestionDraft } from './arcade-draft'
 import './arcade-editor.css'
 import './arcade-question-workspace.css'
 
@@ -44,9 +45,11 @@ type Props = {
 export function ArcadeEditorWorkspace(props: Props) {
   const { draft, onChange, step, onStep, onSelect } = props
   const [unlockHint, setUnlockHint] = useState(false)
+  const bankQuotas = draft.question_banks
+  const questionCount = bankQuotas ? arcadeBankTotal(bankQuotas) : draft.questions.length
   const stepIndex = STEPS.findIndex(item => item.id === step)
   const problem = useMemo(() => {
-    try { packOf(draft); return '' }
+    try { studioPackOf(draft); return '' }
     catch (error) { return error instanceof Error ? error.message : 'Periksa isi paket.' }
   }, [draft])
   const hasRestrictions =
@@ -85,7 +88,7 @@ export function ArcadeEditorWorkspace(props: Props) {
         ].filter(Boolean).join(' · ')
   return <>
     <div id="arcade-editor-tabs" className="arcade-editor-tabs" role="tablist" aria-label="Tahap editor Arcade">
-      {STEPS.map((item, index) => <button type="button" role="tab" key={item.id} id={'arcade-tab-' + item.id} aria-controls={'arcade-panel-' + item.id} aria-selected={step === item.id} tabIndex={step === item.id ? 0 : -1} onClick={() => changeStep(item.id)} onKeyDown={event => tabKey(event, index)}><span className="arcade-step-number">{index + 1}</span><span>{item.label}</span>{item.id === 'questions' && <span className="arcade-step-count">{draft.questions.length}</span>}</button>)}
+      {STEPS.map((item, index) => <button type="button" role="tab" key={item.id} id={'arcade-tab-' + item.id} aria-controls={'arcade-panel-' + item.id} aria-selected={step === item.id} tabIndex={step === item.id ? 0 : -1} onClick={() => changeStep(item.id)} onKeyDown={event => tabKey(event, index)}><span className="arcade-step-number">{index + 1}</span><span>{item.label}</span>{item.id === 'questions' && <span className="arcade-step-count">{questionCount}</span>}</button>)}
     </div>
     {props.feedback}
     <div role="tabpanel" id={'arcade-panel-' + step} aria-labelledby={'arcade-tab-' + step} className="arcade-editor-panel">
@@ -148,13 +151,28 @@ export function ArcadeEditorWorkspace(props: Props) {
           </section>
           <ArcadeFlowFields draft={draft} onChange={onChange} />
         </div>
-        <ArcadeCoverEditor value={draft.cover} title={draft.title} count={draft.questions.length} disabled={props.busy} onBusy={props.onCoverBusy} onChange={cover => onChange({ ...draft, cover })} />
+        <ArcadeCoverEditor value={draft.cover} title={draft.title} count={questionCount} disabled={props.busy} onBusy={props.onCoverBusy} onChange={cover => onChange({ ...draft, cover })} />
       </div>}
-      {step === 'questions' && <ArcadeQuestionWorkspace draft={draft} onChange={onChange} selectedId={props.selectedId} onSelect={onSelect} update={props.update} move={props.move} remove={props.remove} busy={props.busy} onAudioBusy={props.onAudioBusy} onPreview={props.onPreview} onPhonePreview={props.onPhonePreview} />}
+      {step === 'questions' && <>
+        <section className="arcade-editor-card arcade-question-source">
+          <div className="studio-field">
+            <label htmlFor="arcade-question-source">Sumber soal</label>
+            <select id="arcade-question-source" value={bankQuotas ? 'banks' : 'manual'} onChange={event => {
+              if (event.target.value === 'manual') onChange({ ...draft, question_banks: null })
+              else onChange({ ...draft, question_banks: [], flow: { ...(draft.flow ?? { ...DEFAULT_ARCADE_FLOW, mode: 'learn' }), shuffleQuestions: true } })
+            }}>
+              <option value="manual">Susun sendiri</option>
+              <option value="banks">Ambil dari Bank Soal</option>
+            </select>
+          </div>
+          {bankQuotas && <ArcadeBankFields quotas={bankQuotas} onChange={question_banks => onChange({ ...draft, question_banks })} />}
+        </section>
+        {!bankQuotas && <ArcadeQuestionWorkspace draft={draft} onChange={onChange} selectedId={props.selectedId} onSelect={onSelect} update={props.update} move={props.move} remove={props.remove} busy={props.busy} onAudioBusy={props.onAudioBusy} onPreview={props.onPreview} onPhonePreview={props.onPhonePreview} />}
+      </>}
       {step === 'review' && <div className="arcade-review-layout">
-        <section className="arcade-editor-card arcade-review-summary"><div className="arcade-review-cover"><ArcadeCoverArt cover={draft.cover ?? { preset: 'controller' }} /></div><h3>{draft.title || 'Paket tanpa nama'}</h3><p>{draft.description || 'Belum ada deskripsi.'}</p><dl><div><dt>Mata pelajaran</dt><dd>{props.subject || 'Belum diisi'}</dd></div><div><dt>Isi tantangan</dt><dd>{draft.questions.length} soal · {new Set(draft.questions.map(item => item.type)).size} jenis game</dd></div><div><dt>Mode permainan</dt><dd>{FLOW_LABELS[draft.flow?.mode ?? 'learn']}{draft.flow?.shuffleQuestions ? ' · Urutan soal acak' : ''}</dd></div><div><dt>Akses tantangan</dt><dd>{props.visibility === 'public' ? 'Tampil di lobby publik' : props.visibility === 'private' ? 'Pribadi' : 'Melalui tautan'}{props.isLocked ? ' · Dikunci sementara' : ''}</dd></div><div><dt>Batas percobaan</dt><dd>{props.attemptLimit != null ? `Maksimal ${props.attemptLimit}× per akun` : 'Tidak dibatasi'}</dd></div><div><dt>Jadwal pengerjaan</dt><dd>{scheduleSummary}</dd></div></dl><button type="button" className="studio-button" onClick={() => changeStep('information')}>Edit informasi game</button></section>
+        <section className="arcade-editor-card arcade-review-summary"><div className="arcade-review-cover"><ArcadeCoverArt cover={draft.cover ?? { preset: 'controller' }} /></div><h3>{draft.title || 'Paket tanpa nama'}</h3><p>{draft.description || 'Belum ada deskripsi.'}</p><dl><div><dt>Mata pelajaran</dt><dd>{props.subject || 'Belum diisi'}</dd></div><div><dt>Isi tantangan</dt><dd>{questionCount} soal · {bankQuotas ? bankQuotas.length + ' Bank Soal' : new Set(draft.questions.map(item => item.type)).size + ' jenis game'}</dd></div><div><dt>Mode permainan</dt><dd>{FLOW_LABELS[draft.flow?.mode ?? 'learn']}{draft.flow?.shuffleQuestions ? ' · Urutan soal acak' : ''}</dd></div><div><dt>Akses tantangan</dt><dd>{props.visibility === 'public' ? 'Tampil di lobby publik' : props.visibility === 'private' ? 'Pribadi' : 'Melalui tautan'}{props.isLocked ? ' · Dikunci sementara' : ''}</dd></div><div><dt>Batas percobaan</dt><dd>{props.attemptLimit != null ? `Maksimal ${props.attemptLimit}× per akun` : 'Tidak dibatasi'}</dd></div><div><dt>Jadwal pengerjaan</dt><dd>{scheduleSummary}</dd></div></dl><button type="button" className="studio-button" onClick={() => changeStep('information')}>Edit informasi game</button></section>
         <div className="arcade-review-main">
-          <section className="arcade-editor-card"><h3>{problem ? 'Ada isian yang perlu diperiksa' : 'Paket siap ditinjau'}</h3><p className="studio-help">{problem || 'Coba pratinjau untuk memeriksa permainan, lalu simpan perubahanmu.'}</p>{problem && <button type="button" className="studio-button" onClick={() => props.onProblem(new Error(problem), 'Periksa isi paket.')}>Perbaiki isian</button>}<ol className="arcade-review-questions">{draft.questions.map((item, index) => <li key={item.id}><button type="button" onClick={() => onSelect(item.id)}><span>{index + 1}. {item.title || 'Soal tanpa judul'}</span><small>{QUESTION_LABELS[item.type]}<Icon name="chevronRight" /></small></button></li>)}</ol></section>
+          <section className="arcade-editor-card"><h3>{problem ? 'Ada isian yang perlu diperiksa' : 'Paket siap ditinjau'}</h3><p className="studio-help">{problem || 'Coba pratinjau untuk memeriksa permainan, lalu simpan perubahanmu.'}</p>{problem && <button type="button" className="studio-button" onClick={() => props.onProblem(new Error(problem), 'Periksa isi paket.')}>Perbaiki isian</button>}{bankQuotas ? <button type="button" className="studio-button" onClick={() => changeStep('questions')}>Edit sumber soal</button> : <ol className="arcade-review-questions">{draft.questions.map((item, index) => <li key={item.id}><button type="button" onClick={() => onSelect(item.id)}><span>{index + 1}. {item.title || 'Soal tanpa judul'}</span><small>{QUESTION_LABELS[item.type]}<Icon name="chevronRight" /></small></button></li>)}</ol>}</section>
           <section className="arcade-editor-card"><h3>{props.remote?.published_version ? `Versi terbit: ${props.remote.published_version}` : 'Terbitkan tantangan'}</h3><p className="studio-help">{props.remote ? 'Simpan perubahan paket, lalu terbitkan versi baru. Pratinjau selalu berupa latihan.' : 'Simpan ke akun untuk menerbitkan dan membagikan tantangan. Draf latihan tersimpan di browser ini.'}</p><details className="studio-inline-help"><summary>Aturan peringkat</summary><p>Ketepatan menentukan peringkat, lalu waktu aktif hingga milidetik untuk skor seri. Terbitkan ulang paket lama untuk memakai aturan ini. Rekor versi sebelumnya tetap tersimpan.</p></details>{props.remote?.published_version && props.remote.status === 'published' && <><a className="studio-button" href={arcadeChallengePath(props.remote.id, props.remote.short_code)}>Buka tantangan & leaderboard</a><div className="studio-field"><label htmlFor="arcade-share">Tautan tantangan</label><input id="arcade-share" readOnly value={new URL(arcadeChallengePath(props.remote.id, props.remote.short_code), window.location.origin).href} onFocus={event => event.target.select()} /></div></>}</section>
         </div>
       </div>}

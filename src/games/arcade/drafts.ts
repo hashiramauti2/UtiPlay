@@ -7,7 +7,7 @@ export function loadArcadeDrafts(owner: string): ArcadePack[] {
   try {
     const data: unknown = JSON.parse(raw)
     if (!Array.isArray(data) || data.length > 30) throw new Error()
-    return data.map(validateArcadePack)
+    return data.map(value => validateArcadePack(value))
   } catch { throw new Error('Draf Arcade di browser ini tidak dapat dibaca. Data lama tidak ditimpa.') }
 }
 export function saveArcadeDraft(owner: string, input: ArcadePack): ArcadePack {

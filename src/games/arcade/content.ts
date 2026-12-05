@@ -75,8 +75,8 @@ export function validImageSource(value: unknown): value is string {
   if (/^\/assets\/[a-zA-Z0-9/_ .%-]+\.(png|jpg|jpeg|webp|svg)$/i.test(value)) return true
   try { const url = new URL(value); return url.protocol === 'https:' && !url.username && !url.password } catch { return false }
 }
-export function validateArcadePack(value: unknown): ArcadePack {
-  if (!record(value) || !text(value.id, 100) || !Number.isSafeInteger(value.revision) || (value.revision as number) < 1 || !text(value.title, 120) || value.title.trim().length < 3 || typeof value.description !== 'string' || value.description.length > 500 || !Array.isArray(value.questions) || value.questions.length < 1 || value.questions.length > 50) throw new Error('Paket harus memiliki nama (3–120 karakter) dan 1–50 soal.')
+export function validateArcadePack(value: unknown, allowEmpty = false): ArcadePack {
+  if (!record(value) || !text(value.id, 100) || !Number.isSafeInteger(value.revision) || (value.revision as number) < 1 || !text(value.title, 120) || value.title.trim().length < 3 || typeof value.description !== 'string' || value.description.length > 500 || !Array.isArray(value.questions) || (!allowEmpty && value.questions.length < 1) || value.questions.length > 50) throw new Error('Paket harus memiliki nama (3–120 karakter) dan 1–50 soal.')
   let flow: ArcadeFlow | undefined
   if (value.flow != null) {
     const f = value.flow

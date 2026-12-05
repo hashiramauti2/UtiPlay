@@ -42,7 +42,11 @@ export type ArcadePlayerAccess = {
   ongoing_run: ArcadeOngoingRun | null
   ready_run_id: string | null
 }
-export type ArcadeCloudPack = ArcadePack & {
+export type ArcadeBankQuota = { bank_id: string; count: number }
+export type ArcadeBankSource = { id: string; title: string; subject: string; version: number; questions_count: number }
+export type ArcadePackSave = ArcadePack & { question_banks?: ArcadeBankQuota[] | null }
+
+export type ArcadeCloudPack = ArcadePackSave & {
   short_code?: string | null
   subject: string
   visibility: ArcadeVisibility
@@ -359,11 +363,13 @@ export const arcadeApi = {
   catalog: (page = 1, subject = '', search = '', mode = '') => playApi.readArcade<Data<ArcadeCatalogPack[]> & { meta: { page: number; last_page: number; total: number; subjects: string[] } }>('/catalog?' + new URLSearchParams({ page: String(page), subject, search, mode })),
   catalogPack: (id: string) => playApi.readArcade<Data<ArcadeCatalogPack>>('/catalog/' + pathId(id)).then((v) => v.data),
   leaderboard: (id: string, version?: number) => playApi.readArcade<Data<ArcadeLeaderboard>>('/catalog/' + pathId(id) + '/leaderboard' + (version ? '?version=' + version : '')).then((v) => v.data),
+  bankSources: () => playApi.readArcade<Data<ArcadeBankSource[]>>('/bank-sources').then(v => v.data),
+  previewBankDraw: (quotas: ArcadeBankQuota[]) => playApi.writeArcade<Data<ArcadeQuestion[]>>('/bank-sources/preview', { question_banks: quotas }).then(v => v.data),
   packs: () => playApi.readArcade<Data<ArcadeCloudSummary[]>>('/packs').then((v) => v.data),
   pack: (id: string) => playApi.readArcade<Data<ArcadeCloudPack>>('/packs/' + pathId(id)).then((v) => v.data),
   save: (
     id: string | null,
-    pack: ArcadePack,
+    pack: ArcadePackSave,
     subject: string,
     visibility: ArcadeVisibility,
     revision?: number,
@@ -377,6 +383,7 @@ export const arcadeApi = {
         cover: pack.cover ?? null,
         flow: pack.flow ?? null,
         questions: pack.questions,
+        ...(pack.question_banks ? { question_banks: pack.question_banks } : {}),
         subject,
         visibility,
         ...(access ?? {}),
