@@ -15,6 +15,7 @@ import { LanguageLabStudio } from './LanguageLabStudio'
 import { QuestionBankStudio } from './QuestionBankStudio'
 import { TournamentReports } from './TournamentReports'
 import { ArcadeReports } from './ArcadeReports'
+import { LiveArenaReports } from './LiveArenaReports'
 import { AppHeader } from '../ui/AppHeader'
 import { StudioNavigation } from './StudioNavigation'
 import { StudioDashboard } from './StudioDashboard'
@@ -357,14 +358,16 @@ export function StudioPage({ session }: { session: PlaySession }) {
 
 function StudioReports({ canAuthor, onPushLocation }: { canAuthor: boolean; onPushLocation: (url: string) => void }) {
   const params = new URLSearchParams(window.location.search)
-  const kind = params.get('kind') === 'arcade' ? 'arcade' : 'tournament'
-  const switchKind = (next: 'tournament' | 'arcade') => {
+  const requested = params.get('kind')
+  const kind: 'tournament' | 'arcade' | 'live' = requested === 'arcade' ? 'arcade' : requested === 'live' ? 'live' : 'tournament'
+  const switchKind = (next: 'tournament' | 'arcade' | 'live') => {
     if (next === kind) return
     const url = new URL(window.location.href)
     url.searchParams.set('view', 'studio')
     url.searchParams.set('section', 'reports')
     for (const key of ['report', 'bank', 'tab', 'pack']) url.searchParams.delete(key)
     if (next === 'arcade') url.searchParams.set('kind', 'arcade')
+    else if (next === 'live') url.searchParams.set('kind', 'live')
     else url.searchParams.delete('kind')
     onPushLocation(`${url.pathname}${url.search}`)
   }
@@ -372,9 +375,14 @@ function StudioReports({ canAuthor, onPushLocation }: { canAuthor: boolean; onPu
     <nav className="studio-tabs studio-scope-tabs" aria-label="Jenis laporan">
       <button type="button" className={kind === 'tournament' ? 'is-active' : ''} aria-pressed={kind === 'tournament'} onClick={() => switchKind('tournament')}>Live Tournament</button>
       <button type="button" className={kind === 'arcade' ? 'is-active' : ''} aria-pressed={kind === 'arcade'} onClick={() => switchKind('arcade')}>Arcade (Riwayat Siswa)</button>
+      <button type="button" className={kind === 'live' ? 'is-active' : ''} aria-pressed={kind === 'live'} onClick={() => switchKind('live')}>Live Arena &amp; Battle</button>
     </nav>
-    <GameAccessGate game={kind === 'arcade' ? 'arcade' : 'live-tournament'} inStudio>
-      {kind === 'arcade' ? <ArcadeReports canAuthor={canAuthor} /> : <TournamentReports canAuthor={canAuthor} />}
-    </GameAccessGate>
+    {kind === 'live' ? (
+      <LiveArenaReports canAuthor={canAuthor} />
+    ) : (
+      <GameAccessGate game={kind === 'arcade' ? 'arcade' : 'live-tournament'} inStudio>
+        {kind === 'arcade' ? <ArcadeReports canAuthor={canAuthor} /> : <TournamentReports canAuthor={canAuthor} />}
+      </GameAccessGate>
+    )}
   </>
 }

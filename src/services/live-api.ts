@@ -20,6 +20,38 @@ export type LiveSnapshot = {
 export type MyRace = { id: string; title: string; status: 'countdown' | 'active' | 'finished' }
 export type LivePack = { id: string; title: string; version: number; visibility: string; is_locked?: boolean; count: number; compatible: boolean; unsupported: string[] }
 export type LiveResults = { room: LiveSnapshot; records: { name: string; score: number; correct: number; answered: number; total: number; lives?: number; practice_score?: number; contribution?: number; rounds: { round: number; correct: boolean; points: number; answered: boolean }[] }[] }
+export function liveReportPath(id?: string): string {
+  const params = new URLSearchParams({ view: 'studio', section: 'reports', kind: 'live' })
+  if (id) params.set('report', id)
+  return '/?' + params.toString()
+}
+export type LiveReportStatus = 'lobby' | 'countdown' | 'active' | 'paused' | 'finished' | 'cancelled' | 'expired'
+export type LiveReportRoom = {
+  id: string; title: string; mode: LiveSnapshot['mode']; ruleset: string; status: LiveReportStatus
+  is_live: boolean; is_host: boolean; host_name: string
+  participant_count: number; student_count: number; question_count: number; top_score: number
+  winner_names: string[]; class_names: string[]
+  outcome: { reason: string; winners: string[]; team_won?: boolean } | null
+  created_at: string | null; finished_at: string | null; expires_at: string | null
+}
+export type LiveReportParticipant = {
+  id: string; name: string; class_name: string | null; account_source: string; account_role: string; is_student: boolean
+  score: number; correct: number; answered: number; total: number; completed: number | null
+  lives: number | null; practice_score: number | null; contribution: number | null
+  is_winner: boolean; rank: number | null
+  rounds: { round: number; answered: boolean; correct: boolean; points: number; practice_points: number }[]
+}
+export type LiveReportRoomDetail = {
+  id: string; title: string; mode: LiveSnapshot['mode']; ruleset: string; status: LiveReportStatus
+  is_live: boolean; is_host: boolean; host_name: string
+  created_at: string | null; finished_at: string | null; expires_at: string | null
+  question_count: number; current_round: number; participant_count: number; student_count: number
+  class_names: string[]; top_score: number
+  outcome: { reason: string; winners: string[]; team_won?: boolean } | null; winner_names: string[]
+}
+export type LiveReportDetail = { room: LiveReportRoomDetail; participants: LiveReportParticipant[] }
+export type LiveReportMeta = { page: number; last_page: number; total: number; per_page: number; classes: string[] }
+export type LiveReportFilters = { page?: number; status?: string; mode?: string; class_name?: string; q?: string; from?: string; to?: string }
 export type MatchLevel = 'easy' | 'standard' | 'hard'
 export type BattleChallenge = { id: string; title: string; creator: string; is_mine: boolean; level: MatchLevel; expires_at: string; pack_id: string; version: number; subject: string; count: number; types: string[]; seconds: number }
 export type PublicLobby = { challenges: BattleChallenge[]; active: { id: string; kind: string } | null }
@@ -43,6 +75,18 @@ export const liveApi = {
   results: (id: string) => playApi.readLive<Data<LiveResults>>('/' + encodeURIComponent(id) + '/results').then(v => v.data),
   rematch: (id: string, commandId: string) => playApi.writeLive<Data<LiveSnapshot>>('/' + encodeURIComponent(id) + '/rematch', { command_id: commandId }).then(v => v.data),
   raceCommand: (id: string, body: RaceMutation) => playApi.writeLive<Data<LiveSnapshot>>('/' + encodeURIComponent(id) + '/race', body).then(v => v.data),
+  reports: (filters: LiveReportFilters = {}) => {
+    const query = new URLSearchParams()
+    if (filters.page && filters.page > 1) query.set('page', String(filters.page))
+    if (filters.status && filters.status !== 'all') query.set('status', filters.status)
+    if (filters.mode) query.set('mode', filters.mode)
+    if (filters.class_name) query.set('class_name', filters.class_name)
+    if (filters.q) query.set('q', filters.q)
+    if (filters.from) query.set('from', filters.from)
+    if (filters.to) query.set('to', filters.to)
+    return playApi.readLive<{ data: LiveReportRoom[]; meta: LiveReportMeta }>('/reports' + (query.toString() ? '?' + query.toString() : ''))
+  },
+  report: (id: string) => playApi.readLive<Data<LiveReportDetail>>('/reports/' + encodeURIComponent(id)).then(v => v.data),
   lobby: (pack = '', level = '') => playApi.readLive<Data<PublicLobby>>('/battle?' + new URLSearchParams({ ...(pack ? { pack } : {}), ...(level ? { level } : {}) })).then(v => v.data),
   acceptChallenge: (id: string, commandId: string) => playApi.writeLive<Data<LiveSnapshot>>('/' + encodeURIComponent(id) + '/accept', { command_id: commandId }).then(v => v.data),
 }
