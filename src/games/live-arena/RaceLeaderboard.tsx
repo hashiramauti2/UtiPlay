@@ -62,7 +62,7 @@ export function RaceLeaderboard({ participants, questionCount, finished }: {
 
   return <section className="race-board" aria-labelledby="race-board-title">
     <div className="race-section-heading">
-      <h2 id="race-board-title">{finished ? <Icon name="trophy" /> : <RaceProjectorGlyph name="trophy" />}{finished ? 'Peringkat akhir' : 'Papan peringkat'}</h2>
+      <h2 id="race-board-title"><RaceProjectorGlyph name="trophy" />{finished ? 'Peringkat akhir' : 'Papan peringkat'}</h2>
       {pageCount > 1 && <nav className="race-board-pages" aria-label="Halaman papan peringkat" onKeyDown={event => {
         if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
           event.preventDefault()
@@ -86,17 +86,17 @@ export function RaceLeaderboard({ participants, questionCount, finished }: {
         data-rank={player.rank}
       >
         <strong className="race-rank" aria-label={'Peringkat ' + player.rank}>
-          {!finished && <RaceProjectorGlyph name={medals[(player.rank ?? 0) - 1] ?? 'rank-shield'} />}
+          <RaceProjectorGlyph name={medals[(player.rank ?? 0) - 1] ?? 'rank-shield'} />
           <span>{player.rank}</span>
         </strong>
-        {!finished && <span className="race-player-avatar" aria-hidden="true"><RaceProjectorGlyph name="players" /></span>}
+        <span className="race-player-avatar" aria-hidden="true"><RaceProjectorGlyph name="players" /></span>
         <div className="race-player-name">
           <strong title={player.name}>{player.name}</strong>
           <small>{player.completed ?? 0}/{questionCount} soal{player.finished ? ' · Selesai' : ''}</small>
         </div>
         <div className="race-player-score">
           <strong>{number.format(player.score)}</strong><small>poin</small>
-          <span className="race-score-change" aria-hidden="true" />
+          {!finished && <span className="race-score-change" aria-hidden="true" />}
         </div>
       </li>)}
     </ol>
@@ -104,17 +104,20 @@ export function RaceLeaderboard({ participants, questionCount, finished }: {
 }
 
 export function RacePodium({ participants }: { participants: LiveParticipant[] }) {
-  const ranks = [...new Set(participants.map(player => player.rank))].filter(rank => rank !== undefined && rank <= 3)
+  const places = medals.map((medal, index) => {
+    const rank = index + 1
+    return { medal, rank, players: participants.filter(player => player.rank === rank) }
+  }).filter(({ players }) => players.length > 0)
   return <section className="race-podium" aria-labelledby="race-podium-title">
-    <h1 id="race-podium-title"><Icon name="trophy" />Podium Arcade Race</h1>
-    <div className="race-podium-grid">{ranks.map(rank => {
-      const players = participants.filter(player => player.rank === rank)
-      return <div className="race-podium-place" data-rank={rank} key={rank}>
-        <span className="race-medal"><Icon name={rank === 1 ? 'crown' : 'trophy'} />{rank}</span>
-        <strong>Peringkat {rank}</strong>
-        <ul>{players.map(player => <li key={player.id}>{player.name}</li>)}</ul>
-        <span>{number.format(players[0].score)} poin</span>
-      </div>
-    })}</div>
+    <h1 id="race-podium-title" className="race-arena-heading"><RaceProjectorGlyph name="finish-flag" /><span>Podium Arcade Race</span></h1>
+    {places.length > 0 ? <div className="race-podium-grid">{places.map(({ medal, rank, players }) => <div className="race-podium-place" data-rank={rank} key={rank}>
+      <span className="race-podium-medal" role="img" aria-label={'Peringkat ' + rank}>
+        <RaceProjectorGlyph name={medal} /><strong aria-hidden="true">{rank}</strong>
+      </span>
+      <ul className="race-podium-names" tabIndex={players.length > 1 ? 0 : undefined} aria-label={'Peserta peringkat ' + rank}>
+        {players.map(player => <li key={player.id}>{player.name}</li>)}
+      </ul>
+      <span className="race-podium-score"><strong>{number.format(players[0].score)}</strong><small>poin</small></span>
+    </div>)}</div> : <p>Belum ada peserta di podium.</p>}
   </section>
 }

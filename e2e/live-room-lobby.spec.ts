@@ -39,21 +39,44 @@ async function expectLobbyFits(lobby: Locator) {
   })).toEqual({ viewportFits: true, stageFits: true, mainWidthFits: true, mainHeightFits: true, controlsFit: true })
 }
 
+test('Arcade Race host can read the PIN and roster with two players on a projector and phone', async ({ page }) => {
+  await page.setViewportSize({ width: 1672, height: 941 })
+  const capacity = await mockLobby(page, 'arcade-race', 'host', 2)
+  const lobby = page.getByRole('region', { name: 'Layar guru Arcade Race' })
+  const invite = lobby.getByRole('region', { name: 'Lobby Arcade Race' })
+  await expect(invite.getByText('L123456', { exact: true })).toBeVisible({ timeout: 15000 })
+  await expect(invite.getByRole('img', { name: 'QR untuk bergabung Arcade Race' })).toBeInViewport()
+  await expect(lobby.getByRole('heading', { name: `Peserta (2/${capacity})` })).toBeVisible()
+  await expectLobbyFits(lobby)
+  await page.evaluate(() => document.fonts.ready)
+  await page.screenshot({ path: test.info().outputPath('lobby-guru-arcade-race.png') })
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expectLobbyFits(lobby)
+  await expect(lobby.getByRole('button', { name: 'Mulai Arcade Race' })).toBeInViewport()
+  await expect(lobby.getByRole('button', { name: 'Batalkan room' })).toBeInViewport()
+  await expect(invite.getByRole('img', { name: 'QR untuk bergabung Arcade Race' })).toBeInViewport()
+})
+
 for (const [mode, label] of Object.entries(LIVE_MODE_LABELS) as [LiveArenaMode, string][]) {
   test(`classroom host lobby fits the projector for ${label}`, async ({ page }) => {
     await page.setViewportSize({ width: 1366, height: 768 })
     const count = mode === 'arcade-race' ? 100 : mode === 'battle-royale' ? 1 : 0
     const capacity = await mockLobby(page, mode, 'host', count)
     const lobby = page.getByRole('region', { name: 'Layar guru ' + label, exact: true })
-    await expect(lobby.getByRole('heading', { name: 'Lobby ' + label })).toBeVisible()
+    await expect(lobby.getByRole('heading', { name: 'Lobby ' + label })).toBeVisible({ timeout: 15000 })
     await expect(lobby.getByRole('heading', { name: `Peserta (${count}/${capacity})` })).toBeVisible()
     const qr = lobby.getByRole('img', { name: 'QR untuk bergabung ' + label, exact: true })
     await expect.poll(() => qr.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBeGreaterThan(0)
     const start = lobby.getByRole('button', { name: 'Mulai ' + label, exact: true })
     if (count === 100) {
       await expect(start).toBeEnabled()
+      await expect(lobby).toHaveClass(/race-arena-theme/)
+      await expect(lobby.locator('progress')).toHaveAttribute('value', '100')
       const roster = lobby.getByRole('list', { name: 'Daftar peserta' })
       await expect(roster.getByRole('listitem')).toHaveCount(100)
+      await page.evaluate(() => document.fonts.ready)
+      await page.screenshot({ path: test.info().outputPath('lobby-guru-100-peserta.png') })
       await roster.getByText('Peserta 100', { exact: true }).scrollIntoViewIfNeeded()
     } else {
       await expect(start).toBeDisabled()
@@ -85,6 +108,14 @@ for (const [mode, label] of Object.entries(LIVE_MODE_LABELS) as [LiveArenaMode, 
     await expect(lobby.getByText('Nadzira Putri Azzahra')).toBeVisible()
     await expect(lobby.getByRole('button', { name: 'Mulai ' + label })).toHaveCount(0)
     await expectLobbyFits(lobby)
+    if (mode === 'arcade-race') {
+      await expect(lobby).toHaveClass(/race-arena-theme/)
+      await expect(lobby.getByRole('link', { name: 'Kembali ke Live Arena' })).toHaveAttribute('href', '/?game=live-arena')
+      await page.setViewportSize({ width: 390, height: 844 })
+      await expectLobbyFits(lobby)
+      await page.evaluate(() => document.fonts.ready)
+      await page.screenshot({ path: test.info().outputPath('lobby-siswa-arcade-race.png') })
+    }
     if (mode === 'battle-royale') await page.screenshot({ path: test.info().outputPath('lobby-siswa-battle-royale.png') })
     await page.setViewportSize({ width: 568, height: 320 })
     await expectLobbyFits(lobby)

@@ -1,0 +1,155 @@
+.race-projector-results .race-projector-header,
+.race-projector-results .race-projector-footer {
+  padding-block: clamp(7px, 1.35dvh, 16px);
+}
+.race-projector-results .race-projector-main {
+  width: min(100%, 1480px);
+  gap: clamp(12px, 1.9dvh, 24px);
+  padding-block: clamp(10px, 1.8dvh, 26px);
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-gutter: auto;
+}
+
+.race-podium {
+  flex: none;
+  width: min(100%, 1050px);
+  margin-inline: auto;
+  text-align: center;
+}
+.race-podium h1 {
+  padding-block: .06em .24em;
+  font-size: clamp(1.45rem, min(4.6vw, 6dvh), 3.9rem);
+}
+.race-podium-grid { display: flex; gap: clamp(10px, 1.55vw, 24px); justify-content: center; }
+.race-podium-place {
+  --medal: var(--race-bronze);
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 325px;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  align-items: center;
+  justify-items: center;
+  gap: 4px;
+  padding: clamp(8px, 1.2dvh, 14px) clamp(9px, 2vw, 24px);
+  border: 1px solid var(--medal);
+  border-bottom-width: 4px;
+  border-radius: 20px;
+  background: radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--medal) 23%, transparent), transparent 76%), var(--race-arena-panel);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--medal) 36%, transparent), inset 0 0 19px #2d57ab4a;
+}
+.race-podium-place:not([data-rank='1']) { margin-block-start: clamp(8px, 1.45dvh, 15px); }
+.race-podium-place[data-rank='1'] {
+  --medal: var(--race-gold);
+  flex-grow: 1.18;
+  max-width: 370px;
+  padding-block: clamp(9px, 1.45dvh, 18px);
+}
+.race-podium-place[data-rank='2'] { --medal: var(--race-silver); }
+.race-podium-medal {
+  display: grid;
+  place-items: center;
+  width: clamp(46px, 8.5dvh, 82px);
+  aspect-ratio: 88 / 80;
+  font-size: clamp(1.2rem, 3.7dvh, 2.25rem);
+  color: #09162d;
+}
+.race-podium-medal > * { grid-area: 1 / 1; }
+.race-podium-medal > .race-projector-glyph { width: 100%; height: 100%; filter: drop-shadow(0 0 8px var(--medal)); }
+.race-podium-medal > strong { z-index: 0; translate: 0 12%; font-weight: 950; }
+.race-podium-place[data-rank='1'] .race-podium-medal { width: clamp(50px, 9.8dvh, 94px); }
+.race-podium-names {
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  padding: 0 3px;
+  list-style: none;
+  font-size: clamp(.94rem, min(2vw, 2.6dvh), 1.47rem);
+  font-weight: 900;
+  line-height: 1.16;
+  overflow-wrap: anywhere;
+}
+.race-podium-names:has(li + li) { max-height: 2.32em; overflow-y: auto; scrollbar-color: var(--medal) transparent; }
+.race-podium-names:focus-visible { outline: 2px solid var(--medal); outline-offset: 2px; border-radius: 4px; }
+.race-podium-score {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  column-gap: 5px;
+  line-height: 1.06;
+  font-variant-numeric: tabular-nums;
+}
+.race-podium-score strong {
+  color: var(--medal);
+  font-size: clamp(1.2rem, 3.7dvh, 2.25rem);
+  font-weight: 950;
+  text-shadow: 0 0 9px color-mix(in srgb, var(--medal) 48%, transparent);
+}
+.race-podium-score small { color: #cfe1ff; }
+
+.race-projector-results .race-board { flex: none; }
+.race-projector-results .race-section-heading h2 { font-weight: 950; }
+.race-projector-results .race-section-heading .race-projector-glyph { width: 1.65em; height: 1.12em; }
+.race-projector-results .race-board-grid {
+  grid-auto-flow: row;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: none;
+  gap: clamp(6px, 1dvh, 10px) clamp(12px, 2vw, 28px);
+}
+.race-projector-results .race-board-grid > li { min-height: clamp(44px, 6.6dvh, 62px); padding-block: 3px; }
+.race-projector-results .race-rank { width: clamp(32px, 5dvh, 48px); }
+.race-projector-results .race-rank > span { translate: 0 9%; }
+.race-projector-results .race-rank > .race-projector-glyph { width: 100%; height: 100%; inset: 0; }
+.race-projector-results .race-player-avatar { width: clamp(26px, 4.4dvh, 44px); }
+.race-projector-results .race-player-name strong { font-size: clamp(.88rem, min(2.8vw, 2.75dvh), 1.42rem); }
+.race-projector-results .race-player-score strong { font-size: clamp(1rem, min(3.35vw, 2.8dvh), 1.72rem); }
+.race-projector-results :is(.race-player-name, .race-player-score) small {
+  font-size: clamp(.66rem, min(2.6vw, 1.65dvh), .88rem);
+}
+
+@media (min-width: 561px) {
+  .race-projector-results .race-board-grid:has(> :nth-child(6)) {
+    grid-auto-flow: column;
+    grid-template: repeat(var(--race-rows), auto) / repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 700px) {
+  .race-projector-results .race-board-grid > li { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .race-projector-results .race-player-avatar { display: none; }
+}
+@media (max-width: 560px) {
+  .race-projector-results .race-projector-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 5px 8px;
+  }
+  .race-projector-results .race-projector-title { grid-column: 1 / -1; grid-row: 2; }
+  .race-projector-results .race-projector-title span { font-size: .83rem; }
+  .race-projector-results .race-projector-footer {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .race-projector-results .race-projector-footer .ui-button { gap: 4px; padding-inline: 6px; font-size: .75rem; }
+  .race-projector-results .race-projector-footer .ui-icon { width: 16px; height: 16px; }
+  .race-podium-grid { display: grid; grid-template-columns: minmax(0, 1fr); align-items: stretch; }
+  .race-podium-place, .race-podium-place[data-rank='1'] {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto;
+    align-items: center;
+    max-width: none;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 14px;
+  }
+  .race-podium-place:not([data-rank='1']) { margin-block-start: 0; }
+  .race-podium-medal { font-size: 1.1rem; }
+  .race-podium-medal, .race-podium-place[data-rank='1'] .race-podium-medal { width: 45px; }
+  .race-podium-names { justify-self: stretch; text-align: start; font-size: .96rem; }
+  .race-podium-score { display: grid; justify-items: end; }
+  .race-podium-score strong { font-size: 1.12rem; }
+  .race-podium-score small { font-size: .68rem; }
+  .race-projector-results .race-player-name strong { white-space: normal; overflow-wrap: anywhere; }
+}

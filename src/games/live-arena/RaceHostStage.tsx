@@ -7,6 +7,8 @@ import { RACE_PROJECTOR_SCENE } from './game-definition'
 import { LiveProjector } from './LiveProjector'
 import { RaceProjectorGlyph } from './RaceProjectorGlyph'
 import { RaceLeaderboard, RacePodium } from './RaceLeaderboard'
+import './race-arena-theme.css'
+import './race-results.css'
 
 const clock = (seconds: number) => Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
 
@@ -40,13 +42,13 @@ export function RaceHostStage({ snapshot, remaining, connected, disabled, fullsc
   const progress = durationMs ? Math.min(100, 100 * remaining / durationMs) : 0
 
   return <LiveProjector mode="Arcade Race" title={snapshot.title} fullscreen={fullscreen}
-    className={(running ? 'race-projector-playing' : finished ? 'race-projector-results' : '') + (sceneReady ? ' race-scene-ready' : '')}
+    className={(running ? 'race-projector-playing' : finished ? 'race-projector-results race-arena-theme' : '') + (sceneReady ? ' race-scene-ready' : '')}
     invite={countdown || running ? { pin: snapshot.pin, qr, url: joinUrl, rejoin: true } : undefined}
     titleIcon={running && <Icon className="race-controller-icon" name="game" />}
     message={<>{!connected && <p className="race-stale" role="status"><Icon name="alert" />Tampilan sesi terakhir tetap terlihat.</p>}{message}</>}
     footer={<>
       {running && <button type="button" className="ui-button race-end-button" disabled={disabled} onClick={onEnd}><RaceProjectorGlyph name="finish-flag" />Akhiri sesi</button>}
-      {finished && <button type="button" className="ui-button ui-button-primary" onClick={() => setRecapOpen(true)}>Buka rekap kelas</button>}
+      {finished && <button type="button" className="ui-button ui-button-primary" onClick={() => setRecapOpen(true)}><Icon name="studio" />Buka rekap kelas</button>}
       {(finished || closed) && <a className="ui-button" href="/?game=live-arena">Kembali ke Live Arena</a>}
     </>}>
     {countdown && <section className="race-countdown" aria-label="Hitung mundur mulai">

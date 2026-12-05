@@ -1,6 +1,22 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Locator } from '@playwright/test'
 import type { LiveParticipant, LiveSnapshot } from '../src/services/live-api'
 import { mockUi } from './fixtures/studio'
+
+const finalRowsFit = (ranking: Locator) => ranking.evaluate(node => {
+  const main = node.closest('main')!
+  const rows = Array.from(node.children)
+  return main.scrollWidth <= main.clientWidth + 1 && rows.every((row, index) => {
+    const bounds = row.getBoundingClientRect()
+    const contentFits = Array.from(row.children).every(child => {
+      const content = child.getBoundingClientRect()
+      return content.height === 0 || (content.top >= bounds.top && content.bottom <= bounds.bottom)
+    })
+    return contentFits && rows.slice(0, index).every(other => {
+      const previous = other.getBoundingClientRect()
+      return previous.right <= bounds.left || previous.bottom <= bounds.top
+    })
+  })
+})
 
 test('projector stays full screen from lobby to results and animates changes across ten ranks', async ({ page }) => {
   test.setTimeout(45000)
@@ -96,6 +112,7 @@ test('projector stays full screen from lobby to results and animates changes acr
   await expect(podium.locator('[data-rank="1"]')).toContainText('Peserta 1')
   await expect(podium.locator('[data-rank="2"]')).toHaveCount(0)
   await expect(projector.getByRole('button', { name: 'Keluar layar penuh' })).toBeVisible()
+  await expect.poll(() => finalRowsFit(projector.getByRole('list', { name: 'Daftar peringkat akhir' }))).toBe(true)
 })
 
 test('projector pages one hundred ranks from top to bottom without scrolling', async ({ page }) => {
@@ -181,4 +198,61 @@ test('projector pages one hundred ranks from top to bottom without scrolling', a
   await next.click()
   await expect(range).toHaveText('11–20 dari 100')
   await expect(projector.getByRole('button', { name: 'Buka rekap kelas' })).toBeVisible()
+  await expect.poll(() => finalRowsFit(finalRanking)).toBe(true)
+  for (const viewport of [{ width: 1280, height: 720 }, { width: 1672, height: 941 }]) {
+    await page.setViewportSize(viewport)
+    await expect.poll(() => finalRowsFit(finalRanking)).toBe(true)
+    await expect.poll(() => finalRanking.evaluate(node => {
+      const main = node.closest('main')!
+      return main.scrollHeight <= main.clientHeight + 1
+    })).toBe(true)
+  }
+  await page.screenshot({ path: test.info().outputPath('race-results-100-peserta.png') })
+})
+
+test('final podium and ranking fit two racers on a projector and small phones', async ({ page }) => {
+  await page.setViewportSize({ width: 1672, height: 941 })
+  await mockUi(page)
+  const longName = 'Fajar Pratama Muhammad Akbar Ramadhan'
+  const participants: LiveParticipant[] = ['Nadia Ramadhani', longName].map((name, index) => ({
+    id: 'finish-' + index, name, score: 14250 - index * 2440, rank: index + 1,
+    completed: 40, finished: true, answered: false, is_me: false,
+  }))
+  const snapshot: LiveSnapshot = {
+    id: 'finished-race', pin: 'L123456', mode: 'arcade-race', ruleset: 'arcade-race.v1', title: 'Kisi-Kisi ASAS Bahasa Inggris Kelas IX',
+    role: 'host', status: 'finished', race_seconds: 300, round_phase: 'waiting', round: 0, count: 40, sequence: 1,
+    server_now: Date.now(), deadline: null, remaining_ms: null, capacity: 100, question: null, participants, answered_count: 0, me: null,
+  }
+  await page.route('**/utiplay/rooms/finished-race/**', route => {
+    const path = new URL(route.request().url()).pathname
+    if (route.request().method() === 'OPTIONS') return route.fallback()
+    if (path.endsWith('/realtime')) return route.fulfill({ json: { data: null } })
+    if (path.endsWith('/results')) return route.fulfill({ json: { data: { room: snapshot, records: [] } } })
+    return route.fulfill({ json: { data: snapshot } })
+  })
+
+  await page.goto('/?game=live-arena&room=finished-race')
+  const projector = page.getByRole('region', { name: 'Layar guru Arcade Race' })
+  const podium = projector.getByRole('region', { name: 'Podium Arcade Race' })
+  const ranking = projector.getByRole('list', { name: 'Daftar peringkat akhir' })
+  await expect(podium.getByRole('img', { name: 'Peringkat 1' })).toBeVisible()
+  await expect(podium.getByRole('img', { name: 'Peringkat 2' })).toBeVisible()
+  await expect(podium.getByRole('img', { name: 'Peringkat 3' })).toHaveCount(0)
+  await expect(podium.getByText(longName, { exact: true })).toBeVisible()
+  await expect(ranking.getByText('40/40 soal · Selesai')).toHaveCount(2)
+  await expect(ranking.getByText('11.810')).toBeVisible()
+  await expect(projector).toHaveClass(/race-scene-ready/)
+  await page.evaluate(() => document.fonts.ready)
+  await expect.poll(() => finalRowsFit(ranking)).toBe(true)
+  await page.screenshot({ path: test.info().outputPath('race-results-projector.png') })
+
+  for (const viewport of [{ width: 390, height: 844 }, { width: 320, height: 568 }, { width: 568, height: 320 }]) {
+    await page.setViewportSize(viewport)
+    await expect.poll(() => finalRowsFit(ranking)).toBe(true)
+    await expect(projector.getByRole('button', { name: 'Buka rekap kelas' })).toBeInViewport()
+    await expect(projector.getByRole('link', { name: 'Kembali ke Live Arena' })).toBeInViewport()
+    if (viewport.width === 390) await page.screenshot({ path: test.info().outputPath('race-results-phone.png') })
+  }
+  await projector.getByRole('button', { name: 'Buka rekap kelas' }).click()
+  await expect(page.getByRole('dialog', { name: 'Rekap kelas' })).toBeVisible()
 })

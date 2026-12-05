@@ -7,7 +7,10 @@ import { GameViewport } from '../shared/GameViewport'
 import type { useGameFullscreen } from '../shared/use-game-fullscreen'
 import { CLASSROOM_RULES, LIVE_MODE_LABELS, RACE_PROJECTOR_SCENE, type LiveArenaMode } from './game-definition'
 import { LiveProjector } from './LiveProjector'
+import { RaceProjectorGlyph } from './RaceProjectorGlyph'
 import './live-room-lobby.css'
+import './race-arena-theme.css'
+import './race-lobby.css'
 
 type LobbyProps = { snapshot: LiveSnapshot; mode: LiveArenaMode; connected: boolean; message: ReactNode }
 const modeIcons: Record<LiveArenaMode, IconName> = {
@@ -47,9 +50,10 @@ export function LiveHostLobby({ snapshot, mode, connected, message, disabled, fu
   disabled: boolean; fullscreen: ReturnType<typeof useGameFullscreen>; qr: string; joinUrl: string; onStart: () => void; onCancel: () => void
 }) {
   const label = LIVE_MODE_LABELS[mode]
+  const isRace = mode === 'arcade-race'
   const participantCount = snapshot.participants.length
   const minimum = mode === 'battle-royale' ? 2 : 1
-  return <LiveProjector mode={label} title={snapshot.title} fullscreen={fullscreen} className="live-host-lobby"
+  return <LiveProjector mode={label} title={snapshot.title} fullscreen={fullscreen} className={'live-host-lobby' + (isRace ? ' race-arena-theme' : '')}
     invite={{ pin: snapshot.pin, qr, url: joinUrl }} headerActions={<LobbyRules compact mode={mode} duration={snapshot.race_seconds} />}
     message={<>{!connected && <p className="race-stale" role="status"><Icon name="alert" />Daftar peserta terakhir tetap terlihat.</p>}{message}</>}
     footer={<>
@@ -57,16 +61,19 @@ export function LiveHostLobby({ snapshot, mode, connected, message, disabled, fu
       <button type="button" className="ui-button ui-button-primary" disabled={disabled || participantCount < minimum} onClick={onStart}><Icon name="rocket" />Mulai {label}</button>
       <button type="button" className="ui-button" disabled={disabled} onClick={onCancel}>Batalkan room</button>
     </>}>
-    {mode === 'arcade-race' && <link rel="preload" as="image" href={RACE_PROJECTOR_SCENE} />}
+    {isRace && <link rel="preload" as="image" href={RACE_PROJECTOR_SCENE} />}
     <div className="live-host-lobby-grid">
       <section className="live-host-lobby-invite" aria-labelledby="live-host-lobby-title">
-        <h1 id="live-host-lobby-title">Lobby {label}</h1>
+        <h1 id="live-host-lobby-title" className={isRace ? 'race-arena-heading' : undefined}>
+          {isRace && <RaceProjectorGlyph name="finish-flag" />}<span>Lobby {label}</span>
+        </h1>
         <strong className="live-pin-display">{snapshot.pin}</strong>
         {qr && <img src={qr} width={300} height={300} alt={'QR untuk bergabung ' + label} />}
         <p>Masukkan PIN atau scan QR di UtiPlay.</p>
       </section>
       <section className="live-host-lobby-players" aria-labelledby="live-host-lobby-players">
-        <h2 id="live-host-lobby-players"><Icon name="users" />Peserta ({participantCount}/{snapshot.capacity})</h2>
+        <h2 id="live-host-lobby-players">{isRace ? <RaceProjectorGlyph name="players" /> : <Icon name="users" />}Peserta ({participantCount}/{snapshot.capacity})</h2>
+        {isRace && <progress className="race-lobby-capacity" aria-hidden="true" value={participantCount} max={snapshot.capacity} />}
         <div className="live-lobby-roster-scroll arcade-scrollbar" tabIndex={participantCount ? 0 : undefined}><LobbyRoster participants={snapshot.participants} /></div>
       </section>
     </div>
@@ -76,16 +83,17 @@ export function LiveHostLobby({ snapshot, mode, connected, message, disabled, fu
 export function LiveStudentLobby({ snapshot, mode, connected, message }: LobbyProps) {
   const [rosterOpen, setRosterOpen] = useState(false)
   const label = LIVE_MODE_LABELS[mode]
+  const isRace = mode === 'arcade-race'
   const player = snapshot.participants.find(person => person.is_me)
-  return <GameViewport className={'live-student-lobby live-student-lobby-' + mode} label={'Layar peserta ' + label}>
+  return <GameViewport className={'live-student-lobby live-student-lobby-' + mode + (isRace ? ' race-arena-theme' : '')} label={'Layar peserta ' + label}>
     <header className="live-student-lobby-header">
       <Brand variant="landscape" linked={false} />
       <LobbyRules mode={mode} duration={snapshot.race_seconds} />
     </header>
     <main className="live-student-lobby-main">
       <section className="live-student-lobby-card" aria-labelledby="live-student-lobby-title">
-        <span className="live-student-lobby-emblem" aria-hidden="true"><Icon name={modeIcons[mode]} /></span>
-        <h1 id="live-student-lobby-title">Lobby {label}</h1>
+        <span className="live-student-lobby-emblem" aria-hidden="true">{isRace ? <RaceProjectorGlyph name="finish-flag" /> : <Icon name={modeIcons[mode]} />}</span>
+        <h1 id="live-student-lobby-title" className={isRace ? 'race-arena-heading' : undefined}><span>Lobby {label}</span></h1>
         <p className="live-student-lobby-title">{snapshot.title}</p>
         <div className="live-student-lobby-status">
           <p className="live-student-lobby-member"><Icon name="check" />{player ? <span>Bergabung sebagai <strong>{player.name}</strong></span> : <span>Kamu sudah bergabung</span>}</p>
@@ -95,12 +103,12 @@ export function LiveStudentLobby({ snapshot, mode, connected, message }: LobbyPr
         <div className="live-student-lobby-details">
           <span>PIN <strong>{snapshot.pin}</strong></span>
           <button className="ui-button" type="button" aria-haspopup="dialog" onClick={() => setRosterOpen(true)}>
-            <Icon name="users" />Peserta ({snapshot.participants.length}/{snapshot.capacity})
+            {isRace ? <RaceProjectorGlyph name="players" /> : <Icon name="users" />}Peserta ({snapshot.participants.length}/{snapshot.capacity})
           </button>
         </div>
       </section>
     </main>
-    <footer className="live-student-lobby-footer"><a href="/?game=live-arena"><Icon name="arrowLeft" />Kembali ke Live Arena</a></footer>
+    <footer className="live-student-lobby-footer"><a className={isRace ? 'ui-button' : undefined} href="/?game=live-arena"><Icon name="arrowLeft" />Kembali ke Live Arena</a></footer>
     {rosterOpen && <GameDialog title={'Peserta ' + label} onClose={() => setRosterOpen(false)}><LobbyRoster participants={snapshot.participants} /></GameDialog>}
   </GameViewport>
 }

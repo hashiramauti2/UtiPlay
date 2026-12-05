@@ -1,0 +1,70 @@
+.game-viewport.race-arena-theme:is(.race-projector, .live-student-lobby) {
+  --race-arena-line: #3866a3;
+  --race-arena-bar: #051238de;
+  --race-arena-panel: #081b4b;
+  --race-arena-art: url('/assets/live-arena/race-projector-scene.svg');
+  isolation: isolate;
+  color: #f5f9ff;
+  font-family: 'Nunito Sans', 'Segoe UI', sans-serif;
+  background: radial-gradient(ellipse at 50% 14%, #164393, transparent 54%),
+    linear-gradient(160deg, #071d53, #060f33 88%);
+}
+.race-arena-theme :is(.race-projector-header, .race-projector-footer, .live-student-lobby-header, .live-student-lobby-footer) {
+  background: var(--race-arena-bar);
+  border-color: var(--race-arena-line);
+}
+.race-arena-theme button { font-family: inherit; }
+.race-arena-theme .race-projector-title strong { color: #f5f9ff; font-weight: 950; }
+.race-arena-theme :is(.race-projector-actions, .race-projector-footer, .live-student-lobby-header, .live-student-lobby-details, .live-student-lobby-footer) .ui-button {
+  gap: 8px;
+  border-radius: 999px;
+  border-color: var(--race-arena-line);
+  background: #102957;
+  font-weight: 850;
+}
+.race-arena-theme :is(.race-projector-actions, .race-projector-footer, .live-student-lobby-header, .live-student-lobby-details, .live-student-lobby-footer) .ui-button:hover:not(:disabled) {
+  background: #25477c;
+}
+.race-arena-theme .race-projector-footer .ui-button-primary {
+  color: #06102b;
+  background: #52efff;
+  border-color: #96f9ff;
+  box-shadow: 0 0 20px #11deed75;
+}
+.race-arena-theme .race-projector-footer .ui-button-primary:hover:not(:disabled) { background: #95faff; }
+
+.race-arena-theme .race-arena-heading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .25em;
+  font-style: italic;
+  font-weight: 950;
+  line-height: 1.1;
+}
+.race-arena-heading > span {
+  color: #b5fcff;
+  background: linear-gradient(#fff 20%, #a9faff 65%, #38dbf5);
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 3px 0 #12317e) drop-shadow(0 0 9px #13e1fd91);
+}
+.race-arena-heading .race-projector-glyph { width: .92em; height: .92em; filter: drop-shadow(0 0 7px #42ddffa3); }
+
+@media (min-width: 1000px) and (min-height: 600px) {
+  .race-arena-theme::before {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    content: '';
+    background: var(--race-arena-art) center / 100% 100% no-repeat;
+    /* Reveal the arena and its floor while masking the in-game headline. */
+    mask-image: linear-gradient(transparent 77%, #000 97%),
+      linear-gradient(90deg, #000 10%, transparent 28% 72%, #000 90%),
+      linear-gradient(#000 21%, #0004 29%, #000 56%);
+    mask-composite: add, intersect;
+  }
+}
+@media (forced-colors: active) {
+  .race-arena-heading > span { -webkit-text-fill-color: currentColor; filter: none; }
+}
