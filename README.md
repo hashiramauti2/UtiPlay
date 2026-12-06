@@ -6,6 +6,7 @@ UtiPlay memiliki backend dan database sendiri. UtiClass tetap melayani akademik 
 
 ## Dokumen produk
 
+- [PRD UtiPlay Arcade Asesmen](PRD-UTIPLAY-ARCADE-ASESMEN.md) — mode keempat dengan roster UtiClass, set soal tetap, nilai 0–100, Papan Rekor lintas kelas, pembahasan, pemulihan, dan remedial. Berisi rancangan implementasi lintas repo dan skenario penerimaan.
 - [PRD Papan Kuis Kejutan](PRD-UTIPLAY-PAPAN-KUIS-KEJUTAN.md) — draf permainan undi petak soal dengan mode Kelompok dan Duel, tingkat risiko, serta handoff untuk pilot proyektor.
 - [PRD-UTIPLAY-TOURNAMENT-MISSIONS-ACCESS.md](PRD-UTIPLAY-TOURNAMENT-MISSIONS-ACCESS.md) — v1.4: Bank Soal 500 dengan editor visual desktop/HP, Live Tournament 54 individu, Google/UtiClass + PIN, lobby/proyektor, reveal dan hasil visual; guest/roster opsional, akses terjadwal, dan Misi Arcade tetap tercakup. Dasar Bank/Tournament sudah tersedia; kontrak UX baru belum seluruhnya dibuat. Fase/bukti ada di [checkpoint](docs/game-modes/TOURNAMENT-MISSIONS-CHECKPOINT.md). Lomba 29 Oktober memakai Kahoot; UtiPlay dilanjutkan bertahap.
 - `PRD-DUEL-RASI-WORD-PULL.md` — kontrak produk dan implementasi Duel Rasi.

@@ -36,6 +36,7 @@ export type DirectoryStudent = {
   nis: string | null
   nisn: string | null
   gender: string | null
+  identity_mapping?: { status: 'verified' | 'unmapped' | 'ambiguous' | 'not_seen' } | null
 }
 
 export type DirectoryClassesPayload = {

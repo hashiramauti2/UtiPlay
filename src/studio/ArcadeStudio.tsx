@@ -82,10 +82,42 @@ function ArcadeEditor({ owner, packId, onOpen, onExit, initialPack, navigation }
   const [coverBusy, setCoverBusy] = useState(false)
   const [audioBusy, setAudioBusy] = useState(false)
   const mounted = useRef(true)
+  const bankDrawKey = useRef(initial.draft?.assessment?.bank_draw?.length ? JSON.stringify(initial.draft.question_banks ?? []) : '')
+  const bankDrawInFlight = useRef('')
   useEffect(() => {
     mounted.current = true
     return () => { mounted.current = false }
   }, [])
+  useEffect(() => {
+    if (step !== 'review' || !draft || draft.flow?.mode !== 'assessment' || !draft.question_banks?.length || !draft.assessment) return
+    const key = JSON.stringify(draft.question_banks)
+    if (bankDrawKey.current === key && draft.assessment.bank_draw?.length) return
+    if (bankDrawInFlight.current === key) return
+    if (draft.assessment.bank_draw?.length) {
+      // The reviewed draw belongs to a previous quota selection; clear it and fetch the new one.
+      bankDrawKey.current = ''
+      setDraft((current) => current?.assessment ? { ...current, assessment: { ...current.assessment, bank_draw: undefined } } : current)
+      return
+    }
+    bankDrawInFlight.current = key
+    setBankPreviewBusy(true)
+    setError('')
+    void arcadeApi.previewBankDraw(draft.question_banks)
+      .then((questions) => {
+        if (!mounted.current) return
+        bankDrawKey.current = key
+        setDraft((current) => current?.flow?.mode === 'assessment' && JSON.stringify(current.question_banks) === key
+          ? { ...current, assessment: { ...current.assessment!, bank_draw: questions } }
+          : current)
+      })
+      .catch((problem) => {
+        if (mounted.current) setError(problem instanceof Error ? problem.message : 'Set soal tinjauan belum dapat dimuat.')
+      })
+      .finally(() => {
+        if (bankDrawInFlight.current === key) bankDrawInFlight.current = ''
+        if (mounted.current) setBankPreviewBusy(false)
+      })
+  }, [step, draft])
   const dirty = !!draft && (isNew || audioBusy || coverBusy || JSON.stringify(draft) !== baseline || JSON.stringify([subject, visibility, attemptLimit, opensAtLocal, closesAtLocal, isLocked]) !== metaBaseline)
   const { requestNavigation, confirm } = useUi()
   useUnsavedChanges(dirty)
@@ -106,6 +138,7 @@ function ArcadeEditor({ owner, packId, onOpen, onExit, initialPack, navigation }
     const questionIndex = index ? Number(index[1]) - 1 : apiIndex ? Number(apiIndex[1]) : -1
     if (draft?.questions[questionIndex]) selectQuestion(draft.questions[questionIndex].id)
     else if (/Tambahkan minimal satu soal|Bank Soal|jumlah soal yang diambil/i.test(message) || Object.keys(details ?? {}).some(key => key.startsWith('question_banks'))) setStep('questions')
+    else if (/Asesmen|Nilai ketuntasan|kelas peserta|Pembahasan/i.test(message) || details && Object.keys(details).some(key => key.startsWith('assessment'))) setStep('information')
     else if (/Paket harus|Periksa mode|mata pelajaran|cover|deskripsi|batas|jadwal|jam berakhir|jam mulai/i.test(message) || details && Object.keys(details).some(key => /^(title|subject|description|visibility|flow|cover|attempt_limit|opens_at|closes_at)(\.|$)/.test(key))) setStep('information')
     setError(message)
     requestAnimationFrame(() => document.getElementById('arcade-editor-form')?.scrollIntoView({ block: 'start', behavior: 'instant' }))
@@ -118,7 +151,9 @@ function ArcadeEditor({ owner, packId, onOpen, onExit, initialPack, navigation }
       const opensIso = fromLocalDateTimeInput(opensAtLocal)
       const closesIso = fromLocalDateTimeInput(closesAtLocal)
       if (opensIso && closesIso && new Date(closesIso).getTime() <= new Date(opensIso).getTime()) throw new Error('Jam berakhir harus lebih lambat daripada jam mulai.')
-      const saved = await arcadeApi.save(remote?.id ?? null, studioPackOf(draft), subject, visibility, remote?.revision, { attempt_limit: attemptLimit, opens_at: opensIso, closes_at: closesIso, is_locked: isLocked })
+      const isAssessment = draft.flow?.mode === 'assessment'
+      const savedVisibility = isAssessment ? 'private' : visibility
+      const saved = await arcadeApi.save(remote?.id ?? null, studioPackOf(draft), subject, savedVisibility, remote?.revision, { attempt_limit: attemptLimit, opens_at: opensIso, closes_at: closesIso, is_locked: isLocked })
       if (!mounted.current) return
       const next = draftOf(saved)
       const nextOpens = toLocalDateTimeInput(saved.opens_at)
@@ -126,8 +161,10 @@ function ArcadeEditor({ owner, packId, onOpen, onExit, initialPack, navigation }
       const nextLimit = saved.attempt_limit ?? null
       const nextLocked = !!saved.is_locked
       setRemote(saved); setDraft(next); setBaseline(JSON.stringify(next))
+      bankDrawKey.current = next.assessment?.bank_draw?.length ? JSON.stringify(next.question_banks ?? []) : ''
+      setVisibility(saved.visibility)
       setAttemptLimit(nextLimit); setOpensAtLocal(nextOpens); setClosesAtLocal(nextCloses); setIsLocked(nextLocked)
-      setMetaBaseline(JSON.stringify([subject, visibility, nextLimit, nextOpens, nextCloses, nextLocked]))
+      setMetaBaseline(JSON.stringify([subject, saved.visibility, nextLimit, nextOpens, nextCloses, nextLocked]))
       setNotice('Paket tersimpan di akun. Terbitkan ketika siap dimainkan siswa.')
       if (!initialPack) onOpen('cloud:' + saved.id)
     } catch (problem) { if (mounted.current) showProblem(problem, 'Paket belum dapat disimpan ke akun. Perubahan tetap ada di formulir.') }

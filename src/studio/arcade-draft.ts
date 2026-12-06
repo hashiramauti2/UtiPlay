@@ -2,7 +2,7 @@ import { matchingTextLimit } from '../games/arcade/content'
 import { validateArcadePack, type ArcadePack, type ArcadeQuestion, type Pair, type QuestionType } from '../games/arcade/engine'
 import type { Difficulty } from '../games/word-search/engine'
 import type { ArcadeCover } from '../games/arcade/covers'
-import type { ArcadeFlow } from '../games/arcade/content'
+import type { ArcadeFlow, ArcadeAssessmentConfig } from '../games/arcade/content'
 import type { ArcadeBankQuota, ArcadePackSave } from '../services/arcade-api'
 import { SAMPLE_AUDIO_URL } from '../games/arcade/audio-source'
 
@@ -13,7 +13,7 @@ export type ArcadeQuestionDraft = {
   pairRefs: Pair[]; groupRefs: { id: string; title: string }[]
   speechText?: string; speechVoice?: string
 }
-export type ArcadeDraft = { id: string; revision: number; title: string; description: string; cover?: ArcadeCover; flow?: ArcadeFlow | null; question_banks?: ArcadeBankQuota[] | null; questions: ArcadeQuestionDraft[] }
+export type ArcadeDraft = { id: string; revision: number; title: string; description: string; cover?: ArcadeCover; flow?: ArcadeFlow | null; assessment?: ArcadeAssessmentConfig | null; question_banks?: ArcadeBankQuota[] | null; questions: ArcadeQuestionDraft[] }
 export const lines = (value: string) => value.split(/\r?\n/).map((entry) => entry.trim()).filter(Boolean)
 export const arcadeChoiceRows = (value: string) => value.split(/\r?\n/)
 export function removeArcadeChoice(question: ArcadeQuestionDraft, index: number): Pick<ArcadeQuestionDraft, 'options' | 'answer'> {

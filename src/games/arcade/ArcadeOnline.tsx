@@ -10,9 +10,10 @@ import { useArcadeRanking } from './use-arcade-ranking'
 import { AnswerReview, ArcadeReview } from './ArcadeReview'
 import { ArcadeHistoryButton } from './ArcadeHistoryButton'
 import { ArcadeTargetHint, ArcadeTrainingTarget } from './ArcadeTrainingTarget'
-import { FLOW_LABELS } from './content'
+import { FLOW_LABELS, ASSESSMENT_STATUS_LABELS } from './content'
 import { ArcadeStage } from './ArcadeStage'
 import { ArcadeSprintReady } from './ArcadeSprintReady'
+import { ArcadeAssessmentReady } from './ArcadeAssessmentReady'
 import { ACCURACY_RULESET, formatActiveTime } from './ranking-time'
 import { GameDialog } from '../shared/GameDialog'
 import { useArcadeAudio } from './arcade-audio'
@@ -38,6 +39,9 @@ export function ArcadeOnline({ runId, onLobby, onStart, onHistory, onPlayingChan
   const [pending, setPending] = useState<Pending | null>(null)
   const [popup, setPopup] = useState<'ranking' | 'details' | 'info' | null>(reviewRequested ? 'details' : null)
   const [sprintReady, setSprintReady] = useState(true)
+  const [assessmentReadyOpen, setAssessmentReadyOpen] = useState(true)
+  const isAssessment = snapshot?.flow?.mode === 'assessment'
+  const assessment = snapshot?.assessment ?? null
   const ranking = useArcadeRanking(snapshot?.phase === 'finished' ? snapshot.pack_id : undefined, snapshot?.version)
   const pendingRef = useRef<Pending | null>(null)
   const sendRef = useRef<(input: Pending) => Promise<void>>(async () => {})
@@ -193,7 +197,7 @@ export function ArcadeOnline({ runId, onLobby, onStart, onHistory, onPlayingChan
     setRetrying(true)
     try {
       const next = await arcadeApi.createRun(snapshot.pack_id, replayId.current, snapshot.version)
-      if (next.phase === 'ready' && next.flow?.mode !== 'sprint') {
+      if (next.phase === 'ready' && next.flow?.mode !== 'sprint' && next.flow?.mode !== 'assessment') {
         try { await arcadeApi.command(next, 'start', replayStartId.current) }
         catch { onStart(next.id); return }
       }
@@ -213,7 +217,7 @@ export function ArcadeOnline({ runId, onLobby, onStart, onHistory, onPlayingChan
   const viewDeadline = (value: number | null | undefined) => value == null || !snapshot ? null : clock.received + value - snapshot.server_now
   const revealUntil = viewDeadline(snapshot?.revealUntil)
   const peekUntil = viewDeadline(snapshot?.peekUntil)
-  const powerUpsEnabled = !!snapshot && ['arcade.competitive.v2', 'arcade.competitive.v3', 'arcade.competitive.v4', 'arcade.competitive.v5', ACCURACY_RULESET].includes(snapshot.ruleset)
+  const powerUpsEnabled = !!snapshot && snapshot.flow?.mode !== 'assessment' && ['arcade.competitive.v2', 'arcade.competitive.v3', 'arcade.competitive.v4', 'arcade.competitive.v5', ACCURACY_RULESET].includes(snapshot.ruleset)
   const run: ArcadeRun | null = snapshot ? {
     pack: { id: snapshot.pack_id, revision: snapshot.version, title: snapshot.title, description: '', flow: snapshot.flow, questions: [snapshot.question] },
     seed: 0, ruleset: ARCADE_RULESET, puzzles: [snapshot.puzzle], decks: [snapshot.deck], orders: [snapshot.order],
@@ -254,32 +258,47 @@ export function ArcadeOnline({ runId, onLobby, onStart, onHistory, onPlayingChan
   return <ArcadeStage onBack={onLobby} onHistory={onHistory} backLabel="Kembali ke lobby" label="Hasil dan persiapan Arcade">
     <section className={`am-finish${snapshot?.phase === 'ready' ? ' am-ready' : ''}`}>
       {!snapshot || !q || !run ? <p role="status">Memuat putaran tersimpan…</p> : snapshot.phase === 'ready' ? <>
-        <div className="am-finish-emblem" aria-hidden="true"><Icon name="game" /></div>
-        <span className="am-stage-eyebrow">Putaran siap · {snapshot.count} soal</span>
+        <div className="am-finish-emblem" aria-hidden="true"><Icon name={isAssessment ? 'shield' : 'game'} /></div>
+        <span className="am-stage-eyebrow">{isAssessment ? `Asesmen · ${snapshot.count} soal` : `Putaran siap · ${snapshot.count} soal`}</span>
         <h1 ref={heading} tabIndex={-1}>{snapshot.title}</h1>
-        <ArcadeTargetHint total={snapshot.count} />
-        <p className="am-stage-caption">{snapshot.flow?.mode === 'sprint' ? 'Konfirmasi kesiapanmu. Timer dimulai setelah hitung mundur 3–2–1.' : 'Timer dimulai setelah kamu menekan mulai.'}</p>
-        {snapshot.ruleset === ACCURACY_RULESET && <p className="am-stage-caption">Ketepatan menentukan poin. Skor sama? Waktu aktif tercepat hingga milidetik menentukan peringkat.</p>}
-        <div className="am-finish-actions"><button type="button" className="am-launch-play" disabled={busy || !!pending} onClick={() => snapshot.flow?.mode === 'sprint' ? setSprintReady(true) : command('start')}><Icon name="play" />Mulai putaran</button><button type="button" className="am-stage-secondary" onClick={() => setPopup('info')}><Icon name="help" />Cara main</button></div>
+        {isAssessment ? <>
+          <p className="am-stage-caption">Percobaan {snapshot.attempt_number ?? ((assessment?.used_attempts ?? 0) + 1)}{assessment?.max_attempts != null ? ` dari ${assessment.max_attempts}` : ''} · target ketuntasan {assessment?.passing_score ?? '—'}</p>
+          <p className="am-stage-caption">Nilai akhir adalah rata-rata semua percobaan sah. Waktu hanya menentukan posisi di Papan Rekor.</p>
+          <p className="am-stage-caption">Pembahasan {assessment?.review_policy === 'after_all_windows_close' ? 'dibuka setelah seluruh jadwal dan susulan ditutup' : 'dibuka setelah setiap percobaan selesai'}.</p>
+        </> : <>
+          <ArcadeTargetHint total={snapshot.count} />
+          <p className="am-stage-caption">{snapshot.flow?.mode === 'sprint' ? 'Konfirmasi kesiapanmu. Timer dimulai setelah hitung mundur 3–2–1.' : 'Timer dimulai setelah kamu menekan mulai.'}</p>
+          {snapshot.ruleset === ACCURACY_RULESET && <p className="am-stage-caption">Ketepatan menentukan poin. Skor sama? Waktu aktif tercepat hingga milidetik menentukan peringkat.</p>}
+        </>}
+        <div className="am-finish-actions"><button type="button" className="am-launch-play" disabled={busy || !!pending} onClick={() => snapshot.flow?.mode === 'sprint' ? setSprintReady(true) : isAssessment ? setAssessmentReadyOpen(true) : command('start')}><Icon name="play" />{isAssessment ? 'Buka persiapan' : 'Mulai putaran'}</button><button type="button" className="am-stage-secondary" onClick={() => setPopup('info')}><Icon name="help" />Cara main</button></div>
       </> : <>
-        <div className="am-finish-emblem" aria-hidden="true"><Icon name={snapshot.phase === 'expired' || snapshot.phase === 'abandoned' ? 'clock' : snapshot.record?.new_top_score ? 'crown' : 'trophy'} /></div>
-        <span className="am-stage-eyebrow">{snapshot.phase === 'abandoned' ? 'Putaran dihentikan' : snapshot.phase === 'expired' ? 'Putaran kedaluwarsa' : snapshot.record?.ranked === false || snapshot.access?.is_teacher ? 'Uji coba akun guru' : 'Hasil tersimpan'}</span>
-        <h1 ref={heading} tabIndex={-1}>{snapshot.phase === 'abandoned' ? 'Sesi ini telah dihentikan.' : snapshot.phase === 'expired' ? 'Mulai tantangan baru, yuk.' : snapshot.record?.ranked === false || snapshot.access?.is_teacher ? 'Uji coba selesai!' : 'Rekormu sudah tercatat!'}</h1>
+        <div className="am-finish-emblem" aria-hidden="true"><Icon name={snapshot.phase === 'expired' || snapshot.phase === 'abandoned' ? 'clock' : isAssessment ? 'shield' : snapshot.record?.new_top_score ? 'crown' : 'trophy'} /></div>
+        <span className="am-stage-eyebrow">{snapshot.phase === 'abandoned' ? 'Putaran dihentikan' : snapshot.phase === 'expired' ? 'Putaran kedaluwarsa' : isAssessment ? `${snapshot.run_kind === 'remedial' ? 'Remedial' : 'Asesmen'} · Percobaan ${snapshot.attempt_number ?? '—'}` : snapshot.record?.ranked === false || snapshot.access?.is_teacher ? 'Uji coba akun guru' : 'Hasil tersimpan'}</span>
+        <h1 ref={heading} tabIndex={-1}>{snapshot.phase === 'abandoned' ? 'Sesi ini telah dihentikan.' : snapshot.phase === 'expired' ? (isAssessment ? 'Waktu asesmen habis.' : 'Mulai tantangan baru, yuk.') : isAssessment ? (snapshot.run_kind === 'remedial' ? 'Nilai remedial tersimpan.' : 'Nilai percobaan tersimpan.') : snapshot.record?.ranked === false || snapshot.access?.is_teacher ? 'Uji coba selesai!' : 'Rekormu sudah tercatat!'}</h1>
         <p className="am-stage-caption">{snapshot.title}</p>
         {(snapshot.record?.ranked === false || snapshot.access?.is_teacher) && (
           <p className="am-stage-caption am-access-preview-note">
             Mode akun guru: skor ini tidak masuk leaderboard maupun laporan siswa.
           </p>
         )}
-        {snapshot.phase === 'finished' && snapshot.record?.new_top_score && snapshot.record?.ranked !== false && <p className="am-new-record"><Icon name="spark" />Rekor tertinggi baru saat finis!</p>}
+        {snapshot.phase === 'finished' && snapshot.record?.new_top_score && snapshot.record?.ranked !== false && !isAssessment && <p className="am-new-record"><Icon name="spark" />Rekor tertinggi baru saat finis!</p>}
         <div className="am-result-metrics">
-          <div className="am-finish-score"><strong>{snapshot.score.toLocaleString('id-ID')}</strong><span>{snapshot.phase === 'expired' || snapshot.phase === 'abandoned' ? 'POIN SEMENTARA · TIDAK DIPERINGKATKAN' : snapshot.record?.ranked === false || snapshot.access?.is_teacher ? 'POIN UJI COBA GURU' : 'POIN PUTARAN'}</span></div>
-          {snapshot.phase === 'finished' && snapshot.record?.ranked !== false && !snapshot.access?.is_teacher && <button type="button" className="am-personal-badge" onClick={() => setPopup('ranking')} aria-haspopup="dialog"><Icon name="trophy" /><strong>{ranking.ranking?.me ? '#' + ranking.ranking.me.rank : ranking.error || ranking.ranking ? '—' : '…'}</strong><span>PERINGKAT TERBAIKMU</span>{ranking.ranking?.me && <small>Rekor {ranking.ranking.me.score.toLocaleString('id-ID')} poin</small>}</button>}
+          <div className="am-finish-score"><strong>{isAssessment ? snapshot.score : snapshot.score.toLocaleString('id-ID')}{isAssessment && <small>/100</small>}</strong><span>{snapshot.phase === 'expired' || snapshot.phase === 'abandoned' ? (isAssessment ? 'NILAI SEMENTARA' : 'POIN SEMENTARA · TIDAK DIPERINGKATKAN') : snapshot.record?.ranked === false || snapshot.access?.is_teacher ? 'POIN UJI COBA GURU' : isAssessment ? 'NILAI PERCOBAAN' : 'POIN PUTARAN'}</span></div>
+          {isAssessment && assessment && <div className="am-finish-score"><strong>{assessment.average?.toLocaleString('id-ID') ?? '—'}</strong><span>{assessment.final ? 'NILAI AKHIR' : 'RATA-RATA SEMENTARA'} · {ASSESSMENT_STATUS_LABELS[assessment.status] ?? assessment.status}</span></div>}
+          {!isAssessment && snapshot.phase === 'finished' && snapshot.record?.ranked !== false && !snapshot.access?.is_teacher && <button type="button" className="am-personal-badge" onClick={() => setPopup('ranking')} aria-haspopup="dialog"><Icon name="trophy" /><strong>{ranking.ranking?.me ? '#' + ranking.ranking.me.rank : ranking.error || ranking.ranking ? '—' : '…'}</strong><span>PERINGKAT TERBAIKMU</span>{ranking.ranking?.me && <small>Rekor {ranking.ranking.me.score.toLocaleString('id-ID')} poin</small>}</button>}
         </div>
         {snapshot.active_ms != null && <span className="am-time-badge" title={'Waktu aktif ' + formatActiveTime(snapshot.active_ms, true) + ' (menit:detik,milidetik)'} aria-label={'Waktu aktif ' + formatActiveTime(snapshot.active_ms, true) + ' (menit:detik,milidetik)'} tabIndex={0}><Icon name="clock" />{formatActiveTime(snapshot.active_ms)}</span>}
-        {snapshot.phase === 'finished' && <ArcadeRecordBadge state={ranking} onClick={() => setPopup('ranking')} />}
-        {snapshot.phase === 'finished' && <ArcadeTrainingTarget completed={snapshot.results.filter(result => result.status === 'complete').length} total={snapshot.count} />}
-        {snapshot.access && (snapshot.access.max_attempts != null || snapshot.access.schedule_status !== 'always') && (
+        {isAssessment && snapshot.phase === 'finished' && <p className="am-stage-caption">{snapshot.correct_count ?? 0} benar dari {snapshot.questions_total ?? snapshot.count} soal. Nilai dihitung dari seluruh soal terbit.</p>}
+        {!isAssessment && snapshot.phase === 'finished' && <ArcadeRecordBadge state={ranking} onClick={() => setPopup('ranking')} />}
+        {!isAssessment && snapshot.phase === 'finished' && <ArcadeTrainingTarget completed={snapshot.results.filter(result => result.status === 'complete').length} total={snapshot.count} />}
+        {isAssessment && assessment && (
+          <p className="am-stage-caption am-access-finish-note">
+            {assessment.remedial?.assigned && <>Remedial {assessment.remedial.used ? 'sudah dikerjakan' : assessment.remedial.open ? 'tersedia' : 'belum dibuka'} · </>}
+            Target ketuntasan {assessment.passing_score} · {assessment.review_policy === 'after_all_windows_close' ? 'pembahasan mengikuti jadwal rilis bersama' : 'pembahasan dibuka per percobaan'}
+            {assessment.remaining_attempts != null ? ` · sisa ${assessment.remaining_attempts} kesempatan` : ''}
+          </p>
+        )}
+        {!isAssessment && snapshot.access && (snapshot.access.max_attempts != null || snapshot.access.schedule_status !== 'always') && (
           <p className="am-stage-caption am-access-finish-note">
             {snapshot.access.max_attempts != null ? describeAccessQuota(snapshot.access) : ''}
             {snapshot.access.max_attempts != null && snapshot.access.schedule_status !== 'always' ? ' · ' : ''}
@@ -287,7 +306,30 @@ export function ArcadeOnline({ runId, onLobby, onStart, onHistory, onPlayingChan
           </p>
         )}
         <div className="am-finish-actions">
-          {snapshot.access && !snapshot.access.can_start_new && !snapshot.access.ongoing_run ? (
+          {isAssessment && assessment ? (
+            assessment.ongoing_run ? (
+              <button type="button" className="am-launch-play" onClick={() => onStart(assessment.ongoing_run!.id)}>
+                <Icon name="play" />Lanjutkan percobaan berjalan
+              </button>
+            ) : assessment.can_start_remedial ? (
+              <button type="button" className="am-launch-play" disabled={retrying} onClick={() => { void replay() }}>
+                <Icon name="refresh" />{retrying ? 'Menyiapkan…' : 'Mulai remedial'}
+              </button>
+            ) : assessment.can_start_new ? (
+              <button type="button" className="am-launch-play" disabled={retrying} onClick={() => { void replay() }}>
+                <Icon name="refresh" />{retrying ? 'Menyiapkan…' : `Mulai percobaan ${(assessment.used_attempts ?? 0) + 1}`}
+              </button>
+            ) : (
+              <button type="button" className="am-launch-play is-blocked" disabled>
+                <Icon name={assessment.blocked_reason === 'pack_locked' ? 'lock' : assessment.blocked_reason === 'not_open_yet' ? 'clock' : 'check'} />
+                {assessment.blocked_reason === 'pack_locked' ? 'Sedang dikunci guru'
+                  : assessment.blocked_reason === 'not_open_yet' ? 'Belum dibuka'
+                    : assessment.blocked_reason === 'schedule_closed' ? 'Waktu pengerjaan ditutup'
+                      : assessment.blocked_reason === 'not_eligible' ? 'Tidak terdaftar sebagai peserta'
+                        : assessment.final ? 'Kesempatan utama selesai' : 'Kesempatan bermain habis'}
+              </button>
+            )
+          ) : snapshot.access && !snapshot.access.can_start_new && !snapshot.access.ongoing_run ? (
             <button type="button" className="am-launch-play is-blocked" disabled>
               <Icon name={snapshot.access.blocked_reason === 'pack_locked' ? 'lock' : 'clock'} />
               {snapshot.access.blocked_reason === 'pack_locked'
@@ -307,8 +349,8 @@ export function ArcadeOnline({ runId, onLobby, onStart, onHistory, onPlayingChan
               <Icon name="refresh" />{retrying ? 'Menyiapkan…' : 'Main lagi, kejar rekor'}
             </button>
           )}
-          {snapshot.phase === 'finished' && <button type="button" className="am-stage-secondary" onClick={() => setPopup('ranking')} aria-haspopup="dialog"><Icon name="trophy" />Leaderboard</button>}
-          <button type="button" className="am-stage-secondary am-review-button" onClick={() => setPopup('details')} aria-label="Lihat pembahasan" title="Lihat pembahasan" aria-haspopup="dialog"><Icon name="grid" />Lihat pembahasan</button>
+          {snapshot.phase === 'finished' && <button type="button" className="am-stage-secondary" onClick={() => setPopup('ranking')} aria-haspopup="dialog"><Icon name="trophy" />{isAssessment ? 'Papan Rekor' : 'Leaderboard'}</button>}
+          {(!isAssessment || assessment?.review_available) && <button type="button" className="am-stage-secondary am-review-button" onClick={() => setPopup('details')} aria-label="Lihat pembahasan" title="Lihat pembahasan" aria-haspopup="dialog"><Icon name="grid" />Lihat pembahasan</button>}
         </div>
       </>}
       <ArcadeHistoryButton onClick={onHistory} />
@@ -321,8 +363,9 @@ export function ArcadeOnline({ runId, onLobby, onStart, onHistory, onPlayingChan
       </div>}
     </section>
     {snapshot?.phase === 'ready' && snapshot.flow?.mode === 'sprint' && sprintReady && !busy && !pending && <ArcadeSprintReady seconds={snapshot.flow.seconds} accuracyScoring={snapshot.ruleset === ACCURACY_RULESET} onCancel={() => setSprintReady(false)} onStart={() => { setSprintReady(false); command('start') }} />}
-    {popup === 'ranking' && snapshot?.phase === 'finished' && <GameDialog title="Leaderboard" onClose={() => setPopup(null)}><ArcadeLeaderboard state={ranking} title={snapshot.title} /></GameDialog>}
-    {popup === 'details' && snapshot && run && (snapshot.phase === 'finished' || snapshot.phase === 'expired' || snapshot.phase === 'abandoned') && <GameDialog title="Pembahasan putaran" onClose={() => setPopup(null)}>{snapshot.review?.length ? <ArcadeReview questions={snapshot.review} results={snapshot.results} /> : null}{powerUpsEnabled && <p className="am-result-power">{run.powerUpsUsed} power-up dipakai · {run.charges} charge tersisa</p>}{!snapshot.review?.length && <ol className="am-round-list" aria-label="Hasil setiap soal">{snapshot.results.map((result, index) => <li key={result.questionId}><span className="am-number">{index + 1}</span><div><strong>{result.title}</strong><p>{QUESTION_LABELS[result.questionType]} · {result.found}/{result.total} tuntas{result.powerUpsUsed ? ` · ${result.powerUpsUsed} bantuan` : ''}</p></div><strong>+{result.score}</strong></li>)}</ol>}</GameDialog>}
-    {popup === 'info' && q && <GameDialog title="Cara main" onClose={() => setPopup(null)}><p>{instructions(q, snapshot?.flow, snapshot?.ruleset === ACCURACY_RULESET)}</p><p>Waktu tetap berjalan saat meninggalkan tab. Kamu bisa melanjutkan putaran tersimpan setelah memuat ulang.</p></GameDialog>}
+    {snapshot?.phase === 'ready' && snapshot.flow?.mode === 'assessment' && assessmentReadyOpen && <ArcadeAssessmentReady snapshot={snapshot} busy={busy || !!pending} onCancel={() => setAssessmentReadyOpen(false)} onStart={() => command('start')} />}
+    {popup === 'ranking' && snapshot?.phase === 'finished' && <GameDialog title={isAssessment ? 'Papan Rekor' : 'Leaderboard'} onClose={() => setPopup(null)}><ArcadeLeaderboard state={ranking} title={snapshot.title} /></GameDialog>}
+    {popup === 'details' && snapshot && run && (snapshot.phase === 'finished' || snapshot.phase === 'expired' || snapshot.phase === 'abandoned') && (!isAssessment || assessment?.review_available) && <GameDialog title="Pembahasan putaran" onClose={() => setPopup(null)}>{snapshot.review?.length ? <ArcadeReview questions={snapshot.review} results={snapshot.results} /> : null}{powerUpsEnabled && <p className="am-result-power">{run.powerUpsUsed} power-up dipakai · {run.charges} charge tersisa</p>}{!snapshot.review?.length && <ol className="am-round-list" aria-label="Hasil setiap soal">{snapshot.results.map((result, index) => <li key={result.questionId}><span className="am-number">{index + 1}</span><div><strong>{result.title}</strong><p>{QUESTION_LABELS[result.questionType]} · {result.found}/{result.total} tuntas{result.powerUpsUsed ? ` · ${result.powerUpsUsed} bantuan` : ''}</p></div><strong>+{result.score}</strong></li>)}</ol>}</GameDialog>}
+    {popup === 'info' && q && <GameDialog title="Cara main" onClose={() => setPopup(null)}><p>{instructions(q, snapshot?.flow, snapshot?.ruleset === ACCURACY_RULESET)}</p><p>Waktu tetap berjalan saat meninggalkan tab. Kamu bisa melanjutkan putaran tersimpan setelah memuat ulang.</p>{isAssessment && <p>Nilai percobaan adalah 100 × jumlah benar ÷ jumlah soal terbit. Nilai akhir adalah rata-rata semua percobaan sah.</p>}</GameDialog>}
   </ArcadeStage>
 }

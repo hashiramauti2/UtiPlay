@@ -36,7 +36,7 @@ export function seededRandom(seed: number) {
   return () => { value += 0x6d2b79f5; let result = Math.imul(value ^ value >>> 15, 1 | value); result ^= result + Math.imul(result ^ result >>> 7, 61 | result); return ((result ^ result >>> 14) >>> 0) / 4294967296 }
 }
 function emptyRound(q: ArcadeQuestion) { return { found: [] as string[], opened: [] as number[], revealUntil: null, arrangement: [] as number[], fill: q.type === 'fill' ? fillParts(q.sentence).answers.map(() => null) : [], hintUsed: false, roundPowerUpsUsed: 0, wordHint: null, peekUntil: null, eliminatedChoices: [] as number[] } }
-export function sharedArcadeTime(run: ArcadeRun): boolean { return run.pack.flow?.mode === 'sprint' || run.pack.flow?.mode === 'staged' }
+export function sharedArcadeTime(run: ArcadeRun): boolean { return run.pack.flow?.mode === 'sprint' || run.pack.flow?.mode === 'staged' || run.pack.flow?.mode === 'assessment' }
 export function arcadeStageEnd(run: ArcadeRun): boolean { return run.index + 1 === run.pack.questions.length || run.pack.flow?.mode === 'staged' && !!run.pack.questions[run.index + 1].stageStart }
 function shuffleQuestionsForRun(pack: ArcadePack, random: () => number): ArcadeQuestion[] {
   const { questions } = pack

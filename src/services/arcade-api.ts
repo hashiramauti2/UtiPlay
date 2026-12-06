@@ -2,7 +2,7 @@ import { playApi } from './play-api'
 import type { ArcadePack, ArcadeQuestion, ArcadeRun, ChallengeCommand, QuestionType, RoundResult } from '../games/arcade/engine'
 import type { Puzzle } from '../games/word-search/engine'
 import type { ArcadeCover } from '../games/arcade/covers'
-import type { ArcadeFlow } from '../games/arcade/content'
+import type { ArcadeFlow, ArcadeAssessmentConfig, ArcadeAssessmentReview } from '../games/arcade/content'
 
 export type ArcadeVisibility = 'private' | 'unlisted' | 'public'
 export type ArcadeScheduleStatus = 'always' | 'scheduled' | 'open' | 'closed'
@@ -44,6 +44,147 @@ export type ArcadePlayerAccess = {
 }
 export type ArcadeBankQuota = { bank_id: string; count: number }
 export type ArcadeBankSource = { id: string; title: string; subject: string; version: number; questions_count: number }
+export type ArcadeAssessmentIdentity = {
+  status: 'verified' | 'unmapped' | 'ambiguous' | 'not_in_directory' | 'not_uticlass' | 'inactive'
+  message: string
+  school_id: string | null
+  directory_student_id: string | null
+  name: string | null
+  class_external_id: string | null
+  class_name: string | null
+}
+export type ArcadeAssessmentAttempt = {
+  id: string
+  kind: 'main' | 'remedial'
+  number: number
+  phase: 'ready' | 'playing' | 'round-result' | 'finished' | 'expired' | 'abandoned'
+  score: number
+  correct_count: number
+  questions_total: number
+  active_ms: number
+  finished_at: string | null
+  excused: boolean
+  review_available: boolean
+}
+export type ArcadeAssessmentRemedial = {
+  assigned: boolean
+  version: number | null
+  opens_at: string | null
+  closes_at: string | null
+  note: string | null
+  open: boolean
+  used: boolean
+  attempt: ArcadeAssessmentAttempt | null
+  score: number | null
+  passed: boolean
+  can_start: boolean
+  ongoing: boolean
+}
+export type ArcadeAssessmentAccess = {
+  is_assessment: true
+  identity: ArcadeAssessmentIdentity
+  participant: { id: string; name: string; class_external_id: string; class_name: string; extra_attempts: number } | null
+  status: 'not_started' | 'in_progress' | 'passed' | 'failed' | 'remedial_available' | 'passed_remedial' | 'not_eligible'
+  attempt_limit: number | null
+  extra_attempts: number
+  max_attempts: number | null
+  used_attempts: number
+  remaining_attempts: number | null
+  finished_attempts: number
+  average: number | null
+  passing_score: number
+  passed: boolean
+  final: boolean
+  attempts: ArcadeAssessmentAttempt[]
+  remedial: ArcadeAssessmentRemedial | null
+  review_policy: ArcadeAssessmentReview
+  review_available: boolean
+  review_release_at: string | null
+  opens_at: string | null
+  closes_at: string | null
+  extended_until: string | null
+  effective_closes_at: string | null
+  schedule_status: ArcadeScheduleStatus
+  is_locked: boolean
+  can_start_new: boolean
+  can_start_remedial: boolean
+  can_resume: boolean
+  ongoing_run: ArcadeAssessmentAttempt | null
+  ready_run_id: string | null
+  blocked_reason: 'not_eligible' | 'pack_locked' | 'not_open_yet' | 'schedule_closed' | 'attempt_limit_reached' | null
+  student_blocked_reason: string | null
+  is_teacher: boolean
+  is_owner_preview: boolean
+  is_ranked: boolean
+}
+export type ArcadeAssessmentSummary = {
+  id: string
+  short_code?: string | null
+  title: string
+  description: string
+  subject: string
+  version: number
+  ruleset: string
+  questions_count: number
+  types: QuestionType[]
+  cover?: ArcadeCover | null
+  flow?: ArcadeFlow | null
+  assessment?: Pick<ArcadeAssessmentConfig, 'passing_score' | 'review' | 'classrooms'> | null
+  opens_at?: string | null
+  closes_at?: string | null
+  is_locked?: boolean
+  my_access: ArcadeAssessmentAccess
+}
+export type ArcadeAssessmentListResponse = {
+  identity: ArcadeAssessmentIdentity
+  assessments: ArcadeAssessmentSummary[]
+}
+export type ArcadeAssessmentReportStudent = {
+  participant_id: string
+  name: string
+  class_name: string
+  class_external_id: string
+  status: 'not_started' | 'in_progress' | 'passed' | 'failed' | 'remedial_available' | 'passed_remedial'
+  final: boolean
+  average: number | null
+  first_score: number | null
+  passing_score: number
+  passed: boolean
+  attempt_limit: number | null
+  extra_attempts: number
+  max_attempts: number | null
+  used_attempts: number
+  remaining_attempts: number | null
+  extended_until: string | null
+  attempts: ArcadeAssessmentAttempt[]
+  remedial: Omit<ArcadeAssessmentRemedial, 'open' | 'used' | 'passed' | 'can_start' | 'ongoing' | 'attempt'> & { attempts: ArcadeAssessmentAttempt[] }
+  can_assign_remedial: boolean
+  can_extend: boolean
+}
+export type ArcadeAssessmentReport = {
+  pack: {
+    id: string
+    title: string
+    mode: 'assessment'
+    published_version: number | null
+    attempt_limit: number | null
+    opens_at: string | null
+    closes_at: string | null
+    versions?: { number: number; questions_count: number }[]
+  }
+  config: { passing_score: number; review: ArcadeAssessmentReview; classrooms: ArcadeAssessmentConfig['classrooms'] }
+  classes: string[]
+  students: ArcadeAssessmentReportStudent[]
+  summary: {
+    participants: number
+    not_started: number
+    in_progress: number
+    passed: number
+    failed: number
+    passed_remedial: number
+  }
+}
+export type ArcadeReportResponse = ArcadePackReport | ArcadeAssessmentReport
 export type ArcadePackSave = ArcadePack & { question_banks?: ArcadeBankQuota[] | null }
 
 export type ArcadeCloudPack = ArcadePackSave & {
@@ -95,6 +236,11 @@ export type ArcadeSnapshot = {
   wordHint?: ArcadeRun['wordHint']; peekUntil?: number | null; eliminatedChoices?: number[]
   flow?: ArcadeFlow | null; autoAdvanceAt?: number | null; bonus_ms?: number; timer_seconds?: number | null; solution?: ArcadeQuestion | null; review?: ArcadeQuestion[]
   access?: ArcadePlayerAccess | null
+  correct_count?: number
+  questions_total?: number
+  attempt_number?: number | null
+  run_kind?: 'main' | 'remedial' | null
+  assessment?: ArcadeAssessmentAccess | null
 }
 export type ArcadeLeaderboard = { version: number; ruleset: string; entries: { rank: number; name: string; class_name?: string | null; score: number; active_ms?: number | null; is_me: boolean }[]; me: { rank: number; score: number; active_ms?: number | null; gap: number | null } | null }
 
@@ -305,6 +451,9 @@ export function arcadeReportPath(packId?: string): string {
   if (packId) params.set('pack', packId)
   return '/?' + params.toString()
 }
+export function arcadeAssessmentsPath(): string {
+  return '/?game=arcade&view=assessments'
+}
 type Data<T> = { data: T }
 const pathId = (value: string) => encodeURIComponent(value)
 export type ArcadeSpeechOptions = {
@@ -339,8 +488,14 @@ export const arcadeApi = {
     if (filters.status && filters.status !== 'all') params.set('status', filters.status)
     if (filters.sort) params.set('sort', filters.sort)
     const query = params.toString()
-    return playApi.readArcade<Data<ArcadePackReport>>('/reports/' + pathId(packId) + (query ? '?' + query : '')).then((v) => v.data)
+    return playApi.readArcade<Data<ArcadeReportResponse>>('/reports/' + pathId(packId) + (query ? '?' + query : '')).then((v) => v.data)
   },
+  assessments: () => playApi.readArcade<Data<ArcadeAssessmentListResponse>>('/assessments').then((v) => v.data),
+  assessment: (packId: string) => playApi.readArcade<Data<ArcadeAssessmentSummary>>('/assessments/' + pathId(packId)).then((v) => v.data),
+  assignRemedial: (packId: string, participantId: string, input: { version?: number; opens_at?: string | null; closes_at?: string | null; note?: string | null } = {}) =>
+    playApi.writeArcade<Data<ArcadeAssessmentReportStudent>>('/reports/' + pathId(packId) + '/participants/' + pathId(participantId) + '/remedial', input).then((v) => v.data),
+  extendAssessmentParticipant: (packId: string, participantId: string, input: { extra_attempts_delta?: number; extended_until?: string | null; extend_hours?: number; clear_extension?: boolean }) =>
+    playApi.writeArcade<Data<ArcadeAssessmentReportStudent>>('/reports/' + pathId(packId) + '/participants/' + pathId(participantId) + '/extension', input).then((v) => v.data),
   runReport: (packId: string, runId: string) =>
     playApi.readArcade<Data<ArcadeRunDetail>>('/reports/' + pathId(packId) + '/runs/' + pathId(runId)).then((v) => v.data),
   overrideStudent: (
@@ -382,6 +537,7 @@ export const arcadeApi = {
         description: pack.description,
         cover: pack.cover ?? null,
         flow: pack.flow ?? null,
+        assessment: pack.assessment ? { ...pack.assessment, source: pack.question_banks ? 'bank' : 'manual' } : null,
         questions: pack.questions,
         ...(pack.question_banks ? { question_banks: pack.question_banks } : {}),
         subject,

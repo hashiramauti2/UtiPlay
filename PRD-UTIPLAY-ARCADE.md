@@ -1,5 +1,7 @@
 # Rencana Produk — UtiPlay Arcade
 
+**Arcade Asesmen, 6 Desember 2026.** Mode keempat untuk penilaian kelas memiliki [PRD, rancangan implementasi, dan kriteria penerimaan tersendiri](PRD-UTIPLAY-ARCADE-ASESMEN.md).
+
 **Editor visual, 30 Oktober 2026:** adaptasi pola editor Bank Soal dan referensi Kahoot: kartu soal/pencarian di kiri, kanvas sesuai jenis game di tengah, properti di kanan, popup tambah sepuluh jenis permainan, dan penanda kunci langsung di kartu pilihan. Toolbar Simpan tetap terjangkau; HP memakai rel soal bawah dan dialog properti. Pratinjau dapat mencoba satu soal atau seluruh paket. Kontrak paket, batas 50 soal, media, dan versi terbit tetap mengikuti Arcade. Status dan bukti: [checkpoint editor visual](docs/arcade/VISUAL-EDITOR-CHECKPOINT.md).
 
 **Perubahan aturan, 29 Oktober 2026:** publikasi baru memakai ketepatan lalu waktu aktif hingga milidetik; jika identik, rekor yang tercatat lebih dulu unggul. Sprint menampilkan robot, konfirmasi siap, dan hitung mundur sebelum timer dimulai. Versi/rekor lama tetap memakai kontraknya. Detail implementasi, migrasi, verifikasi lokal, dan syarat rilis: [checkpoint ketepatan/waktu/Sprint](docs/arcade/ACCURACY-TIME-SPRINT-CHECKPOINT.md). Aturan legacy di bawah tetap menjadi acuan versi lama.

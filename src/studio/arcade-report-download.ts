@@ -1,6 +1,6 @@
-import type { ArcadePackReport } from '../services/arcade-api'
+import type { ArcadeReportResponse } from '../services/arcade-api'
 
-export async function downloadArcadeWorkbook(report: ArcadePackReport) {
+export async function downloadArcadeWorkbook(report: ArcadeReportResponse) {
   const bytes = await new Promise<ArrayBuffer>((resolve, reject) => {
     const worker = new Worker(new URL('./arcade-report-export.worker.ts', import.meta.url), { type: 'module' })
     const finish = () => { clearTimeout(timeout); worker.terminate() }

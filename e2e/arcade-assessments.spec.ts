@@ -1,0 +1,408 @@
+import { expect, test, type Page } from '@playwright/test'
+import { mockUi } from './fixtures/studio'
+import { addArcadeQuestion, closeArcadeFlow, openArcadeFlow } from './fixtures/arcade-editor'
+
+const API = process.env.E2E_PLAY_API_BASE_URL || 'http://127.0.0.1:8010'
+const packId = 'asesmen-sumpah-pemuda'
+const flow = { mode: 'assessment', seconds: 600, bonusSeconds: 0, bonusCapSeconds: 0 }
+const identity = {
+  status: 'verified',
+  message: 'Identitas terverifikasi.',
+  school_id: 'school-1',
+  directory_student_id: 'dir-student-1',
+  name: 'Rani Pratiwi',
+  class_external_id: 'class-9a',
+  class_name: 'IX A',
+}
+const access = {
+  is_assessment: true,
+  identity,
+  participant: { id: 'participant-1', name: 'Rani Pratiwi', class_external_id: 'class-9a', class_name: 'IX A', extra_attempts: 0 },
+  status: 'not_started',
+  attempt_limit: 2,
+  extra_attempts: 0,
+  max_attempts: 2,
+  used_attempts: 0,
+  remaining_attempts: 2,
+  finished_attempts: 0,
+  average: null,
+  passing_score: 75,
+  passed: false,
+  final: false,
+  attempts: [],
+  remedial: null,
+  review_policy: 'after_attempt',
+  review_available: false,
+  review_release_at: null,
+  opens_at: null,
+  closes_at: null,
+  extended_until: null,
+  effective_closes_at: null,
+  schedule_status: 'always',
+  is_locked: false,
+  can_start_new: true,
+  can_start_remedial: false,
+  can_resume: false,
+  ongoing_run: null,
+  ready_run_id: null,
+  blocked_reason: null,
+  student_blocked_reason: null,
+  is_teacher: false,
+  is_owner_preview: false,
+  is_ranked: true,
+}
+const summary = {
+  id: packId,
+  title: 'Asesmen Sumpah Pemuda',
+  description: 'Asesmen kelas IX tentang Sumpah Pemuda.',
+  subject: 'Sejarah',
+  version: 1,
+  ruleset: 'arcade.assessment.v1',
+  questions_count: 2,
+  types: ['multiple-choice'],
+  flow,
+  assessment: { passing_score: 75, review: 'after_attempt', classrooms: [{ id: 'class-9a', name: 'IX A' }] },
+  my_access: access,
+}
+const playingQuestion = {
+  id: 'q1',
+  type: 'multiple-choice',
+  title: 'Sumpah Pemuda',
+  prompt: 'Kapan Sumpah Pemuda diperingati?',
+  options: ['28 Oktober', '17 Agustus'],
+  answer: -1,
+  seconds: 30,
+}
+
+function readySnapshot() {
+  return {
+    id: 'assessment-ready-run',
+    pack_id: packId,
+    title: summary.title,
+    version: 1,
+    ruleset: summary.ruleset,
+    sequence: 0,
+    phase: 'ready',
+    index: 0,
+    count: 2,
+    server_now: Date.now(),
+    deadline: null,
+    remaining_ms: 0,
+    score: 0,
+    results: [],
+    feedback: 'ready',
+    flow,
+    question: { id: '', type: 'multiple-choice', title: '', prompt: '', options: [], answer: -1, seconds: 0 },
+    units: 0,
+    puzzle: null,
+    deck: [],
+    order: [],
+    presentation: {},
+    found: [],
+    opened: [],
+    revealUntil: null,
+    arrangement: [],
+    fill: [],
+    hintUsed: false,
+    attempt_number: 1,
+    run_kind: 'main',
+    assessment: access,
+  }
+}
+
+function playingSnapshot() {
+  return {
+    ...readySnapshot(),
+    sequence: 1,
+    phase: 'playing',
+    feedback: 'start',
+    deadline: Date.now() + 600_000,
+    remaining_ms: 600_000,
+    question: playingQuestion,
+    units: 1,
+    order: [0, 1],
+  }
+}
+
+function finishedSnapshot(reviewAvailable: boolean) {
+  return {
+    ...readySnapshot(),
+    sequence: 4,
+    phase: 'finished',
+    feedback: 'finished',
+    score: 50,
+    count: 2,
+    correct_count: 1,
+    questions_total: 2,
+    results: [
+      { questionId: 'q1', title: 'Sumpah Pemuda', questionType: 'multiple-choice', status: 'complete', score: 100, found: 1, total: 1, powerUpsUsed: 0 },
+      { questionId: 'q2', title: 'Kongres Pemuda', questionType: 'true-false', status: 'incorrect', score: 0, found: 0, total: 1, powerUpsUsed: 0 },
+    ],
+    review: [],
+    assessment: { ...access, used_attempts: 1, remaining_attempts: 1, finished_attempts: 1, average: 50, status: 'failed', review_available: reviewAvailable },
+  }
+}
+
+async function mockDirectoryRoster(page: Page) {
+  await page.route(API + '/api/v1/utiplay/directory/classes**', async (route) => {
+    const path = new URL(route.request().url()).pathname
+    if (path.endsWith('/students')) {
+      return route.fulfill({
+        json: {
+          data: {
+            classroom: { id: 'cls-9a', name: 'IX A', level: '9', year_name: '2026/2027' },
+            students: [
+              { id: 'stu-1', name: 'Alya Putri', nis: null, nisn: null, gender: null, identity_mapping: { status: 'verified' } },
+              { id: 'stu-2', name: 'Zaki Pratama', nis: null, nisn: null, gender: null, identity_mapping: { status: 'not_seen' } },
+            ],
+          },
+        },
+      })
+    }
+    return route.fulfill({
+      json: {
+        data: {
+          configured: true,
+          synced_at: null,
+          revision: 1,
+          classes: [{ id: 'cls-9a', name: 'IX A', level: '9', year_name: '2026/2027', students_count: 2 }],
+        },
+      },
+    })
+  })
+}
+
+async function setupRun(page: Page, options: { identity?: unknown; snapshot: () => unknown; failStart?: boolean } = { snapshot: readySnapshot }) {  await mockUi(page)
+  const actions: string[] = []
+  let current = options.snapshot()
+  await page.route(API + '/api/v1/utiplay/arcade/**', async (route) => {
+    const path = new URL(route.request().url()).pathname
+    if (route.request().method() === 'POST' && path.endsWith('/commands')) {
+      actions.push(route.request().postDataJSON().action)
+      if (options.failStart) return route.fulfill({ status: 503, json: { message: 'Koneksi belum siap' } })
+      current = playingSnapshot()
+      return route.fulfill({ json: { data: current } })
+    }
+    if (path.endsWith('/assessments')) {
+      return route.fulfill({ json: { data: { identity: options.identity ?? identity, assessments: [summary] } } })
+    }
+    return route.fulfill({ json: { data: current } })
+  })
+  return actions
+}
+
+test('Asesmen Saya lists the verified class assessment and explains the fixed rule set', async ({ page }) => {
+  await setupRun(page)
+  await page.goto('/?game=arcade&view=assessments')
+  await expect(page.getByRole('heading', { name: 'Asesmen kelas', exact: true })).toBeVisible({ timeout: 20000 })
+  const card = page.locator('.am-assess-card')
+  await expect(card).toHaveCount(1)
+  await expect(card).toContainText('Asesmen Sumpah Pemuda')
+  await expect(card).toContainText('Belum mengerjakan')
+  await expect(card).toContainText('2')
+  await expect(card.getByRole('button', { name: 'Mulai percobaan 1', exact: true })).toBeVisible()
+})
+
+test('Unmapped UtiClass identity is blocked before any assessment is shown', async ({ page }) => {
+  await setupRun(page, {
+    identity: { ...identity, status: 'unmapped', message: 'Akun belum cocok dengan satu siswa Direktori Utiverse.' },
+    snapshot: readySnapshot,
+  })
+  await page.goto('/?game=arcade&view=assessments')
+  await expect(page.getByRole('heading', { name: 'Identitas belum terpetakan', exact: true })).toBeVisible({ timeout: 20000 })
+  await expect(page.locator('.am-assess-card')).toHaveCount(0)
+  await expect(page.getByText('Akun belum cocok dengan satu siswa Direktori Utiverse.')).toBeVisible()
+})
+
+test('Assessment pre-start dialog explains the average and only starts after the countdown', async ({ page }) => {
+  const actions = await setupRun(page)
+  await page.goto('/?game=arcade&run=assessment-ready-run')
+  const dialog = page.getByRole('dialog', { name: 'Siap mulai Asesmen?' })
+  await expect(dialog).toBeVisible({ timeout: 20000 })
+  await expect(dialog).toContainText('Nilai akhir adalah rata-rata dari semua percobaan yang kamu kerjakan.')
+  await expect(dialog).toContainText('Target ketuntasanmu 75.')
+  await expect(dialog).toContainText('Bonus waktu, petunjuk, dan power-up tidak aktif.')
+
+  await page.clock.install()
+  await dialog.getByRole('button', { name: 'Belum siap', exact: true }).click()
+  await expect(dialog).toHaveCount(0)
+  expect(actions).toEqual([])
+
+  await page.getByRole('button', { name: 'Buka persiapan', exact: true }).click()
+  await expect(dialog).toBeVisible()
+  await dialog.getByRole('button', { name: 'Mulai percobaan 1', exact: true }).click()
+  await expect(page.locator('.am-assessment-countdown')).toContainText('3')
+  expect(actions).toEqual([])
+  await page.clock.runFor(3000)
+  await expect(page.locator('.arcade-play')).toBeVisible()
+  expect(actions).toEqual(['start'])
+})
+
+test('Assessment hides discussion until the review window is released', async ({ page }) => {
+  await setupRun(page, { snapshot: () => finishedSnapshot(false) })
+  await page.goto('/?game=arcade&run=assessment-ready-run&review=1')
+  await expect(page.getByRole('heading', { name: 'Nilai percobaan tersimpan.', exact: true })).toBeVisible({ timeout: 20000 })
+  await expect(page.getByRole('button', { name: 'Papan Rekor', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Lihat pembahasan', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+})
+
+test('Assessment reveals discussion when the review policy allows it', async ({ page }) => {
+  await setupRun(page, { snapshot: () => finishedSnapshot(true) })
+  await page.goto('/?game=arcade&run=assessment-ready-run')
+  await expect(page.getByRole('heading', { name: 'Nilai percobaan tersimpan.', exact: true })).toBeVisible({ timeout: 20000 })
+  await expect(page.getByRole('button', { name: 'Lihat pembahasan', exact: true })).toBeVisible()
+})
+
+const report = {
+  pack: { id: packId, title: 'Asesmen Sumpah Pemuda', mode: 'assessment', published_version: 1, attempt_limit: 2, opens_at: null, closes_at: null, versions: [{ number: 2, questions_count: 2 }, { number: 1, questions_count: 2 }] },
+  config: { passing_score: 75, review: 'after_attempt', classrooms: [{ id: 'class-9a', name: 'IX A' }] },
+  classes: ['IX A', 'IX B'],
+  students: [
+    {
+      participant_id: 'participant-1', name: 'Rani Pratiwi', class_name: 'IX A', class_external_id: 'class-9a',
+      status: 'failed', final: false, average: 50, first_score: 50, passing_score: 75, passed: false,
+      attempt_limit: 2, extra_attempts: 0, max_attempts: 2, used_attempts: 1, remaining_attempts: 1,
+      extended_until: null,
+      attempts: [{ id: 'run-1', kind: 'main', number: 1, phase: 'finished', score: 50, correct_count: 1, questions_total: 2, active_ms: 125000, finished_at: '2026-12-01T03:00:00Z', excused: false, review_available: true }],
+      remedial: { assigned: false, version: null, opens_at: null, closes_at: null, note: null, score: null, attempts: [] },
+      can_assign_remedial: true, can_extend: true,
+    },
+    {
+      participant_id: 'participant-2', name: 'Bima Pratama', class_name: 'IX B', class_external_id: 'class-9b',
+      status: 'not_started', final: false, average: null, first_score: null, passing_score: 75, passed: false,
+      attempt_limit: 2, extra_attempts: 0, max_attempts: 2, used_attempts: 0, remaining_attempts: 2,
+      extended_until: null, attempts: [],
+      remedial: { assigned: false, version: null, opens_at: null, closes_at: null, note: null, score: null, attempts: [] },
+      can_assign_remedial: false, can_extend: true,
+    },
+  ],
+  summary: { participants: 2, not_started: 1, in_progress: 0, passed: 0, failed: 1, passed_remedial: 0 },
+}
+
+test('Assessment report filters participants and opens remedial and extension actions', async ({ page }) => {
+  await mockUi(page)
+  const actions: string[] = []
+  await page.route(API + '/api/v1/utiplay/arcade/reports/' + packId + '**', async (route) => {
+    const url = new URL(route.request().url())
+    if (route.request().method() === 'POST') {
+      actions.push(url.pathname.split('/').pop() ?? '')
+      return route.fulfill({ json: { data: report.students[0] } })
+    }
+    return route.fulfill({ json: { data: report } })
+  })
+  await page.goto('/?view=studio&section=reports&kind=arcade&pack=' + packId)
+  await expect(page.getByRole('heading', { name: 'Asesmen Sumpah Pemuda', exact: true })).toBeVisible({ timeout: 20000 })
+  await expect(page.locator('.tr-table tbody tr')).toHaveCount(2)
+  await expect(page.getByRole('button', { name: 'Unduh Excel (.xlsx)', exact: true })).toBeVisible()
+
+  await page.getByRole('combobox', { name: 'Kelas', exact: true }).selectOption('IX A')
+  await expect(page.locator('.tr-table tbody tr')).toHaveCount(1)
+  await page.getByRole('combobox', { name: 'Status', exact: true }).selectOption('failed')
+  await expect(page.locator('.tr-table tbody tr')).toHaveCount(1)
+  await page.getByRole('combobox', { name: 'Percobaan', exact: true }).selectOption('used')
+  await expect(page.locator('.tr-table tbody tr')).toHaveCount(1)
+
+  await page.getByRole('button', { name: 'Rincian', exact: true }).click()
+  const detail = page.getByRole('dialog', { name: 'Rincian Rani Pratiwi', exact: true })
+  await expect(detail).toBeVisible()
+  await detail.getByRole('button', { name: 'Batalkan', exact: true }).click()
+  const excuse = page.getByRole('dialog', { name: 'Batalkan percobaan · Rani Pratiwi', exact: true })
+  await expect(excuse).toBeVisible()
+  await excuse.getByLabel('Alasan pemulihan (wajib)', { exact: true }).fill('Koneksi terputus di lab sekolah')
+  await excuse.getByRole('button', { name: 'Batalkan & kembalikan kuota', exact: true }).click()
+  await expect.poll(() => actions).toContain('excuse')
+
+  await page.getByRole('button', { name: 'Buka Remedial', exact: true }).click()
+  const remedial = page.getByRole('dialog', { name: 'Buka remedial · Rani Pratiwi', exact: true })
+  await expect(remedial).toBeVisible()
+  await remedial.getByLabel('Versi soal remedial', { exact: true }).selectOption('2')
+  await remedial.getByRole('button', { name: 'Buka remedial', exact: true }).click()
+  await expect.poll(() => actions).toContain('remedial')
+
+  await page.getByRole('button', { name: 'Susulan', exact: true }).click()
+  const extension = page.getByRole('dialog', { name: 'Susulan · Rani Pratiwi', exact: true })
+  await expect(extension).toBeVisible()
+  await extension.getByRole('button', { name: 'Simpan susulan', exact: true }).click()
+  await expect.poll(() => actions).toContain('extension')
+})
+
+test('Studio assessment roster shows identity mapping status and warns before publish', async ({ page }) => {
+  await mockUi(page)
+  await mockDirectoryRoster(page)
+
+  await page.goto('/?view=studio&game=arcade&pack=new')
+  await openArcadeFlow(page)
+  await page.getByLabel('Mode permainan', { exact: true }).selectOption('assessment')
+  await page.getByRole('checkbox', { name: /IX A/ }).check()
+
+  await expect(page.getByText('Terpetakan', { exact: true })).toBeVisible()
+  await expect(page.getByText('Belum pernah masuk', { exact: true })).toBeVisible()
+  await expect(page.getByText(/belum terverifikasi pemetaan/)).toBeVisible()
+  await closeArcadeFlow(page)
+})
+
+test('Published assessment review shares the Asesmen Saya link, not the public challenge', async ({ page }) => {
+  await mockUi(page)
+  const cloudPack = {
+    id: 'asesmen-1',
+    revision: 1,
+    title: 'Asesmen Sumpah Pemuda',
+    description: '',
+    subject: 'Sejarah',
+    visibility: 'private',
+    status: 'published',
+    published_version: 1,
+    questions_count: 1,
+    flow,
+    assessment: { passing_score: 75, review: 'after_attempt', classrooms: [{ id: 'class-9a', name: 'IX A' }], students: [] },
+    attempt_limit: 1,
+    opens_at: null,
+    closes_at: null,
+    is_locked: false,
+    questions: [{ id: 'q1', type: 'true-false', title: 'Sumpah Pemuda', seconds: 30, prompt: 'Sumpah Pemuda diperingati 28 Oktober.', answer: true }],
+  }
+  await page.route(API + '/api/v1/utiplay/arcade/packs/asesmen-1', (route) => route.fulfill({ json: { data: cloudPack } }))
+
+  await page.goto('/?view=studio&game=arcade&pack=cloud:asesmen-1')
+  await page.getByRole('tab', { name: /3 Tinjau/ }).click()
+
+  const link = page.getByRole('link', { name: 'Buka Asesmen Saya', exact: true })
+  await expect(link).toBeVisible()
+  await expect(link).toHaveAttribute('href', '/?game=arcade&view=assessments')
+  await expect(page.getByLabel('Tautan Asesmen', { exact: true })).toHaveValue(/game=arcade&view=assessments/)
+})
+
+test('Assessment Bank Soal review shows the exact set that will be frozen', async ({ page }) => {
+  await mockUi(page)
+  await mockDirectoryRoster(page)
+  let previewCalls = 0
+  const drawn = [
+    { id: 'bank-q1', type: 'multiple-choice', title: 'IPA · Soal 1', prompt: 'Soal bank pertama?', options: ['A', 'B'], answer: 0, seconds: 30 },
+    { id: 'bank-q2', type: 'true-false', title: 'IPA · Soal 2', prompt: 'Soal bank kedua.', answer: true, seconds: 30 },
+  ]
+  await page.route(API + '/api/v1/utiplay/arcade/bank-sources', (route) => route.fulfill({ json: { data: [{ id: 'ipa', title: 'Bank IPA', subject: 'IPA', version: 1, questions_count: 20 }] } }))
+  await page.route(API + '/api/v1/utiplay/arcade/bank-sources/preview', (route) => {
+    if (route.request().method() === 'OPTIONS') return route.fallback()
+    previewCalls += 1
+    return route.fulfill({ json: { data: drawn } })
+  })
+
+  await page.goto('/?view=studio&game=arcade&pack=new')
+  await openArcadeFlow(page)
+  await page.getByLabel('Mode permainan', { exact: true }).selectOption('assessment')
+  await page.getByRole('checkbox', { name: /IX A/ }).check()
+  await closeArcadeFlow(page)
+
+  await page.getByRole('group', { name: 'Sumber soal', exact: true }).getByRole('button', { name: 'Bank Soal', exact: true }).click()
+  await page.getByRole('tab', { name: /^2 Soal/ }).click()
+  await page.getByLabel('Pilih Bank Soal', { exact: true }).selectOption('ipa')
+  await page.getByRole('button', { name: 'Tambah bank', exact: true }).click()
+  await page.getByLabel('Jumlah dari Bank IPA', { exact: true }).fill('2')
+  await page.getByRole('tab', { name: /^3 Tinjau/ }).click()
+
+  await expect(page.getByText('Set soal yang akan dibekukan', { exact: true })).toBeVisible()
+  await expect(page.locator('.arcade-assessment-draw li')).toHaveCount(2)
+  await expect(page.locator('.arcade-assessment-draw')).toContainText('IPA · Soal 1')
+  await expect.poll(() => previewCalls).toBe(1)
+})

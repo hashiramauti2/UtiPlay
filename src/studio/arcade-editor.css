@@ -154,3 +154,46 @@
   .game-dialog:has(.arcade-info-dialog) { width: calc(100% - 12px); max-height: calc(100dvh - 12px); border-radius: 16px; }
 }
 .ar-access-presets { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+
+/* Asesmen: class/student roster picker */
+.arcade-assessment-fields { display: grid; gap: 16px; }
+.arcade-assessment-roster { display: grid; gap: 10px; padding: 14px; border: 1px solid #28465d; border-radius: 14px; background: #07192b; }
+.arcade-assessment-roster-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.arcade-assessment-roster-head h4 { margin: 0; font-size: 14px; color: #eaf7ff; }
+.arcade-assessment-roster-head .studio-help { margin: 3px 0 0; }
+.arcade-assessment-class-list, .arcade-assessment-student-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.arcade-assessment-class-list > li { border: 1px solid #22405a; border-radius: 11px; background: #0a1c2c; overflow: hidden; }
+.arcade-assessment-class-list > li.is-selected { border-color: #24758a; }
+.arcade-assessment-class-toggle { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; cursor: pointer; }
+.arcade-assessment-class-toggle input { margin-top: 3px; accent-color: #29d4ed; }
+.arcade-assessment-class-toggle span { display: grid; gap: 2px; min-width: 0; }
+.arcade-assessment-class-toggle strong { color: #eaf7ff; font-size: 13px; }
+.arcade-assessment-class-toggle small { color: #8fb0ca; font-size: 11px; }
+.arcade-assessment-students { display: grid; gap: 8px; padding: 0 12px 12px; }
+.arcade-assessment-students-head { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; padding-top: 8px; border-top: 1px solid #1b3448; }
+.arcade-assessment-students-head > span { color: #9dc0d8; font-size: 11px; font-weight: 700; }
+.arcade-assessment-students-head > div { display: flex; gap: 6px; }
+.arcade-assessment-students-head .studio-button { min-height: 30px; padding: 5px 9px; font-size: 10px; }
+.arcade-assessment-student-list { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+.arcade-assessment-student-list label { display: flex; align-items: center; gap: 7px; padding: 6px 8px; border-radius: 8px; background: #0b2436; cursor: pointer; min-width: 0; }
+.arcade-assessment-student-list label:hover { background: #103247; }
+.arcade-assessment-student-list input { flex: none; accent-color: #29d4ed; }
+.arcade-assessment-student-list label > span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #d9ebf7; font-size: 11px; }
+.arcade-assessment-mapping { flex: none; padding: 2px 6px; border: 1px solid #33536b; border-radius: 999px; color: #9dc0d8; font-size: 9px; font-weight: 800; letter-spacing: .02em; white-space: nowrap; }
+.arcade-assessment-mapping.is-verified { border-color: #2c6b55; background: #0c2b22; color: #6fe3b0; }
+.arcade-assessment-mapping.is-ambiguous, .arcade-assessment-mapping.is-unmapped { border-color: #7a4a2a; background: #2a1a10; color: #ffc48a; }
+.arcade-assessment-mapping.is-not_seen { border-color: #4b5570; background: #1a2133; color: #b8c6de; }
+.arcade-assessment-mapping-warning { display: flex; align-items: flex-start; gap: 7px; margin: 0 !important; padding: 8px 10px; border: 1px solid #7a4a2a; border-radius: 9px; background: #2a1a10; color: #ffcf9c !important; font-size: 11px !important; line-height: 1.5; }
+.arcade-assessment-mapping-warning svg { flex: none; width: 15px; height: 15px; margin-top: 2px; }
+.arcade-assessment-mapping-note { display: flex; align-items: flex-start; gap: 6px; margin: 0 !important; font-size: 10px !important; line-height: 1.55 !important; }
+.arcade-assessment-mapping-note svg { flex: none; width: 14px; height: 14px; margin-top: 2px; }
+.arcade-assessment-draw { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; counter-reset: draw; }
+.arcade-assessment-draw li { display: flex; align-items: flex-start; gap: 8px; padding: 6px 9px; border-radius: 8px; background: #0b2436; color: #d9ebf7; font-size: 11px; line-height: 1.45; }
+.arcade-assessment-draw li::before { counter-increment: draw; content: counter(draw); flex: none; width: 18px; height: 18px; display: grid; place-items: center; border-radius: 50%; background: #18374d; color: #8deaff; font-size: 9px; font-weight: 800; }
+@media (max-width: 520px) {
+  .arcade-assessment-student-list { grid-template-columns: minmax(0, 1fr); }
+  .arcade-assessment-students-head { align-items: stretch; flex-direction: column; }
+}
+.arcade-assessment-draw-heading { margin: 12px 0 6px; color: #9dc0d8; font-size: 12px; }
+.arcade-assessment-draw li span { flex: 1 1 auto; min-width: 0; }
+.arcade-assessment-draw li small { flex: none; color: #8fb0ca; font-size: 9px; text-transform: uppercase; letter-spacing: .04em; }

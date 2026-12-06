@@ -70,7 +70,7 @@ function ArcadeOpeningSchedule({ opensAt, manuallyLocked }: { opensAt: string; m
   </> : <>Terjadwal</>
 }
 
-export function ArcadeLobby({ selectedId, onSelect, onBack, onStart, onPractice, onHistory }: { selectedId: string | null; onSelect: (id: string) => void; onBack: () => void; onStart: (id: string) => void; onPractice: (sample: ArcadePracticeSample) => void; onHistory: () => void }) {
+export function ArcadeLobby({ selectedId, onSelect, onBack, onStart, onPractice, onHistory, onAssessments }: { selectedId: string | null; onSelect: (id: string) => void; onBack: () => void; onStart: (id: string) => void; onPractice: (sample: ArcadePracticeSample) => void; onHistory: () => void; onAssessments: () => void }) {
   const [initialFilters] = useState(() => readArcadeCatalogFilters(window.location.search))
   const [packs, setPacks] = useState<ArcadeCatalogPack[]>([])
   const [selectedPack, setSelected] = useState<ArcadeCatalogPack | null>(null)
@@ -223,7 +223,7 @@ export function ArcadeLobby({ selectedId, onSelect, onBack, onStart, onPractice,
       const run = await arcadeApi.createRun(selected.id, runRequestId, selected.version, action)
       if (!stillSelected()) return
       // A failed start can be resumed safely from the saved ready run.
-      if (run.phase === 'ready' && run.flow?.mode !== 'sprint') {
+      if (run.phase === 'ready' && run.flow?.mode !== 'sprint' && run.flow?.mode !== 'assessment') {
         try { await arcadeApi.command(run, 'start', commandId) }
         catch { if (stillSelected()) onStart(run.id); return }
       }
@@ -455,6 +455,7 @@ export function ArcadeLobby({ selectedId, onSelect, onBack, onStart, onPractice,
           <p>Satu paket, beragam permainan. Taklukkan timer dan temui namamu di papan peringkat.</p>
           <div className="am-hero-actions">
             <button type="button" className="am-explore-button" onClick={() => { audio.controls.playClick(); challengesHeading.current?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); challengesHeading.current?.focus({ preventScroll: true }) }}>Jelajahi Tantangan<Icon name="arrowRight" /></button>
+            <button type="button" className="am-warmup-button" onClick={() => { audio.controls.playClick(); onAssessments() }}><Icon name="shield" />Asesmen Saya</button>
             <button type="button" className="am-warmup-button" aria-haspopup="dialog" onClick={() => { audio.controls.playClick(); setWarmupOpen(true) }}><Icon name="rocket" />Pemanasan</button>
           </div>
           <div className="am-hero-studio"><StudioLink className="am-studio-link" href="/?view=studio&game=arcade"><Icon name="studio" />Buat paket di Studio Arcade<Icon name="arrowUpRight" /></StudioLink></div>

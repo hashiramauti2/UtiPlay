@@ -1,5 +1,5 @@
-import type { ArcadePackReport } from '../services/arcade-api'
-import { FLOW_LABELS } from '../games/arcade/content'
+import type { ArcadeAssessmentReport, ArcadePackReport } from '../services/arcade-api'
+import { ASSESSMENT_STATUS_LABELS, FLOW_LABELS } from '../games/arcade/content'
 import { formatActiveTime } from '../games/arcade/ranking-time'
 import { createWorkbook, dateCell, type WorkbookSheet } from './report-workbook'
 import { reportDate } from './tournament-report-model'
@@ -139,5 +139,91 @@ export function createArcadeWorkbook(report: ArcadePackReport, exportedAt = new 
     },
   ]
 
+  return createWorkbook(sheets, report.pack.title, subtitle)
+}
+
+export function createAssessmentWorkbook(report: ArcadeAssessmentReport, exportedAt = new Date()): Uint8Array {
+  const subtitle = `Asesmen · target ${report.config.passing_score} · Diekspor ${reportDate(exportedAt.toISOString())}`
+  const sheets: WorkbookSheet[] = [
+    {
+      name: 'Ringkasan',
+      headers: ['Keterangan', 'Hasil'],
+      widths: [34, 96],
+      filter: false,
+      rows: [
+        ['Paket Asesmen', report.pack.title],
+        ['Versi terbit', report.pack.published_version ?? '—'],
+        ['Nilai ketuntasan', report.config.passing_score],
+        ['Pembahasan', report.config.review === 'after_attempt' ? 'Setelah setiap percobaan' : 'Setelah semua jendela asesmen tutup'],
+        ['Kelas peserta', report.config.classrooms.map((classroom) => classroom.name).join(', ')],
+        ['Batas percobaan', report.pack.attempt_limit != null ? `${report.pack.attempt_limit}× per siswa` : 'Tidak dibatasi'],
+        ['Jadwal buka', report.pack.opens_at ? dateCell(report.pack.opens_at) : 'Selalu terbuka'],
+        ['Jadwal tutup', report.pack.closes_at ? dateCell(report.pack.closes_at) : 'Tanpa tenggat'],
+        ['Waktu ekspor (WITA)', dateCell(exportedAt.getTime())],
+        ['Total peserta', report.summary.participants],
+        ['Belum mengerjakan', report.summary.not_started],
+        ['Berjalan', report.summary.in_progress],
+        ['Tuntas', report.summary.passed],
+        ['Belum tuntas', report.summary.failed],
+        ['Tuntas lewat remedial', report.summary.passed_remedial],
+        ['Catatan penilaian', 'Nilai percobaan = 100 × jumlah benar ÷ jumlah soal terbit. Nilai akhir adalah rata-rata semua percobaan utama sah. Nilai remedial terpisah dari rata-rata dan Papan Rekor.'],
+      ],
+    },
+    {
+      name: 'Rekap Peserta',
+      headers: [
+        'Nama siswa',
+        'Kelas',
+        'Status',
+        'Nilai akhir',
+        'Nilai pertama',
+        'Ketuntasan',
+        'Percobaan terpakai',
+        'Maksimal percobaan',
+        'Sisa percobaan',
+        'Susulan sampai',
+        'Remedial',
+        'Nilai remedial',
+        'Bisa dibuka remedial',
+      ],
+      widths: [28, 18, 20, 13, 13, 12, 17, 17, 15, 24, 18, 15, 20],
+      freezeColumns: 2,
+      rows: report.students.map((student) => [
+        student.name,
+        student.class_name || 'Tanpa kelas',
+        ASSESSMENT_STATUS_LABELS[student.status] ?? student.status,
+        student.average ?? '—',
+        student.first_score ?? '—',
+        student.passing_score,
+        student.used_attempts,
+        student.max_attempts ?? 'Tanpa batas',
+        student.remaining_attempts ?? 'Tanpa batas',
+        student.extended_until ? dateCell(student.extended_until) : '—',
+        student.remedial.assigned ? (student.remedial.attempts.length ? 'Sudah dikerjakan' : 'Ditugaskan') : 'Belum',
+        student.remedial.score ?? '—',
+        student.can_assign_remedial ? 'Ya' : 'Tidak',
+      ]),
+    },
+    {
+      name: 'Percobaan',
+      headers: ['Nama siswa', 'Kelas', 'Jenis', 'Percobaan ke', 'Fase', 'Nilai', 'Benar', 'Total soal', 'Waktu aktif', 'Selesai (WITA)', 'Bebas kuota', 'Pembahasan'],
+      widths: [28, 18, 12, 14, 16, 10, 10, 12, 16, 24, 13, 14],
+      freezeColumns: 2,
+      rows: report.students.flatMap((student) => [...student.attempts, ...student.remedial.attempts].map((attempt) => [
+        student.name,
+        student.class_name || 'Tanpa kelas',
+        attempt.kind === 'remedial' ? 'Remedial' : 'Utama',
+        attempt.number,
+        attempt.phase,
+        attempt.score,
+        attempt.correct_count,
+        attempt.questions_total,
+        formatActiveTime(attempt.active_ms, true),
+        attempt.finished_at ? dateCell(attempt.finished_at) : '—',
+        attempt.excused ? 'Ya' : 'Tidak',
+        attempt.review_available ? 'Tersedia' : 'Belum',
+      ])),
+    },
+  ]
   return createWorkbook(sheets, report.pack.title, subtitle)
 }

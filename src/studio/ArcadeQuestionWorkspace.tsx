@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent } from 'react'
 import { QUESTION_LABELS, type QuestionType } from '../games/arcade/engine'
+import { ASSESSMENT_QUESTION_TYPES } from '../games/arcade/content'
 import { GameDialog } from '../games/shared/GameDialog'
 import { Icon } from '../ui/Icon'
 import { ArcadeQuestionFields } from './ArcadeQuestionFields'
@@ -45,6 +46,7 @@ export function ArcadeQuestionWorkspace({ draft, onChange, selectedId, onSelect,
   const canvasScroll = useRef<HTMLDivElement>(null)
   const selectedIndex = Math.max(0, draft.questions.findIndex(q => q.id === selectedId))
   const q = draft.questions[selectedIndex]
+  const allowedTypes = draft.flow?.mode === 'assessment' ? ASSESSMENT_QUESTION_TYPES : undefined
   const issues = useMemo(() => draft.questions.map(questionProblem), [draft.questions])
   useLayoutEffect(() => {
     if (canvasScroll.current) canvasScroll.current.scrollTop = 0
@@ -61,7 +63,7 @@ export function ArcadeQuestionWorkspace({ draft, onChange, selectedId, onSelect,
     <h3>Belum ada soal</h3>
     <p>Pilih jenis permainan, lalu tulis soalmu sendiri.</p>
     <button id="arcade-first-question" type="button" className="studio-button studio-button-primary" aria-label="Tambah soal" aria-haspopup="dialog" disabled={busy} onClick={() => setAdding(true)}><Icon name="plus" />Tambah soal</button>
-    {adding && <ArcadeQuestionPalette disabled={busy} onClose={() => setAdding(false)} onAdd={add} />}
+    {adding && <ArcadeQuestionPalette disabled={busy} types={allowedTypes} onClose={() => setAdding(false)} onAdd={add} />}
   </section>
   const change = (values: Partial<ArcadeQuestionDraft>) => update(q.id, values)
   const openNumbers = () => {
@@ -191,6 +193,6 @@ export function ArcadeQuestionWorkspace({ draft, onChange, selectedId, onSelect,
     </section>
     {viewport === 'wide' && <aside className="arcade-question-properties" aria-label="Properti soal aktif"><div className="arcade-properties-heading"><Icon name="settings" /><h3>Properti soal</h3></div>{properties}</aside>}
     {viewport !== 'wide' && propertiesOpen && <GameDialog title="Properti soal" onClose={() => setPropertiesOpen(false)}><div className="arcade-editor arcade-properties-dialog">{properties}</div></GameDialog>}
-    {adding && <ArcadeQuestionPalette disabled={busy || draft.questions.length >= 50} onClose={() => setAdding(false)} onAdd={add} />}
+    {adding && <ArcadeQuestionPalette disabled={busy || draft.questions.length >= 50} types={allowedTypes} onClose={() => setAdding(false)} onAdd={add} />}
   </div>
 }

@@ -4,9 +4,32 @@ import { SAMPLE_AUDIO_URL, validAudioSource } from './audio-source'
 import { isRuntimeImagePath, isStoredImagePath } from './image-source'
 
 type BaseQuestion = { id: string; title: string; seconds: number; stageStart?: boolean; stageSeconds?: number; explanation?: string }
-export type ArcadeFlow = { mode: 'sprint' | 'staged' | 'learn'; seconds: number; bonusSeconds: number; bonusCapSeconds: number; shuffleQuestions?: boolean }
-export const FLOW_LABELS = { sprint: 'Sprint', staged: 'Per Babak', learn: 'Belajar' }
+export type ArcadeAssessmentClassroom = { id: string; name: string; year_name?: string | null }
+export type ArcadeAssessmentStudent = { id: string; name: string; class_external_id: string; class_name: string }
+export type ArcadeAssessmentReview = 'after_attempt' | 'after_all_windows_close'
+export type ArcadeAssessmentConfig = {
+  passing_score: number
+  review: ArcadeAssessmentReview
+  classrooms: ArcadeAssessmentClassroom[]
+  students?: ArcadeAssessmentStudent[]
+  source?: 'manual' | 'bank'
+  bank_draw?: ArcadeQuestion[]
+}
+export type ArcadeFlow = { mode: 'sprint' | 'staged' | 'learn' | 'assessment'; seconds: number; bonusSeconds: number; bonusCapSeconds: number; shuffleQuestions?: boolean }
+export const FLOW_LABELS = { sprint: 'Sprint', staged: 'Per Babak', learn: 'Belajar', assessment: 'Asesmen' }
+export const ASSESSMENT_REVIEW_LABELS: Record<ArcadeAssessmentReview, string> = { after_attempt: 'Setelah setiap percobaan', after_all_windows_close: 'Setelah semua jendela asesmen ditutup' }
+export const ASSESSMENT_STATUS_LABELS: Record<string, string> = {
+  not_started: 'Belum mengerjakan',
+  in_progress: 'Berjalan',
+  passed: 'Tuntas',
+  failed: 'Belum Tuntas',
+  remedial_available: 'Remedial tersedia',
+  passed_remedial: 'Tuntas lewat Remedial',
+  not_eligible: 'Tidak terdaftar',
+}
 export const DEFAULT_ARCADE_FLOW: ArcadeFlow = { mode: 'sprint', seconds: 180, bonusSeconds: 10, bonusCapSeconds: 60 }
+export const DEFAULT_ARCADE_ASSESSMENT: ArcadeAssessmentConfig = { passing_score: 75, review: 'after_attempt', classrooms: [], students: [] }
+export const ASSESSMENT_QUESTION_TYPES = ['multiple-choice', 'true-false'] as const
 export type WordSearchQuestion = BaseQuestion & { type: 'word-search'; difficulty: Difficulty; words: string[] }
 export type Pair = { id: string; left: string; right: string }
 export type PairQuestion = BaseQuestion & { type: 'memory' | 'matching'; pairs: Pair[] }
@@ -16,7 +39,7 @@ export type ScrambleQuestion = BaseQuestion & { type: 'scramble'; tokens: string
 export type FillQuestion = BaseQuestion & { type: 'fill'; sentence: string; distractors: string[] }
 export type GroupQuestion = BaseQuestion & { type: 'grouping'; groups: { id: string; title: string; items: string[] }[] }
 export type ArcadeQuestion = WordSearchQuestion | PairQuestion | ChoiceQuestion | TrueFalseQuestion | ScrambleQuestion | FillQuestion | GroupQuestion
-export type ArcadePack = { id: string; revision: number; title: string; description: string; cover?: ArcadeCover; flow?: ArcadeFlow | null; questions: ArcadeQuestion[] }
+export type ArcadePack = { id: string; revision: number; title: string; description: string; cover?: ArcadeCover; flow?: ArcadeFlow | null; assessment?: ArcadeAssessmentConfig | null; questions: ArcadeQuestion[] }
 export type QuestionType = ArcadeQuestion['type']
 export const QUESTION_LABELS: Record<QuestionType, string> = {
   'word-search': 'Cari Kata', memory: 'Memory / Flip Card', 'multiple-choice': 'Pilihan Ganda', 'image-quiz': 'Tebak Gambar',
@@ -80,9 +103,30 @@ export function validateArcadePack(value: unknown, allowEmpty = false): ArcadePa
   let flow: ArcadeFlow | undefined
   if (value.flow != null) {
     const f = value.flow
-    if (!record(f) || !['sprint', 'staged', 'learn'].includes(String(f.mode)) || !Number.isInteger(f.seconds) || Number(f.seconds) < 10 || Number(f.seconds) > 3600 || !Number.isInteger(f.bonusSeconds) || Number(f.bonusSeconds) < 0 || Number(f.bonusSeconds) > 60 || !Number.isInteger(f.bonusCapSeconds) || Number(f.bonusCapSeconds) < 0 || Number(f.bonusCapSeconds) > 600) throw new Error('Periksa mode, waktu 10–3600 detik, dan batas bonus waktu.')
+    if (!record(f) || !['sprint', 'staged', 'learn', 'assessment'].includes(String(f.mode)) || !Number.isInteger(f.seconds) || Number(f.seconds) < 10 || Number(f.seconds) > 3600 || !Number.isInteger(f.bonusSeconds) || Number(f.bonusSeconds) < 0 || Number(f.bonusSeconds) > 60 || !Number.isInteger(f.bonusCapSeconds) || Number(f.bonusCapSeconds) < 0 || Number(f.bonusCapSeconds) > 600) throw new Error('Periksa mode, waktu 10–3600 detik, dan batas bonus waktu.')
     if (f.shuffleQuestions !== undefined && typeof f.shuffleQuestions !== 'boolean') throw new Error('Periksa pengaturan acak urutan soal.')
     flow = { mode: f.mode as ArcadeFlow['mode'], seconds: Number(f.seconds), bonusSeconds: Number(f.bonusSeconds), bonusCapSeconds: Number(f.bonusCapSeconds), ...(f.shuffleQuestions !== undefined ? { shuffleQuestions: f.shuffleQuestions } : {}) }
+  }
+  let assessment: ArcadeAssessmentConfig | undefined
+  if (flow?.mode === 'assessment') {
+    const a = value.assessment
+    if (!record(a)) throw new Error('Lengkapi pengaturan Asesmen: nilai ketuntasan, pembahasan, dan kelas peserta.')
+    if (!Number.isInteger(a.passing_score) || Number(a.passing_score) < 0 || Number(a.passing_score) > 100) throw new Error('Nilai ketuntasan Asesmen harus 0–100.')
+    if (!['after_attempt', 'after_all_windows_close'].includes(String(a.review))) throw new Error('Pilih kapan pembahasan Asesmen dibuka.')
+    if (!Array.isArray(a.classrooms) || a.classrooms.length < 1 || a.classrooms.length > 50) throw new Error('Pilih minimal satu kelas peserta Asesmen.')
+    const classrooms = a.classrooms.map((row: unknown, index: number): ArcadeAssessmentClassroom => {
+      if (!record(row) || !text(row.id, 100) || !text(row.name, 80)) throw new Error(`Kelas peserta ${index + 1} tidak valid.`)
+      return { id: row.id.trim(), name: row.name.trim(), ...(typeof row.year_name === 'string' && row.year_name.trim() ? { year_name: row.year_name.trim() } : {}) }
+    })
+    let students: ArcadeAssessmentStudent[] | undefined
+    if (a.students !== undefined) {
+      if (!Array.isArray(a.students) || a.students.length > 2000) throw new Error('Daftar siswa Asesmen tidak valid.')
+      students = a.students.map((row: unknown, index: number): ArcadeAssessmentStudent => {
+        if (!record(row) || !text(row.id, 100) || !text(row.name, 160) || !text(row.class_external_id, 100) || !text(row.class_name, 80)) throw new Error(`Siswa peserta ${index + 1} tidak valid.`)
+        return { id: row.id.trim(), name: row.name.trim(), class_external_id: row.class_external_id.trim(), class_name: row.class_name.trim() }
+      })
+    }
+    assessment = { passing_score: Number(a.passing_score), review: a.review as ArcadeAssessmentReview, classrooms, ...(students ? { students } : {}), ...(a.source === 'bank' ? { source: 'bank' as const } : {}), ...(Array.isArray(a.bank_draw) ? { bank_draw: a.bank_draw as ArcadeQuestion[] } : {}) }
   }
   const ids = new Set<string>()
   const questions = value.questions.map((q: unknown, index: number): ArcadeQuestion => {
@@ -136,7 +180,10 @@ export function validateArcadePack(value: unknown, allowEmpty = false): ArcadePa
     } catch (error) { throw new Error(`Periksa soal ${index + 1}: ${error instanceof Error ? error.message : 'Isi soal tidak valid.'}`) }
   })
   const cover = validateArcadeCover(value.cover)
-  return { id: value.id, revision: value.revision as number, title: value.title.trim(), description: value.description.trim(), ...(cover ? { cover } : {}), ...(flow ? { flow } : {}), questions }
+  if (flow?.mode === 'assessment' && questions.some((question) => !ASSESSMENT_QUESTION_TYPES.includes(question.type as typeof ASSESSMENT_QUESTION_TYPES[number]))) {
+    throw new Error('Asesmen hanya mendukung soal pilihan ganda dan benar/salah.')
+  }
+  return { id: value.id, revision: value.revision as number, title: value.title.trim(), description: value.description.trim(), ...(cover ? { cover } : {}), ...(flow ? { flow } : {}), ...(assessment ? { assessment } : {}), questions }
 }
 
 const pairs: Pair[] = [{ id: 'cat', left: 'Cat', right: 'Kucing' }, { id: 'dog', left: 'Dog', right: 'Anjing' }, { id: 'bird', left: 'Bird', right: 'Burung' }]

@@ -1,0 +1,69 @@
+import { useEffect, useRef, useState } from 'react'
+import type { ArcadeSnapshot } from '../../services/arcade-api'
+import { GameDialog } from '../shared/GameDialog'
+import { Icon } from '../../ui/Icon'
+import './arcade-assessment-ready.css'
+
+function averageExample(snapshot: ArcadeSnapshot): string | null {
+  const access = snapshot.assessment
+  if (!access || !access.attempts.length) return null
+  const scores = access.attempts.map((attempt) => attempt.score)
+  const next = Math.round(((scores.reduce((total, score) => total + score, 0) + 100) / (scores.length + 1)) * 10) / 10
+  return `Kalau percobaan ini mendapat 100, rata-ratamu menjadi ${next.toLocaleString('id-ID')}.`
+}
+
+export function ArcadeAssessmentReady({ snapshot, busy, onStart, onCancel }: { snapshot: ArcadeSnapshot; busy: boolean; onStart: () => void; onCancel: () => void }) {
+  const [count, setCount] = useState<number | null>(null)
+  const start = useRef(onStart)
+  const fired = useRef(false)
+  const access = snapshot.assessment
+  const remedial = snapshot.run_kind === 'remedial'
+  const attemptNumber = snapshot.attempt_number ?? ((access?.used_attempts ?? 0) + 1)
+  const maxAttempts = access?.max_attempts ?? null
+  const example = averageExample(snapshot)
+
+  useEffect(() => { start.current = onStart }, [onStart])
+  useEffect(() => {
+    const visibility = () => { if (document.hidden) setCount(null) }
+    document.addEventListener('visibilitychange', visibility)
+    return () => document.removeEventListener('visibilitychange', visibility)
+  }, [])
+  useEffect(() => {
+    if (count === null) return
+    if (count === 0) {
+      if (!fired.current && !document.hidden) { fired.current = true; start.current() }
+      return
+    }
+    const timer = window.setTimeout(() => setCount(count - 1), 1000)
+    return () => window.clearTimeout(timer)
+  }, [count])
+
+  return <GameDialog title="Siap mulai Asesmen?" onClose={onCancel} autoFocusClose={false}>
+    <div className="am-assessment-ready">
+      <span className="am-assessment-chip"><Icon name={remedial ? 'refresh' : 'shield'} />{remedial ? 'Kesempatan remedial' : `Percobaan ${attemptNumber}${maxAttempts != null ? ` dari ${maxAttempts}` : ''}`}</span>
+      <h3>{snapshot.title}</h3>
+      <p className="am-assessment-count"><strong>{snapshot.count} soal</strong> · satu timer {Math.round((snapshot.flow?.seconds ?? 0) / 60)} menit</p>
+      <div className="am-assessment-rules">
+        {remedial ? (
+          <p>Nilai remedial <strong>terpisah</strong> dan tidak masuk rata-rata utama maupun Papan Rekor. Target ketuntasan tetap <strong>{access?.passing_score ?? '—'}</strong>.</p>
+        ) : (
+          <>
+            <p>Jawab dengan sungguh-sungguh sejak percobaan pertama. <strong>Nilai akhir adalah rata-rata dari semua percobaan yang kamu kerjakan.</strong></p>
+            {access && access.attempts.length > 0 ? <p>Nilai sah sebelumnya: {access.attempts.map((attempt) => attempt.score.toLocaleString('id-ID')).join(', ')} · rata-rata sementara <strong>{access.average?.toLocaleString('id-ID') ?? '—'}</strong>.</p> : <p>Contoh: nilai 40, lalu 100 dan 100 menghasilkan nilai akhir 80.</p>}
+            {example && <p>{example}</p>}
+            <p>Target ketuntasanmu <strong>{access?.passing_score ?? '—'}</strong>. {access?.review_policy === 'after_attempt' ? 'Pembahasan dibuka setelah setiap percobaan selesai.' : 'Pembahasan dibuka setelah jadwal asesmen dan seluruh susulan ditutup.'}</p>
+          </>
+        )}
+        <p className="am-assessment-note"><Icon name="clock" />Waktu hanya menentukan posisi di Papan Rekor. Bonus waktu, petunjuk, dan power-up tidak aktif.</p>
+      </div>
+      {count !== null && <p className="am-assessment-countdown" role="status" aria-live="assertive">Mulai dalam <strong>{count}</strong>…</p>}
+      <div className="am-assessment-actions">
+        <button type="button" className="am-stage-secondary" disabled={busy || count !== null} onClick={onCancel}>Belum siap</button>
+        <button type="button" className="am-launch-play" disabled={busy || count !== null} onClick={() => setCount(3)}>
+          <Icon name="play" />{busy ? 'Menyiapkan…' : remedial ? 'Mulai remedial' : `Mulai percobaan ${attemptNumber}`}
+        </button>
+      </div>
+      <p className="am-assessment-footnote">Menutup dialog ini tidak memakai kuota. Soal pertama baru dibuka setelah server mengonfirmasi mulai.</p>
+    </div>
+  </GameDialog>
+}

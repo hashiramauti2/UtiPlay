@@ -2,17 +2,21 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import {
   arcadeApi,
   arcadeReportPath,
+  type ArcadeAssessmentAttempt,
+  type ArcadeAssessmentReport,
+  type ArcadeAssessmentReportStudent,
   type ArcadeHistoryStatus,
-  type ArcadePackReport,
   type ArcadeReportPackSummary,
+  type ArcadeReportResponse,
   type ArcadeReportRun,
   type ArcadeReportStudent,
   type ArcadeRunDetail,
 } from '../services/arcade-api'
-import { FLOW_LABELS, QUESTION_LABELS } from '../games/arcade/content'
-import { describePackSchedule, formatScheduleDate } from '../games/arcade/access-schedule'
+import { ASSESSMENT_REVIEW_LABELS, ASSESSMENT_STATUS_LABELS, FLOW_LABELS, QUESTION_LABELS } from '../games/arcade/content'
+import { describePackSchedule, formatScheduleDate, fromLocalDateTimeInput, toLocalDateTimeInput } from '../games/arcade/access-schedule'
 import { ACCURACY_RULESET, formatActiveTime } from '../games/arcade/ranking-time'
 import { Icon } from '../ui/Icon'
+import { GameDialog } from '../games/shared/GameDialog'
 import { ArcadePackAccessDialog } from './ArcadePackAccessDialog'
 import { reportDate } from './tournament-report-model'
 import './tournament-reports.css'
@@ -296,7 +300,7 @@ function ArcadeReportList() {
 }
 
 function ArcadeReportDetail({ packId }: { packId: string }) {
-  const [report, setReport] = useState<ArcadePackReport | null>(null)
+  const [report, setReport] = useState<ArcadeReportResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
@@ -370,19 +374,19 @@ function ArcadeReportDetail({ packId }: { packId: string }) {
   }, [packId, versionFilter, classFilter, searchQuery, sort, attempt])
 
   const selectedStudent = useMemo(() => {
-    if (!report || !selectedStudentId) return null
+    if (!report || 'config' in report || !selectedStudentId) return null
     return report.students.find((student) => student.user_id === selectedStudentId) ?? null
   }, [report, selectedStudentId])
 
   const studentRuns = useMemo(() => {
-    if (!report || !selectedStudent) return []
+    if (!report || 'config' in report || !selectedStudent) return []
     return report.runs
       .filter((run) => run.user_id === selectedStudent.user_id)
       .sort((a, b) => a.attempt_number - b.attempt_number)
   }, [report, selectedStudent])
 
   const filteredRuns = useMemo(() => {
-    if (!report) return []
+    if (!report || 'config' in report) return []
     return report.runs.filter((run) => {
       if (runStatusFilter !== 'all' && run.status !== runStatusFilter) return false
       if (hideNoiseRuns && (run.is_empty_ready || run.status === 'abandoned' || run.quota_excused)) return false
@@ -498,6 +502,10 @@ function ArcadeReportDetail({ packId }: { packId: string }) {
   }
 
   if (!report) return null
+
+  if ('config' in report) {
+    return <ArcadeAssessmentReportDetail report={report} packId={packId} exporting={exporting} exportError={exportError} actionNotice={actionNotice} onExport={() => { void downloadExcel() }} onRefresh={() => setAttempt((value) => value + 1)} onNotice={setActionNotice} />
+  }
 
   const accuracyScoring = report.pack.ruleset === ACCURACY_RULESET
   const activeRunDetail = selectedRunId ? runDetails[selectedRunId] : undefined
@@ -1271,6 +1279,321 @@ function ArcadeReportDetail({ packId }: { packId: string }) {
           window.location.href = `/?view=studio&game=arcade&pack=cloud:${encodeURIComponent(copy.id)}`
         }}
       />
+    </div>
+  )
+}
+
+function ArcadeAssessmentReportDetail({
+  report,
+  packId,
+  exporting,
+  exportError,
+  actionNotice,
+  onExport,
+  onRefresh,
+  onNotice,
+}: {
+  report: ArcadeAssessmentReport
+  packId: string
+  exporting: boolean
+  exportError: string
+  actionNotice: string
+  onExport: () => void
+  onRefresh: () => void
+  onNotice: (notice: string) => void
+}) {
+  const [search, setSearch] = useState('')
+  const [classFilter, setClassFilter] = useState('')
+  const [statusFilter, setStatusFilter] = useState('all')
+  const [attemptFilter, setAttemptFilter] = useState('all')
+  const [selected, setSelected] = useState<ArcadeAssessmentReportStudent | null>(null)
+  const [remedialTarget, setRemedialTarget] = useState<ArcadeAssessmentReportStudent | null>(null)
+  const [extensionTarget, setExtensionTarget] = useState<ArcadeAssessmentReportStudent | null>(null)
+  const [excuseTarget, setExcuseTarget] = useState<{ student: ArcadeAssessmentReportStudent; attempt: ArcadeAssessmentAttempt } | null>(null)
+  const [excuseNote, setExcuseNote] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [remedialVersion, setRemedialVersion] = useState(report.pack.published_version ?? report.pack.versions?.[0]?.number ?? 1)
+  const [remedialOpens, setRemedialOpens] = useState(() => toLocalDateTimeInput(new Date().toISOString()) ?? '')
+  const [remedialCloses, setRemedialCloses] = useState(() => toLocalDateTimeInput(new Date(Date.now() + 7 * 86400000).toISOString()) ?? '')
+  const [remedialNote, setRemedialNote] = useState('')
+  const [extraAttempts, setExtraAttempts] = useState(1)
+  const [extendHours, setExtendHours] = useState(24)
+  const [clearExtension, setClearExtension] = useState(false)
+
+  const students = useMemo(() => {
+    const query = search.trim().toLowerCase()
+    return report.students.filter((student) => {
+      if (query && !student.name.toLowerCase().includes(query) && !student.class_name.toLowerCase().includes(query)) return false
+      if (classFilter && student.class_name !== classFilter) return false
+      if (statusFilter !== 'all' && student.status !== statusFilter) return false
+      if (attemptFilter === 'none' && student.used_attempts !== 0) return false
+      if (attemptFilter === 'used' && student.used_attempts === 0) return false
+      if (attemptFilter === 'full' && (student.max_attempts == null || student.used_attempts < student.max_attempts)) return false
+      return true
+    })
+  }, [report.students, search, classFilter, statusFilter, attemptFilter])
+
+  const openRemedial = (student: ArcadeAssessmentReportStudent) => {
+    setError('')
+    setRemedialVersion(report.pack.published_version ?? report.pack.versions?.[0]?.number ?? 1)
+    setRemedialOpens(toLocalDateTimeInput(new Date().toISOString()) ?? '')
+    setRemedialCloses(toLocalDateTimeInput(new Date(Date.now() + 7 * 86400000).toISOString()) ?? '')
+    setRemedialNote('')
+    setRemedialTarget(student)
+  }
+
+  const submitRemedial = async () => {
+    if (!remedialTarget || busy) return
+    setBusy(true)
+    setError('')
+    try {
+      await arcadeApi.assignRemedial(packId, remedialTarget.participant_id, {
+        version: remedialVersion,
+        opens_at: fromLocalDateTimeInput(remedialOpens),
+        closes_at: fromLocalDateTimeInput(remedialCloses),
+        note: remedialNote.trim() || null,
+      })
+      setRemedialTarget(null)
+      onNotice(`Remedial dibuka untuk ${remedialTarget.name}.`)
+      onRefresh()
+    } catch (problem) {
+      setError(errorMessage(problem, 'Remedial belum dapat dibuka.'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const submitExtension = async () => {
+    if (!extensionTarget || busy) return
+    setBusy(true)
+    setError('')
+    try {
+      await arcadeApi.extendAssessmentParticipant(packId, extensionTarget.participant_id, {
+        ...(extraAttempts ? { extra_attempts_delta: extraAttempts } : {}),
+        ...(clearExtension ? { clear_extension: true } : extendHours ? { extend_hours: extendHours } : {}),
+      })
+      setExtensionTarget(null)
+      onNotice(`Susulan ${extensionTarget.name} diperbarui.`)
+      onRefresh()
+    } catch (problem) {
+      setError(errorMessage(problem, 'Susulan belum dapat disimpan.'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const submitExcuse = async () => {
+    if (!excuseTarget || busy) return
+    const note = excuseNote.trim()
+    if (!note) {
+      setError('Tulis alasan pemulihan sebelum membatalkan percobaan.')
+      return
+    }
+    setBusy(true)
+    setError('')
+    try {
+      await arcadeApi.excuseRun(packId, excuseTarget.attempt.id, note)
+      setExcuseTarget(null)
+      setExcuseNote('')
+      onNotice(`Percobaan ${excuseTarget.student.name} dibatalkan dan satu kuota dikembalikan.`)
+      onRefresh()
+    } catch (problem) {
+      setError(errorMessage(problem, 'Percobaan belum dapat dibatalkan.'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const attemptsOf = (student: ArcadeAssessmentReportStudent): ArcadeAssessmentAttempt[] => [...student.attempts, ...student.remedial.attempts]
+
+  return (
+    <div className="tr-page">
+      <a className="tr-back" href={arcadeReportPath()}>
+        <Icon name="arrowLeft" />
+        Semua paket Arcade
+      </a>
+
+      <header className="tr-report-heading">
+        <div>
+          <div className="tr-badges">
+            <span className="tr-badge">Arcade</span>
+            <span className="tr-badge">Asesmen</span>
+            <span className="tr-badge is-complete">v{report.pack.published_version ?? '—'}</span>
+          </div>
+          <h2>{report.pack.title}</h2>
+          <p>Laporan Asesmen · target ketuntasan {report.config.passing_score} · {ASSESSMENT_REVIEW_LABELS[report.config.review]}</p>
+        </div>
+        <div className="tr-heading-actions">
+          <button type="button" className="studio-button studio-button-primary" disabled={exporting} onClick={onExport}>
+            <Icon name="layers" />
+            {exporting ? 'Menyiapkan Excel…' : 'Unduh Excel (.xlsx)'}
+          </button>
+          <button type="button" className="studio-button" onClick={onRefresh}>
+            <Icon name="refresh" />
+            Perbarui data
+          </button>
+          <a className="studio-button" href={`/?view=studio&game=arcade&pack=cloud:${encodeURIComponent(report.pack.id)}`}>
+            Edit paket
+          </a>
+        </div>
+      </header>
+
+      {actionNotice && <p className="studio-notice" role="status">{actionNotice}</p>}
+      {(error || exportError) && <p className="studio-error" role="alert">{error || exportError}</p>}
+
+      <section className="tr-metrics ar-metrics" aria-label="Ringkasan Asesmen">
+        <article className="tr-accuracy">
+          <span>Total peserta</span>
+          <strong>{report.summary.participants.toLocaleString('id-ID')}</strong>
+          <p>{report.summary.not_started} belum mengerjakan · {report.summary.in_progress} berjalan</p>
+        </article>
+        <article>
+          <Icon name="check" />
+          <strong>{report.summary.passed.toLocaleString('id-ID')}</strong>
+          <span>Tuntas</span>
+        </article>
+        <article>
+          <Icon name="alert" />
+          <strong>{report.summary.failed.toLocaleString('id-ID')}</strong>
+          <span>Belum tuntas</span>
+        </article>
+        <article>
+          <Icon name="refresh" />
+          <strong>{report.summary.passed_remedial.toLocaleString('id-ID')}</strong>
+          <span>Tuntas lewat remedial</span>
+        </article>
+      </section>
+
+      <section className="studio-panel">
+        <div className="ar-filters">
+          <label>
+            <span>Cari siswa</span>
+            <input type="search" maxLength={120} value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Nama atau kelas…" />
+          </label>
+          <label>
+            <span>Kelas</span>
+            <select value={classFilter} onChange={(event) => setClassFilter(event.target.value)}>
+              <option value="">Semua kelas</option>
+              {report.classes.map((item) => <option key={item} value={item}>{item}</option>)}
+            </select>
+          </label>
+          <label>
+            <span>Status</span>
+            <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
+              <option value="all">Semua status</option>
+              {['not_started', 'in_progress', 'passed', 'failed', 'remedial_available', 'passed_remedial'].map((status) => <option key={status} value={status}>{ASSESSMENT_STATUS_LABELS[status] ?? status}</option>)}
+            </select>
+          </label>
+          <label>
+            <span>Percobaan</span>
+            <select value={attemptFilter} onChange={(event) => setAttemptFilter(event.target.value)}>
+              <option value="all">Semua</option>
+              <option value="none">Belum ada</option>
+              <option value="used">Sudah ada</option>
+              <option value="full">Kuota habis</option>
+            </select>
+          </label>
+        </div>
+      </section>
+
+      <section className="studio-panel">
+        <div className="tr-section-heading">
+          <div>
+            <h2>Rekap peserta ({students.length}/{report.students.length})</h2>
+            <p>Seluruh roster kelas terpilih, termasuk siswa yang belum mengerjakan. Nilai utama adalah rata-rata semua percobaan sah.</p>
+          </div>
+        </div>
+        {students.length === 0 ? (
+          <div className="tr-empty"><Icon name="users" /><h3>Tidak ada peserta yang cocok</h3><p>Ubah filter kelas atau status untuk melihat peserta lain.</p></div>
+        ) : (
+          <div className="tr-table-scroll" tabIndex={0} role="region" aria-label="Tabel rekap Asesmen">
+            <table className="tr-table">
+              <thead><tr><th scope="col">Nama &amp; Kelas</th><th scope="col">Status</th><th scope="col">Nilai Akhir</th><th scope="col">Percobaan</th><th scope="col">Remedial</th><th scope="col">Tindakan</th></tr></thead>
+              <tbody>
+                {students.map((student) => (
+                  <tr key={student.participant_id}>
+                    <th scope="row"><strong>{student.name}</strong><small>{student.class_name || 'Tanpa kelas'}</small></th>
+                    <td><span className={`am-assess-status ${student.status === 'passed' || student.status === 'passed_remedial' ? 'is-passed' : student.status === 'failed' ? 'is-failed' : student.status === 'remedial_available' ? 'is-remedial' : 'is-progress'}`}>{ASSESSMENT_STATUS_LABELS[student.status] ?? student.status}</span></td>
+                    <td><strong>{student.average?.toLocaleString('id-ID') ?? '—'}</strong><small className="ar-cell-sub">Target {student.passing_score} · awal {student.first_score ?? '—'}</small></td>
+                    <td><span className="ar-attempts-pill">{student.used_attempts}{student.max_attempts != null ? `/${student.max_attempts}` : ''}×</span>{student.extended_until && <small className="ar-cell-sub">Susulan s.d. {formatScheduleDate(student.extended_until, true)}</small>}</td>
+                    <td>{student.remedial.assigned ? <><strong>{student.remedial.score ?? '—'}</strong><small className="ar-cell-sub">{student.remedial.attempts.length ? 'Sudah dikerjakan' : 'Ditugaskan'}</small></> : <span className="ar-cell-sub">Belum</span>}</td>
+                    <td>
+                      <div className="ar-row-actions">
+                        <button type="button" className="studio-button" onClick={() => setSelected(student)}>Rincian</button>
+                        {student.can_assign_remedial && <button type="button" className="studio-button studio-button-primary" onClick={() => openRemedial(student)}>Buka Remedial</button>}
+                        {student.can_extend && <button type="button" className="studio-button" onClick={() => { setError(''); setExtraAttempts(1); setExtendHours(24); setClearExtension(false); setExtensionTarget(student) }}>Susulan</button>}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      {selected && <GameDialog title={`Rincian ${selected.name}`} onClose={() => setSelected(null)}>
+        <div className="am-assess-detail">
+          <p><strong>{selected.class_name || 'Tanpa kelas'}</strong> · {ASSESSMENT_STATUS_LABELS[selected.status] ?? selected.status} · nilai akhir {selected.average?.toLocaleString('id-ID') ?? '—'} / target {selected.passing_score}</p>
+          <p>Percobaan utama {selected.used_attempts}{selected.max_attempts != null ? `/${selected.max_attempts}` : ''} · sisa {selected.remaining_attempts ?? 'tanpa batas'}{selected.extended_until ? ` · susulan sampai ${formatScheduleDate(selected.extended_until, true)}` : ''}</p>
+          {attemptsOf(selected).length === 0 ? <p>Belum ada percobaan.</p> : <ol className="am-round-list">{attemptsOf(selected).map((attempt) => {
+            const canExcuse = !attempt.excused && ['finished', 'expired', 'abandoned'].includes(attempt.phase)
+            return <li key={attempt.id}>
+              <span className="am-number">{attempt.kind === 'remedial' ? 'R' : attempt.number}</span>
+              <div>
+                <strong>{attempt.score}/100 · {attempt.correct_count}/{attempt.questions_total} benar</strong>
+                <p>{attempt.phase} · {attempt.active_ms ? formatActiveTime(attempt.active_ms, true) : '—'}{attempt.excused ? ' · bebas kuota' : ''}</p>
+              </div>
+              {attempt.excused ? <strong>Bebas kuota</strong> : canExcuse ? <button type="button" className="studio-button" disabled={busy} onClick={() => { setExcuseTarget({ student: selected, attempt }); setExcuseNote(''); setError(''); setSelected(null) }}>Batalkan</button> : <strong>{attempt.review_available ? 'Pembahasan tersedia' : 'Terkunci'}</strong>}
+            </li>
+          })}</ol>}
+          {selected.remedial.assigned && <p>Remedial: {selected.remedial.attempts.length ? `nilai ${selected.remedial.score ?? '—'}` : 'ditugaskan'} · {selected.remedial.opens_at ? formatScheduleDate(selected.remedial.opens_at, true) : 'segera'} – {selected.remedial.closes_at ? formatScheduleDate(selected.remedial.closes_at, true) : 'tanpa tenggat'}{selected.remedial.note ? ` · ${selected.remedial.note}` : ''}</p>}
+        </div>
+      </GameDialog>}
+
+      {remedialTarget && <GameDialog title={`Buka remedial · ${remedialTarget.name}`} onClose={() => setRemedialTarget(null)}>
+        <div className="am-assess-dialog">
+          <p>Nilai utama {remedialTarget.average?.toLocaleString('id-ID') ?? '—'} di bawah target {remedialTarget.passing_score}. Remedial memakai satu kesempatan dan nilainya terpisah dari rata-rata utama.</p>
+          <div className="studio-field"><label htmlFor="assessment-remedial-version">Versi soal remedial</label>{report.pack.versions?.length ? <select id="assessment-remedial-version" value={remedialVersion} onChange={(event) => setRemedialVersion(Number(event.target.value))}>{report.pack.versions.map((version) => <option key={version.number} value={version.number}>Versi {version.number} · {version.questions_count} soal{version.number === report.pack.published_version ? ' (terbit)' : ''}</option>)}</select> : <input id="assessment-remedial-version" type="number" min={1} value={remedialVersion} onChange={(event) => setRemedialVersion(event.target.valueAsNumber)} />}</div>
+          <div className="studio-field-row">
+            <div className="studio-field"><label htmlFor="assessment-remedial-opens">Dibuka</label><input id="assessment-remedial-opens" type="datetime-local" value={remedialOpens} onChange={(event) => setRemedialOpens(event.target.value)} /></div>
+            <div className="studio-field"><label htmlFor="assessment-remedial-closes">Ditutup</label><input id="assessment-remedial-closes" type="datetime-local" value={remedialCloses} onChange={(event) => setRemedialCloses(event.target.value)} /></div>
+          </div>
+          <div className="studio-field"><label htmlFor="assessment-remedial-note">Catatan untuk siswa (opsional)</label><input id="assessment-remedial-note" maxLength={240} value={remedialNote} onChange={(event) => setRemedialNote(event.target.value)} /></div>
+          <div className="ar-row-actions">
+            <button type="button" className="studio-button" disabled={busy} onClick={() => setRemedialTarget(null)}>Batal</button>
+            <button type="button" className="studio-button studio-button-primary" disabled={busy} onClick={() => { void submitRemedial() }}>{busy ? 'Menyimpan…' : 'Buka remedial'}</button>
+          </div>
+        </div>
+      </GameDialog>}
+
+      {extensionTarget && <GameDialog title={`Susulan · ${extensionTarget.name}`} onClose={() => setExtensionTarget(null)}>
+        <div className="am-assess-dialog">
+          <p>Tambah kesempatan utama atau perpanjang waktu akses. Hasil sah sebelumnya tetap masuk rata-rata.</p>
+          <div className="studio-field"><label htmlFor="assessment-extension-attempts">Tambah kesempatan</label><input id="assessment-extension-attempts" type="number" min={0} max={20} value={extraAttempts} onChange={(event) => setExtraAttempts(event.target.valueAsNumber)} /></div>
+          <div className="studio-field"><label htmlFor="assessment-extension-hours">Perpanjang akses (jam)</label><input id="assessment-extension-hours" type="number" min={1} max={720} disabled={clearExtension} value={extendHours} onChange={(event) => setExtendHours(event.target.valueAsNumber)} /></div>
+          <label><input type="checkbox" checked={clearExtension} onChange={(event) => setClearExtension(event.target.checked)} />Hapus perpanjangan waktu</label>
+          <div className="ar-row-actions">
+            <button type="button" className="studio-button" disabled={busy} onClick={() => setExtensionTarget(null)}>Batal</button>
+            <button type="button" className="studio-button studio-button-primary" disabled={busy} onClick={() => { void submitExtension() }}>{busy ? 'Menyimpan…' : 'Simpan susulan'}</button>
+          </div>
+        </div>
+      </GameDialog>}
+
+      {excuseTarget && <GameDialog title={`Batalkan percobaan · ${excuseTarget.student.name}`} onClose={() => setExcuseTarget(null)}>
+        <div className="am-assess-dialog">
+          <p>Percobaan {excuseTarget.attempt.kind === 'remedial' ? 'remedial' : `utama ${excuseTarget.attempt.number}`} bernilai <strong>{excuseTarget.attempt.score}/100</strong> akan dibatalkan. Satu kuota dikembalikan, kontribusinya dihapus dari rata-rata dan Papan Rekor, dan siswa dapat mencoba lagi.</p>
+          <div className="studio-field">
+            <label htmlFor="assessment-excuse-note">Alasan pemulihan (wajib)</label>
+            <textarea id="assessment-excuse-note" rows={3} maxLength={240} value={excuseNote} onChange={(event) => setExcuseNote(event.target.value)} placeholder="Contoh: koneksi terputus di lab sekolah" />
+          </div>
+          <div className="ar-row-actions">
+            <button type="button" className="studio-button" disabled={busy} onClick={() => setExcuseTarget(null)}>Batal</button>
+            <button type="button" className="studio-button studio-button-primary" disabled={busy || !excuseNote.trim()} onClick={() => { void submitExcuse() }}>{busy ? 'Menyimpan…' : 'Batalkan & kembalikan kuota'}</button>
+          </div>
+        </div>
+      </GameDialog>}
     </div>
   )
 }
