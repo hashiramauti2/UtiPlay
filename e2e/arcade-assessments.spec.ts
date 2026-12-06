@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { mockUi } from './fixtures/studio'
-import { addArcadeQuestion, closeArcadeFlow, openArcadeFlow } from './fixtures/arcade-editor'
+import { closeArcadeFlow, openArcadeFlow } from './fixtures/arcade-editor'
 
 const API = process.env.E2E_PLAY_API_BASE_URL || 'http://127.0.0.1:8010'
 const packId = 'asesmen-sumpah-pemuda'
@@ -172,7 +172,8 @@ async function mockDirectoryRoster(page: Page) {
   })
 }
 
-async function setupRun(page: Page, options: { identity?: unknown; snapshot: () => unknown; failStart?: boolean } = { snapshot: readySnapshot }) {  await mockUi(page)
+async function setupRun(page: Page, options: { identity?: unknown; snapshot: () => unknown; failStart?: boolean } = { snapshot: readySnapshot }) {
+  await mockUi(page)
   const actions: string[] = []
   let current = options.snapshot()
   await page.route(API + '/api/v1/utiplay/arcade/**', async (route) => {
@@ -212,6 +213,17 @@ test('Unmapped UtiClass identity is blocked before any assessment is shown', asy
   await expect(page.getByRole('heading', { name: 'Identitas belum terpetakan', exact: true })).toBeVisible({ timeout: 20000 })
   await expect(page.locator('.am-assess-card')).toHaveCount(0)
   await expect(page.getByText('Akun belum cocok dengan satu siswa Direktori Utiverse.')).toBeVisible()
+})
+
+test('A non-UtiClass session is prompted to sign in through UtiClass', async ({ page }) => {
+  await setupRun(page, {
+    identity: { ...identity, status: 'not_uticlass', message: 'Asesmen hanya dapat dibuka lewat login UtiClass.' },
+    snapshot: readySnapshot,
+  })
+  await page.goto('/?game=arcade&view=assessments')
+  await expect(page.getByRole('heading', { name: 'Masuk lewat UtiClass', exact: true })).toBeVisible({ timeout: 20000 })
+  await expect(page.locator('.am-assess-card')).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Masuk UtiClass', exact: true })).toBeVisible()
 })
 
 test('Assessment pre-start dialog explains the average and only starts after the countdown', async ({ page }) => {

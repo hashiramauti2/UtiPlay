@@ -1314,6 +1314,7 @@ function ArcadeAssessmentReportDetail({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [remedialVersion, setRemedialVersion] = useState(report.pack.published_version ?? report.pack.versions?.[0]?.number ?? 1)
+  const [remedialPack, setRemedialPack] = useState('')
   const [remedialOpens, setRemedialOpens] = useState(() => toLocalDateTimeInput(new Date().toISOString()) ?? '')
   const [remedialCloses, setRemedialCloses] = useState(() => toLocalDateTimeInput(new Date(Date.now() + 7 * 86400000).toISOString()) ?? '')
   const [remedialNote, setRemedialNote] = useState('')
@@ -1336,6 +1337,7 @@ function ArcadeAssessmentReportDetail({
 
   const openRemedial = (student: ArcadeAssessmentReportStudent) => {
     setError('')
+    setRemedialPack('')
     setRemedialVersion(report.pack.published_version ?? report.pack.versions?.[0]?.number ?? 1)
     setRemedialOpens(toLocalDateTimeInput(new Date().toISOString()) ?? '')
     setRemedialCloses(toLocalDateTimeInput(new Date(Date.now() + 7 * 86400000).toISOString()) ?? '')
@@ -1349,7 +1351,8 @@ function ArcadeAssessmentReportDetail({
     setError('')
     try {
       await arcadeApi.assignRemedial(packId, remedialTarget.participant_id, {
-        version: remedialVersion,
+        ...(remedialPack ? { source_pack_id: remedialPack } : {}),
+        ...(remedialPack ? {} : { version: remedialVersion }),
         opens_at: fromLocalDateTimeInput(remedialOpens),
         closes_at: fromLocalDateTimeInput(remedialCloses),
         note: remedialNote.trim() || null,
@@ -1554,8 +1557,14 @@ function ArcadeAssessmentReportDetail({
 
       {remedialTarget && <GameDialog title={`Buka remedial · ${remedialTarget.name}`} onClose={() => setRemedialTarget(null)}>
         <div className="am-assess-dialog">
-          <p>Nilai utama {remedialTarget.average?.toLocaleString('id-ID') ?? '—'} di bawah target {remedialTarget.passing_score}. Remedial memakai satu kesempatan dan nilainya terpisah dari rata-rata utama.</p>
-          <div className="studio-field"><label htmlFor="assessment-remedial-version">Versi soal remedial</label>{report.pack.versions?.length ? <select id="assessment-remedial-version" value={remedialVersion} onChange={(event) => setRemedialVersion(Number(event.target.value))}>{report.pack.versions.map((version) => <option key={version.number} value={version.number}>Versi {version.number} · {version.questions_count} soal{version.number === report.pack.published_version ? ' (terbit)' : ''}</option>)}</select> : <input id="assessment-remedial-version" type="number" min={1} value={remedialVersion} onChange={(event) => setRemedialVersion(event.target.valueAsNumber)} />}</div>
+          <p>Nilai utama {remedialTarget.average?.toLocaleString('id-ID') ?? '—'} di bawah target {remedialTarget.passing_score}. Pilih set soal remedial yang berbeda dari set utama.</p>
+          <div className="studio-field"><label htmlFor="assessment-remedial-pack">Set soal remedial</label>
+            <select id="assessment-remedial-pack" value={remedialPack} onChange={(event) => setRemedialPack(event.target.value)}>
+              <option value="">Paket ini</option>
+              {(report.remedial_packs ?? []).map((pack) => <option key={pack.id} value={pack.id}>{pack.title}</option>)}
+            </select>
+          </div>
+          <div className="studio-field"><label htmlFor="assessment-remedial-version">Versi soal remedial</label>{remedialPack ? <input id="assessment-remedial-version" value={report.remedial_packs?.find((pack) => pack.id === remedialPack)?.published_version ?? ''} readOnly /> : report.pack.versions?.length ? <select id="assessment-remedial-version" value={remedialVersion} onChange={(event) => setRemedialVersion(Number(event.target.value))}>{report.pack.versions.map((version) => <option key={version.number} value={version.number}>Versi {version.number} · {version.questions_count} soal{version.number === report.pack.published_version ? ' (terbit)' : ''}</option>)}</select> : <input id="assessment-remedial-version" type="number" min={1} value={remedialVersion} onChange={(event) => setRemedialVersion(event.target.valueAsNumber)} />}</div>
           <div className="studio-field-row">
             <div className="studio-field"><label htmlFor="assessment-remedial-opens">Dibuka</label><input id="assessment-remedial-opens" type="datetime-local" value={remedialOpens} onChange={(event) => setRemedialOpens(event.target.value)} /></div>
             <div className="studio-field"><label htmlFor="assessment-remedial-closes">Ditutup</label><input id="assessment-remedial-closes" type="datetime-local" value={remedialCloses} onChange={(event) => setRemedialCloses(event.target.value)} /></div>

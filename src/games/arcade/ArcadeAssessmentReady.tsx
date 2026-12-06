@@ -7,8 +7,10 @@ import './arcade-assessment-ready.css'
 function averageExample(snapshot: ArcadeSnapshot): string | null {
   const access = snapshot.assessment
   if (!access || !access.attempts.length) return null
-  const scores = access.attempts.map((attempt) => attempt.score)
-  const next = Math.round(((scores.reduce((total, score) => total + score, 0) + 100) / (scores.length + 1)) * 10) / 10
+  const totalCorrect = access.attempts.reduce((sum, attempt) => sum + attempt.correct_count, 0)
+  const totalQuestions = access.attempts.reduce((sum, attempt) => sum + attempt.questions_total, 0)
+  if (totalQuestions === 0) return null
+  const next = Math.round((100 * (totalCorrect + totalQuestions) / (totalQuestions * 2)) * 10) / 10
   return `Kalau percobaan ini mendapat 100, rata-ratamu menjadi ${next.toLocaleString('id-ID')}.`
 }
 

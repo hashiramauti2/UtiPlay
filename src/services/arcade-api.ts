@@ -45,7 +45,7 @@ export type ArcadePlayerAccess = {
 export type ArcadeBankQuota = { bank_id: string; count: number }
 export type ArcadeBankSource = { id: string; title: string; subject: string; version: number; questions_count: number }
 export type ArcadeAssessmentIdentity = {
-  status: 'verified' | 'unmapped' | 'ambiguous' | 'not_in_directory' | 'not_uticlass' | 'inactive'
+  status: 'verified' | 'unmapped' | 'ambiguous' | 'not_in_directory' | 'not_uticlass' | 'not_student' | 'inactive'
   message: string
   school_id: string | null
   directory_student_id: string | null
@@ -173,6 +173,7 @@ export type ArcadeAssessmentReport = {
     versions?: { number: number; questions_count: number }[]
   }
   config: { passing_score: number; review: ArcadeAssessmentReview; classrooms: ArcadeAssessmentConfig['classrooms'] }
+  remedial_packs?: { id: string; title: string; published_version: number | null }[]
   classes: string[]
   students: ArcadeAssessmentReportStudent[]
   summary: {
@@ -492,7 +493,7 @@ export const arcadeApi = {
   },
   assessments: () => playApi.readArcade<Data<ArcadeAssessmentListResponse>>('/assessments').then((v) => v.data),
   assessment: (packId: string) => playApi.readArcade<Data<ArcadeAssessmentSummary>>('/assessments/' + pathId(packId)).then((v) => v.data),
-  assignRemedial: (packId: string, participantId: string, input: { version?: number; opens_at?: string | null; closes_at?: string | null; note?: string | null } = {}) =>
+  assignRemedial: (packId: string, participantId: string, input: { source_pack_id?: string | null; version?: number; opens_at?: string | null; closes_at?: string | null; note?: string | null } = {}) =>
     playApi.writeArcade<Data<ArcadeAssessmentReportStudent>>('/reports/' + pathId(packId) + '/participants/' + pathId(participantId) + '/remedial', input).then((v) => v.data),
   extendAssessmentParticipant: (packId: string, participantId: string, input: { extra_attempts_delta?: number; extended_until?: string | null; extend_hours?: number; clear_extension?: boolean }) =>
     playApi.writeArcade<Data<ArcadeAssessmentReportStudent>>('/reports/' + pathId(packId) + '/participants/' + pathId(participantId) + '/extension', input).then((v) => v.data),

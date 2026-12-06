@@ -103,6 +103,13 @@ export function ArcadeAssessments({ onBack, onHistory, onOpenRun }: { onBack: ()
         <p>{error}</p>
         <button type="button" className="studio-button" onClick={() => setAttempt((value) => value + 1)}>Coba lagi</button>
       </div>
+    ) : identity && (identity.status === 'not_uticlass' || identity.status === 'inactive') ? (
+      <section className="am-assess-gate">
+        <Icon name="shield" />
+        <h2>Masuk lewat UtiClass</h2>
+        <p>{identity.message || 'Asesmen hanya dapat dibuka lewat login UtiClass. Masuk kembali dengan akun UtiClass sekolahmu.'}</p>
+        <a className="am-launch-play" href={playLoginUrl()}>Masuk UtiClass<Icon name="arrowRight" /></a>
+      </section>
     ) : identity && identity.status !== 'verified' ? (
       <section className="am-assess-gate">
         <Icon name="alert" />
