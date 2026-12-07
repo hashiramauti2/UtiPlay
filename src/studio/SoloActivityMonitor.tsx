@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { fetchActivityMonitor, type ActivityMonitor, type ActivitySession } from '../services/presence-api'
+import { fetchActivityMonitor, type ActivityMonitor, type ActivitySession, type ActivityStatus } from '../services/presence-api'
 import { Icon } from '../ui/Icon'
 import { ConnectionBadge } from '../games/live-arena/LiveDiagnostics'
 import { eventLabel, idleLabel } from '../games/live-arena/live-connection-labels'
@@ -28,6 +28,15 @@ const FILTERS: Array<{ id: 'active' | 'recent' | 'all'; label: string }> = [
   { id: 'all', label: '24 jam' },
 ]
 
+type StatusFilter = 'all' | ActivityStatus
+
+const STATUS_LABEL: Record<ActivityStatus, string> = {
+  online: 'Terhubung',
+  idle: 'Lambat',
+  disconnected: 'Terputus',
+  ended: 'Selesai',
+}
+
 function nameOf(person: ActivitySession) {
   return person.name ?? 'Tanpa nama'
 }
@@ -49,6 +58,7 @@ function latencyClass(latency: number | null) {
 
 export function SoloActivityMonitor({ now }: { now: number }) {
   const [filter, setFilter] = useState<'active' | 'recent' | 'all'>('active')
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
   const [data, setData] = useState<ActivityMonitor | null>(null)
   const [error, setError] = useState('')
   const [lastOk, setLastOk] = useState<number | null>(null)
@@ -93,6 +103,21 @@ export function SoloActivityMonitor({ now }: { now: number }) {
   const healthy = lastOk !== null && now - lastOk < 12_000 && !error
   const summary = data?.summary
   const diagnosis = data?.diagnosis
+  const visibleSessions = data === null
+    ? []
+    : statusFilter === 'all'
+      ? data.sessions
+      : data.sessions.filter(person => person.status === statusFilter)
+  const stat = (id: StatusFilter, className: string, label: string, value: number | undefined) =>
+    <button
+      type="button"
+      className={'live-monitor-stat ' + className + (statusFilter === id ? ' is-selected' : '')}
+      aria-pressed={statusFilter === id}
+      aria-label={'Tampilkan ' + label.toLowerCase() + (statusFilter === id ? ' (klik lagi untuk semua)' : '')}
+      onClick={() => setStatusFilter(current => current === id ? 'all' : id)}
+    >
+      <span>{label}</span><strong>{value ?? '—'}</strong>
+    </button>
   return <section className="live-monitor-activity" aria-label="Monitor siswa yang bermain mandiri">
     <div className="live-monitor-toolbar">
       <nav className="live-monitor-filters" aria-label="Rentang aktivitas">
@@ -109,12 +134,12 @@ export function SoloActivityMonitor({ now }: { now: number }) {
     </p>}
     {error && <p className="live-monitor-banner is-error" role="alert">{error}</p>}
 
-    <div className="live-monitor-summary is-activity" aria-label="Ringkasan aktivitas">
-      <div className="live-monitor-stat is-rooms"><span>Sesi siswa</span><strong>{summary?.sessions ?? '—'}</strong></div>
-      <div className="live-monitor-stat is-online"><span>Terhubung</span><strong>{summary?.online ?? '—'}</strong></div>
-      <div className="live-monitor-stat is-idle"><span>Lambat</span><strong>{summary?.idle ?? '—'}</strong></div>
-      <div className="live-monitor-stat is-disconnected"><span>Terputus</span><strong>{summary?.disconnected ?? '—'}</strong></div>
-      <div className="live-monitor-stat"><span>Selesai</span><strong>{summary?.ended ?? '—'}</strong></div>
+    <div className="live-monitor-summary is-activity" role="group" aria-label="Ringkasan aktivitas — klik kartu untuk memfilter">
+      {stat('all', 'is-rooms', 'Sesi siswa', summary?.sessions)}
+      {stat('online', 'is-online', 'Terhubung', summary?.online)}
+      {stat('idle', 'is-idle', 'Lambat', summary?.idle)}
+      {stat('disconnected', 'is-disconnected', 'Terputus', summary?.disconnected)}
+      {stat('ended', '', 'Selesai', summary?.ended)}
     </div>
 
     <div className="live-monitor-diagnosis" role="list" aria-label="Penyebab gangguan 30 menit terakhir">
@@ -139,34 +164,41 @@ export function SoloActivityMonitor({ now }: { now: number }) {
     </section>}
 
     {data && data.sessions.length > 0 && <div className="live-monitor-session-list">
-      {data.sessions.map(person => <article key={person.id} className={'live-monitor-session is-' + person.status}>
-        <div className="live-monitor-session-person">
-          <strong>{nameOf(person)}</strong>
-          <small>{person.class_name ?? 'Tanpa kelas'}</small>
-        </div>
-        <div className="live-monitor-session-where">
-          <span>{GAME_LABEL[person.game] ?? person.game}{person.context ? ' · ' + person.context : ''}</span>
-          <small>{networkLabel(person)}</small>
-        </div>
-        <div className={'live-monitor-session-latency' + latencyClass(person.latency_ms)}>
-          <strong>{person.latency_ms == null ? '—' : person.latency_ms + ' ms'}</strong>
-          <small>latensi API</small>
-        </div>
-        <div className="live-monitor-session-state">
-          {person.status === 'ended'
-            ? <span className="live-monitor-ended">Sesi selesai</span>
-            : <ConnectionBadge connection={person.status} idleMs={person.idle_ms} />}
-          <small>
-            {person.error_count > 0
-              ? person.error_count + ' error API'
-              : person.online === false
-                ? 'Browser offline'
-                : person.visibility === 'hidden'
-                  ? 'Tab lain / layar mati'
-                  : idleLabel(person.idle_ms)}
-          </small>
-        </div>
-      </article>)}
+      <div className="live-monitor-session-heading">
+        <strong>{statusFilter === 'all' ? 'Semua siswa' : 'Siswa ' + STATUS_LABEL[statusFilter].toLowerCase()}</strong>
+        <span>{visibleSessions.length} dari {data.sessions.length} sesi</span>
+        {statusFilter !== 'all' && <button type="button" className="live-monitor-reset" onClick={() => setStatusFilter('all')}>Tampilkan semua</button>}
+      </div>
+      {visibleSessions.length === 0
+        ? <p className="live-monitor-state" role="status">Tidak ada siswa berstatus {statusFilter === 'all' ? 'ini' : STATUS_LABEL[statusFilter].toLowerCase()} saat ini.</p>
+        : visibleSessions.map(person => <article key={person.id} className={'live-monitor-session is-' + person.status}>
+          <div className="live-monitor-session-person">
+            <strong>{nameOf(person)}</strong>
+            <small>{person.class_name ?? 'Tanpa kelas'}</small>
+          </div>
+          <div className="live-monitor-session-where">
+            <span>{GAME_LABEL[person.game] ?? person.game}{person.context ? ' · ' + person.context : ''}</span>
+            <small>{networkLabel(person)}</small>
+          </div>
+          <div className={'live-monitor-session-latency' + latencyClass(person.latency_ms)}>
+            <strong>{person.latency_ms == null ? '—' : person.latency_ms + ' ms'}</strong>
+            <small>latensi API</small>
+          </div>
+          <div className="live-monitor-session-state">
+            {person.status === 'ended'
+              ? <span className="live-monitor-ended">Sesi selesai</span>
+              : <ConnectionBadge connection={person.status} idleMs={person.idle_ms} />}
+            <small>
+              {person.error_count > 0
+                ? person.error_count + ' error API'
+                : person.online === false
+                  ? 'Browser offline'
+                  : person.visibility === 'hidden'
+                    ? 'Tab lain / layar mati'
+                    : idleLabel(person.idle_ms)}
+            </small>
+          </div>
+        </article>)}
       <p className="live-monitor-refresh"><Icon name="refresh" />{lastOk ? 'Diperbarui ' + idleLabel(now - lastOk) : 'Memuat data…'}</p>
     </div>}
 

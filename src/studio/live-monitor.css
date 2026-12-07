@@ -1,6 +1,11 @@
 .live-monitor {
   --monitor-cyan: #53e3ff; --monitor-green: #7fffc8; --monitor-yellow: #ffdd8c; --monitor-red: #ff9a9a;
-  min-height: 100vh;
+  height: 100vh;
+  height: 100dvh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   padding: clamp(14px, 1.6vw, 28px) clamp(14px, 2vw, 36px) 48px;
   color: #eaf2ff;
   background:
@@ -36,6 +41,10 @@
 .live-monitor-stat { padding: 14px 18px; border: 1px solid #234a6c; border-radius: 16px; background: linear-gradient(145deg, #0d2037e6, #08162ae6); }
 .live-monitor-stat span { display: block; color: #9db6d4; font-size: .74rem; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; }
 .live-monitor-stat strong { display: block; margin-top: 4px; font-size: clamp(1.7rem, 3vw, 2.6rem); line-height: 1; font-variant-numeric: tabular-nums; }
+button.live-monitor-stat { font: inherit; color: inherit; text-align: left; cursor: pointer; transition: border-color .15s, box-shadow .15s, transform .15s; }
+button.live-monitor-stat:hover { border-color: #3d7fa8; }
+button.live-monitor-stat:active { transform: translateY(1px); }
+button.live-monitor-stat.is-selected { border-color: #63f6ff; box-shadow: 0 0 0 1px #63f6ff77 inset, 0 0 20px #53e3ff33; }
 .live-monitor-stat.is-rooms strong { color: var(--monitor-cyan); }
 .live-monitor-stat.is-online strong { color: var(--monitor-green); }
 .live-monitor-stat.is-idle strong { color: var(--monitor-yellow); }
@@ -145,6 +154,11 @@
 .live-monitor-hint strong { color: #d8ecff; }
 
 .live-monitor-session-list { display: flex; flex-direction: column; gap: 8px; }
+.live-monitor-session-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; padding: 4px 2px; }
+.live-monitor-session-heading strong { font-size: .95rem; font-weight: 900; }
+.live-monitor-session-heading > span { color: #8fa9c7; font-size: .78rem; font-weight: 700; }
+.live-monitor-reset { margin-left: auto; padding: 6px 12px; border: 1px solid #2b5578; border-radius: 999px; background: #0b1c30; color: #a9c2dd; font: inherit; font-size: .76rem; font-weight: 800; cursor: pointer; }
+.live-monitor-reset:hover { color: #e6f7ff; border-color: #3d7fa8; }
 .live-monitor-session { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.2fr) 96px 156px; align-items: center; gap: 10px 16px; padding: 12px 14px; border: 1px solid #234a6c; border-radius: 15px; background: linear-gradient(145deg, #0d2037e6, #08162ae6); }
 .live-monitor-session.is-disconnected { border-color: #ff9a9a4d; }
 .live-monitor-session.is-idle { border-color: #ffdd8c40; }
