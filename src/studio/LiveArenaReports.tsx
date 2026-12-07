@@ -162,6 +162,7 @@ function LiveReportList() {
             <h2>Riwayat Live Arena &amp; Battle</h2>
             <p>Lihat peserta, skor, dan pemenang dari sesi yang Anda host.</p>
           </div>
+          <a className="studio-button" href="/?view=monitor" target="_blank" rel="noopener"><Icon name="monitor" />Monitor kelas</a>
         </div>
 
         <form className="tr-filters" onSubmit={submit}>

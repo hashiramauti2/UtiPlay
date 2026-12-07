@@ -1,0 +1,44 @@
+.live-connection-badge {
+  display: inline-flex; align-items: center; gap: 6px; font-size: .72rem; font-weight: 800;
+  padding: 2px 8px 2px 6px; border-radius: 999px; white-space: nowrap;
+  border: 1px solid #64789e55; color: #c6d8f2; background: #152442aa;
+}
+.live-connection-badge i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; }
+.live-connection-badge.is-online { color: #7fffc8; border-color: #7fffc855; background: #0d3328aa; }
+.live-connection-badge.is-idle { color: #ffdd8c; border-color: #ffdd8c55; background: #3a2f14aa; }
+.live-connection-badge.is-disconnected { color: #ff9a9a; border-color: #ff9a9a66; background: #3c1616aa; }
+.live-connection-badge.is-unknown { color: #a9b8d4; border-color: #64789e55; background: #1a2744aa; }
+
+.live-diagnostics { display: grid; gap: 18px; min-width: min(680px, 82vw); }
+.live-diagnostics-note { color: #b9cce9; line-height: 1.55; font-size: .9rem; }
+.live-diagnostics-note strong { color: #eaf2ff; }
+.live-diagnostics-summary { display: flex; flex-wrap: wrap; gap: 8px; }
+.live-diagnostics-summary span { display: inline-flex; align-items: baseline; gap: 6px; padding: 6px 12px; border-radius: 999px; border: 1px solid #64789e55; background: #152442aa; font-size: .82rem; }
+.live-diagnostics-summary strong { font-size: 1rem; }
+.live-diagnostics-summary .is-online strong { color: #7fffc8; }
+.live-diagnostics-summary .is-idle strong { color: #ffdd8c; }
+.live-diagnostics-summary .is-disconnected strong { color: #ff9a9a; }
+.live-diagnostics-summary .is-unknown strong { color: #a9b8d4; }
+.live-diagnostics h3 { margin: 0 0 8px; font-size: .95rem; letter-spacing: .02em; }
+.live-diagnostics-table-wrap { overflow-x: auto; }
+.live-diagnostics-table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+.live-diagnostics-table th, .live-diagnostics-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #36527c66; vertical-align: middle; }
+.live-diagnostics-table th { color: #9fb5d6; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; font-size: .68rem; }
+.live-diagnostics-table tr.is-problem td { background: #ff5c5c12; }
+.live-diagnostics-events { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.live-diagnostics-events li { display: grid; gap: 2px; padding: 8px 10px; border-radius: 10px; background: #111d38aa; border-left: 3px solid #64789e; font-size: .82rem; }
+.live-diagnostics-events li.is-snapshot_failed, .live-diagnostics-events li.is-browser_offline, .live-diagnostics-events li.is-server_disconnect { border-left-color: #ff7d7d; background: #3a1616aa; }
+.live-diagnostics-events li.is-snapshot_recovered, .live-diagnostics-events li.is-browser_online, .live-diagnostics-events li.is-joined, .live-diagnostics-events li.is-rejoined { border-left-color: #7fffc8; }
+.live-diagnostics-events li.is-slow_snapshot { border-left-color: #ffdd8c; }
+.live-diagnostics-events strong { color: #eaf2ff; }
+.live-diagnostics-events span { color: #c6d8f2; }
+.live-diagnostics-events code { margin-left: 8px; padding: 1px 6px; border-radius: 5px; background: #0a1428cc; color: #9fe8ff; font-size: .72rem; }
+.live-diagnostics-events small { color: #8ba1c2; overflow-wrap: anywhere; }
+.live-diagnostics-button { display: inline-flex; align-items: center; gap: 6px; }
+
+@media (max-width: 640px) {
+  .live-diagnostics { min-width: 0; }
+  .live-active-header .live-diagnostics-label, .race-projector-actions .live-diagnostics-label { display: none; }
+  .live-diagnostics-table th:nth-child(4), .live-diagnostics-table td:nth-child(4),
+  .live-diagnostics-table th:nth-child(5), .live-diagnostics-table td:nth-child(5) { display: none; }
+}

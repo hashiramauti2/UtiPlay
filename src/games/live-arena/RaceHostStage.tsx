@@ -5,6 +5,7 @@ import { GameDialog } from '../shared/GameDialog'
 import type { useGameFullscreen } from '../shared/use-game-fullscreen'
 import { RACE_PROJECTOR_SCENE } from './game-definition'
 import { LiveProjector } from './LiveProjector'
+import { LiveDiagnosticsButton } from './LiveDiagnostics'
 import { RaceProjectorGlyph } from './RaceProjectorGlyph'
 import { RaceLeaderboard, RacePodium } from './RaceLeaderboard'
 import './race-arena-theme.css'
@@ -45,6 +46,7 @@ export function RaceHostStage({ snapshot, remaining, connected, disabled, fullsc
     className={(running ? 'race-projector-playing' : finished ? 'race-projector-results race-arena-theme' : '') + (sceneReady ? ' race-scene-ready' : '')}
     invite={countdown || running ? { pin: snapshot.pin, qr, url: joinUrl, rejoin: true } : undefined}
     titleIcon={running && <Icon className="race-controller-icon" name="game" />}
+    headerActions={<LiveDiagnosticsButton roomId={snapshot.id} label="Koneksi" />}
     message={<>{!connected && <p className="race-stale" role="status"><Icon name="alert" />Tampilan sesi terakhir tetap terlihat.</p>}{message}</>}
     footer={<>
       {running && <button type="button" className="ui-button race-end-button" disabled={disabled} onClick={onEnd}><RaceProjectorGlyph name="finish-flag" />Akhiri sesi</button>}

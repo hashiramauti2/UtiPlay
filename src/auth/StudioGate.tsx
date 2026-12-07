@@ -7,9 +7,10 @@ import { StudioAccessDialog } from './StudioAccessDialog'
 import { canOpenStudio } from './studio-access'
 
 const StudioPage = lazy(() => import('../studio/StudioPage').then((module) => ({ default: module.StudioPage })))
+const LiveMonitorPage = lazy(() => import('../studio/LiveMonitorPage').then((module) => ({ default: module.LiveMonitorPage })))
 type State = { status: 'loading' | 'guest' | 'unavailable' } | { status: 'ready'; session: PlaySession }
 
-export function StudioGate() {
+export function StudioGate({ monitor = false }: { monitor?: boolean }) {
   const [state, setState] = useState<State>({ status: 'loading' })
   const { leavePage } = useUi()
   useEffect(() => {
@@ -23,7 +24,9 @@ export function StudioGate() {
   }, [leavePage])
 
   if (state.status === 'loading') return <PageLoading />
-  if (state.status === 'ready') return <Suspense fallback={<PageLoading />}><StudioPage session={state.session} /></Suspense>
+  if (state.status === 'ready') return <Suspense fallback={<PageLoading />}>{monitor
+    ? <LiveMonitorPage session={state.session} />
+    : <StudioPage session={state.session} />}</Suspense>
   return <>
     <LandingPage unknownGame={null} />
     <StudioAccessDialog destination={`${window.location.pathname}${window.location.search}`} unavailable={state.status === 'unavailable'} onClose={() => leavePage('/', true)} />

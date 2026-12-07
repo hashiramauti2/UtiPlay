@@ -18,6 +18,7 @@ export function StudioNavigation({ section, game, onNavigate, compact = false }:
       <button type="button" aria-current={section === 'dashboard' ? 'page' : undefined} onClick={() => go('dashboard')}><Icon name="grid" />Dashboard</button>
       <button type="button" aria-current={section === 'games' && game === 'question-bank' ? 'page' : undefined} onClick={() => go('games', 'question-bank')}><Icon name={catalog?.games['live-tournament'].available ? 'layers' : 'lock'} />Bank Soal</button>
       <button type="button" aria-current={section === 'reports' ? 'page' : undefined} onClick={() => go('reports')}><Icon name="trophy" />Laporan</button>
+      <a className="studio-monitor-nav" href="/?view=monitor" target="_blank" rel="noopener"><Icon name="monitor" />Monitor Kelas<Icon name="arrowUpRight" /></a>
       <button type="button" className={section === 'games' && game !== 'question-bank' ? 'studio-nav-parent-active' : ''} aria-expanded={gamesOpen} aria-controls={mobile ? 'studio-mobile-games' : 'studio-sidebar-games'} onClick={() => setGamesOpen((open) => !open)}><Icon name="game" />Game<Icon name="chevronDown" className={gamesOpen ? 'studio-chevron-open' : ''} /></button>
       <div id={mobile ? 'studio-mobile-games' : 'studio-sidebar-games'} className="studio-nav-games" hidden={!gamesOpen}>
         <nav aria-label={mobile ? 'Pilih permainan seluler' : 'Pilih permainan'}>

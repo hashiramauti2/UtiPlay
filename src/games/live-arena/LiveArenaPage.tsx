@@ -17,6 +17,7 @@ import { useLiveRoom } from './use-live-room'
 import { RacePlayer } from './RacePlayer'
 import { RaceHostStage } from './RaceHostStage'
 import { LiveHostLobby, LiveStudentLobby } from './LiveRoomLobby'
+import { ConnectionBadge, LiveDiagnosticsButton } from './LiveDiagnostics'
 import { BattlePublicLobby } from './BattlePublicLobby'
 import { BattleGuide } from './BattleGuide'
 import { LiveArenaModePicker } from './LiveArenaModePicker'
@@ -301,6 +302,7 @@ function LiveRoom({ id, onEnter }: { id: string; onEnter: (room: LiveSnapshot) =
     {race && snapshot.status === 'active' && <section className="live-panel"><h2>Ranking sementara</h2><p role="status">Skormu tersimpan. Ranking akhir muncul saat semua selesai atau batas sesi tercapai. Sisa sesi: {Math.max(0, Math.ceil(((snapshot.deadline ?? room.serverNow(now)) - room.serverNow(now)) / 1000))} detik.</p><RaceRanking snapshot={snapshot} /></section>}
     {snapshot.status === 'finished' && <><ClassroomOutcome snapshot={snapshot} />{battle && <LiveResultBanner title={outcomeLabel} description={outcomeReason}><p className="live-result-tag">Battle casual · Tanpa rating</p></LiveResultBanner>}{!battle && !royale && !boss && <LiveResultBanner title={race ? 'Race tuntas!' : 'Sesi tuntas!'} description={host ? 'Skor, progres, dan jawaban kelas tersimpan di sesi ini.' : 'Lihat poin dan jawabanmu pada rekap sesi.'} />}<section className="live-panel"><h2>{boss ? 'Kontribusi kelas' : 'Podium sesi'}</h2><RaceRanking snapshot={snapshot} /></section><section className="live-panel"><h2>{host ? 'Rekap kelas' : 'Rekap jawabanmu'}</h2>{recap}</section></>}
     {battle && terminal && snapshot.participants.length === 2 && <section className="live-panel"><p>{outcomeReason}</p><button className="ui-button ui-button-primary" disabled={disabled} onClick={() => { void rematch() }}>Rematch</button><p>Pertandingan baru memakai paket dan aturan yang sama. Kedua pemain perlu siap kembali.</p></section>}
+    {host && <LiveDiagnosticsButton roomId={snapshot.id} label="Diagnostik koneksi" />}
     <a className="live-home" href={home}>Kembali ke {battle ? 'Battle' : 'Live Arena'}</a>
   </main></div>
   const question = snapshot.question
@@ -324,6 +326,7 @@ function LiveRoom({ id, onEnter }: { id: string; onEnter: (room: LiveSnapshot) =
       <span className="live-round-pill">{snapshot.round + 1} / {snapshot.count}</span>
       {!host && myParticipant && <strong className="live-score-pill"><Icon name="trophy" />{myParticipant.score.toLocaleString('id-ID')}<span> poin</span></strong>}
       <button className="ui-button live-fullscreen" aria-label={fullscreen.active ? 'Keluar layar penuh' : 'Layar penuh'} aria-pressed={fullscreen.active} disabled={fullscreen.pending} onClick={() => { void fullscreen.toggle() }}><Icon name={fullscreen.active ? 'minimize' : 'fullscreen'} /></button>
+      {host && <LiveDiagnosticsButton roomId={snapshot.id} label="Diagnostik" />}
     </header>
     <div className="live-hud">
       <strong className={`live-timer${urgentTimer ? ' is-urgent' : ''}`} aria-label="Sisa waktu"><Icon name="clock" />{snapshot.status === 'paused' ? 'Jeda' : snapshot.deadline ? Math.ceil(remaining / 1000) + ' dtk' : 'Terkunci'}</strong>
@@ -385,6 +388,7 @@ function BattleLobby({ snapshot, qr, joinUrl, ready, disabled, message, onContro
           <p className="battle-lobby-title">{snapshot.title}</p>
         </div>
         <div className="battle-lobby-head-actions">
+          {host && <LiveDiagnosticsButton roomId={snapshot.id} label="Koneksi" />}
           <BattleGuide />
           <a className="ui-button" href="/?game=battle"><Icon name="arrowLeft" />Kembali</a>
         </div>
@@ -465,13 +469,14 @@ function BattleDuelSlots({ snapshot }: { snapshot: LiveSnapshot }) {
       <span className="battle-slot-avatar" aria-hidden="true"><Icon name={person ? 'user' : 'users'} /></span>
       <strong>{person ? person.name : index ? 'Menunggu lawan' : 'Menunggu pemain'}{person?.is_me ? ' (Kamu)' : ''}</strong>
       <small>{person?.ready ? 'Siap' : person ? 'Belum siap' : 'Slot kosong'}</small>
+      {person && <ConnectionBadge connection={person.connection} idleMs={person.idle_ms} />}
     </li>)}</ol>
     <span className="battle-versus" aria-hidden="true">VS</span>
   </div>
 }
 
 function ParticipantList({ snapshot }: { snapshot: LiveSnapshot }) {
-  return <ul className="live-participants" aria-label="Daftar peserta">{snapshot.participants.map(person => <li key={person.id}><strong>{person.name}{person.is_me ? ' (Kamu)' : ''}{snapshot.mode === 'battle-royale' ? ` · ${person.lives}/3 nyawa${person.eliminated ? ' · Latihan' : ''}` : ''}</strong><span>{snapshot.status !== 'lobby' && snapshot.mode === 'arcade-race' ? `${person.completed ?? 0}/${snapshot.count} soal · ${person.finished ? 'Selesai' : 'Bermain'}` : snapshot.status === 'lobby' ? (snapshot.mode === 'battle-private' || snapshot.mode === 'battle-public') ? person.ready ? 'Siap' : 'Belum siap' : 'Siap bermain' : person.answered ? 'Sudah menjawab' : 'Belum menjawab'}</span></li>)}</ul>
+  return <ul className="live-participants" aria-label="Daftar peserta">{snapshot.participants.map(person => <li key={person.id}><strong>{person.name}{person.is_me ? ' (Kamu)' : ''}{snapshot.mode === 'battle-royale' ? ` · ${person.lives}/3 nyawa${person.eliminated ? ' · Latihan' : ''}` : ''}</strong><span>{snapshot.status !== 'lobby' && snapshot.mode === 'arcade-race' ? `${person.completed ?? 0}/${snapshot.count} soal · ${person.finished ? 'Selesai' : 'Bermain'}` : snapshot.status === 'lobby' ? (snapshot.mode === 'battle-private' || snapshot.mode === 'battle-public') ? person.ready ? 'Siap' : 'Belum siap' : 'Siap bermain' : person.answered ? 'Sudah menjawab' : 'Belum menjawab'}</span>{snapshot.role === 'host' && <ConnectionBadge connection={person.connection} idleMs={person.idle_ms} />}</li>)}</ul>
 }
 
 function RaceRanking({ snapshot }: { snapshot: LiveSnapshot }) {

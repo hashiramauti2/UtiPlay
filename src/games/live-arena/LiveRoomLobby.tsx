@@ -7,6 +7,7 @@ import { GameViewport } from '../shared/GameViewport'
 import type { useGameFullscreen } from '../shared/use-game-fullscreen'
 import { CLASSROOM_RULES, LIVE_MODE_LABELS, RACE_PROJECTOR_SCENE, type LiveArenaMode } from './game-definition'
 import { LiveProjector } from './LiveProjector'
+import { ConnectionBadge, LiveDiagnosticsButton } from './LiveDiagnostics'
 import { RaceProjectorGlyph } from './RaceProjectorGlyph'
 import './live-room-lobby.css'
 import './race-arena-theme.css'
@@ -17,10 +18,10 @@ const modeIcons: Record<LiveArenaMode, IconName> = {
   'arcade-race': 'rocket', 'battle-royale': 'crown', 'boss-raid': 'shield', 'live-quiz': 'monitor',
 }
 
-function LobbyRoster({ participants }: { participants: LiveSnapshot['participants'] }) {
+function LobbyRoster({ participants, showConnection = false }: { participants: LiveSnapshot['participants']; showConnection?: boolean }) {
   if (!participants.length) return <p className="live-lobby-empty">Menunggu peserta bergabung…</p>
   return <ul className="live-lobby-roster" aria-label="Daftar peserta">
-    {participants.map(player => <li key={player.id}><Icon name="check" /><span>{player.name}{player.is_me ? ' (Kamu)' : ''}</span></li>)}
+    {participants.map(player => <li key={player.id}><Icon name="check" /><span>{player.name}{player.is_me ? ' (Kamu)' : ''}</span>{showConnection && <ConnectionBadge connection={player.connection} idleMs={player.idle_ms} />}</li>)}
   </ul>
 }
 
@@ -54,7 +55,7 @@ export function LiveHostLobby({ snapshot, mode, connected, message, disabled, fu
   const participantCount = snapshot.participants.length
   const minimum = mode === 'battle-royale' ? 2 : 1
   return <LiveProjector mode={label} title={snapshot.title} fullscreen={fullscreen} className={'live-host-lobby' + (isRace ? ' race-arena-theme' : '')}
-    invite={{ pin: snapshot.pin, qr, url: joinUrl }} headerActions={<LobbyRules compact mode={mode} duration={snapshot.race_seconds} />}
+    invite={{ pin: snapshot.pin, qr, url: joinUrl }} headerActions={<><LobbyRules compact mode={mode} duration={snapshot.race_seconds} /><LiveDiagnosticsButton roomId={snapshot.id} label="Koneksi" /></>}
     message={<>{!connected && <p className="race-stale" role="status"><Icon name="alert" />Daftar peserta terakhir tetap terlihat.</p>}{message}</>}
     footer={<>
       {participantCount < minimum && <p className="live-lobby-start-note">Minimal {minimum} peserta untuk mulai</p>}
@@ -74,7 +75,7 @@ export function LiveHostLobby({ snapshot, mode, connected, message, disabled, fu
       <section className="live-host-lobby-players" aria-labelledby="live-host-lobby-players">
         <h2 id="live-host-lobby-players">{isRace ? <RaceProjectorGlyph name="players" /> : <Icon name="users" />}Peserta ({participantCount}/{snapshot.capacity})</h2>
         {isRace && <progress className="race-lobby-capacity" aria-hidden="true" value={participantCount} max={snapshot.capacity} />}
-        <div className="live-lobby-roster-scroll arcade-scrollbar" tabIndex={participantCount ? 0 : undefined}><LobbyRoster participants={snapshot.participants} /></div>
+        <div className="live-lobby-roster-scroll arcade-scrollbar" tabIndex={participantCount ? 0 : undefined}><LobbyRoster participants={snapshot.participants} showConnection /></div>
       </section>
     </div>
   </LiveProjector>

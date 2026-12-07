@@ -6,7 +6,7 @@ import type { LiveRealtimeCredentials } from './live-realtime'
 export type LiveAction = 'start' | 'pause' | 'resume' | 'lock' | 'reveal' | 'next' | 'end' | 'cancel' | 'ready' | 'unready' | 'surrender' | 'leave'
 export type LiveChoice = number | boolean
 export type LiveQuestion = { title: string; type: 'multiple-choice' | 'true-false' | 'image-quiz'; prompt: string; seconds: number; options?: string[]; imageUrl?: string; imageAlt?: string; answer?: LiveChoice; explanation?: string }
-export type LiveParticipant = { id: string; name: string; score: number; answered: boolean; is_me: boolean; rank?: number; ready?: boolean; completed?: number; finished?: boolean; lives?: number; eliminated?: boolean; contribution?: number }
+export type LiveParticipant = { id: string; name: string; score: number; answered: boolean; is_me: boolean; rank?: number; ready?: boolean; completed?: number; finished?: boolean; lives?: number; eliminated?: boolean; contribution?: number; connected?: boolean; connection?: 'online' | 'idle' | 'disconnected' | 'unknown'; last_seen_ms?: number | null; idle_ms?: number | null }
 export type LiveSnapshot = {
   id: string; pin: string; mode: 'live-quiz' | 'battle-private' | 'battle-public' | 'arcade-race' | 'battle-royale' | 'boss-raid'; ruleset: string; title: string; role: 'host' | 'participant'
   class_state?: { settled_round: number; target: number | null; damage: number } | null; practice_score?: number
@@ -16,6 +16,37 @@ export type LiveSnapshot = {
   round: number; count: number; sequence: number; server_now: number; deadline: number | null; remaining_ms: number | null; capacity: number
   question: LiveQuestion | null; participants: LiveParticipant[]; answered_count: number
   me: { id: string; answered: boolean; choice: LiveChoice | null; result: { choice: LiveChoice; correct: boolean; points: number; practice?: boolean; practice_points?: number } | null } | null
+}
+export type LiveTelemetryEvent = {
+  event: 'snapshot_failed' | 'snapshot_recovered' | 'browser_offline' | 'browser_online' | 'page_hidden' | 'page_visible'
+  reason?: string
+  status_code?: number
+  latency_ms?: number
+  online?: boolean
+  visibility?: string
+  connection_type?: string
+  detail?: Record<string, string | number | boolean | null>
+}
+export type LiveConnectionDiagnostics = {
+  room: { id: string; mode: LiveSnapshot['mode']; status: LiveSnapshot['status']; sequence: number; server_now: number }
+  thresholds: { online_ms: number; disconnected_ms: number }
+  summary: { total: number; online: number; idle: number; disconnected: number; unknown: number; events: number }
+  participants: Array<{ id: string; name: string; class_name: string | null; score: number; ready: boolean; last_seen_ms: number | null; idle_ms: number | null; connected: boolean; connection: 'online' | 'idle' | 'disconnected' | 'unknown' }>
+  events: Array<{ id: number; event: string; reason: string | null; status_code: number | null; latency_ms: number | null; online: boolean | null; visibility: string | null; connection_type: string | null; detail: Record<string, unknown> | null; created_at: string | null; age_ms: number | null; participant: { id: string; name: string | null } | null }>
+}
+export type LiveMonitorParticipant = { id: string; name: string; class_name: string | null; score: number; ready: boolean; last_seen_ms: number | null; idle_ms: number | null; connected: boolean; connection: 'online' | 'idle' | 'disconnected' | 'unknown' }
+export type LiveMonitorEvent = { id: number; event: string; reason: string | null; status_code: number | null; latency_ms: number | null; online: boolean | null; visibility: string | null; connection_type: string | null; detail: Record<string, unknown> | null; created_at: string | null; age_ms: number | null; participant: { id: string; name: string | null } | null }
+export type LiveMonitorRoom = {
+  id: string; pin: string; title: string; mode: LiveSnapshot['mode']; status: 'lobby' | 'countdown' | 'active' | 'paused' | 'finished' | 'cancelled' | 'expired'
+  is_live: boolean; round: number; sequence: number; capacity: number; host: string | null; created_at: string | null; finished_at: string | null
+  summary: { total: number; online: number; idle: number; disconnected: number; unknown: number }
+  problem_count: number; problems: LiveMonitorParticipant[]; participants: LiveMonitorParticipant[]; events: LiveMonitorEvent[]
+}
+export type LiveRoomMonitor = {
+  server_now: number; filter: 'active' | 'recent' | 'all'; thresholds: { online_ms: number; disconnected_ms: number }
+  summary: { rooms: number; total: number; online: number; idle: number; disconnected: number; unknown: number }
+  health: { ok: boolean; query_ms: number }
+  rooms: LiveMonitorRoom[]
 }
 export type MyRace = { id: string; title: string; status: 'countdown' | 'active' | 'finished' }
 export type LivePack = { id: string; title: string; version: number; visibility: string; is_locked?: boolean; count: number; compatible: boolean; unsupported: string[] }
@@ -71,6 +102,9 @@ export const liveApi = {
   create: (body: { pack_id: string; version: number; capacity: number; command_id: string; mode?: LiveSnapshot['mode']; race_seconds?: number; lobby_kind?: 'open' | 'queue'; match_level?: MatchLevel }) => playApi.writeLive<Data<LiveSnapshot>>('', { mode: 'live-quiz', ...body }).then(v => v.data),
   join: (pin: string, commandId: string) => playApi.writeLive<Data<LiveSnapshot>>('/join', { pin, command_id: commandId }).then(v => v.data),
   snapshot: (id: string, sequence?: number) => playApi.readLiveSnapshot<Data<LiveSnapshot>>(id, sequence).then(v => v?.data ?? null),
+  telemetry: (id: string, body: LiveTelemetryEvent) => playApi.writeLive<unknown>('/' + encodeURIComponent(id) + '/telemetry', body),
+  diagnostics: (id: string) => playApi.readLive<Data<LiveConnectionDiagnostics>>('/' + encodeURIComponent(id) + '/diagnostics').then(v => v.data),
+  monitor: (filter: 'active' | 'recent' | 'all') => playApi.readLive<Data<LiveRoomMonitor>>('/monitor?filter=' + filter).then(v => v.data),
   mutate: (id: string, body: LiveMutation) => playApi.writeLive<Data<LiveSnapshot>>('/' + encodeURIComponent(id) + ('action' in body ? '/commands' : '/answers'), body).then(v => v.data),
   results: (id: string) => playApi.readLive<Data<LiveResults>>('/' + encodeURIComponent(id) + '/results').then(v => v.data),
   rematch: (id: string, commandId: string) => playApi.writeLive<Data<LiveSnapshot>>('/' + encodeURIComponent(id) + '/rematch', { command_id: commandId }).then(v => v.data),

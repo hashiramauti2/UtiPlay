@@ -60,6 +60,10 @@ function AppRoute() {
     return <StudioGate />
   }
 
+  if (view === 'monitor') {
+    return <StudioGate monitor />
+  }
+
   if (view === 'login') {
     return <LoginPage />
   }
