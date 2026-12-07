@@ -18,6 +18,7 @@ import { ArcadeTrainingTarget } from './ArcadeTrainingTarget'
 import { ArcadePlayLayout } from './ArcadePlayLayout'
 import { GameViewport } from '../shared/GameViewport'
 import { usePracticeNavigation } from './use-practice-navigation'
+import { useArcadePresence } from './use-arcade-presence'
 import { loadArcadeDrafts } from './drafts'
 import { ARCADE_PRACTICE_PACKS, ARCADE_TYPE_PRACTICES, isArcadePracticeSample, QUESTION_LABELS, practicePack, applyChallenge, createArcadeRun, instructions, nextArcadeRound, pauseArcade, remainingTime, resumeArcade, startArcadeRound, tickArcade, totalUnits, unitLabel, validateArcadePack, type ArcadePack, type ArcadeRun, type ChallengeCommand } from './engine'
 import { fireArcadeConfetti } from './arcade-fx'
@@ -116,6 +117,10 @@ function ArcadePage() {
   const approvedBack = useRef(false)
   const setPlaying = useCallback((value: boolean) => { playing.current = value }, [])
   const setPracticeBackGuard = useCallback((guard: ArcadeBackGuard | null) => { practiceBackGuard.current = guard }, [])
+  useArcadePresence(
+    route.assessments ? 'Asesmen' : route.practice ? 'Latihan mandiri' : route.run ? 'Sesi permainan' : 'Lobby',
+    route.run ? 'run' : route.practice ? 'practice' : route.assessments ? 'assessment' : 'lobby',
+  )
   const confirmBack = useCallback(() => practiceBackGuard.current?.() ?? confirm({
     title: 'Kembali ke lobby?',
     message: 'Progres tersimpan. Waktu soal tetap berjalan saat kamu meninggalkan putaran.',

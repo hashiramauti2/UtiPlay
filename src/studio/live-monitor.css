@@ -122,11 +122,61 @@
 .live-monitor-room-foot { display: flex; justify-content: space-between; gap: 10px; margin-top: auto; padding-top: 8px; border-top: 1px solid #1b3852; color: #7f97b4; font-size: .72rem; font-weight: 700; }
 .live-monitor-history-note { margin: 0; padding: 10px 12px; border-radius: 12px; background: #0a1a2ccc; color: #a9c2dd; font-size: .82rem; line-height: 1.5; }
 
+.live-monitor-tabs { display: flex; gap: 4px; margin: 16px 0 0; border-bottom: 1px solid #234a6c; }
+.live-monitor-tabs button { display: inline-flex; align-items: center; gap: 7px; padding: 10px 16px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: #9db6d4; font: inherit; font-size: .88rem; font-weight: 900; cursor: pointer; }
+.live-monitor-tabs button:hover { color: #e6f7ff; }
+.live-monitor-tabs button.is-active { color: #63f6ff; border-bottom-color: #63f6ff; }
+.live-monitor-tabs .ui-icon { width: 16px; height: 16px; }
+
+.live-monitor-activity { display: flex; flex-direction: column; gap: 14px; margin-top: 16px; }
+.live-monitor-summary.is-activity { margin: 0; }
+
+.live-monitor-diagnosis { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; }
+.live-monitor-diagnosis-chip { display: flex; align-items: baseline; gap: 6px; padding: 9px 12px; border: 1px solid #234a6c; border-radius: 13px; background: #0a1a2ccc; color: #9db6d4; font-size: .76rem; font-weight: 800; }
+.live-monitor-diagnosis-chip strong { font-size: 1.2rem; font-variant-numeric: tabular-nums; color: #b9cce9; }
+.live-monitor-diagnosis-chip.has-events.is-network, .live-monitor-diagnosis-chip.has-events.is-timeout, .live-monitor-diagnosis-chip.has-events.is-offline { color: #ffdd8c; border-color: #ffdd8c55; background: #3a2f14aa; }
+.live-monitor-diagnosis-chip.has-events.is-network strong, .live-monitor-diagnosis-chip.has-events.is-timeout strong, .live-monitor-diagnosis-chip.has-events.is-offline strong { color: #ffdd8c; }
+.live-monitor-diagnosis-chip.has-events.is-server, .live-monitor-diagnosis-chip.has-events.is-rate_limit { color: #ff9a9a; border-color: #ff9a9a66; background: #3c1616aa; }
+.live-monitor-diagnosis-chip.has-events.is-server strong, .live-monitor-diagnosis-chip.has-events.is-rate_limit strong { color: #ff9a9a; }
+.live-monitor-diagnosis-chip.has-events.is-auth, .live-monitor-diagnosis-chip.has-events.is-client { color: #b6c8ff; border-color: #8ba4ff66; background: #161f3caa; }
+
+.live-monitor-hint { display: flex; gap: 8px; margin: 0; padding: 10px 13px; border: 1px solid #234a6c; border-radius: 13px; background: #071528cc; color: #9db6d4; font-size: .78rem; line-height: 1.5; }
+.live-monitor-hint .ui-icon { flex: 0 0 auto; width: 16px; height: 16px; margin-top: 2px; color: #63f6ff; }
+.live-monitor-hint strong { color: #d8ecff; }
+
+.live-monitor-session-list { display: flex; flex-direction: column; gap: 8px; }
+.live-monitor-session { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.2fr) 96px 156px; align-items: center; gap: 10px 16px; padding: 12px 14px; border: 1px solid #234a6c; border-radius: 15px; background: linear-gradient(145deg, #0d2037e6, #08162ae6); }
+.live-monitor-session.is-disconnected { border-color: #ff9a9a4d; }
+.live-monitor-session.is-idle { border-color: #ffdd8c40; }
+.live-monitor-session-person strong { display: block; font-size: .95rem; font-weight: 900; overflow-wrap: anywhere; }
+.live-monitor-session-person small, .live-monitor-session-where small, .live-monitor-session-latency small, .live-monitor-session-state small { display: block; color: #8fa9c7; font-size: .72rem; font-weight: 700; }
+.live-monitor-session-where > span { display: block; font-weight: 800; font-size: .86rem; overflow-wrap: anywhere; }
+.live-monitor-session-latency strong { display: block; font-size: 1rem; font-variant-numeric: tabular-nums; }
+.live-monitor-session-latency.is-good strong { color: #7fffc8; }
+.live-monitor-session-latency.is-slow strong { color: #ffdd8c; }
+.live-monitor-session-latency.is-bad strong { color: #ff9a9a; }
+.live-monitor-session-state { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.live-monitor-ended { display: inline-flex; padding: 4px 9px; border-radius: 999px; border: 1px solid #36527c; background: #0b1c30; color: #a9c2dd; font-size: .72rem; font-weight: 800; }
+
+.live-monitor-activity-events { padding: 14px 16px; border: 1px solid #234a6c; border-radius: 16px; background: #08182bcc; }
+.live-monitor-activity-events h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: .95rem; }
+.live-monitor-activity-events h2 .ui-icon { width: 17px; height: 17px; color: #ffdd8c; }
+.live-monitor-activity-events h2 small { color: #7f97b4; font-size: .72rem; font-weight: 700; }
+.live-monitor-activity-events ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.live-monitor-activity-events li { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; padding: 6px 0; border-top: 1px solid #162f47; font-size: .78rem; color: #b9cce9; }
+.live-monitor-activity-events li:first-child { border-top: 0; }
+.live-monitor-activity-events li > span { min-width: 0; overflow-wrap: anywhere; }
+.live-monitor-activity-events code { display: block; margin-top: 2px; color: #8fa9c7; font-size: .72rem; font-family: ui-monospace, monospace; overflow-wrap: anywhere; }
+.live-monitor-activity-events li > small { flex: 0 0 auto; color: #7f97b4; font-size: .72rem; }
+.live-monitor-activity-events li.is-network, .live-monitor-activity-events li.is-timeout, .live-monitor-activity-events li.is-offline, .live-monitor-activity-events li.is-server { color: #ffb7b7; }
+
 @keyframes live-monitor-pulse { 50% { opacity: .35; } }
 
 @media (max-width: 860px) {
   .live-monitor-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .live-monitor-clock { display: none; }
+  .live-monitor-session { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .live-monitor-session-latency, .live-monitor-session-state { justify-self: start; }
 }
 @media (max-width: 560px) {
   .live-monitor { padding: 10px 10px 32px; }
@@ -136,6 +186,8 @@
   .live-monitor-stat { padding: 10px 12px; }
   .live-monitor-stat strong { font-size: 1.6rem; }
   .live-monitor-grid { grid-template-columns: minmax(0, 1fr); }
+  .live-monitor-tabs button { flex: 1; justify-content: center; }
+  .live-monitor-session { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) {
   .live-monitor-api.is-bad i { animation: none; }

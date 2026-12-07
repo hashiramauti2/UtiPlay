@@ -1,4 +1,5 @@
 import type { GameCatalog, GameStatus, ManagedGame } from '../games/game-visibility'
+import { classifyApiFailure, publishApiFailure } from './api-observer'
 
 type AccountProvider = 'uticlass' | 'google' | 'utiverse'
 
@@ -602,6 +603,19 @@ export class PlayApiClient {
     return this.request<T | null>(path + query, {}, true, timeout, 0)
   }
 
+  async reportPresence<T>(body: unknown): Promise<T> {
+    await this.ensureCsrf()
+    return this.request<T>('/api/v1/utiplay/activity', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'X-XSRF-TOKEN': this.csrfToken ?? '' },
+      body: JSON.stringify(body),
+    }, false, 6000, 0)
+  }
+
+  async readActivity<T>(path: string): Promise<T> {
+    return this.request<T>('/api/v1/utiplay/activity' + path)
+  }
+
   async writeLive<T>(path: string, body: unknown): Promise<T> {
     return this.mutate<T>('/api/v1/utiplay/rooms' + path, body, 'POST')
   }
@@ -739,6 +753,7 @@ export class PlayApiClient {
   ): Promise<T> {
     let attempt = 0
     let lastError: unknown
+    const requestStartedAt = performance.now()
 
     while (attempt <= retries) {
       if (attempt > 0) {
@@ -784,6 +799,7 @@ export class PlayApiClient {
 
         // Do not retry 4xx client/validation/auth errors
         if (error instanceof PlayApiError && (error.code === 'game_locked' || error.status >= 400 && error.status < 500)) {
+          this.reportFailure(path, error, attempt, requestStartedAt)
           throw error
         }
 
@@ -806,12 +822,32 @@ export class PlayApiClient {
     }
 
     if (lastError instanceof DOMException && lastError.name === 'AbortError') {
-      throw new PlayApiError(0, 'Koneksi lambat. Coba lagi dalam beberapa detik.', 'UTIPLAY_NETWORK_TIMEOUT')
+      const error = new PlayApiError(0, 'Koneksi lambat. Coba lagi dalam beberapa detik.', 'UTIPLAY_NETWORK_TIMEOUT')
+      this.reportFailure(path, error, attempt, requestStartedAt)
+      throw error
     }
     if (lastError instanceof PlayApiError) {
+      this.reportFailure(path, lastError, attempt, requestStartedAt)
       throw lastError
     }
-    throw new PlayApiError(0, 'Backend UtiPlay tidak dapat dijangkau. Periksa koneksi lalu coba lagi.', 'UTIPLAY_NETWORK_ERROR')
+    const error = new PlayApiError(0, 'Backend UtiPlay tidak dapat dijangkau. Periksa koneksi lalu coba lagi.', 'UTIPLAY_NETWORK_ERROR')
+    this.reportFailure(path, error, attempt, requestStartedAt)
+    throw error
+  }
+
+  private reportFailure(path: string, error: unknown, attempt: number, startedAt: number): void {
+    if (path.startsWith('/api/v1/utiplay/activity') || path.startsWith('/api/v1/auth/') || path.startsWith('/sanctum/')) return
+    const status = error instanceof PlayApiError && error.status > 0 ? error.status : null
+    const timedOut = error instanceof PlayApiError
+      ? error.code === 'UTIPLAY_NETWORK_TIMEOUT'
+      : error instanceof DOMException && error.name === 'AbortError'
+    publishApiFailure({
+      kind: classifyApiFailure(status, timedOut),
+      status,
+      endpoint: path.slice(0, 120),
+      latency_ms: Math.max(0, Math.round(performance.now() - startedAt)),
+      retry_count: Math.min(10, attempt),
+    })
   }
 }
 

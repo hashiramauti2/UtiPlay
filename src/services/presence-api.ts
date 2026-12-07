@@ -1,0 +1,91 @@
+import { playApi } from './play-api'
+
+export type ActivityStatus = 'online' | 'idle' | 'disconnected' | 'ended'
+export type ActivityFailureKind = 'network' | 'timeout' | 'server' | 'rate_limit' | 'auth' | 'client'
+
+export type ActivityFailure = {
+  kind: ActivityFailureKind
+  status: number | null
+  endpoint: string
+  latency_ms: number
+  retry_count: number
+}
+
+export type PresenceHeartbeat = {
+  session_key: string
+  game: string
+  context?: string | null
+  mode?: string | null
+  event?: 'start' | 'heartbeat' | 'browser_online' | 'page_hidden' | 'page_visible'
+  recovered?: boolean
+  latency_ms?: number | null
+  online?: boolean
+  visibility?: string | null
+  connection_type?: string | null
+  effective_type?: string | null
+  rtt_ms?: number | null
+  downlink_kbps?: number | null
+  failures?: ActivityFailure[]
+}
+
+export type ActivitySession = {
+  id: string
+  name: string | null
+  class_name: string | null
+  game: string
+  context: string | null
+  mode: string | null
+  status: ActivityStatus
+  idle_ms: number
+  latency_ms: number | null
+  online: boolean | null
+  visibility: string | null
+  connection_type: string | null
+  effective_type: string | null
+  rtt_ms: number | null
+  downlink_kbps: number | null
+  started_at: string | null
+  last_seen_at: string | null
+  ended_at: string | null
+  error_count: number
+}
+
+export type ActivityEvent = {
+  id: number
+  name: string | null
+  class_name: string | null
+  game: string
+  context: string | null
+  event: string
+  kind: string | null
+  reason: string | null
+  endpoint: string | null
+  status_code: number | null
+  latency_ms: number | null
+  retry_count: number | null
+  age_ms: number | null
+  created_at: string | null
+}
+
+export type ActivityMonitor = {
+  server_now: number
+  filter: 'active' | 'recent' | 'all'
+  thresholds: { online_ms: number; disconnected_ms: number }
+  summary: { sessions: number; online: number; idle: number; disconnected: number; ended: number }
+  diagnosis: Record<ActivityFailureKind | 'offline', number>
+  games: Array<{ game: string; sessions: number; online: number; idle: number; disconnected: number; ended: number }>
+  sessions: ActivitySession[]
+  events: ActivityEvent[]
+  health: { ok: boolean; query_ms: number }
+  migration_pending?: boolean
+}
+
+export async function sendPresence(body: PresenceHeartbeat) {
+  const payload = await playApi.reportPresence<{ data: { server_now: number; online_ms: number; disconnected_ms: number } }>(body)
+  return payload.data
+}
+
+export async function fetchActivityMonitor(filter: 'active' | 'recent' | 'all') {
+  const payload = await playApi.readActivity<{ data: ActivityMonitor }>('/monitor?filter=' + filter)
+  return payload.data
+}

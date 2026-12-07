@@ -5,6 +5,7 @@ import { Icon } from '../ui/Icon'
 import { useGameFullscreen } from '../games/shared/use-game-fullscreen'
 import { ConnectionBadge } from '../games/live-arena/LiveDiagnostics'
 import { eventLabel, idleLabel } from '../games/live-arena/live-connection-labels'
+import { SoloActivityMonitor } from './SoloActivityMonitor'
 import './live-monitor.css'
 
 const MODE_LABEL: Record<string, string> = {
@@ -109,6 +110,7 @@ function MonitorRoomCard({ room }: { room: LiveMonitorRoom }) {
 }
 
 export function LiveMonitorPage({ session }: { session: PlaySession }) {
+  const [tab, setTab] = useState<'arena' | 'activity'>('arena')
   const [filter, setFilter] = useState<'active' | 'recent' | 'all'>('active')
   const [data, setData] = useState<LiveRoomMonitor | null>(null)
   const [error, setError] = useState('')
@@ -122,6 +124,7 @@ export function LiveMonitorPage({ session }: { session: PlaySession }) {
   }, [])
 
   useEffect(() => {
+    if (tab !== 'arena') return
     let alive = true
     let running = false
     let timer: ReturnType<typeof setTimeout> | undefined
@@ -156,7 +159,7 @@ export function LiveMonitorPage({ session }: { session: PlaySession }) {
       clearTimeout(timer)
       document.removeEventListener('visibilitychange', visible)
     }
-  }, [filter])
+  }, [filter, tab])
 
   const apiHealthy = lastOk !== null && now - lastOk < 12_000 && !error
   const summary = data?.summary
@@ -164,14 +167,14 @@ export function LiveMonitorPage({ session }: { session: PlaySession }) {
     <header className="live-monitor-top">
       <div className="live-monitor-brand">
         <span aria-hidden="true"><Icon name="monitor" /></span>
-        <div><strong>Monitor Kelas</strong><small>Live Arena · {session.name}</small></div>
+        <div><strong>Monitor Kelas</strong><small>Live Arena + Arcade · {session.name}</small></div>
       </div>
       <div className="live-monitor-clock"><strong>{new Date(now).toLocaleTimeString('id-ID')}</strong><span>{new Date(now).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' })}</span></div>
       <div className="live-monitor-actions">
-        <span className={'live-monitor-api ' + (apiHealthy ? 'is-ok' : 'is-bad')} role="status">
+        {tab === 'arena' && <span className={'live-monitor-api ' + (apiHealthy ? 'is-ok' : 'is-bad')} role="status">
           <i aria-hidden="true" />{apiHealthy ? 'API terhubung' : lastOk ? 'Menyambung ulang…' : 'Menghubungkan…'}
           {data && <em>{data.health.query_ms} ms</em>}
-        </span>
+        </span>}
         <button className="ui-button" type="button" onClick={() => { void fullscreen.toggle() }} disabled={fullscreen.pending}>
           <Icon name={fullscreen.active ? 'minimize' : 'fullscreen'} />{fullscreen.active ? 'Keluar layar penuh' : 'Layar penuh'}
         </button>
@@ -179,6 +182,16 @@ export function LiveMonitorPage({ session }: { session: PlaySession }) {
       </div>
     </header>
 
+    <nav className="live-monitor-tabs" aria-label="Jenis monitor">
+      <button type="button" className={tab === 'arena' ? 'is-active' : ''} aria-pressed={tab === 'arena'} onClick={() => setTab('arena')}><Icon name="play" />Live Arena</button>
+      <button type="button" className={tab === 'activity' ? 'is-active' : ''} aria-pressed={tab === 'activity'} onClick={() => setTab('activity')}><Icon name="game" />Solo Arcade</button>
+    </nav>
+
+    {fullscreen.error && <p className="live-monitor-banner is-warning" role="alert">{fullscreen.error}</p>}
+
+    {tab === 'activity' && <SoloActivityMonitor now={now} />}
+
+    {tab === 'arena' && <>
     <section className="live-monitor-summary" aria-label="Ringkasan kelas">
       <div className="live-monitor-stat is-rooms"><span>Room dipantau</span><strong>{summary?.rooms ?? '—'}</strong></div>
       <div className="live-monitor-stat"><span>Peserta</span><strong>{summary?.total ?? '—'}</strong></div>
@@ -194,7 +207,6 @@ export function LiveMonitorPage({ session }: { session: PlaySession }) {
       <span className="live-monitor-refresh"><Icon name="refresh" />{lastOk ? 'Diperbarui ' + idleLabel(now - lastOk) : 'Memuat data…'}</span>
     </div>
 
-    {fullscreen.error && <p className="live-monitor-banner is-warning" role="alert">{fullscreen.error}</p>}
     {error && <p className="live-monitor-banner is-error" role="alert">{error}</p>}
 
     {!data && !error && <p className="live-monitor-state" role="status">Memuat monitor kelas…</p>}
@@ -208,5 +220,6 @@ export function LiveMonitorPage({ session }: { session: PlaySession }) {
     {data && data.rooms.length > 0 && <div className="live-monitor-grid">
       {data.rooms.map(room => <MonitorRoomCard key={room.id} room={room} />)}
     </div>}
+    </>}
   </div>
 }

@@ -1,0 +1,184 @@
+import { useEffect, useState } from 'react'
+import { fetchActivityMonitor, type ActivityMonitor, type ActivitySession } from '../services/presence-api'
+import { Icon } from '../ui/Icon'
+import { ConnectionBadge } from '../games/live-arena/LiveDiagnostics'
+import { eventLabel, idleLabel } from '../games/live-arena/live-connection-labels'
+
+const GAME_LABEL: Record<string, string> = {
+  arcade: 'Arcade',
+  'word-search': 'Cari Kata',
+  'duel-rasi-word-pull': 'Duel Rasi',
+  'pick-a-side-camera-quiz': 'Pick a Side',
+  'language-lab': 'Language Lab',
+}
+
+const KIND_LABEL: Record<string, string> = {
+  network: 'Jaringan putus',
+  timeout: 'Timeout',
+  server: 'Server error',
+  rate_limit: 'Rate limit',
+  auth: 'Sesi/login',
+  client: 'Error lain',
+  offline: 'Browser offline',
+}
+
+const FILTERS: Array<{ id: 'active' | 'recent' | 'all'; label: string }> = [
+  { id: 'active', label: 'Aktif sekarang' },
+  { id: 'recent', label: '1 jam terakhir' },
+  { id: 'all', label: '24 jam' },
+]
+
+function nameOf(person: ActivitySession) {
+  return person.name ?? 'Tanpa nama'
+}
+
+function networkLabel(person: ActivitySession) {
+  const parts: string[] = []
+  if (person.connection_type && person.connection_type !== 'unknown') parts.push(person.connection_type)
+  else if (person.effective_type) parts.push(person.effective_type)
+  if (person.rtt_ms != null) parts.push(person.rtt_ms + ' ms RTT')
+  return parts.join(' · ') || 'Tidak diketahui'
+}
+
+function latencyClass(latency: number | null) {
+  if (latency == null) return ''
+  if (latency >= 4_000) return ' is-bad'
+  if (latency >= 1_500) return ' is-slow'
+  return ' is-good'
+}
+
+export function SoloActivityMonitor({ now }: { now: number }) {
+  const [filter, setFilter] = useState<'active' | 'recent' | 'all'>('active')
+  const [data, setData] = useState<ActivityMonitor | null>(null)
+  const [error, setError] = useState('')
+  const [lastOk, setLastOk] = useState<number | null>(null)
+
+  useEffect(() => {
+    let alive = true
+    let running = false
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const load = async () => {
+      if (running) return
+      running = true
+      if (document.hidden) {
+        running = false
+        timer = setTimeout(() => { void load() }, 4_000)
+        return
+      }
+      try {
+        const value = await fetchActivityMonitor(filter)
+        if (!alive) return
+        setData(value)
+        setError('')
+        setLastOk(Date.now())
+      } catch {
+        if (alive) setError('API aktivitas tidak merespons. Data terakhir tetap ditampilkan; periksa jaringan atau server.')
+      } finally {
+        running = false
+        if (alive) timer = setTimeout(() => { void load() }, 4_000)
+      }
+    }
+    setData(null)
+    setError('')
+    void load()
+    const visible = () => { if (!document.hidden) { clearTimeout(timer); void load() } }
+    document.addEventListener('visibilitychange', visible)
+    return () => {
+      alive = false
+      clearTimeout(timer)
+      document.removeEventListener('visibilitychange', visible)
+    }
+  }, [filter])
+
+  const healthy = lastOk !== null && now - lastOk < 12_000 && !error
+  const summary = data?.summary
+  const diagnosis = data?.diagnosis
+  return <section className="live-monitor-activity" aria-label="Monitor siswa yang bermain mandiri">
+    <div className="live-monitor-toolbar">
+      <nav className="live-monitor-filters" aria-label="Rentang aktivitas">
+        {FILTERS.map(item => <button key={item.id} type="button" className={filter === item.id ? 'is-active' : ''} aria-pressed={filter === item.id} onClick={() => setFilter(item.id)}>{item.label}</button>)}
+      </nav>
+      <span className={'live-monitor-api ' + (healthy ? 'is-ok' : 'is-bad')} role="status">
+        <i aria-hidden="true" />{healthy ? 'Telemetri terhubung' : lastOk ? 'Menyambung ulang…' : 'Menghubungkan…'}
+        {data && <em>{data.health.query_ms} ms</em>}
+      </span>
+    </div>
+
+    {data?.migration_pending && <p className="live-monitor-banner is-warning" role="alert">
+      Tabel telemetri belum dibuat di server. Jalankan <code>php artisan migrate --force</code> agar kehadiran siswa tercatat.
+    </p>}
+    {error && <p className="live-monitor-banner is-error" role="alert">{error}</p>}
+
+    <div className="live-monitor-summary is-activity" aria-label="Ringkasan aktivitas">
+      <div className="live-monitor-stat is-rooms"><span>Sesi siswa</span><strong>{summary?.sessions ?? '—'}</strong></div>
+      <div className="live-monitor-stat is-online"><span>Terhubung</span><strong>{summary?.online ?? '—'}</strong></div>
+      <div className="live-monitor-stat is-idle"><span>Lambat</span><strong>{summary?.idle ?? '—'}</strong></div>
+      <div className="live-monitor-stat is-disconnected"><span>Terputus</span><strong>{summary?.disconnected ?? '—'}</strong></div>
+      <div className="live-monitor-stat"><span>Selesai</span><strong>{summary?.ended ?? '—'}</strong></div>
+    </div>
+
+    <div className="live-monitor-diagnosis" role="list" aria-label="Penyebab gangguan 30 menit terakhir">
+      {(['network', 'timeout', 'server', 'rate_limit', 'auth', 'offline', 'client'] as const).map(kind =>
+        <span key={kind} role="listitem" className={'live-monitor-diagnosis-chip is-' + kind + ((diagnosis?.[kind] ?? 0) > 0 ? ' has-events' : '')}>
+          <strong>{diagnosis?.[kind] ?? 0}</strong>{KIND_LABEL[kind]}
+        </span>,
+      )}
+    </div>
+    <p className="live-monitor-hint">
+      <Icon name="help" />
+      <span><strong>Jaringan putus</strong> berarti request siswa tidak sampai ke server (HP/hotspot). <strong>Server error</strong> berarti request sampai tapi API gagal (5xx). Bandingkan jumlah keduanya untuk menentukan sumber masalah.</span>
+    </p>
+
+    {!data && !error && <p className="live-monitor-state" role="status">Memuat aktivitas siswa…</p>}
+
+    {data && data.sessions.length === 0 && <section className="live-monitor-empty">
+      <Icon name="game" />
+      <h2>Belum ada siswa yang membuka Arcade</h2>
+      <p>{filter === 'active' ? 'Minta siswa membuka game Arcade. Kehadiran dan error API mereka akan muncul di sini otomatis.' : 'Belum ada aktivitas pada rentang waktu ini.'}</p>
+      <a className="ui-button ui-button-primary" href="/?game=arcade"><Icon name="game" />Buka Arcade</a>
+    </section>}
+
+    {data && data.sessions.length > 0 && <div className="live-monitor-session-list">
+      {data.sessions.map(person => <article key={person.id} className={'live-monitor-session is-' + person.status}>
+        <div className="live-monitor-session-person">
+          <strong>{nameOf(person)}</strong>
+          <small>{person.class_name ?? 'Tanpa kelas'}</small>
+        </div>
+        <div className="live-monitor-session-where">
+          <span>{GAME_LABEL[person.game] ?? person.game}{person.context ? ' · ' + person.context : ''}</span>
+          <small>{networkLabel(person)}</small>
+        </div>
+        <div className={'live-monitor-session-latency' + latencyClass(person.latency_ms)}>
+          <strong>{person.latency_ms == null ? '—' : person.latency_ms + ' ms'}</strong>
+          <small>latensi API</small>
+        </div>
+        <div className="live-monitor-session-state">
+          {person.status === 'ended'
+            ? <span className="live-monitor-ended">Sesi selesai</span>
+            : <ConnectionBadge connection={person.status} idleMs={person.idle_ms} />}
+          <small>{person.error_count > 0 ? person.error_count + ' error API' : idleLabel(person.idle_ms)}</small>
+        </div>
+      </article>)}
+      <p className="live-monitor-refresh"><Icon name="refresh" />{lastOk ? 'Diperbarui ' + idleLabel(now - lastOk) : 'Memuat data…'}</p>
+    </div>}
+
+    {data && data.events.length > 0 && <section className="live-monitor-activity-events" aria-label="Log error terbaru">
+      <h2><Icon name="alert" />Log gangguan terbaru <small>30 menit terakhir</small></h2>
+      <ol>
+        {data.events.slice(0, 16).map(event => <li key={event.id} className={'is-' + (event.kind ?? event.event)}>
+          <span>
+            <strong>{event.kind ? KIND_LABEL[event.kind] ?? event.kind : eventLabel(event.event)}</strong>
+            {' · '}{event.name ?? 'Tanpa nama'}{event.class_name ? ' (' + event.class_name + ')' : ''}
+            {event.endpoint && <code>{event.endpoint}</code>}
+          </span>
+          <small>
+            {event.age_ms == null ? '' : idleLabel(event.age_ms)}
+            {event.status_code != null && ' · HTTP ' + event.status_code}
+            {event.latency_ms != null && ' · ' + event.latency_ms + ' ms'}
+            {event.retry_count != null && event.retry_count > 0 && ' · retry ' + event.retry_count}
+          </small>
+        </li>)}
+      </ol>
+    </section>}
+  </section>
+}
