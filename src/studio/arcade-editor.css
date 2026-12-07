@@ -174,15 +174,15 @@
 .arcade-assessment-students-head > span { color: #9dc0d8; font-size: 11px; font-weight: 700; }
 .arcade-assessment-students-head > div { display: flex; gap: 6px; }
 .arcade-assessment-students-head .studio-button { min-height: 30px; padding: 5px 9px; font-size: 10px; }
-.arcade-assessment-student-list { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
-.arcade-assessment-student-list label { display: flex; align-items: center; gap: 7px; padding: 6px 8px; border-radius: 8px; background: #0b2436; cursor: pointer; min-width: 0; }
+.arcade-assessment-student-list { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+.arcade-assessment-student-list label { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 3px 8px; padding: 7px 9px; border-radius: 8px; background: #0b2436; cursor: pointer; min-width: 0; }
 .arcade-assessment-student-list label:hover { background: #103247; }
-.arcade-assessment-student-list input { flex: none; accent-color: #29d4ed; }
-.arcade-assessment-student-list label > span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #d9ebf7; font-size: 11px; }
-.arcade-assessment-mapping { flex: none; padding: 2px 6px; border: 1px solid #33536b; border-radius: 999px; color: #9dc0d8; font-size: 9px; font-weight: 800; letter-spacing: .02em; white-space: nowrap; }
-.arcade-assessment-mapping.is-verified { border-color: #2c6b55; background: #0c2b22; color: #6fe3b0; }
-.arcade-assessment-mapping.is-ambiguous, .arcade-assessment-mapping.is-unmapped { border-color: #7a4a2a; background: #2a1a10; color: #ffc48a; }
-.arcade-assessment-mapping.is-not_seen { border-color: #4b5570; background: #1a2133; color: #b8c6de; }
+.arcade-assessment-student-list input { grid-column: 1; grid-row: 1 / span 2; margin-top: 2px; accent-color: #29d4ed; }
+.arcade-assessment-student-list label > span { grid-column: 2; min-width: 0; color: #eaf6ff; font-size: 12px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.arcade-assessment-mapping { grid-column: 2; justify-self: start; padding: 2px 7px; border: 1px solid #33536b; border-radius: 999px; color: #9dc0d8; font-size: 9px; font-weight: 800; letter-spacing: .02em; white-space: nowrap; }
+.arcade-assessment-mapping.is-verified { border-color: #2f8f66; background: #0e3527; color: #7cf0bd; }
+.arcade-assessment-mapping.is-ambiguous, .arcade-assessment-mapping.is-unmapped { border-color: #8a5a22; background: #33210f; color: #ffc978; }
+.arcade-assessment-mapping.is-not_seen { border-color: #9c3b52; background: #3a1220; color: #ff9fb2; }
 .arcade-assessment-mapping-warning { display: flex; align-items: flex-start; gap: 7px; margin: 0 !important; padding: 8px 10px; border: 1px solid #7a4a2a; border-radius: 9px; background: #2a1a10; color: #ffcf9c !important; font-size: 11px !important; line-height: 1.5; }
 .arcade-assessment-mapping-warning svg { flex: none; width: 15px; height: 15px; margin-top: 2px; }
 .arcade-assessment-mapping-note { display: flex; align-items: flex-start; gap: 6px; margin: 0 !important; font-size: 10px !important; line-height: 1.55 !important; }
