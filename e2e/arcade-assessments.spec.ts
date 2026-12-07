@@ -202,6 +202,45 @@ test('Asesmen Saya lists the verified class assessment and explains the fixed ru
   await expect(card).toContainText('Belum mengerjakan')
   await expect(card).toContainText('2')
   await expect(card.getByRole('button', { name: 'Mulai percobaan 1', exact: true })).toBeVisible()
+
+  await card.getByRole('button', { name: 'Info asesmen Asesmen Sumpah Pemuda', exact: true }).click()
+  const infoDialog = page.getByRole('dialog', { name: 'Info asesmen', exact: true })
+  await expect(infoDialog).toBeVisible()
+  await expect(infoDialog).toContainText('Asesmen kelas IX tentang Sumpah Pemuda.')
+})
+
+test('Asesmen Saya scrolls vertically when assessment cards overflow the viewport', async ({ page }) => {
+  await mockUi(page)
+  const manyAssessments = Array.from({ length: 8 }, (_, index) => ({
+    ...summary,
+    id: `${packId}-${index + 1}`,
+    title: `Asesmen Kelas ${index + 1}`,
+  }))
+  await page.route(API + '/api/v1/utiplay/arcade/**', async (route) => {
+    const path = new URL(route.request().url()).pathname
+    if (path.endsWith('/assessments')) {
+      return route.fulfill({ json: { data: { identity, assessments: manyAssessments } } })
+    }
+    return route.fulfill({ json: { data: readySnapshot() } })
+  })
+
+  await page.setViewportSize({ width: 1280, height: 680 })
+  await page.goto('/?game=arcade&view=assessments')
+  await expect(page.locator('.am-assess-card')).toHaveCount(8, { timeout: 20000 })
+
+  const stageContent = page.locator('.am-stage-content')
+  const metrics = await stageContent.evaluate((node) => ({
+    overflowY: getComputedStyle(node).overflowY,
+    scrollHeight: node.scrollHeight,
+    clientHeight: node.clientHeight,
+  }))
+  expect(metrics.overflowY).toBe('auto')
+  expect(metrics.scrollHeight).toBeGreaterThan(metrics.clientHeight)
+
+  const lastButton = page.locator('.am-assess-card').last().getByRole('button', { name: 'Mulai percobaan 1', exact: true })
+  await lastButton.scrollIntoViewIfNeeded()
+  await expect(lastButton).toBeInViewport()
+  expect(await stageContent.evaluate((node) => node.scrollTop)).toBeGreaterThan(0)
 })
 
 test('Unmapped UtiClass identity is blocked before any assessment is shown', async ({ page }) => {
