@@ -1,7 +1,7 @@
 import { playApi } from './play-api'
 
 export type ActivityStatus = 'online' | 'idle' | 'disconnected' | 'ended'
-export type ActivityFailureKind = 'network' | 'timeout' | 'server' | 'rate_limit' | 'auth' | 'client'
+export type ActivityFailureKind = 'network' | 'timeout' | 'server' | 'rate_limit' | 'auth' | 'client' | 'offline'
 
 export type ActivityFailure = {
   kind: ActivityFailureKind

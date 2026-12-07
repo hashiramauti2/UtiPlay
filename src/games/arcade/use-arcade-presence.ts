@@ -53,6 +53,7 @@ export function useArcadePresence(context: string | null, mode: string | null) {
     let timer: ReturnType<typeof setTimeout> | undefined
     let latency: number | null = null
     let previousFailed = false
+    let offlineSince: number | null = navigator.onLine ? null : Date.now()
 
     const schedule = (delay = HEARTBEAT_MS) => {
       clearTimeout(timer)
@@ -70,7 +71,15 @@ export function useArcadePresence(context: string | null, mode: string | null) {
         return
       }
 
-      const batch = failures.current.slice(0, 10)
+      const offlineFailure = offlineSince === null ? null : {
+        kind: 'offline' as const,
+        status: null,
+        endpoint: 'navigator.onLine',
+        latency_ms: Math.max(0, Math.round(Date.now() - offlineSince)),
+        retry_count: 0,
+      }
+      const queued = failures.current.slice(0, 10)
+      const batch = offlineFailure ? [offlineFailure, ...queued] : queued
       const startedAt = performance.now()
       inFlight = true
       try {
@@ -88,7 +97,8 @@ export function useArcadePresence(context: string | null, mode: string | null) {
           failures: batch,
         })
         if (!alive) return
-        failures.current.splice(0, batch.length)
+        failures.current.splice(0, queued.length)
+        offlineSince = null
         latency = Math.max(0, Math.round(performance.now() - startedAt))
         previousFailed = false
         schedule()
@@ -105,7 +115,10 @@ export function useArcadePresence(context: string | null, mode: string | null) {
     }
 
     const onOnline = () => { void send('browser_online') }
-    const onOffline = () => { schedule(RETRY_MS) }
+    const onOffline = () => {
+      offlineSince ??= Date.now()
+      schedule(RETRY_MS)
+    }
     const onVisibility = () => { void send(document.hidden ? 'page_hidden' : 'page_visible') }
 
     void send('start')
