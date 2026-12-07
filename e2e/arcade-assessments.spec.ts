@@ -192,6 +192,19 @@ async function setupRun(page: Page, options: { identity?: unknown; snapshot: () 
   return actions
 }
 
+test('Arcade Lobby displays prominent Asesmen Saya shortcut beside Riwayat belajar', async ({ page }) => {
+  await setupRun(page)
+  await page.route(API + '/api/v1/utiplay/arcade/catalog**', (route) => route.fulfill({
+    json: { data: [], meta: { current_page: 1, last_page: 1, total: 0, subjects: [] } },
+  }))
+  await page.goto('/?game=arcade&view=play')
+  const shortcut = page.getByRole('button', { name: 'Asesmen Saya', exact: true })
+  await expect(shortcut).toBeVisible({ timeout: 20000 })
+  await shortcut.click()
+  await expect(page).toHaveURL(/view=assessments/)
+  await expect(page.getByRole('heading', { name: 'Asesmen kelas', exact: true })).toBeVisible()
+})
+
 test('Asesmen Saya lists the verified class assessment and explains the fixed rule set', async ({ page }) => {
   await setupRun(page)
   await page.goto('/?game=arcade&view=assessments')

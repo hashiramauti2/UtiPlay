@@ -4,7 +4,7 @@ import { AccountAvatar } from '../ui/AccountAvatar'
 import { useAccountPhoto } from '../ui/use-account-photo'
 import { Icon } from '../ui/Icon'
 import { useUi } from '../ui/UiContext'
-import { canAccessStudio } from './studio-access'
+import { canAccessStudentAssessments, canAccessStudio } from './studio-access'
 import { SessionChecksContext } from './SessionChecksContext'
 import '../ui/account-menu.css'
 
@@ -147,6 +147,7 @@ export function UtiClassSessionStatus({ compact = false }: { compact?: boolean }
         <div className="account-card-actions">
           {studentProfile && <a href="https://maba.utiverse.app/settings/connected-accounts" target="_blank" rel="noopener noreferrer"><span className="account-action-icon"><Icon name="school" /></span><span>Kelola profil siswa di MABA</span><Icon name="arrowUpRight" /></a>}
           {canAccessStudio(state.session) && <a href="/?view=studio"><span className="account-action-icon"><Icon name="studio" /></span><span>Studio saya</span><Icon name="chevronRight" /></a>}
+          {canAccessStudentAssessments(state.session) && <a href="/?game=arcade&view=assessments"><span className="account-action-icon"><Icon name="shield" /></span><span>Asesmen saya</span><Icon name="chevronRight" /></a>}
           {settingsUrl && <a href={settingsUrl} target="_blank" rel="noopener noreferrer"><span className="account-action-icon"><Icon name="user" /></span><span>Kelola profil di {profileLabel}</span><Icon name="arrowUpRight" /></a>}
           {profileProvider !== 'utiverse' && linkedProviders.has('utiverse') && <a href="https://account.utiverse.app/account" target="_blank" rel="noopener noreferrer"><span className="account-action-icon"><Icon name="shield" /></span><span>Kelola Akun Utiverse</span><Icon name="arrowUpRight" /></a>}
           {(!linkedProviders.has('utiverse') || !linkedProviders.has('uticlass')) && <p className="account-provider-note"><Icon name="shield" />Hubungkan akun lain agar progres game tetap di akun UtiPlay yang sama.</p>}

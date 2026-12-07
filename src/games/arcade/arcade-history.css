@@ -63,6 +63,11 @@
 .am-history-entry-action { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border: 1px solid #a6eaff99; border-radius: 12px; background: #71e2ff; color: #102c4e; font-size: 13px; font-weight: 900; }
 .am-history-entry-action svg { width: 18px; height: 18px; }
 .am-hub-content > .am-history-entry { margin-bottom: 32px; }
+.am-hub-shortcuts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 32px; }
+.am-assess-entry { border-color: #6ce8ff; background: radial-gradient(ellipse at 100% 0, #38bdf833, transparent 65%), linear-gradient(115deg, #134663, #172a57); box-shadow: 0 5px 0 #0a1f36, inset 0 1px 0 #c9f5ff38, 0 8px 28px #23dbf520; }
+.am-assess-entry:hover { border-color: #b7f5ff; }
+.am-assess-entry .am-history-entry-icon { border-color: #9ff3ff77; background: linear-gradient(145deg, #3fdbf4, #1476b8); color: #e8fcff; box-shadow: 0 3px 0 #0a3454; }
+@media (max-width: 780px) { .am-hub-shortcuts { grid-template-columns: minmax(0, 1fr); gap: 12px; margin-bottom: 24px; } }
 .am-launch-copy > .am-history-entry { margin-top: 4px; }
 .am-finish > .am-history-entry { margin-top: 10px; }
 .am-finish-actions .am-review-button { color: #071c37; background: linear-gradient(#a3f4ff, #67d9ef); border-color: #b9faff; box-shadow: 0 4px 0 #26758b; font-weight: 900; }

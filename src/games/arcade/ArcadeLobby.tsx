@@ -455,7 +455,6 @@ export function ArcadeLobby({ selectedId, onSelect, onBack, onStart, onPractice,
           <p>Satu paket, beragam permainan. Taklukkan timer dan temui namamu di papan peringkat.</p>
           <div className="am-hero-actions">
             <button type="button" className="am-explore-button" onClick={() => { audio.controls.playClick(); challengesHeading.current?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); challengesHeading.current?.focus({ preventScroll: true }) }}>Jelajahi Tantangan<Icon name="arrowRight" /></button>
-            <button type="button" className="am-warmup-button" onClick={() => { audio.controls.playClick(); onAssessments() }}><Icon name="shield" />Asesmen Saya</button>
             <button type="button" className="am-warmup-button" aria-haspopup="dialog" onClick={() => { audio.controls.playClick(); setWarmupOpen(true) }}><Icon name="rocket" />Pemanasan</button>
           </div>
           <div className="am-hero-studio"><StudioLink className="am-studio-link" href="/?view=studio&game=arcade"><Icon name="studio" />Buat paket di Studio Arcade<Icon name="arrowUpRight" /></StudioLink></div>
@@ -463,7 +462,14 @@ export function ArcadeLobby({ selectedId, onSelect, onBack, onStart, onPractice,
       </div>
     </section>
     <div className="am-hub-width am-hub-content">
-      <ArcadeHistoryButton onClick={onHistory} />
+      <div className="am-hub-shortcuts">
+        <button type="button" className="am-history-entry am-assess-entry" aria-label="Asesmen Saya" onClick={() => { audio.controls.playClick(); onAssessments() }}>
+          <span className="am-history-entry-icon"><Icon name="shield" /></span>
+          <span className="am-history-entry-copy"><strong>Asesmen Saya</strong><small>Ujian kelas, remedial &amp; nilai rata-rata</small></span>
+          <span className="am-history-entry-action">Buka<Icon name="arrowRight" /></span>
+        </button>
+        <ArcadeHistoryButton onClick={onHistory} />
+      </div>
       <section id="am-challenges" aria-labelledby="am-challenges-title">
         <div className="am-catalog-heading"><div><h2 id="am-challenges-title" ref={challengesHeading} tabIndex={-1}><span className="am-heading-bolt"><Icon name="bolt" /></span>Pilih Tantanganmu</h2><p>Paket dari guru, beragam permainan. Tantangan mana yang kamu taklukkan hari ini?</p></div><div className="am-catalog-tools"><ArcadeSoundButton compact /></div></div>
         <ArcadeArenaPicker value={mode} onChange={value => { setMode(value); setPage(1); setLoading(true); audio.controls.playClick() }} />

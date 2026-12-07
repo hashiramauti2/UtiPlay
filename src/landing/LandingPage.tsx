@@ -4,6 +4,7 @@ import { AppHeader } from '../ui/AppHeader'
 import { Brand } from '../ui/Brand'
 import { Icon, type IconName } from '../ui/Icon'
 import { StudioLink } from '../auth/StudioLink'
+import { StudentAssessmentsLink } from '../auth/StudentAssessmentsLink'
 import { useRaceResume } from './use-race-resume'
 import { useUtiverseSignIn } from '../auth/useUtiverseSignIn'
 import { HeroAtmosphere } from './HeroAtmosphere'
@@ -80,6 +81,7 @@ export function LandingPage({ unknownGame }: { unknownGame: string | null }) {
             <div className="arcade-hero-actions">
               <a className="arcade-button arcade-button-primary" href="#games">Jelajahi game <Icon name="chevronRight" /></a>
               <StudioLink className="arcade-button arcade-button-secondary"><Icon name="studio" />Buka Studio</StudioLink>
+              <StudentAssessmentsLink className="arcade-button arcade-button-secondary"><Icon name="shield" />Asesmen Saya</StudentAssessmentsLink>
               <a className="arcade-button arcade-button-secondary" href="/join"><Icon name="users" />Gabung dengan PIN</a>
             </div>
             <ul className="arcade-features" aria-label="Keunggulan UtiPlay">

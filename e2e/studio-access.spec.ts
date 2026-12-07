@@ -14,6 +14,7 @@ for (const width of [390, 1440]) test(`guest and Google member see the same Stud
   await page.goto('/')
   await expect(page.getByRole('link', { name: 'Masuk', exact: true })).toBeVisible()
   await expect(page.locator('a[href*="view=studio"]')).toHaveCount(0)
+  await expect(page.locator('a[href*="view=assessments"]')).toHaveCount(0)
   const member = {
     ...student, id: 'google-member', name: 'Pemain Google', profile_provider: 'google',
     identities: [{ provider: 'google', issuer: 'https://accounts.google.com', subject: 'google-member', email: 'player@example.test' }],
@@ -24,6 +25,7 @@ for (const width of [390, 1440]) test(`guest and Google member see the same Stud
   await page.getByRole('button', { name: 'Menu akun Pemain Google', exact: true }).click()
   await expect(page.getByText('Akun UtiPlay · Member', { exact: true })).toBeVisible()
   await expect(page.locator('a[href*="view=studio"]')).toHaveCount(0)
+  await expect(page.locator('a[href*="view=assessments"]')).toHaveCount(0)
   await page.keyboard.press('Escape')
   await page.screenshot({ path: `test-results/studio-google-member-${width}.png` })
   await page.goto('/?game=arcade&view=play')
@@ -81,13 +83,17 @@ test('an unavailable account hides Studio while keeping direct sign-in available
 for (const width of [320, 1440]) {
   test(`student sees games and no Studio entry in navigation or profile at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 })
-    await mockUi(page)
+    const requests = await mockUi(page)
     await page.route(`${API}/api/v1/auth/session`, (route) => route.fulfill({ json: { data: student } }))
     await page.goto('/')
+    await expect(page.getByRole('link', { name: 'Asesmen Saya', exact: true })).toBeVisible()
+    await expect(page.getByRole('navigation', { name: 'Navigasi utama' }).getByRole('link', { name: 'Asesmen', exact: true })).toBeVisible()
     await page.getByRole('button', { name: `Menu akun ${student.name}`, exact: true }).click()
     await expect(page.getByText('Akun UtiPlay · Siswa', { exact: true })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Asesmen saya', exact: true })).toBeVisible()
     await expect(page.locator('a[href*="view=studio"]')).toHaveCount(0)
     await expect(page.getByRole('link', { name: 'Game', exact: true })).toBeVisible()
+    expect(requests.some((request) => request.includes('/assessments'))).toBe(false)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
     await page.screenshot({ path: `test-results/student-game-access-${width}.png` })
   })

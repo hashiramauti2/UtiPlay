@@ -14,6 +14,8 @@ import {
   parseLocalDateTimeParts,
   shiftLocalDate,
 } from '../studio/schedule-datetime'
+import type { PlaySession } from '../services/play-api'
+import { canAccessStudentAssessments } from '../auth/studio-access'
 import readExcelFile from 'read-excel-file/node'
 
 function sampleAccess(overrides: Partial<ArcadePlayerAccess> = {}): ArcadePlayerAccess {
@@ -179,5 +181,24 @@ describe('Arcade access schedule helpers and Excel metadata', () => {
     expect(grid[1]).toEqual({ isoDate: '2026-12-01', day: 1, inCurrentMonth: true, isToday: false })
     expect(grid[3]).toEqual({ isoDate: '2026-12-03', day: 3, inCurrentMonth: true, isToday: true })
     expect(grid[31]).toEqual({ isoDate: '2026-12-31', day: 31, inCurrentMonth: true, isToday: false })
+  })
+
+  it('recognizes UtiClass student sessions eligible for assessment shortcuts without studio roles', () => {
+    const base: PlaySession = {
+      id: 'stu-1',
+      name: 'Rani',
+      email: null,
+      status: 'active',
+      auth_provider: 'uticlass',
+      capabilities: { studio: false },
+      identities: [{ provider: 'uticlass', issuer: 'https://class.example.test', subject: 'stu-1', email: null }],
+      memberships: [{ organization: { id: 'org-1', name: 'SMP 1', slug: 'smp-1', type: 'school' }, role: 'student', status: 'active' }],
+    }
+    expect(canAccessStudentAssessments(null)).toBe(false)
+    expect(canAccessStudentAssessments(base)).toBe(true)
+    expect(canAccessStudentAssessments({ ...base, auth_provider: 'google' })).toBe(false)
+    expect(canAccessStudentAssessments({ ...base, status: 'inactive' })).toBe(false)
+    expect(canAccessStudentAssessments({ ...base, capabilities: { studio: true } })).toBe(false)
+    expect(canAccessStudentAssessments({ ...base, auth_provider: undefined })).toBe(true)
   })
 })
