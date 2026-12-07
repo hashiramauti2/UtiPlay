@@ -156,7 +156,15 @@ export function SoloActivityMonitor({ now }: { now: number }) {
           {person.status === 'ended'
             ? <span className="live-monitor-ended">Sesi selesai</span>
             : <ConnectionBadge connection={person.status} idleMs={person.idle_ms} />}
-          <small>{person.error_count > 0 ? person.error_count + ' error API' : idleLabel(person.idle_ms)}</small>
+          <small>
+            {person.error_count > 0
+              ? person.error_count + ' error API'
+              : person.online === false
+                ? 'Browser offline'
+                : person.visibility === 'hidden'
+                  ? 'Tab lain / layar mati'
+                  : idleLabel(person.idle_ms)}
+          </small>
         </div>
       </article>)}
       <p className="live-monitor-refresh"><Icon name="refresh" />{lastOk ? 'Diperbarui ' + idleLabel(now - lastOk) : 'Memuat data…'}</p>
