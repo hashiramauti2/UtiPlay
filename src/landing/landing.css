@@ -143,6 +143,9 @@ html:has(> body > #root > .landing-page) {
 .arcade-button-primary:hover { background: #71efff; box-shadow: 0 8px 32px #00bbff40; transform: translateY(-2px); }
 .arcade-shell .arcade-button-secondary { color: #c8d8f5; border-color: #17334e; background: #071427b8; }
 .arcade-button-secondary:hover { background: #102a46; border-color: #2a647b; transform: translateY(-2px); }
+.arcade-shell .arcade-button-assess { color: #fff; border-color: #d8b4fe; background: #8b3cf5; box-shadow: 0 8px 25px #8b3cf566, inset 0 1px 0 #f5e9ff44; }
+.arcade-button-assess:hover { background: #a855f7; border-color: #f5d0fe; }
+.arcade-button-assess .ui-icon { color: #fde047; }
 .arcade-shell .arcade-hero-actions .arcade-button { min-width: 0; padding-inline: 12px; font-size: clamp(13px, 1.25vw, 16px); gap: 8px; white-space: nowrap; }
 .arcade-hero-actions .ui-icon { flex-shrink: 0; width: 20px; height: 20px; }
 .arcade-features { display: flex; gap: 26px; margin: 42px 0 0; padding: 0; list-style: none; }

@@ -81,7 +81,7 @@ export function LandingPage({ unknownGame }: { unknownGame: string | null }) {
             <div className="arcade-hero-actions">
               <a className="arcade-button arcade-button-primary" href="#games">Jelajahi game <Icon name="chevronRight" /></a>
               <StudioLink className="arcade-button arcade-button-secondary"><Icon name="studio" />Buka Studio</StudioLink>
-              <StudentAssessmentsLink className="arcade-button arcade-button-secondary"><Icon name="shield" />Asesmen Saya</StudentAssessmentsLink>
+              <StudentAssessmentsLink className="arcade-button arcade-button-secondary arcade-button-assess"><Icon name="shield" />Asesmen Saya</StudentAssessmentsLink>
               <a className="arcade-button arcade-button-secondary" href="/join"><Icon name="users" />Gabung dengan PIN</a>
             </div>
             <ul className="arcade-features" aria-label="Keunggulan UtiPlay">
