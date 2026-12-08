@@ -362,7 +362,7 @@ test('provider status failure still lets Utiverse login start with its destinati
   expect(new URL(page.url()).searchParams.get('return_to')).toBe(destination)
 })
 
-test('Utiverse login is reachable while provider status is pending and respects an explicit disable', async ({ page }) => {
+test('Login does not show provider choices while checking status and respects an explicit disable', async ({ page }) => {
   await mockAuth(page)
   let release: () => void = () => {}
   const pending = new Promise<void>((resolve) => { release = resolve })
@@ -372,9 +372,26 @@ test('Utiverse login is reachable while provider status is pending and respects 
   })
   await page.goto('/?view=login')
   try {
-    await expect(page.getByRole('link', { name: 'Lanjutkan dengan Utiverse' })).toBeVisible()
+    await expect(page.getByRole('status')).toHaveText('Membuka halaman login…')
+    await expect(page.getByRole('link', { name: /Lanjutkan dengan/ })).toHaveCount(0)
   } finally { release() }
   await expect(page.getByRole('button', { name: 'Login Utiverse belum tersedia' })).toBeDisabled()
+})
+
+test('Login after logout opens Utiverse without another selection', async ({ page }) => {
+  await mockAuth(page)
+  await page.route(`${API}/api/v1/auth/providers`, (route) => route.fulfill({
+    json: { data: { utiverse: true, uticlass: true, school_login: true } },
+  }))
+  await page.route(`${API}/auth/utiverse/redirect**`, (route) => route.fulfill({ contentType: 'text/html', body: '<h1>Login Utiverse</h1>' }))
+
+  await page.goto('/?view=login&return_to=%2F%3Flogged_out%3D1')
+  await expect(page.getByRole('heading', { name: 'Login Utiverse' })).toBeVisible()
+  expect(new URL(page.url()).searchParams.get('return_to')).toBe('/?logged_out=1')
+
+  await page.goto('/?view=login&auth_error=utiverse_cancelled')
+  await expect(page.getByRole('alert')).toContainText('Login Utiverse dibatalkan')
+  await expect(page.getByRole('link', { name: 'Masuk langsung lewat UtiClass' })).toBeVisible()
 })
 
 test('Google cancel shows a retryable message on mobile without horizontal overflow', async ({ page }) => {

@@ -29,6 +29,8 @@ export function LoginPage({ preview = false, schoolEntry = false }: { preview?: 
   const school = schoolEntry || params.get('school') === '1'
   const returnTo = safeLoginReturnTo(params.get('return_to'), schoolEntry ? '/?game=arcade&view=assessments' : '/')
   const authError = params.get('auth_error')
+  const useLocalLogin = params.get('local') === '1'
+  const sharedLoginUrl = utiverseLoginUrl(returnTo, school ? 'school' : undefined)
   const [providers, setProviders] = useState<{ utiverse: boolean; uticlass: boolean; school: boolean } | null>(null)
   const [providerError, setProviderError] = useState(false)
   const [switching, setSwitching] = useState(false)
@@ -51,12 +53,17 @@ export function LoginPage({ preview = false, schoolEntry = false }: { preview?: 
     if (preview) return
     let active = true
     void playApi.authProviders().then((providers) => {
-      if (active) {
-        setProviders({ utiverse: providers.utiverse === true, uticlass: providers.uticlass, school: providers.school_login === true })
+      if (!active) return
+      if (providers.school_login === true && providers.utiverse === true && !authError && !useLocalLogin) {
+        window.location.replace(sharedLoginUrl)
+        return
       }
+      setProviders({ utiverse: providers.utiverse === true, uticlass: providers.uticlass, school: providers.school_login === true })
     }).catch(() => { if (active) setProviderError(true) })
     return () => { active = false }
-  }, [preview])
+  }, [preview, authError, useLocalLogin, sharedLoginUrl])
+
+  const loading = !preview && !providers && !providerError && !authError && !useLocalLogin
 
   return (
     <main className="auth-shell">
@@ -64,25 +71,27 @@ export function LoginPage({ preview = false, schoolEntry = false }: { preview?: 
       <section className="auth-card" aria-labelledby="auth-title">
         <Brand variant="stacked" linked={false} />
         <h1 id="auth-title">{school ? 'Masuk sebagai siswa' : 'Masuk atau daftar'}</h1>
-        <p className="auth-intro">{providers?.school ? 'Gunakan akun Utiverse untuk melanjutkan.' : 'Pilih akun untuk melanjutkan permainanmu.'}</p>
-        {authError && <p className="auth-error" role="alert">{ERROR_MESSAGES[authError] || 'Masuk belum berhasil. Silakan coba lagi.'}</p>}
-        {authError === 'utiverse_account_mismatch' && <a className="ui-button" href="https://account.utiverse.app/account?tab=security" target="_blank" rel="noopener noreferrer">Periksa Akun Utiverse</a>}
-        {authError === 'utiverse_session_changed' && expectedSubject && <button type="button" className="ui-button" disabled={switching} onClick={() => void switchAccount()}>{switching ? 'Menyiapkan akun…' : 'Keluar dari UtiPlay dan lanjutkan akun MABA'}</button>}
-        {providers?.school ? <>
-          <a className="ui-button ui-button-primary" href={utiverseLoginUrl(returnTo, school ? 'school' : undefined)}>
-            {school ? 'Masuk dengan NISN' : 'Lanjutkan ke Utiverse'}
-          </a>
-          {providers.uticlass && <p className="auth-note"><a href={utiClassLoginUrl(returnTo)}>Masuk langsung lewat UtiClass</a></p>}
-        </> : <>
-        <div className="auth-providers" role="group" aria-label="Pilih akun untuk masuk">
-          <ProviderChoice name="Utiverse" icon="utiverse-icon.png" href={utiverseLoginUrl(returnTo)} available={providers?.utiverse !== false} />
-          <ProviderChoice name="UtiClass" icon="uticlass-icon.webp" href={utiClassLoginUrl(returnTo)} available={providers?.uticlass !== false} />
-        </div>
-        <p className="auth-note">Google tersedia melalui Utiverse.<br />Punya akun sekolah? Pilih UtiClass.</p>
+        {loading ? <p className="auth-intro" role="status">Membuka halaman login…</p> : <>
+          <p className="auth-intro">{providers?.school ? 'Gunakan akun Utiverse untuk melanjutkan.' : 'Pilih akun untuk melanjutkan permainanmu.'}</p>
+          {authError && <p className="auth-error" role="alert">{ERROR_MESSAGES[authError] || 'Masuk belum berhasil. Silakan coba lagi.'}</p>}
+          {authError === 'utiverse_account_mismatch' && <a className="ui-button" href="https://account.utiverse.app/account?tab=security" target="_blank" rel="noopener noreferrer">Periksa Akun Utiverse</a>}
+          {authError === 'utiverse_session_changed' && expectedSubject && <button type="button" className="ui-button" disabled={switching} onClick={() => void switchAccount()}>{switching ? 'Menyiapkan akun…' : 'Keluar dari UtiPlay dan lanjutkan akun MABA'}</button>}
+          {providers?.school ? <>
+            <a className="ui-button ui-button-primary" href={sharedLoginUrl}>
+              {school ? 'Masuk dengan NISN' : 'Lanjutkan ke Utiverse'}
+            </a>
+            {providers.uticlass && <p className="auth-note"><a href={utiClassLoginUrl(returnTo)}>Masuk langsung lewat UtiClass</a></p>}
+          </> : <>
+            <div className="auth-providers" role="group" aria-label="Pilih akun untuk masuk">
+              <ProviderChoice name="Utiverse" icon="utiverse-icon.png" href={utiverseLoginUrl(returnTo)} available={providers?.utiverse !== false} />
+              <ProviderChoice name="UtiClass" icon="uticlass-icon.webp" href={utiClassLoginUrl(returnTo)} available={providers?.uticlass !== false} />
+            </div>
+            <p className="auth-note">Google tersedia melalui Utiverse.<br />Punya akun sekolah? Pilih UtiClass.</p>
+          </>}
+          {providers?.utiverse === false && <p className="auth-note" role="status">Login Utiverse belum tersedia. Silakan coba lagi nanti.</p>}
+          {providers?.uticlass === false && <p className="auth-note" role="status">Login UtiClass belum tersedia. Silakan coba lagi nanti.</p>}
+          {providerError && <div className="auth-error" role="alert">Status layanan belum dapat diperiksa. Kamu tetap bisa mencoba masuk. <button type="button" className="ui-button" onClick={() => window.location.reload()}><Icon name="refresh" />Coba lagi</button></div>}
         </>}
-        {providers?.utiverse === false && <p className="auth-note" role="status">Login Utiverse belum tersedia. Silakan coba lagi nanti.</p>}
-        {providers?.uticlass === false && <p className="auth-note" role="status">Login UtiClass belum tersedia. Silakan coba lagi nanti.</p>}
-        {providerError && <div className="auth-error" role="alert">Status layanan belum dapat diperiksa. Kamu tetap bisa mencoba masuk. <button type="button" className="ui-button" onClick={() => window.location.reload()}><Icon name="refresh" />Coba lagi</button></div>}
       </section>
     </main>
   )
