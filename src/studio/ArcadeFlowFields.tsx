@@ -4,6 +4,8 @@ import type { ArcadeDraft, ArcadeQuestionDraft } from './arcade-draft'
 
 export function ArcadeFlowFields({ draft, onChange, showLegend = true, disabled = false }: { draft: ArcadeDraft; onChange: (draft: ArcadeDraft) => void; showLegend?: boolean; disabled?: boolean }) {
   const flow = draft.flow ?? { ...DEFAULT_ARCADE_FLOW, mode: 'learn' }
+  const totalTime = flow.mode === 'sprint' || flow.mode === 'assessment'
+  const timeValue = totalTime ? flow.seconds / 60 : flow.seconds
   const change = (values: Partial<ArcadeFlow>) => {
     const nextFlow = { ...flow, ...values }
     const next = { ...draft, flow: nextFlow }
@@ -18,7 +20,11 @@ export function ArcadeFlowFields({ draft, onChange, showLegend = true, disabled 
       <p id="arcade-shuffle-help" className="studio-help">{flow.mode === 'staged' ? 'Arcade solo dan Race mengacak soal di dalam tiap babak.' : 'Arcade solo dan Race mengacak urutan soal untuk setiap pemain.'}</p>
     </div>
     {flow.mode !== 'learn' && <>
-      <div className="studio-field"><label htmlFor="arcade-flow-seconds">{flow.mode === 'sprint' || flow.mode === 'assessment' ? 'Waktu total (detik)' : 'Waktu bawaan tiap babak (detik)'}</label><input id="arcade-flow-seconds" type="number" min={10} max={3600} required value={Number.isNaN(flow.seconds) ? '' : flow.seconds} onChange={e => change({ seconds: e.target.valueAsNumber })} /></div>
+      <div className="studio-field">
+        <label htmlFor="arcade-flow-seconds">{totalTime ? 'Waktu total (menit)' : 'Waktu bawaan tiap babak (detik)'}</label>
+        <input id="arcade-flow-seconds" type="number" min={totalTime ? 0.5 : 10} max={totalTime ? 60 : 3600} step={totalTime ? 0.5 : 1} required value={Number.isNaN(timeValue) ? '' : timeValue} onChange={e => change({ seconds: totalTime ? Math.round(e.target.valueAsNumber * 60) : e.target.valueAsNumber })} />
+        {totalTime && <p className="studio-help">Isi dalam menit. Contoh: 30 untuk 30 menit.</p>}
+      </div>
       {flow.mode !== 'assessment' && <>
         <div className="studio-field"><label htmlFor="arcade-flow-bonus">Bonus setiap 3 soal tuntas beruntun (detik)</label><input id="arcade-flow-bonus" type="number" min={0} max={60} required value={Number.isNaN(flow.bonusSeconds) ? '' : flow.bonusSeconds} onChange={e => change({ bonusSeconds: e.target.valueAsNumber })} /></div>
         <div className="studio-field"><label htmlFor="arcade-flow-cap">Maksimal tambahan waktu satu putaran (detik)</label><input id="arcade-flow-cap" type="number" min={0} max={600} required value={Number.isNaN(flow.bonusCapSeconds) ? '' : flow.bonusCapSeconds} onChange={e => change({ bonusCapSeconds: e.target.valueAsNumber })} /></div>

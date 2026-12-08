@@ -32,7 +32,7 @@ test('Sprint skips per-question pauses and opens the wrong-answer discussion aft
   await expect(page.getByLabel('Waktu awal soal 1 (detik)', { exact: true })).toHaveCount(0)
   await page.getByRole('tab', { name: /^1 Informasi game/ }).click()
   await openArcadeFlow(page)
-  await page.getByLabel('Waktu total (detik)', { exact: true }).fill('180')
+  await page.getByLabel('Waktu total (menit)', { exact: true }).fill('3')
   await closeArcadeFlow(page)
   await preview(page, true)
   await page.getByRole('button', { name: 'Salah (False)', exact: true }).click()

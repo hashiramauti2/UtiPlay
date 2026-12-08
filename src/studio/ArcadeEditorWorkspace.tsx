@@ -2,6 +2,7 @@ import { useMemo, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { QUESTION_LABELS } from '../games/arcade/engine'
 import { DEFAULT_ARCADE_FLOW, FLOW_LABELS } from '../games/arcade/content'
 import { formatScheduleDate } from '../games/arcade/access-schedule'
+import { arenaDuration } from '../games/arcade/arena'
 import { coverStyle } from '../games/arcade/covers'
 import { arcadeAssessmentsPath, arcadeChallengePath, arcadeReportPath, type ArcadeCloudPack, type ArcadeVisibility } from '../services/arcade-api'
 import { GameDialog } from '../games/shared/GameDialog'
@@ -103,7 +104,7 @@ export function ArcadeEditorWorkspace(props: Props) {
     : `${props.attemptLimit != null ? `Maksimal ${props.attemptLimit}× per akun` : 'Tanpa batas percobaan'} · ${scheduleSummary}${props.isLocked ? ' · Dikunci sementara' : ''}`
   const flowSummary = isAssessment
     ? `${FLOW_LABELS[flow.mode]}${flow.shuffleQuestions ? ' · urutan acak' : ''} · ${assessment ? assessment.classrooms.length : 0} kelas · tuntas ${assessment ? assessment.passing_score : '—'}`
-    : `${FLOW_LABELS[flow.mode]}${flow.shuffleQuestions ? ' · urutan acak' : ''}${flow.mode === 'learn' ? ' · waktu per soal' : ` · ${Number.isFinite(flow.seconds) ? flow.seconds : '—'} detik`}`
+    : `${FLOW_LABELS[flow.mode]}${flow.shuffleQuestions ? ' · urutan acak' : ''} · ${Number.isFinite(flow.seconds) ? arenaDuration(flow) : '—'}`
   return <>
     <div id="arcade-editor-tabs" className="arcade-editor-tabs" role="tablist" aria-label="Tahap editor Arcade">
       {STEPS.map((item, index) => <button type="button" role="tab" key={item.id} id={'arcade-tab-' + item.id} aria-controls={'arcade-panel-' + item.id} aria-selected={step === item.id} tabIndex={step === item.id ? 0 : -1} onClick={() => changeStep(item.id)} onKeyDown={event => tabKey(event, index)}><span className="arcade-step-number">{index + 1}</span><span>{item.label}</span>{item.id === 'questions' && <span className="arcade-step-count">{questionCount}</span>}</button>)}
