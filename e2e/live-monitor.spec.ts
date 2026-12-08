@@ -56,7 +56,45 @@ for (const width of [1280, 390]) {
 
     sessions = sessions.filter(person => person.id !== 'session-3')
     await page.clock.runFor(4_100)
-    await expect(monitor.getByText('29 dari 29 sesi')).toBeVisible()
+    await expect(monitor.getByText('29 dari 29 akun')).toBeVisible()
     expect(Math.abs(await studentTop() - before)).toBeLessThan(3)
   })
 }
+
+test('Solo Arcade groups browser sessions by account and keeps their connection details', async ({ page }) => {
+  await mockUi(page)
+  const base: Omit<ActivitySession, 'id'> = {
+    user_public_id: 'student-1', name: 'Siswa Uji', class_name: 'IX A', game: 'arcade', context: 'Lobby', mode: 'lobby',
+    status: 'online', idle_ms: 1000, latency_ms: 120, online: true, visibility: 'visible',
+    connection_type: 'wifi', effective_type: null, rtt_ms: null, downlink_kbps: null,
+    started_at: null, last_seen_at: null, ended_at: null, error_count: 0,
+  }
+  await page.route(API + '/api/v1/utiplay/activity/monitor**', route => route.fulfill({ json: { data: {
+    sessions: [
+      { ...base, id: 'lobby' },
+      { ...base, id: 'playing', mode: 'run', context: 'Sesi permainan', idle_ms: 4000, progress: {
+        phase: 'playing', pack_title: 'Remedial Informatika', question_number: 8, question_total: 30, settled: 7,
+        question_title: 'Jaringan komputer', question_type: 'multiple-choice',
+      } },
+      { ...base, id: 'stale', mode: 'history', context: 'Riwayat', status: 'disconnected', idle_ms: 70000 },
+      { ...base, id: 'namesake', user_public_id: 'student-2', status: 'disconnected', idle_ms: 75000 },
+    ],
+    summary: { sessions: 4, online: 2, idle: 0, disconnected: 2, ended: 0 },
+    diagnosis: {}, events: [], health: { query_ms: 3 },
+  } } }))
+  await page.goto('/?view=monitor&tab=activity')
+
+  const rows = page.getByRole('article').filter({ hasText: 'Siswa Uji' })
+  await expect(rows).toHaveCount(2)
+  await expect(page.getByText('2 dari 2 akun')).toBeVisible()
+  const player = rows.filter({ hasText: 'Remedial Informatika' })
+  await expect(player.getByRole('progressbar')).toHaveAttribute('value', '7')
+  await expect(player.getByText('Arcade · Riwayat')).toBeHidden()
+  await player.getByText('2 sesi lain').click()
+  await expect(player.getByText('Arcade · Riwayat')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Tampilkan terputus', exact: true }).click()
+  await expect(rows).toHaveCount(1)
+  await expect(player).toHaveCount(0)
+  await expect(rows.getByText('Terputus', { exact: true })).toBeVisible()
+})

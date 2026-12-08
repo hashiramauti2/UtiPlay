@@ -43,6 +43,7 @@ export type PresenceHeartbeat = {
 
 export type ActivitySession = {
   id: string
+  user_public_id?: string | null
   name: string | null
   class_name: string | null
   game: string

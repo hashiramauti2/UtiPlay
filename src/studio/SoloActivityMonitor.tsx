@@ -31,6 +31,7 @@ const FILTERS: Array<{ id: 'active' | 'recent' | 'all'; label: string }> = [
 
 type StatusFilter = 'all' | ActivityStatus
 const studentOrder = new Intl.Collator('id', { sensitivity: 'base', numeric: true })
+const statusOrder: Record<ActivityStatus, number> = { online: 0, idle: 1, disconnected: 2, ended: 3 }
 
 const PHASE_LABEL: Record<ArcadeActivityProgress['phase'], string> = {
   ready: 'Siap mulai',
@@ -44,6 +45,35 @@ const PHASE_LABEL: Record<ArcadeActivityProgress['phase'], string> = {
 
 function nameOf(person: ActivitySession) {
   return person.name ?? 'Tanpa nama'
+}
+
+function isInGame(session: ActivitySession) {
+  const phase = session.progress?.phase
+  return phase == null
+    ? session.mode === 'run' && session.context === 'Sesi permainan'
+    : ['ready', 'playing', 'paused', 'round-result'].includes(phase)
+}
+
+function compareSessions(left: ActivitySession, right: ActivitySession) {
+  return statusOrder[left.status] - statusOrder[right.status]
+    || Number(isInGame(right)) - Number(isInGame(left))
+    || Number(right.visibility === 'visible') - Number(left.visibility === 'visible')
+    || left.idle_ms - right.idle_ms
+    || left.id.localeCompare(right.id)
+}
+
+function groupByStudent(sessions: ActivitySession[]) {
+  const accounts = new Map<string, ActivitySession[]>()
+  for (const session of sessions) {
+    const key = session.user_public_id ? 'account:' + session.user_public_id : 'session:' + session.id
+    const account = accounts.get(key)
+    if (account) account.push(session)
+    else accounts.set(key, [session])
+  }
+  return Array.from(accounts, ([key, sessions]) => {
+    const [primary, ...otherSessions] = sessions.sort(compareSessions)
+    return { key, primary, otherSessions }
+  })
 }
 
 function networkLabel(person: ActivitySession) {
@@ -86,6 +116,25 @@ function SessionProgress({ person }: { person: ActivitySession }) {
       <small aria-hidden="true">{progressLabel}</small>
     </div>}
   </div>
+}
+
+function SessionTelemetry({ person }: { person: ActivitySession }) {
+  return <>
+    <SessionProgress person={person} />
+    <div className={'live-monitor-session-latency' + latencyClass(person.latency_ms)}>
+      <strong>{person.latency_ms == null ? '—' : person.latency_ms + ' ms'}</strong>
+      <small>latensi API · {networkLabel(person)}</small>
+    </div>
+    <div className="live-monitor-session-state">
+      {person.status === 'ended'
+        ? <span className="live-monitor-ended">Sesi selesai</span>
+        : <ConnectionBadge connection={person.status} idleMs={person.idle_ms} />}
+      <small>Sinyal terakhir {idleLabel(person.idle_ms)}</small>
+      {person.online === false && <small>Browser offline</small>}
+      {person.visibility === 'hidden' && <small>Tab tidak terlihat</small>}
+      {person.error_count > 0 && <small>{person.error_count} gangguan</small>}
+    </div>
+  </>
 }
 
 export function SoloActivityMonitor({ now }: { now: number }) {
@@ -135,20 +184,22 @@ export function SoloActivityMonitor({ now }: { now: number }) {
   }, [filter])
 
   const healthy = lastOk !== null && now - lastOk < 12_000 && !error
-  const summary = data?.summary
+  const students = groupByStudent(data?.sessions ?? [])
+  const summary = { online: 0, idle: 0, disconnected: 0, ended: 0 }
+  for (const { primary } of students) summary[primary.status]++
   const diagnosis = data?.diagnosis
   const searchTerm = search.trim().toLowerCase()
   // Keep roster order independent of the API's newest-heartbeat-first order.
-  const visibleSessions = data?.sessions.filter(person =>
+  const visibleStudents = students.filter(({ primary: person }) =>
     (statusFilter === 'all' || person.status === statusFilter)
     && (phaseFilter === 'all' || person.progress?.phase === phaseFilter)
     && (!searchTerm || [person.name, person.class_name, person.progress?.pack_title ?? person.context]
       .some(value => value?.toLowerCase().includes(searchTerm))),
   ).sort((left, right) =>
-    studentOrder.compare(nameOf(left), nameOf(right))
-    || studentOrder.compare(left.class_name ?? '', right.class_name ?? '')
-    || left.id.localeCompare(right.id),
-  ) ?? []
+    studentOrder.compare(nameOf(left.primary), nameOf(right.primary))
+    || studentOrder.compare(left.primary.class_name ?? '', right.primary.class_name ?? '')
+    || left.key.localeCompare(right.key),
+  )
   const hasFilters = statusFilter !== 'all' || phaseFilter !== 'all' || search !== ''
   const stat = (id: StatusFilter, className: string, label: string, value: number | undefined) =>
     <button
@@ -177,11 +228,11 @@ export function SoloActivityMonitor({ now }: { now: number }) {
     {error && <p className="live-monitor-banner is-error" role="alert">{error}</p>}
 
     <div className="live-monitor-summary is-activity" role="group" aria-label="Ringkasan aktivitas — klik kartu untuk memfilter">
-      {stat('all', 'is-rooms', 'Sesi siswa', summary?.sessions)}
-      {stat('online', 'is-online', 'Terhubung', summary?.online)}
-      {stat('idle', 'is-idle', 'Lambat', summary?.idle)}
-      {stat('disconnected', 'is-disconnected', 'Terputus', summary?.disconnected)}
-      {stat('ended', '', 'Sesi berakhir', summary?.ended)}
+      {stat('all', 'is-rooms', 'Akun siswa', data ? students.length : undefined)}
+      {stat('online', 'is-online', 'Terhubung', data ? summary.online : undefined)}
+      {stat('idle', 'is-idle', 'Lambat', data ? summary.idle : undefined)}
+      {stat('disconnected', 'is-disconnected', 'Terputus', data ? summary.disconnected : undefined)}
+      {stat('ended', '', 'Sesi berakhir', data ? summary.ended : undefined)}
     </div>
 
     <div className="live-monitor-diagnosis" role="list" aria-label="Penyebab gangguan 30 menit terakhir">
@@ -208,7 +259,7 @@ export function SoloActivityMonitor({ now }: { now: number }) {
     {data && data.sessions.length > 0 && <div className="live-monitor-session-list">
       <div className="live-monitor-session-heading">
         <strong>Aktivitas siswa</strong>
-        <span>{visibleSessions.length} dari {data.sessions.length} sesi</span>
+        <span>{visibleStudents.length} dari {students.length} akun</span>
       </div>
       <div className="live-monitor-session-filters">
         <input type="search" aria-label="Cari nama, kelas, atau paket" placeholder="Cari nama, kelas, atau paket" value={search} onChange={event => setSearch(event.target.value)} />
@@ -218,27 +269,20 @@ export function SoloActivityMonitor({ now }: { now: number }) {
         </select>
         {hasFilters && <button type="button" className="live-monitor-reset" onClick={() => { setStatusFilter('all'); setPhaseFilter('all'); setSearch('') }}>Tampilkan semua</button>}
       </div>
-      {visibleSessions.length === 0
-        ? <p className="live-monitor-state" role="status">Tidak ada sesi yang cocok dengan filter.</p>
-        : visibleSessions.map(person => <article key={person.id} className={'live-monitor-session is-' + person.status}>
+      {visibleStudents.length === 0
+        ? <p className="live-monitor-state" role="status">Tidak ada akun yang cocok dengan filter.</p>
+        : visibleStudents.map(({ key, primary: person, otherSessions }) => <article key={key} className={'live-monitor-session is-' + person.status}>
           <div className="live-monitor-session-person">
             <strong>{nameOf(person)}</strong>
             <small>{person.class_name ?? 'Tanpa kelas'}</small>
           </div>
-          <SessionProgress person={person} />
-          <div className={'live-monitor-session-latency' + latencyClass(person.latency_ms)}>
-            <strong>{person.latency_ms == null ? '—' : person.latency_ms + ' ms'}</strong>
-            <small>latensi API · {networkLabel(person)}</small>
-          </div>
-          <div className="live-monitor-session-state">
-            {person.status === 'ended'
-              ? <span className="live-monitor-ended">Sesi selesai</span>
-              : <ConnectionBadge connection={person.status} idleMs={person.idle_ms} />}
-            <small>Sinyal terakhir {idleLabel(person.idle_ms)}</small>
-            {person.online === false && <small>Browser offline</small>}
-            {person.visibility === 'hidden' && <small>Tab tidak terlihat</small>}
-            {person.error_count > 0 && <small>{person.error_count} gangguan</small>}
-          </div>
+          <SessionTelemetry person={person} />
+          {otherSessions.length > 0 && <details className="live-monitor-other-sessions">
+            <summary>{otherSessions.length} sesi lain</summary>
+            {otherSessions.map(session => <div key={session.id} className="live-monitor-other-session">
+              <SessionTelemetry person={session} />
+            </div>)}
+          </details>}
         </article>)}
       <p className="live-monitor-refresh"><Icon name="refresh" />{lastOk ? 'Diperbarui ' + idleLabel(now - lastOk) : 'Memuat data…'}</p>
     </div>}
