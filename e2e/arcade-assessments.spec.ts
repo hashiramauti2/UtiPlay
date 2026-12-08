@@ -303,6 +303,32 @@ test('Assessment pre-start dialog explains the average and only starts after the
   expect(actions).toEqual(['start'])
 })
 
+test('Assessment cover opens the package record board before starting', async ({ page }) => {
+  const actions = await setupRun(page)
+  await page.route(`**/catalog/${packId}/leaderboard**`, route => {
+    expect(new URL(route.request().url()).searchParams.get('version')).toBe('1')
+    return route.fulfill({ json: { data: {
+      version: 1,
+      ruleset: summary.ruleset,
+      entries: [{ rank: 1, name: 'Bima Putra', class_name: 'IX A', score: 100, active_ms: 38_000, is_me: false }],
+      me: null,
+    } } })
+  })
+
+  await page.setViewportSize({ width: 390, height: 800 })
+  await page.goto('/?game=arcade&run=assessment-ready-run')
+  const preparation = page.getByRole('dialog', { name: 'Siap mulai Asesmen?' })
+  await preparation.getByRole('button', { name: 'Belum siap', exact: true }).click()
+  await page.getByRole('button', { name: 'Papan Rekor', exact: true }).click()
+  const records = page.getByRole('dialog', { name: 'Papan Rekor', exact: true })
+  const entry = records.getByRole('list', { name: 'Peringkat pemain' }).getByRole('listitem')
+  await expect(entry).toContainText('Bima Putra')
+  await expect(entry).toContainText('100')
+  await records.getByRole('button', { name: 'Tutup detail', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Buka persiapan', exact: true })).toBeVisible()
+  expect(actions).toEqual([])
+})
+
 test('Assessment retains its session on refresh, hides questions out of fullscreen, and isolates duplicate tabs', async ({ page, context }) => {
   test.setTimeout(60_000)
   const url = '/?game=arcade&run=assessment-ready-run'
