@@ -303,6 +303,36 @@ test('Assessment pre-start dialog explains the average and only starts after the
   expect(actions).toEqual(['start'])
 })
 
+for (const { answer, correctCount } of [
+  { answer: 'A: 28 Oktober', correctCount: 1 },
+  { answer: 'B: 17 Agustus', correctCount: 0 },
+]) {
+  test(`Assessment confirms ${answer} without guessing the hidden answer status`, async ({ page }) => {
+    await setupRun(page, { snapshot: playingSnapshot })
+    const score = correctCount * 50
+    await page.route('**/runs/assessment-ready-run/commands', route => {
+      const playing = playingSnapshot()
+      return route.fulfill({ json: { data: {
+        ...playing,
+        sequence: 2,
+        phase: 'round-result',
+        feedback: 'submitted',
+        score,
+        correct_count: correctCount,
+        questions_total: 2,
+        autoAdvanceAt: playing.server_now + 60_000,
+        results: [{ questionId: 'q1', questionType: 'multiple-choice', title: playingQuestion.title, activeMs: 1000 }],
+      } } })
+    })
+
+    await page.goto('/?game=arcade&run=assessment-ready-run')
+    await page.getByRole('button', { name: answer, exact: true }).click({ timeout: 20_000 })
+    await expect(page.getByRole('heading', { name: 'Jawaban tersimpan.', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: /Jawaban benar|Belum tepat/ })).toHaveCount(0)
+    await expect(page.getByRole('definition').filter({ hasText: `${score}/100` })).toBeVisible()
+  })
+}
+
 test('Solo Arcade monitor shows the actual assessment question as the student advances', async ({ page }) => {
   test.setTimeout(60_000)
   await setupRun(page, { snapshot: playingSnapshot })

@@ -22,6 +22,13 @@ import { fireArcadeConfetti } from './arcade-fx'
 import { ARCADE_RULESET, instructions, QUESTION_LABELS, type ArcadeRun, type ChallengeCommand } from './engine'
 
 type Pending = { run: ArcadeSnapshot; action: 'start' | 'next' | 'challenge'; id: string; command?: ChallengeCommand }
+
+const assessmentResultHeadings = {
+  complete: 'Jawaban benar!',
+  incorrect: 'Belum tepat.',
+  timeout: 'Waktu habis.',
+}
+
 export function ArcadeOnline({ runId, onLobby, onStart, onHistory, onPlayingChange, onProgressChange, reviewRequested = false }: { runId: string; onLobby: () => void; onStart: (id: string) => void; onHistory: () => void; onPlayingChange: (playing: boolean) => void; onProgressChange: ArcadeProgressReporter; reviewRequested?: boolean }) {
   const [snapshot, setSnapshot] = useState<ArcadeSnapshot | null>(null)
   useReportArcadeProgress(onProgressChange, snapshot && {
@@ -249,7 +256,7 @@ export function ArcadeOnline({ runId, onLobby, onStart, onHistory, onPlayingChan
     const lastResult = snapshot.results.at(-1)
     const result = snapshot.phase === 'round-result' ? (isAssessment ? <div className="am-summary">
       <span className="ws-eyebrow">Asesmen · Soal {snapshot.index + 1} / {snapshot.count}</span>
-      <h1>{lastResult?.status === 'complete' ? 'Jawaban benar!' : lastResult?.status === 'timeout' ? 'Waktu habis.' : 'Belum tepat.'}</h1>
+      <h1>{lastResult?.status ? assessmentResultHeadings[lastResult.status] : 'Jawaban tersimpan.'}</h1>
       <strong className="am-final-score">{snapshot.score}<small>NILAI SEMENTARA</small></strong>
       <dl className="am-result-stats"><div><dt>Jawaban benar</dt><dd>{snapshot.correct_count ?? 0}/{snapshot.questions_total ?? snapshot.count}</dd></div><div><dt>Sisa waktu</dt><dd>{Math.floor(remaining / 1000)} detik</dd></div><div><dt>Nilai</dt><dd>{snapshot.score}/100</dd></div></dl>
       {snapshot.solution ? <AnswerReview question={snapshot.solution} /> : null}
