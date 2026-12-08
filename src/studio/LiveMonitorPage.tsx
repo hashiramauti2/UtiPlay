@@ -33,6 +33,27 @@ const FILTERS: Array<{ id: 'active' | 'recent' | 'all'; label: string }> = [
   { id: 'all', label: '24 jam' },
 ]
 
+type MonitorTab = 'arena' | 'activity'
+const TAB_STORAGE_KEY = 'utiplay:monitor:tab'
+
+function initialTab(): MonitorTab {
+  const param = new URLSearchParams(window.location.search).get('tab')
+  if (param === 'arena' || param === 'activity') return param
+  try {
+    return window.localStorage.getItem(TAB_STORAGE_KEY) === 'activity' ? 'activity' : 'arena'
+  } catch {
+    return 'arena'
+  }
+}
+
+function rememberTab(next: MonitorTab) {
+  try { window.localStorage.setItem(TAB_STORAGE_KEY, next) } catch { /* storage may be blocked */ }
+  const url = new URL(window.location.href)
+  if (next === 'activity') url.searchParams.set('tab', next)
+  else url.searchParams.delete('tab')
+  window.history.replaceState(window.history.state, '', url)
+}
+
 function roomUrl(room: LiveMonitorRoom): string {
   const game = room.mode.startsWith('battle') ? 'battle' : 'live-arena'
   return '/?game=' + game + '&room=' + encodeURIComponent(room.id)
@@ -110,7 +131,11 @@ function MonitorRoomCard({ room }: { room: LiveMonitorRoom }) {
 }
 
 export function LiveMonitorPage({ session }: { session: PlaySession }) {
-  const [tab, setTab] = useState<'arena' | 'activity'>('arena')
+  const [tab, setTab] = useState<MonitorTab>(initialTab)
+  const changeTab = (next: MonitorTab) => {
+    setTab(next)
+    rememberTab(next)
+  }
   const [filter, setFilter] = useState<'active' | 'recent' | 'all'>('active')
   const [data, setData] = useState<LiveRoomMonitor | null>(null)
   const [error, setError] = useState('')
@@ -183,8 +208,8 @@ export function LiveMonitorPage({ session }: { session: PlaySession }) {
     </header>
 
     <nav className="live-monitor-tabs" aria-label="Jenis monitor">
-      <button type="button" className={tab === 'arena' ? 'is-active' : ''} aria-pressed={tab === 'arena'} onClick={() => setTab('arena')}><Icon name="play" />Live Arena</button>
-      <button type="button" className={tab === 'activity' ? 'is-active' : ''} aria-pressed={tab === 'activity'} onClick={() => setTab('activity')}><Icon name="game" />Solo Arcade</button>
+      <button type="button" className={tab === 'arena' ? 'is-active' : ''} aria-pressed={tab === 'arena'} onClick={() => changeTab('arena')}><Icon name="play" />Live Arena</button>
+      <button type="button" className={tab === 'activity' ? 'is-active' : ''} aria-pressed={tab === 'activity'} onClick={() => changeTab('activity')}><Icon name="game" />Solo Arcade</button>
     </nav>
 
     {fullscreen.error && <p className="live-monitor-banner is-warning" role="alert">{fullscreen.error}</p>}
