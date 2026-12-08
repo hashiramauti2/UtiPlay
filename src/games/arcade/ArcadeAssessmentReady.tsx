@@ -1,10 +1,28 @@
 import { useEffect, useRef, useState } from 'react'
-import type { ArcadeSnapshot } from '../../services/arcade-api'
 import { GameDialog } from '../shared/GameDialog'
 import { Icon } from '../../ui/Icon'
+import type { ArcadeAssessmentReview } from './content'
 import './arcade-assessment-ready.css'
 
-function averageExample(snapshot: ArcadeSnapshot): string | null {
+type ReadyAttempt = { correct_count: number; questions_total: number; score: number }
+type ReadyAssessment = {
+  passing_score: number
+  review_policy: ArcadeAssessmentReview
+  attempts: ReadyAttempt[]
+  average: number | null
+  used_attempts: number
+  max_attempts: number | null
+}
+export type ArcadeAssessmentReadyInfo = {
+  title: string
+  count: number
+  flow?: { seconds?: number | null } | null
+  attempt_number?: number | null
+  run_kind?: 'main' | 'remedial' | null
+  assessment?: ReadyAssessment | null
+}
+
+function averageExample(snapshot: ArcadeAssessmentReadyInfo): string | null {
   const access = snapshot.assessment
   if (!access || !access.attempts.length) return null
   const totalCorrect = access.attempts.reduce((sum, attempt) => sum + attempt.correct_count, 0)
@@ -14,7 +32,7 @@ function averageExample(snapshot: ArcadeSnapshot): string | null {
   return `Kalau percobaan ini mendapat 100, rata-ratamu menjadi ${next.toLocaleString('id-ID')}.`
 }
 
-export function ArcadeAssessmentReady({ snapshot, busy, onStart, onCancel }: { snapshot: ArcadeSnapshot; busy: boolean; onStart: () => void; onCancel: () => void }) {
+export function ArcadeAssessmentReady({ snapshot, busy, onStart, onCancel, preview = false }: { snapshot: ArcadeAssessmentReadyInfo; busy: boolean; onStart: () => void; onCancel: () => void; preview?: boolean }) {
   const [count, setCount] = useState<number | null>(null)
   const start = useRef(onStart)
   const fired = useRef(false)
@@ -42,7 +60,8 @@ export function ArcadeAssessmentReady({ snapshot, busy, onStart, onCancel }: { s
 
   return <GameDialog title="Siap mulai Asesmen?" onClose={onCancel} autoFocusClose={false}>
     <div className="am-assessment-ready">
-      <span className="am-assessment-chip"><Icon name={remedial ? 'refresh' : 'shield'} />{remedial ? 'Kesempatan remedial' : `Percobaan ${attemptNumber}${maxAttempts != null ? ` dari ${maxAttempts}` : ''}`}</span>
+      <span className="am-assessment-chip"><Icon name={remedial ? 'refresh' : 'shield'} />{preview ? 'Pratinjau guru' : remedial ? 'Kesempatan remedial' : `Percobaan ${attemptNumber}${maxAttempts != null ? ` dari ${maxAttempts}` : ''}`}</span>
+      {preview && <p className="am-assessment-note"><Icon name="user" />Tampilan ini meniru pengalaman siswa. Nilai pratinjau tidak disimpan ke laporan atau Papan Rekor.</p>}
       <h3>{snapshot.title}</h3>
       <p className="am-assessment-count"><strong>{snapshot.count} soal</strong> · satu timer {Math.round((snapshot.flow?.seconds ?? 0) / 60)} menit</p>
       <div className="am-assessment-rules">
@@ -65,7 +84,7 @@ export function ArcadeAssessmentReady({ snapshot, busy, onStart, onCancel }: { s
           <Icon name="play" />{busy ? 'Menyiapkan…' : remedial ? 'Mulai remedial' : `Mulai percobaan ${attemptNumber}`}
         </button>
       </div>
-      <p className="am-assessment-footnote">Menutup dialog ini tidak memakai kuota. Soal pertama baru dibuka setelah server mengonfirmasi mulai.</p>
+      <p className="am-assessment-footnote">{preview ? 'Tutup dialog ini untuk kembali mengedit. Soal pertama dibuka setelah hitung mundur selesai.' : 'Menutup dialog ini tidak memakai kuota. Soal pertama baru dibuka setelah server mengonfirmasi mulai.'}</p>
     </div>
   </GameDialog>
 }

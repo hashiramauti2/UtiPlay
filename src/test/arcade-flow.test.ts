@@ -19,6 +19,21 @@ describe('Arcade flow', () => {
     }
     expect(run).toMatchObject({ phase: 'playing', index: 6, bonusMs: 15000, deadline: 196000, charges: 2 })
   })
+  it('assessment runs suppress streak charges, bonus time, and power-ups while scoring each question 0 or 100', () => {
+    const input = { ...pack(4), flow: { ...flow, mode: 'assessment' as const }, assessment: { passing_score: 75, review: 'after_attempt' as const, classrooms: [{ id: 'class-1', name: 'Kelas 8A' }] } }
+    let run = startArcadeRound(createArcadeRun(input, 42), 1000)
+    for (let i = 0; i < 4; i++) {
+      run = answer(run, 1100 + i * 1000)
+      expect(run.results.at(-1)).toMatchObject({ status: 'complete', score: 100 })
+      expect(run).toMatchObject({ charges: 0, bonusMs: 0 })
+      if (i < 3) {
+        run = tickArcade(run, 1800 + i * 1000)
+        expect(run.deadline).toBe(181000)
+      }
+    }
+    const charged: ArcadeRun = { ...startArcadeRound(createArcadeRun(input, 42), 1000), charges: 1, streak: 2 }
+    expect(applyChallenge(charged, { kind: 'power-up' }, 1100)).toBe(charged)
+  })
   it('ends a whole sprint when its budget runs out and records remaining questions as unfinished', () => {
     let run = startArcadeRound(createArcadeRun({ ...pack(3), flow: { ...flow, seconds: 10 } }, 42), 1000)
     run = tickArcade(run, 11000)

@@ -23,7 +23,7 @@ import './arcade-phone.css'
 
 type Props = {
   run: ArcadeRun; now: number; remaining: number; score: number; index: number; count: number
-  competitive?: boolean; powerEnabled?: boolean; blocked?: boolean; sending?: boolean; feedback: string; network?: ReactNode; networkOverlay?: ReactNode
+  competitive?: boolean; powerEnabled?: boolean; assessment?: boolean; blocked?: boolean; sending?: boolean; feedback: string; network?: ReactNode; networkOverlay?: ReactNode
   presentation?: ArcadePresentation; onAction: (command: ChallengeCommand) => void
   onPause?: () => void; onResume?: () => void; onExit: () => void; exitLabel: string
   result?: ReactNode; resultAction?: ReactNode
@@ -31,7 +31,7 @@ type Props = {
   confirmExit?: boolean
 }
 
-export function ArcadePlayLayout({ run, now, remaining, score, index, count, competitive = false, powerEnabled = true, blocked = false, sending = false, feedback, network, networkOverlay, presentation, onAction, onPause, onResume, onExit, exitLabel, result, resultAction, modeLabel, confirmExit = true }: Props) {
+export function ArcadePlayLayout({ run, now, remaining, score, index, count, competitive = false, powerEnabled = true, assessment = false, blocked = false, sending = false, feedback, network, networkOverlay, presentation, onAction, onPause, onResume, onExit, exitLabel, result, resultAction, modeLabel, confirmExit = true }: Props) {
   const [menuAt, setMenuAt] = useState<{ question: string; result: boolean } | null>(null)
   const inline = usePhoneLayout()
   const audio = useArcadeAudio()
@@ -56,14 +56,14 @@ export function ArcadePlayLayout({ run, now, remaining, score, index, count, com
       <button type="button" className="ws-icon-button" aria-label={exitLabel} onClick={() => { void exit() }}><Icon name="arrowLeft" /></button>
       <Brand variant={multipleChoice ? 'landscape' : 'mark'} className="ap-brand" linked={false} />
       <div className="ap-heading"><span>{modeLabel ?? (run.pack.flow ? FLOW_LABELS[run.pack.flow.mode] : competitive ? 'Kejar Rekor' : 'Latihan Arcade')}{!multipleChoice && ` · ${index + 1}/${count}`}</span><h1 ref={heading} tabIndex={-1} className={multipleChoice ? 'ws-sr-only' : undefined}>{q.title}</h1></div>
-      {multipleChoice && <><span className="mc-round">{index + 1} / {count}</span><strong className="ap-score mc-score"><Icon name="trophy" />{score.toLocaleString('id-ID')}<span> poin</span></strong></>}
+      {multipleChoice && <><span className="mc-round">{index + 1} / {count}</span><strong className="ap-score mc-score"><Icon name="trophy" />{score.toLocaleString('id-ID')}<span>{assessment ? '/100' : ' poin'}</span></strong></>}
       <button type="button" className="ws-icon-button ap-fullscreen" aria-label={fullscreen.active ? 'Keluar layar penuh' : 'Layar penuh'} aria-pressed={fullscreen.active} disabled={fullscreen.pending} onClick={() => { void fullscreen.toggle() }}><Icon name={fullscreen.active ? 'minimize' : 'fullscreen'} /></button>
       <button type="button" className="ws-icon-button" aria-label="Menu dan cara main" onClick={() => { if (!competitive && !paused && !result) onPause?.(); setMenuAt({ question: q.id, result: isResult }) }}><Icon name="help" /></button>
     </header>
     <div className="ap-hud">
       <span className={`ws-timer${remaining <= 10_000 && !result ? ' am-timer-urgent' : ''}`} aria-label={`Sisa waktu ${Math.ceil(remaining / 1000)} detik`}><Icon name="clock" />{formatTime(Math.ceil(remaining / 1000) * 1000)}</span>
-      <span className="ap-unit">{run.found.length}/{totalUnits(q)}<span> tuntas</span></span>
-      {!multipleChoice && <strong className="ap-score">{q.type === 'image-quiz' && <Icon name="trophy" />}{score.toLocaleString('id-ID')}<span> poin</span></strong>}
+      {!assessment && <span className="ap-unit">{run.found.length}/{totalUnits(q)}<span> tuntas</span></span>}
+      {!multipleChoice && <strong className="ap-score">{q.type === 'image-quiz' && <Icon name="trophy" />}{score.toLocaleString('id-ID')}<span>{assessment ? '/100' : ' poin'}</span></strong>}
       <div className="ap-time-track" aria-hidden="true"><span style={{ width: `${Math.min(100, remaining / ((run.budgetSeconds ?? (run.pack.flow && run.pack.flow.mode !== 'learn' ? q.stageSeconds ?? run.pack.flow.seconds : q.seconds)) * 1000) * 100)}%` }} /></div>
     </div>
     {result ? <section ref={resultStage} className="ap-stage ap-result arcade-scrollbar">{result}</section> : <section className={`ap-stage${q.type === 'word-search' ? ' ap-stage-word' : ''}`} aria-label={`Tantangan ${QUESTION_LABELS[q.type]}`}>
@@ -80,14 +80,14 @@ export function ArcadePlayLayout({ run, now, remaining, score, index, count, com
     <footer className={`ap-footer${network ? ' has-network' : ''}`}>
       {network && <div className="ap-network">{network}</div>}
       <p className={`ws-feedback${q.type === 'image-quiz' && !paused && !fullscreen.error && feedback === instructions(q, run.pack.flow, run.accuracyScoring) ? ' iq-default-feedback' : ''}`} role="status">{fullscreen.error || (paused ? 'Permainan dijeda.' : feedback)}</p>
-      {resultAction ?? <div className="ap-controls"><ArcadePowerUps compact run={run} now={now} enabled={powerEnabled} disabled={blocked || remaining <= 0} onUse={() => onAction({ kind: 'power-up' })} />{onPause && <button type="button" className="ws-icon-button" aria-label={paused ? 'Lanjutkan permainan' : 'Jeda permainan'} onClick={paused ? onResume : onPause}><Icon name={paused ? 'play' : 'pause'} /></button>}</div>}
+      {resultAction ?? (assessment ? null : <div className="ap-controls"><ArcadePowerUps compact run={run} now={now} enabled={powerEnabled} disabled={blocked || remaining <= 0} onUse={() => onAction({ kind: 'power-up' })} />{onPause && <button type="button" className="ws-icon-button" aria-label={paused ? 'Lanjutkan permainan' : 'Jeda permainan'} onClick={paused ? onResume : onPause}><Icon name={paused ? 'play' : 'pause'} /></button>}</div>)}
     </footer>
     <p className="ws-sr-only" id="arcade-board-help">{q.type === 'word-search' ? 'Seret huruf awal ke akhir, atau ketuk keduanya. Keyboard: panah dan Enter. Esc membatalkan pilihan.' : instructions(q, run.pack.flow, run.accuracyScoring)}</p>
     {menuAt?.question === q.id && menuAt.result === isResult && <GameDialog title="Menu dan cara main" onClose={() => setMenuAt(null)}>
       <p><strong>{q.title}</strong> · {QUESTION_LABELS[q.type]}</p><p>{instructions(q, run.pack.flow, run.accuracyScoring)}</p>
       <p>{feedback}</p>
       <p>{result && run.autoAdvanceAt != null ? 'Soal berikutnya berjalan otomatis. Waktu tetap berjalan.' : result && run.pack.flow && run.pack.flow.mode !== 'learn' ? run.deadline != null ? 'Timer tetap berjalan. Lanjut otomatis.' : 'Babak selesai. Mulai babak berikutnya saat siap.' : result ? 'Soal selesai. Waktu soal berikutnya dimulai setelah menekan lanjut.' : competitive ? `Waktu tetap berjalan · ${formatTime(Math.ceil(remaining / 1000) * 1000)} tersisa.` : 'Latihan dijeda saat membuka menu. Tutup menu, lalu lanjut bermain.'}</p>
-      {run.pack.flow && run.pack.flow.mode !== 'learn' && <p>Setiap 3 soal tuntas beruntun memberi +{run.pack.flow.bonusSeconds} detik, maksimal +{run.pack.flow.bonusCapSeconds} detik satu putaran. Pembahasan dibuka setelah putaran selesai.</p>}{powerEnabled ? <p>3 soal tuntas berturut-turut = 1 charge. Maksimal 3. Bantuan menghabiskan 1 charge. Petunjuk Cari Kata menandai huruf awal; intip Memory membuka kartu sebentar; Matching menghubungkan satu pasangan; 50:50 menyisakan dua pilihan.</p> : <p>Aturan versi ini belum memakai power-up.</p>}
+      {assessment ? <p>Waktu hanya menentukan posisi di Papan Rekor. Bonus waktu, petunjuk, dan power-up tidak aktif. Pembahasan mengikuti kebijakan guru.</p> : <>{run.pack.flow && run.pack.flow.mode !== 'learn' && <p>Setiap 3 soal tuntas beruntun memberi +{run.pack.flow.bonusSeconds} detik, maksimal +{run.pack.flow.bonusCapSeconds} detik satu putaran. Pembahasan dibuka setelah putaran selesai.</p>}{powerEnabled ? <p>3 soal tuntas berturut-turut = 1 charge. Maksimal 3. Bantuan menghabiskan 1 charge. Petunjuk Cari Kata menandai huruf awal; intip Memory membuka kartu sebentar; Matching menghubungkan satu pasangan; 50:50 menyisakan dua pilihan.</p> : <p>Aturan versi ini belum memakai power-up.</p>}</>}
       <div className="am-actions"><button type="button" className="ui-button" disabled={audio.unavailable} aria-pressed={!audio.muted} onClick={audio.toggle}><Icon name={audio.muted ? 'volumeOff' : 'volume'} />{audio.unavailable ? 'Suara tidak tersedia' : audio.muted ? 'Suara mati' : 'Suara aktif'}</button><button type="button" className="ui-button" disabled={fullscreen.pending} onClick={() => { void fullscreen.toggle() }}><Icon name="fullscreen" />{fullscreen.active ? 'Keluar layar penuh' : 'Layar penuh'}</button></div>
     </GameDialog>}
   </GameViewport>

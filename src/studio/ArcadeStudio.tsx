@@ -7,7 +7,7 @@ import { ArcadeGame } from '../games/arcade/ArcadeGame'
 import { deleteArcadeDraft, loadArcadeDrafts, saveArcadeDraft } from '../games/arcade/drafts'
 import { SAMPLE_MIXED_PACK, type ArcadePack } from '../games/arcade/engine'
 import { draftOf, packOf, studioPackOf, type ArcadeDraft, type ArcadeQuestionDraft } from './arcade-draft'
-import { DEFAULT_ARCADE_FLOW } from '../games/arcade/content'
+import { DEFAULT_ARCADE_ASSESSMENT, DEFAULT_ARCADE_FLOW } from '../games/arcade/content'
 import { ArcadeCloudList } from './ArcadeCloudList'
 import { ArcadeLibraryCard } from './ArcadeLibraryCard'
 import { ArcadeEditorWorkspace, type ArcadeEditorStep } from './ArcadeEditorWorkspace'
@@ -248,6 +248,9 @@ function ArcadeEditor({ owner, packId, onOpen, onExit, initialPack, navigation }
         const stage = draft.questions.slice(0, index + 1).reverse().find(q => q.stageStart) ?? draft.questions[0]
         source = { ...draft, title: draft.title.trim().length >= 3 ? draft.title : 'Pratinjau soal', questions: [{ ...question, ...(draft.flow?.mode === 'staged' ? { stageStart: true, stageSeconds: stage.stageSeconds ?? draft.flow.seconds } : {}) }] }
       }
+      if (source.flow?.mode === 'assessment' && !source.assessment?.classrooms?.length) {
+        source = { ...source, assessment: { ...DEFAULT_ARCADE_ASSESSMENT, ...(source.assessment ?? {}), classrooms: [{ id: 'preview', name: 'Pratinjau' }] } }
+      }
       const sourcePack = studioPackOf(source)
       if (sourcePack.question_banks) setBankPreviewBusy(true)
       const pack = sourcePack.question_banks
@@ -270,7 +273,7 @@ function ArcadeEditor({ owner, packId, onOpen, onExit, initialPack, navigation }
       if (mounted.current && draft.question_banks) setBankPreviewBusy(false)
     }
   }
-  if (preview) return <ArcadeGame previewPack={preview} onExit={() => {
+  if (preview) return <ArcadeGame previewPack={preview} previewAttemptLimit={attemptLimit} onExit={() => {
     setPreview(null)
     restorePreviewFocus()
   }} />
@@ -279,7 +282,7 @@ function ArcadeEditor({ owner, packId, onOpen, onExit, initialPack, navigation }
   return <ArcadeAudioProvider silent><section className="studio-panel arcade-editor" data-step={step}>
     <header className="arcade-commandbar">
       <div className="arcade-commandbar-identity">{navigation}<button type="button" className="studio-button arcade-exit-editor" aria-label="Daftar paket" title="Daftar paket" disabled={busy} onClick={() => { void requestNavigation(onExit) }}><Icon name="arrowLeft" /></button><div><span className="arcade-editor-eyebrow">UTIPLAY / ARCADE</span><h2 title={draft?.title}>{draft?.title || 'Paket Arcade'}</h2></div></div>
-      <div className="arcade-editor-actions"><button id="arcade-preview-button" type="button" aria-label="Pratinjau putaran" disabled={locked || !draft} className="studio-button" onClick={() => { void openPreview() }}><Icon name="play" /><span>Pratinjau</span></button>{!initialPack && !draft?.question_banks && <button type="button" className="studio-button" aria-label="Simpan ke akun" disabled={locked || !draft} onClick={() => { void saveAccount() }}><Icon name="user" /><span>Ke akun</span></button>}<button type="submit" form="arcade-editor-form" aria-label={saveLabel} className="studio-button studio-button-primary" disabled={!dirty || locked}>{busy ? 'Menyimpan…' : 'Simpan'}</button>{initialPack && step === 'review' && <button type="button" className="studio-button arcade-publish-button" disabled={dirty || locked} onClick={() => { void publish() }}>{dirty ? 'Simpan sebelum menerbitkan' : remote?.status === 'archived' ? 'Terbitkan kembali' : 'Terbitkan tantangan'}</button>}</div>
+      <div className="arcade-editor-actions"><button id="arcade-preview-button" type="button" aria-label={draft?.flow?.mode === 'assessment' ? 'Pratinjau asesmen' : 'Pratinjau putaran'} disabled={locked || !draft} className="studio-button" onClick={() => { void openPreview() }}><Icon name="play" /><span>{draft?.flow?.mode === 'assessment' ? 'Pratinjau Asesmen' : 'Pratinjau'}</span></button>{!initialPack && !draft?.question_banks && <button type="button" className="studio-button" aria-label="Simpan ke akun" disabled={locked || !draft} onClick={() => { void saveAccount() }}><Icon name="user" /><span>Ke akun</span></button>}<button type="submit" form="arcade-editor-form" aria-label={saveLabel} className="studio-button studio-button-primary" disabled={!dirty || locked}>{busy ? 'Menyimpan…' : 'Simpan'}</button>{initialPack && step === 'review' && <button type="button" className="studio-button arcade-publish-button" disabled={dirty || locked} onClick={() => { void publish() }}>{dirty ? 'Simpan sebelum menerbitkan' : remote?.status === 'archived' ? 'Terbitkan kembali' : 'Terbitkan tantangan'}</button>}</div>
       <p className="studio-save-state arcade-save-state" role="status">{busy ? 'Menyimpan paket…' : bankPreviewBusy ? 'Menyiapkan soal pratinjau…' : audioBusy || coverBusy ? 'Menyiapkan media…' : dirty ? 'Ada perubahan belum disimpan.' : initialPack ? 'Semua perubahan tersimpan di akun.' : 'Draf tersimpan di browser ini.'}</p>
     </header>
     {draft && <form id="arcade-editor-form" noValidate onSubmit={save} onChange={() => { setNotice(''); setError('') }} className="studio-editor-form" aria-busy={locked}>

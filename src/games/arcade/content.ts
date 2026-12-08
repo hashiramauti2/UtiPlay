@@ -64,6 +64,9 @@ export function unitLabel(q: ArcadeQuestion): string {
   return q.type === 'word-search' ? 'kata' : q.type === 'memory' || q.type === 'matching' ? 'pasangan' : q.type === 'grouping' ? 'item' : 'tantangan'
 }
 export function instructions(q: ArcadeQuestion, flow?: ArcadeFlow | null, accuracyScoring = false): string {
+  if (flow?.mode === 'assessment') {
+    return q.type === 'true-false' ? 'Baca pernyataan, lalu pilih Benar atau Salah.' : 'Pilih satu jawaban terbaik. Waktu tetap berjalan.'
+  }
   if (flow && flow.mode !== 'learn') {
     if (q.type === 'word-search') return 'Temukan kata dalam satu garis.'
     if (q.type === 'memory') return 'Balik dua kartu dan ingat letaknya.'

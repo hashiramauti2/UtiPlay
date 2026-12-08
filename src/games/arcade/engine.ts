@@ -79,11 +79,12 @@ function finishRound(run: ArcadeRun, status: RoundResult['status'], at: number):
   const remainingMs = remainingTime(run, at)
   const partial = ['word-search', 'memory', 'matching', 'grouping'].includes(question.type)
   const scoringTime = sharedArcadeTime(run) ? Math.min(remainingMs, 30_000) : remainingMs
-  const rawScore = status === 'complete' ? 100 + Math.floor(scoringTime / 1000) * 10 : status === 'timeout' && partial ? Math.floor(100 * run.found.length / totalUnits(question)) : 0
+  const assessment = run.pack.flow?.mode === 'assessment'
+  const rawScore = assessment ? (status === 'complete' ? 100 : 0) : status === 'complete' ? 100 + Math.floor(scoringTime / 1000) * 10 : status === 'timeout' && partial ? Math.floor(100 * run.found.length / totalUnits(question)) : 0
   const result: RoundResult = { questionId: question.id, questionType: question.type, title: question.title, status, found: run.found.length, total: totalUnits(question), remainingMs, score: Math.max(0, rawScore - (run.hintUsed ? 50 : 0)), powerUpsUsed: run.roundPowerUpsUsed, submitted: run.submitted }
   const completedStreak = status === 'complete' ? run.streak + 1 : 0
-  const earnedCharge = completedStreak >= 3
-  const bonus = sharedArcadeTime(run) && earnedCharge ? Math.min(run.pack.flow!.bonusSeconds * 1000, Math.max(0, run.pack.flow!.bonusCapSeconds * 1000 - (run.bonusMs ?? 0))) : 0
+  const earnedCharge = !assessment && completedStreak >= 3
+  const bonus = !assessment && sharedArcadeTime(run) && earnedCharge ? Math.min(run.pack.flow!.bonusSeconds * 1000, Math.max(0, run.pack.flow!.bonusCapSeconds * 1000 - (run.bonusMs ?? 0))) : 0
   const autoAdvanceAt = sharedArcadeTime(run) && (!arcadeStageEnd(run) || run.index + 1 === run.pack.questions.length) ? at + 700 : null
   const carryBonusMs = sharedArcadeTime(run) && arcadeStageEnd(run) && run.index + 1 < run.pack.questions.length ? bonus : 0
   return event({ ...run, remainingMs, deadline: sharedArcadeTime(run) && !arcadeStageEnd(run) ? run.deadline! + bonus : null, autoAdvanceAt, bonusMs: (run.bonusMs ?? 0) + bonus, carryBonusMs, phase: 'round-result', results: [...run.results, result], streak: earnedCharge ? 0 : completedStreak, charges: Math.min(3, run.charges + (earnedCharge ? 1 : 0)), peekUntil: null }, status, at)
@@ -125,7 +126,7 @@ export function selectArcadeWord(run: ArcadeRun, start: Cell, end: Cell, now: nu
   return award({ ...current, wordHint: current.wordHint?.word === placement.word ? null : current.wordHint }, placement.word, now, WORD_BONUS_MS, { word: placement.word, cells: placement.cells })
 }
 function activatePowerUp(run: ArcadeRun, now: number): ArcadeRun {
-  if (run.charges < 1) return run
+  if (run.pack.flow?.mode === 'assessment' || run.charges < 1) return run
   const q = run.pack.questions[run.index]
   const spent = (state: ArcadeRun) => event({ ...state, charges: run.charges - 1, powerUpsUsed: run.powerUpsUsed + 1, roundPowerUpsUsed: run.roundPowerUpsUsed + 1 }, 'power-up', now, { item: q.type })
   switch (q.type) {
