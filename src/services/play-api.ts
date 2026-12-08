@@ -561,8 +561,10 @@ export class PlayApiClient {
     await this.mutate<unknown>(`/api/v1/utiplay/word-search/packs/${encodeURIComponent(id)}`, {}, 'DELETE', true)
   }
 
-  async readArcade<T>(path: string): Promise<T> {
-    return this.request<T>('/api/v1/utiplay/arcade' + path)
+  async readArcade<T>(path: string, assessmentSessionKey?: string): Promise<T> {
+    return this.request<T>('/api/v1/utiplay/arcade' + path, assessmentSessionKey
+      ? { headers: { 'X-Assessment-Session': assessmentSessionKey }, cache: 'default' }
+      : {})
   }
 
   async gameVisibility(): Promise<GameCatalog> {

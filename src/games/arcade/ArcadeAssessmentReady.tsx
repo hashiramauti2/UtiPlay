@@ -32,7 +32,9 @@ function averageExample(snapshot: ArcadeAssessmentReadyInfo): string | null {
   return `Kalau percobaan ini mendapat 100, rata-ratamu menjadi ${next.toLocaleString('id-ID')}.`
 }
 
-export function ArcadeAssessmentReady({ snapshot, busy, onStart, onCancel, preview = false }: { snapshot: ArcadeAssessmentReadyInfo; busy: boolean; onStart: () => void; onCancel: () => void; preview?: boolean }) {
+type RequiredFullscreen = { active: boolean; pending: boolean; error: string; enter: () => Promise<boolean> }
+
+export function ArcadeAssessmentReady({ snapshot, busy, onStart, onCancel, preview = false, fullscreen }: { snapshot: ArcadeAssessmentReadyInfo; busy: boolean; onStart: () => void; onCancel: () => void; preview?: boolean; fullscreen?: RequiredFullscreen }) {
   const [count, setCount] = useState<number | null>(null)
   const start = useRef(onStart)
   const fired = useRef(false)
@@ -41,6 +43,7 @@ export function ArcadeAssessmentReady({ snapshot, busy, onStart, onCancel, previ
   const attemptNumber = snapshot.attempt_number ?? ((access?.used_attempts ?? 0) + 1)
   const maxAttempts = access?.max_attempts ?? null
   const example = averageExample(snapshot)
+  const canStart = fullscreen?.active ?? true
 
   useEffect(() => { start.current = onStart }, [onStart])
   useEffect(() => {
@@ -50,13 +53,14 @@ export function ArcadeAssessmentReady({ snapshot, busy, onStart, onCancel, previ
   }, [])
   useEffect(() => {
     if (count === null) return
+    if (!canStart) { setCount(null); return }
     if (count === 0) {
-      if (!fired.current && !document.hidden) { fired.current = true; start.current() }
+      if (!fired.current && !document.hidden) { fired.current = true; setCount(null); start.current() }
       return
     }
     const timer = window.setTimeout(() => setCount(count - 1), 1000)
     return () => window.clearTimeout(timer)
-  }, [count])
+  }, [count, canStart])
 
   return <GameDialog title="Siap mulai Asesmen?" onClose={onCancel} autoFocusClose={false}>
     <div className="am-assessment-ready">
@@ -76,11 +80,16 @@ export function ArcadeAssessmentReady({ snapshot, busy, onStart, onCancel, previ
           </>
         )}
         <p className="am-assessment-note"><Icon name="clock" />Waktu hanya menentukan posisi di Papan Rekor. Bonus waktu, petunjuk, dan power-up tidak aktif.</p>
+        {fullscreen && <p className="am-assessment-note"><Icon name="fullscreen" />Soal dibuka dalam layar penuh. Jika keluar, aktifkan kembali untuk melanjutkan. Timer tetap berjalan selama pengerjaan.</p>}
       </div>
+      {fullscreen?.error && <p role="alert">{fullscreen.error}</p>}
       {count !== null && <p className="am-assessment-countdown" role="status" aria-live="assertive">Mulai dalam <strong>{count}</strong>…</p>}
       <div className="am-assessment-actions">
-        <button type="button" className="am-stage-secondary" disabled={busy || count !== null} onClick={onCancel}>Belum siap</button>
-        <button type="button" className="am-launch-play" disabled={busy || count !== null} onClick={() => setCount(3)}>
+        <button type="button" className="am-stage-secondary" disabled={busy || fullscreen?.pending || count !== null} onClick={onCancel}>Belum siap</button>
+        <button type="button" className="am-launch-play" disabled={busy || fullscreen?.pending || count !== null} onClick={async () => {
+          if (fullscreen && !await fullscreen.enter()) return
+          if (!document.hidden) { fired.current = false; setCount(3) }
+        }}>
           <Icon name="play" />{busy ? 'Menyiapkan…' : remedial ? 'Mulai remedial' : `Mulai percobaan ${attemptNumber}`}
         </button>
       </div>

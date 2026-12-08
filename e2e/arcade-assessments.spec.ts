@@ -303,6 +303,62 @@ test('Assessment pre-start dialog explains the average and only starts after the
   expect(actions).toEqual(['start'])
 })
 
+test('Assessment retains its session on refresh, hides questions out of fullscreen, and isolates duplicate tabs', async ({ page, context }) => {
+  test.setTimeout(60_000)
+  const url = '/?game=arcade&run=assessment-ready-run'
+  const path = API + '/api/v1/utiplay/arcade/runs/assessment-ready-run'
+  const playing = playingSnapshot()
+  const revision = '11111111-1111-4111-8111-111111111111'
+  let owner: string | undefined
+  let canTransfer = false
+  const setupSession = async (tab: Page) => {
+    await mockUi(tab)
+    await tab.route(path, route => {
+      const key = route.request().headers()['x-assessment-session']
+      if (!owner && key) owner = key
+      const status = key && key === owner ? 'owned' : canTransfer ? 'transferable' : 'locked'
+      return route.fulfill({ json: { data: {
+        ...playing, server_now: Date.now(), assessment_session: { status, revision, retry_after_ms: status === 'locked' ? 60_000 : 0 },
+      } } })
+    })
+    await tab.route(path + '/assessment-session', route => {
+      const body = route.request().postDataJSON()
+      expect(canTransfer).toBe(true)
+      expect(body).toMatchObject({ action: 'claim', revision })
+      expect(body.assessment_session_key).not.toBe(owner)
+      owner = body.assessment_session_key
+      return route.fulfill({ json: { data: { ...playing, server_now: Date.now(), assessment_session: { status: 'owned', revision, retry_after_ms: 0 } } } })
+    })
+  }
+  await setupSession(page)
+  await page.goto(url)
+  const answer = page.getByRole('button', { name: 'A: 28 Oktober', exact: true })
+  const enter = page.getByRole('button', { name: 'Aktifkan layar penuh', exact: true })
+  await expect(enter).toBeVisible({ timeout: 15_000 })
+  await expect(answer).toHaveCount(0)
+  await enter.click()
+  await expect(answer).toBeVisible()
+  await page.evaluate(() => document.exitFullscreen())
+  await expect(answer).toHaveCount(0)
+  const keyBeforeReload = owner!
+  await page.reload()
+  await expect(enter).toBeVisible()
+  expect(await page.evaluate(() => sessionStorage.getItem('utiplay:assessment-tab'))).toBe(keyBeforeReload)
+
+  const duplicate = await context.newPage()
+  await duplicate.addInitScript(key => sessionStorage.setItem('utiplay:assessment-tab', key), keyBeforeReload)
+  await setupSession(duplicate)
+  await duplicate.goto(url)
+  await expect(duplicate.getByRole('heading', { name: 'Asesmen sedang dikerjakan di sesi lain' })).toBeVisible()
+  await expect(duplicate.getByRole('group', { name: 'Pilihan jawaban' })).toHaveCount(0)
+
+  canTransfer = true
+  await duplicate.getByRole('button', { name: 'Periksa sesi' }).click()
+  await duplicate.getByRole('button', { name: 'Pindahkan pengerjaan ke sini' }).click()
+  await expect(duplicate.getByRole('button', { name: 'A: 28 Oktober', exact: true })).toBeVisible()
+  expect(owner).not.toBe(keyBeforeReload)
+})
+
 for (const { answer, correctCount } of [
   { answer: 'A: 28 Oktober', correctCount: 1 },
   { answer: 'B: 17 Agustus', correctCount: 0 },
@@ -326,6 +382,7 @@ for (const { answer, correctCount } of [
     })
 
     await page.goto('/?game=arcade&run=assessment-ready-run')
+    await page.getByRole('button', { name: 'Aktifkan layar penuh', exact: true }).click({ timeout: 20_000 })
     await page.getByRole('button', { name: answer, exact: true }).click({ timeout: 20_000 })
     await expect(page.getByRole('heading', { name: 'Jawaban tersimpan.', exact: true })).toBeVisible()
     await expect(page.getByRole('heading', { name: /Jawaban benar|Belum tepat/ })).toHaveCount(0)
@@ -350,6 +407,7 @@ test('Solo Arcade monitor shows the actual assessment question as the student ad
   } } }))
 
   await page.goto('/?game=arcade&run=assessment-ready-run')
+  await page.getByRole('button', { name: 'Aktifkan layar penuh', exact: true }).click({ timeout: 20_000 })
   const answer = page.getByRole('button', { name: 'A: 28 Oktober', exact: true })
   await expect(answer).toBeVisible({ timeout: 20_000 })
   await expect.poll(() => heartbeats.at(-1)?.progress?.question_number, { timeout: 10_000 }).toBe(1)
@@ -483,6 +541,31 @@ test('Assessment report filters participants and opens remedial and extension ac
   await expect(extension).toBeVisible()
   await extension.getByRole('button', { name: 'Simpan susulan', exact: true }).click()
   await expect.poll(() => actions).toContain('extension')
+})
+
+test('Assessment teacher can release a device without cancelling the attempt', async ({ page }) => {
+  await mockUi(page)
+  const revision = '11111111-1111-4111-8111-111111111111'
+  let released = false
+  await page.route(API + '/api/v1/utiplay/arcade/reports/' + packId + '**', route => {
+    const request = route.request()
+    if (request.method() === 'POST') {
+      expect(new URL(request.url()).pathname).toMatch(/\/runs\/active-run\/release-assessment-session$/)
+      expect(request.postDataJSON()).toEqual({ revision })
+      released = true
+      return route.fulfill({ json: { data: { released: true } } })
+    }
+    return route.fulfill({ json: { data: { ...report, students: [{
+      ...report.students[0], status: 'in_progress', ongoing_session: released ? null : { run_id: 'active-run', revision },
+    }] } } })
+  })
+  await page.goto('/?view=studio&section=reports&kind=arcade&pack=' + packId)
+  const release = page.getByRole('button', { name: 'Lepaskan sesi', exact: true })
+  await release.click({ timeout: 20_000 })
+  await page.getByRole('dialog', { name: 'Lepaskan sesi Rani Pratiwi?' }).getByRole('button', { name: 'Lepaskan sesi', exact: true }).click()
+  await expect(page.getByText('Sesi Rani Pratiwi dilepas.', { exact: false })).toBeVisible()
+  await expect(release).toHaveCount(0)
+  expect(released).toBe(true)
 })
 
 test('Studio assessment roster shows identity mapping status and warns before publish', async ({ page }) => {

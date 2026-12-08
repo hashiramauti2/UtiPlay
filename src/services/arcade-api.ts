@@ -156,6 +156,7 @@ export type ArcadeAssessmentReportStudent = {
   used_attempts: number
   remaining_attempts: number | null
   extended_until: string | null
+  ongoing_session?: { run_id: string; revision: string } | null
   attempts: ArcadeAssessmentAttempt[]
   remedial: Omit<ArcadeAssessmentRemedial, 'open' | 'used' | 'passed' | 'can_start' | 'ongoing' | 'attempt'> & { attempts: ArcadeAssessmentAttempt[] }
   can_assign_remedial: boolean
@@ -242,6 +243,7 @@ export type ArcadeSnapshot = {
   attempt_number?: number | null
   run_kind?: 'main' | 'remedial' | null
   assessment?: ArcadeAssessmentAccess | null
+  assessment_session?: { status: 'available' | 'owned' | 'locked' | 'transferable'; revision: string | null; retry_after_ms: number } | null
 }
 export type ArcadeLeaderboard = { version: number; ruleset: string; entries: { rank: number; name: string; class_name?: string | null; score: number; active_ms?: number | null; is_me: boolean }[]; me: { rank: number; score: number; active_ms?: number | null; gap: number | null } | null }
 
@@ -570,7 +572,16 @@ export const arcadeApi = {
       version,
       ...(action !== 'start' ? { action } : {}),
     }).then((v) => v.data),
-  snapshot: (id: string) => playApi.readArcade<Data<ArcadeSnapshot>>('/runs/' + pathId(id)).then((v) => v.data),
-  command: (run: ArcadeSnapshot, action: 'start' | 'next' | 'challenge', commandId: string, command?: ChallengeCommand) =>
-    playApi.writeArcade<Data<ArcadeSnapshot>>('/runs/' + pathId(run.id) + '/commands', { command_id: commandId, sequence: run.sequence, round: run.index, action, ...(command ? { command } : {}) }, 'POST', 5_000, 0).then((v) => v.data),
+  snapshot: (id: string, assessmentSessionKey?: string) => playApi.readArcade<Data<ArcadeSnapshot>>('/runs/' + pathId(id), assessmentSessionKey).then((v) => v.data),
+  command: (run: ArcadeSnapshot, action: 'start' | 'next' | 'challenge', commandId: string, command?: ChallengeCommand, assessmentSessionKey?: string) =>
+    playApi.writeArcade<Data<ArcadeSnapshot>>('/runs/' + pathId(run.id) + '/commands', {
+      command_id: commandId, sequence: run.sequence, round: run.index, action,
+      ...(command ? { command } : {}), ...(assessmentSessionKey ? { assessment_session_key: assessmentSessionKey } : {}),
+    }, 'POST', 5_000, 0).then((v) => v.data),
+  changeAssessmentSession: (runId: string, key: string, action: 'claim' | 'release', revision: string | null) =>
+    playApi.writeArcade<Data<ArcadeSnapshot>>('/runs/' + pathId(runId) + '/assessment-session', {
+      action, revision, assessment_session_key: key,
+    }, 'POST', 8_000, 0).then((v) => v.data),
+  releaseAssessmentSession: (packId: string, runId: string, revision: string) =>
+    playApi.writeArcade<Data<{ released: boolean }>>('/reports/' + pathId(packId) + '/runs/' + pathId(runId) + '/release-assessment-session', { revision }).then((v) => v.data),
 }

@@ -29,9 +29,10 @@ type Props = {
   result?: ReactNode; resultAction?: ReactNode
   modeLabel?: string
   confirmExit?: boolean
+  onReleaseAssessment?: () => void
 }
 
-export function ArcadePlayLayout({ run, now, remaining, score, index, count, competitive = false, powerEnabled = true, assessment = false, blocked = false, sending = false, feedback, network, networkOverlay, presentation, onAction, onPause, onResume, onExit, exitLabel, result, resultAction, modeLabel, confirmExit = true }: Props) {
+export function ArcadePlayLayout({ run, now, remaining, score, index, count, competitive = false, powerEnabled = true, assessment = false, blocked = false, sending = false, feedback, network, networkOverlay, presentation, onAction, onPause, onResume, onExit, exitLabel, result, resultAction, modeLabel, confirmExit = true, onReleaseAssessment }: Props) {
   const [menuAt, setMenuAt] = useState<{ question: string; result: boolean } | null>(null)
   const inline = usePhoneLayout()
   const audio = useArcadeAudio()
@@ -89,6 +90,7 @@ export function ArcadePlayLayout({ run, now, remaining, score, index, count, com
       <p>{result && run.autoAdvanceAt != null ? 'Soal berikutnya berjalan otomatis. Waktu tetap berjalan.' : result && run.pack.flow && run.pack.flow.mode !== 'learn' ? run.deadline != null ? 'Timer tetap berjalan. Lanjut otomatis.' : 'Babak selesai. Mulai babak berikutnya saat siap.' : result ? 'Soal selesai. Waktu soal berikutnya dimulai setelah menekan lanjut.' : competitive ? `Waktu tetap berjalan · ${formatTime(Math.ceil(remaining / 1000) * 1000)} tersisa.` : 'Latihan dijeda saat membuka menu. Tutup menu, lalu lanjut bermain.'}</p>
       {assessment ? <p>Waktu hanya menentukan posisi di Papan Rekor. Bonus waktu, petunjuk, dan power-up tidak aktif. Pembahasan mengikuti kebijakan guru.</p> : <>{run.pack.flow && run.pack.flow.mode !== 'learn' && <p>Setiap 3 soal tuntas beruntun memberi +{run.pack.flow.bonusSeconds} detik, maksimal +{run.pack.flow.bonusCapSeconds} detik satu putaran. Pembahasan dibuka setelah putaran selesai.</p>}{powerEnabled ? <p>3 soal tuntas berturut-turut = 1 charge. Maksimal 3. Bantuan menghabiskan 1 charge. Petunjuk Cari Kata menandai huruf awal; intip Memory membuka kartu sebentar; Matching menghubungkan satu pasangan; 50:50 menyisakan dua pilihan.</p> : <p>Aturan versi ini belum memakai power-up.</p>}</>}
       <div className="am-actions"><button type="button" className="ui-button" disabled={audio.unavailable} aria-pressed={!audio.muted} onClick={audio.toggle}><Icon name={audio.muted ? 'volumeOff' : 'volume'} />{audio.unavailable ? 'Suara tidak tersedia' : audio.muted ? 'Suara mati' : 'Suara aktif'}</button><button type="button" className="ui-button" disabled={fullscreen.pending} onClick={() => { void fullscreen.toggle() }}><Icon name="fullscreen" />{fullscreen.active ? 'Keluar layar penuh' : 'Layar penuh'}</button></div>
+      {onReleaseAssessment && <button type="button" className="ui-button" disabled={blocked} onClick={onReleaseAssessment}>Lepaskan sesi perangkat ini</button>}
     </GameDialog>}
   </GameViewport>
 }

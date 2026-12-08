@@ -16,6 +16,7 @@ import { ASSESSMENT_REVIEW_LABELS, ASSESSMENT_STATUS_LABELS, FLOW_LABELS, QUESTI
 import { describePackSchedule, formatScheduleDate, fromLocalDateTimeInput, toLocalDateTimeInput } from '../games/arcade/access-schedule'
 import { ACCURACY_RULESET, formatActiveTime } from '../games/arcade/ranking-time'
 import { Icon } from '../ui/Icon'
+import { useUi } from '../ui/UiContext'
 import { GameDialog } from '../games/shared/GameDialog'
 import { ArcadePackAccessDialog } from './ArcadePackAccessDialog'
 import { reportDate } from './tournament-report-model'
@@ -1302,6 +1303,7 @@ function ArcadeAssessmentReportDetail({
   onRefresh: () => void
   onNotice: (notice: string) => void
 }) {
+  const { confirm } = useUi()
   const [search, setSearch] = useState('')
   const [classFilter, setClassFilter] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
@@ -1311,6 +1313,7 @@ function ArcadeAssessmentReportDetail({
   const [extensionTarget, setExtensionTarget] = useState<ArcadeAssessmentReportStudent | null>(null)
   const [excuseTarget, setExcuseTarget] = useState<{ student: ArcadeAssessmentReportStudent; attempt: ArcadeAssessmentAttempt } | null>(null)
   const [excuseNote, setExcuseNote] = useState('')
+  const [sessionError, setSessionError] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [remedialVersion, setRemedialVersion] = useState(report.pack.published_version ?? report.pack.versions?.[0]?.number ?? 1)
@@ -1410,6 +1413,26 @@ function ArcadeAssessmentReportDetail({
 
   const attemptsOf = (student: ArcadeAssessmentReportStudent): ArcadeAssessmentAttempt[] => [...student.attempts, ...student.remedial.attempts]
 
+  const releaseSession = async (student: ArcadeAssessmentReportStudent) => {
+    const session = student.ongoing_session
+    if (!session || busy || !await confirm({
+      title: `Lepaskan sesi ${student.name}?`,
+      message: 'Siswa dapat melanjutkan percobaan dari perangkat lain. Jawaban tersimpan dan timer tetap berjalan.',
+      confirmLabel: 'Lepaskan sesi',
+    })) return
+    setBusy(true)
+    setSessionError('')
+    try {
+      await arcadeApi.releaseAssessmentSession(packId, session.run_id, session.revision)
+      onNotice(`Sesi ${student.name} dilepas. Siswa dapat melanjutkan dari perangkat lain.`)
+      onRefresh()
+    } catch (problem) {
+      setSessionError(errorMessage(problem, 'Sesi belum dapat dilepas.'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
   return (
     <div className="tr-page">
       <a className="tr-back" href={arcadeReportPath()}>
@@ -1443,6 +1466,7 @@ function ArcadeAssessmentReportDetail({
       </header>
 
       {actionNotice && <p className="studio-notice" role="status">{actionNotice}</p>}
+      {sessionError && <p className="studio-notice is-error" role="alert">{sessionError}</p>}
       {(error || exportError) && <p className="studio-error" role="alert">{error || exportError}</p>}
 
       <section className="tr-metrics ar-metrics" aria-label="Ringkasan Asesmen">
@@ -1524,6 +1548,7 @@ function ArcadeAssessmentReportDetail({
                     <td>
                       <div className="ar-row-actions">
                         <button type="button" className="studio-button" onClick={() => setSelected(student)}>Rincian</button>
+                        {student.ongoing_session && <button type="button" className="studio-button" disabled={busy} onClick={() => void releaseSession(student)}>Lepaskan sesi</button>}
                         {student.can_assign_remedial && <button type="button" className="studio-button studio-button-primary" onClick={() => openRemedial(student)}>Buka Remedial</button>}
                         {student.can_extend && <button type="button" className="studio-button" onClick={() => { setError(''); setExtraAttempts(1); setExtendHours(24); setClearExtension(false); setExtensionTarget(student) }}>Susulan</button>}
                       </div>
