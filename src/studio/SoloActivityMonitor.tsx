@@ -30,6 +30,7 @@ const FILTERS: Array<{ id: 'active' | 'recent' | 'all'; label: string }> = [
 ]
 
 type StatusFilter = 'all' | ActivityStatus
+const studentOrder = new Intl.Collator('id', { sensitivity: 'base', numeric: true })
 
 const PHASE_LABEL: Record<ArcadeActivityProgress['phase'], string> = {
   ready: 'Siap mulai',
@@ -67,6 +68,7 @@ function SessionProgress({ person }: { person: ActivitySession }) {
     {person.mode === 'run' && <small>Progres soal belum tersedia</small>}
   </div>
 
+  const progressLabel = `${progress.settled}/${progress.question_total} soal diproses`
   return <div className="live-monitor-session-where">
     <span>{progress.pack_title}</span>
     <div className="live-monitor-session-progress">
@@ -77,9 +79,12 @@ function SessionProgress({ person }: { person: ActivitySession }) {
     <small>{[
       person.mode === 'practice' ? 'Latihan mandiri' : progress.flow && FLOW_LABELS[progress.flow],
       progress.question_type && QUESTION_LABELS[progress.question_type],
-      `${progress.settled}/${progress.question_total} soal diproses`,
       person.progress_source === 'server' && 'Progres terakhir di server',
     ].filter(Boolean).join(' · ')}</small>
+    {progress.question_total > 0 && <div className="live-monitor-question-progress">
+      <progress aria-label={'Progres soal ' + nameOf(person)} aria-valuetext={progressLabel} max={progress.question_total} value={progress.settled} />
+      <small aria-hidden="true">{progressLabel}</small>
+    </div>}
   </div>
 }
 
@@ -133,11 +138,16 @@ export function SoloActivityMonitor({ now }: { now: number }) {
   const summary = data?.summary
   const diagnosis = data?.diagnosis
   const searchTerm = search.trim().toLowerCase()
+  // Keep roster order independent of the API's newest-heartbeat-first order.
   const visibleSessions = data?.sessions.filter(person =>
     (statusFilter === 'all' || person.status === statusFilter)
     && (phaseFilter === 'all' || person.progress?.phase === phaseFilter)
     && (!searchTerm || [person.name, person.class_name, person.progress?.pack_title ?? person.context]
       .some(value => value?.toLowerCase().includes(searchTerm))),
+  ).sort((left, right) =>
+    studentOrder.compare(nameOf(left), nameOf(right))
+    || studentOrder.compare(left.class_name ?? '', right.class_name ?? '')
+    || left.id.localeCompare(right.id),
   ) ?? []
   const hasFilters = statusFilter !== 'all' || phaseFilter !== 'all' || search !== ''
   const stat = (id: StatusFilter, className: string, label: string, value: number | undefined) =>

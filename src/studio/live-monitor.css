@@ -173,6 +173,12 @@ button.live-monitor-stat.is-selected { border-color: #63f6ff; box-shadow: 0 0 0 
 .live-monitor-session-progress strong { color: #81e9fa; }
 .live-monitor-session-progress > span { color: #e6f7ff; font-weight: 800; }
 .live-monitor-session-where .live-monitor-question-title { color: #d8ecff; overflow-wrap: anywhere; }
+.live-monitor-question-progress { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 9px; max-width: 36rem; margin-top: 6px; }
+.live-monitor-question-progress progress { appearance: none; width: 100%; height: 8px; border: 0; border-radius: 999px; overflow: hidden; background: #21394e; }
+.live-monitor-question-progress progress::-webkit-progress-bar { background: #21394e; }
+.live-monitor-question-progress progress::-webkit-progress-value { background: linear-gradient(90deg, #17bbda, #5af9d4); border-radius: 999px; }
+.live-monitor-question-progress progress::-moz-progress-bar { background: linear-gradient(90deg, #17bbda, #5af9d4); border-radius: 999px; }
+.live-monitor-question-progress small { color: #d8ecff; font-variant-numeric: tabular-nums; }
 .live-monitor-session-latency strong { display: block; font-size: 1rem; font-variant-numeric: tabular-nums; }
 .live-monitor-session-latency.is-good strong { color: #7fffc8; }
 .live-monitor-session-latency.is-slow strong { color: #ffdd8c; }
