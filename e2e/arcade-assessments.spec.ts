@@ -282,7 +282,24 @@ test('A non-UtiClass session is prompted to sign in through UtiClass', async ({ 
   await page.goto('/?game=arcade&view=assessments')
   await expect(page.getByRole('heading', { name: 'Masuk lewat UtiClass', exact: true })).toBeVisible({ timeout: 20000 })
   await expect(page.locator('.am-assess-card')).toHaveCount(0)
-  await expect(page.getByRole('link', { name: 'Masuk UtiClass', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Ganti ke akun sekolah', exact: true })).toBeVisible()
+})
+
+test('School link keeps the assessment destination and exposes the direct fallback', async ({ page }) => {
+  await mockUi(page, 'guest')
+  await page.route(API + '/api/v1/auth/providers', async (route) => {
+    await route.fulfill({
+      headers: { 'Access-Control-Allow-Origin': 'http://127.0.0.1:5174', 'Access-Control-Allow-Credentials': 'true' },
+      json: { data: { google: true, utiverse: true, uticlass: true, school_login: true } },
+    })
+  })
+  await page.goto('/siswa')
+  const login = page.getByRole('link', { name: 'Masuk dengan NISN' })
+  await expect(login).toBeVisible()
+  const destination = new URL((await login.getAttribute('href'))!)
+  expect(destination.searchParams.get('mode')).toBe('school')
+  expect(destination.searchParams.get('return_to')).toBe('/?game=arcade&view=assessments')
+  await expect(page.getByRole('link', { name: 'Masuk langsung lewat UtiClass' })).toHaveAttribute('href', /\/auth\/uticlass\/redirect/)
 })
 
 test('Assessment pre-start dialog explains the average and only starts after the countdown', async ({ page }) => {
