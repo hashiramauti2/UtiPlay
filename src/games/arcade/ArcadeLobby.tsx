@@ -14,6 +14,7 @@ import { useArcadeAudio } from './arcade-audio'
 import { QUESTION_LABELS } from './content'
 import { HeroAtmosphere } from '../../landing/HeroAtmosphere'
 import { ArcadeCoverArt } from './ArcadeCoverArt'
+import { ArcadeLaunchCover } from './ArcadeLaunchCover'
 import { coverStyle, defaultArcadeCover } from './covers'
 import { ArcadeArenaPicker } from './ArcadeArenaPicker'
 import { ArcadeWarmupDialog } from './ArcadeWarmupDialog'
@@ -281,9 +282,9 @@ export function ArcadeLobby({ selectedId, onSelect, onBack, onStart, onPractice,
       access?.max_attempts != null
     const openingDateText = opensAt ? formatScheduleDate(opensAt, true) : ''
     return <ArcadeStage onBack={onBack}>
-    <section className={`am-launch${selected.title.length > 70 ? ' am-launch-long-title' : ''}`} aria-label="Siap bermain">
-      <div className="am-launch-hero">
-        {opensAt ? (
+    <ArcadeLaunchCover packId={selected.id} cover={selected.cover} title={selected.title} headingRef={detailHeading}
+      eyebrow={<>{selected.subject} <span>·</span> {selected.questions_count} soal{selected.flow ? ' · ' + FLOW_LABELS[selected.flow.mode] : ''}</>}
+      status={opensAt ? (
           <div className={`am-launch-countdown${isPackLockedForStudents ? ' is-locked' : ''}`}>
             <span className="am-launch-countdown-label">{isPackLockedForStudents ? 'Jadwal mulai dalam' : 'Dibuka dalam'}</span>
             <ArcadeOpeningCountdown key={opensAt} opensAt={opensAt} />
@@ -300,14 +301,7 @@ export function ArcadeLobby({ selectedId, onSelect, onBack, onStart, onPractice,
               <span>Siap Dimulai · Kejar Skor Terbaikmu</span>
             </div>
           ) : null
-        ) : null}
-        <div className={`am-launch-art am-challenge-${coverStyle(selected.cover ?? defaultArcadeCover(selected.id)).tone}`} aria-hidden="true"><span className="am-art-orbit" /><ArcadeCoverArt cover={selected.cover ?? defaultArcadeCover(selected.id)} /><span className="am-art-spark am-art-spark-one"><Icon name="spark" /></span><span className="am-art-spark am-art-spark-two"><Icon name="bolt" /></span></div>
-        <div className="am-launch-title">
-          <span className="am-stage-eyebrow">{selected.subject} <span>·</span> {selected.questions_count} soal{selected.flow ? ' · ' + FLOW_LABELS[selected.flow.mode] : ''}</span>
-          <h1 ref={detailHeading} tabIndex={-1}>{selected.title}</h1>
-        </div>
-      </div>
-      <div className="am-launch-copy">
+         ) : null}>
         <ArcadeTargetHint total={selected.questions_count} />
         <ArcadeRecordBadge state={ranking} onClick={() => setPopup('ranking')} />
         {selected.ruleset === ACCURACY_RULESET && <p className="am-stage-caption">Ketepatan menentukan poin. Jika skor sama, waktu aktif tercepat hingga milidetik menentukan peringkat.</p>}
@@ -415,8 +409,7 @@ export function ArcadeLobby({ selectedId, onSelect, onBack, onStart, onPractice,
           </p>
         )}
         {detailError && <p className="am-stage-error" role="alert">{detailError}</p>}
-      </div>
-    </section>
+    </ArcadeLaunchCover>
     {popup === 'ranking' && <GameDialog title="Leaderboard" onClose={() => setPopup(null)}><ArcadeLeaderboard state={ranking} title={selected.title} /></GameDialog>}
     {popup === 'info' && <GameDialog title="Info dan cara main" onClose={() => setPopup(null)}><ArcadePackInfo pack={selected} /></GameDialog>}
     {abandonOpen && ongoing && (

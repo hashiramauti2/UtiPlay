@@ -9,10 +9,11 @@ type RankedTime = Pick<Ranking['entries'][number], 'rank' | 'score' | 'active_ms
 
 function needsMilliseconds(record: RankedTime, ranking: Ranking): boolean {
   if (record.active_ms == null) return false
+  const entries = Array.isArray(ranking.entries) ? ranking.entries : []
   const seconds = Math.floor(record.active_ms / 1000)
   const sharesSecond = (other: RankedTime) => other.rank !== record.rank && other.score === record.score
     && other.active_ms != null && Math.floor(other.active_ms / 1000) === seconds
-  return ranking.entries.some(sharesSecond) || (ranking.me !== null && sharesSecond(ranking.me))
+  return entries.some(sharesSecond) || (ranking.me !== null && sharesSecond(ranking.me))
 }
 
 function PlayerClass({ name }: { name?: string | null }) {
@@ -22,8 +23,9 @@ function PlayerClass({ name }: { name?: string | null }) {
 }
 
 export function ArcadeRecordBadge({ state: { ranking, error }, onClick }: { state: RankingState; onClick: () => void }) {
-  const champion = ranking?.entries[0]
-  const tied = ranking?.entries.filter((entry) => entry.rank === 1).length ?? 0
+  const entries = Array.isArray(ranking?.entries) ? ranking.entries : []
+  const champion = entries[0]
+  const tied = entries.filter((entry) => entry.rank === 1).length
   return <button type="button" className="am-record-badge" onClick={onClick} aria-label="Lihat rekor tertinggi dan leaderboard" aria-haspopup="dialog">
     <span className="am-record-icon"><Icon name="crown" /></span>
     <span className="am-record-player">
@@ -37,12 +39,13 @@ export function ArcadeRecordBadge({ state: { ranking, error }, onClick }: { stat
 }
 
 export function ArcadeLeaderboard({ state: { ranking, error, refresh }, title }: { state: RankingState; title: string }) {
+  const entries = Array.isArray(ranking?.entries) ? ranking.entries : []
   return <section className="am-leaderboard" aria-label={'Leaderboard ' + title}>
     <p className="am-ranking-title">{title}{ranking && ` · versi ${ranking.version}`}</p>
     {error ? <p role="alert">{error}</p> : !ranking ? <p role="status">Memuat peringkat…</p> : <>
-      {!ranking.entries.length ? <div className="am-ranking-empty"><Icon name="trophy" /><p>Belum ada rekor. Jadilah pemain pertama yang menuntaskan paket ini!</p></div> : <>
+      {!entries.length ? <div className="am-ranking-empty"><Icon name="trophy" /><p>Belum ada rekor. Jadilah pemain pertama yang menuntaskan paket ini!</p></div> : <>
         <Podium ranking={ranking} />
-        <ol className="am-ranking" aria-label="Peringkat pemain">{ranking.entries.map((entry, index) =>
+        <ol className="am-ranking" aria-label="Peringkat pemain">{entries.map((entry, index) =>
           <li key={index} className={(entry.rank === 1 ? 'is-champion ' : '') + (entry.is_me ? 'is-me' : '')}>
             <strong className="am-rank-number">#{entry.rank}</strong>
             <span>{entry.name}<PlayerClass name={entry.class_name} />{entry.is_me && <small>Kamu</small>}<TimeBadge record={entry} ranking={ranking} /></span>

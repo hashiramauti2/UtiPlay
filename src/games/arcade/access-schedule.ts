@@ -66,7 +66,7 @@ export function describePackSchedule(input: {
   return close ? `Buka s/d ${close}` : 'Sedang dibuka'
 }
 
-export function describeAccessQuota(access: ArcadePlayerAccess): string {
+export function describeAccessQuota(access: Pick<ArcadePlayerAccess, 'max_attempts' | 'extra_attempts' | 'remaining_attempts'>): string {
   if (access.max_attempts == null) return 'Tanpa batas percobaan'
   const extra = access.extra_attempts > 0 ? ` (+${access.extra_attempts} ekstra guru)` : ''
   const remaining = access.remaining_attempts ?? 0

@@ -188,6 +188,12 @@ async function setupRun(page: Page, options: { identity?: unknown; snapshot: () 
     if (path.endsWith('/assessments')) {
       return route.fulfill({ json: { data: { identity: options.identity ?? identity, assessments: [summary] } } })
     }
+    if (path.endsWith('/leaderboard')) {
+      return route.fulfill({ json: { data: { version: 1, ruleset: summary.ruleset, entries: [], me: null } } })
+    }
+    if (path.endsWith(`/catalog/${packId}`)) {
+      return route.fulfill({ json: { data: summary } })
+    }
     return route.fulfill({ json: { data: current } })
   })
   return actions
@@ -282,7 +288,11 @@ test('A non-UtiClass session is prompted to sign in through UtiClass', async ({ 
 test('Assessment pre-start dialog explains the average and only starts after the countdown', async ({ page }) => {
   const actions = await setupRun(page)
   await page.goto('/?game=arcade&run=assessment-ready-run')
+  const play = page.getByRole('button', { name: 'Mainkan', exact: true })
   const dialog = page.getByRole('dialog', { name: 'Siap mulai Asesmen?' })
+  await expect(play).toBeVisible({ timeout: 20000 })
+  await expect(dialog).toHaveCount(0)
+  await play.click()
   await expect(dialog).toBeVisible({ timeout: 20000 })
   await expect(dialog).toContainText('Nilai akhir adalah rata-rata dari semua percobaan yang kamu kerjakan.')
   await expect(dialog).toContainText('Target ketuntasanmu 75.')
@@ -293,7 +303,7 @@ test('Assessment pre-start dialog explains the average and only starts after the
   await expect(dialog).toHaveCount(0)
   expect(actions).toEqual([])
 
-  await page.getByRole('button', { name: 'Buka persiapan', exact: true }).click()
+  await play.click()
   await expect(dialog).toBeVisible()
   await dialog.getByRole('button', { name: 'Mulai percobaan 1', exact: true }).click()
   await expect(page.locator('.am-assessment-countdown')).toContainText('3')
@@ -305,6 +315,7 @@ test('Assessment pre-start dialog explains the average and only starts after the
 
 test('Assessment cover opens the package record board before starting', async ({ page }) => {
   const actions = await setupRun(page)
+  await page.route(`**/catalog/${packId}`, route => route.fulfill({ json: { data: summary } }))
   await page.route(`**/catalog/${packId}/leaderboard**`, route => {
     expect(new URL(route.request().url()).searchParams.get('version')).toBe('1')
     return route.fulfill({ json: { data: {
@@ -317,15 +328,20 @@ test('Assessment cover opens the package record board before starting', async ({
 
   await page.setViewportSize({ width: 390, height: 800 })
   await page.goto('/?game=arcade&run=assessment-ready-run')
-  const preparation = page.getByRole('dialog', { name: 'Siap mulai Asesmen?' })
-  await preparation.getByRole('button', { name: 'Belum siap', exact: true }).click()
-  await page.getByRole('button', { name: 'Papan Rekor', exact: true }).click()
+  const cover = page.getByRole('region', { name: 'Siap bermain', exact: true })
+  await expect(cover).toContainText('Sejarah')
+  const record = cover.getByRole('button', { name: 'Lihat rekor tertinggi dan leaderboard' })
+  await expect(record).toContainText('Bima Putra')
+  await expect(record).toContainText('100')
+  await expect(record).toContainText('0:38')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await record.click()
   const records = page.getByRole('dialog', { name: 'Papan Rekor', exact: true })
   const entry = records.getByRole('list', { name: 'Peringkat pemain' }).getByRole('listitem')
   await expect(entry).toContainText('Bima Putra')
   await expect(entry).toContainText('100')
   await records.getByRole('button', { name: 'Tutup detail', exact: true }).click()
-  await expect(page.getByRole('button', { name: 'Buka persiapan', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Mainkan', exact: true })).toBeVisible()
   expect(actions).toEqual([])
 })
 

@@ -147,7 +147,7 @@ export function ArcadeAssessments({ onBack, onHistory, onOpenRun }: { onBack: ()
                 ? access.ongoing_run
                   ? 'Lanjutkan percobaan'
                   : access.ready_run_id
-                    ? 'Buka persiapan'
+                    ? 'Lihat paket'
                     : access.can_start_remedial && !access.can_start_new
                       ? 'Mulai remedial'
                       : `Mulai percobaan ${access.used_attempts + 1}`
