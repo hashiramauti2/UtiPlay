@@ -7,6 +7,7 @@ import { ArcadePlayLayout } from './ArcadePlayLayout'
 import { ReadMore } from './ArenaContent'
 import { ArcadeLeaderboard, ArcadeRecordBadge } from './ArcadeLeaderboard'
 import { useArcadeRanking } from './use-arcade-ranking'
+import { useReportArcadeProgress, type ArcadeProgressReporter } from './use-arcade-presence'
 import { AnswerReview, ArcadeReview } from './ArcadeReview'
 import { ArcadeHistoryButton } from './ArcadeHistoryButton'
 import { ArcadeTargetHint, ArcadeTrainingTarget } from './ArcadeTrainingTarget'
@@ -21,8 +22,12 @@ import { fireArcadeConfetti } from './arcade-fx'
 import { ARCADE_RULESET, instructions, QUESTION_LABELS, type ArcadeRun, type ChallengeCommand } from './engine'
 
 type Pending = { run: ArcadeSnapshot; action: 'start' | 'next' | 'challenge'; id: string; command?: ChallengeCommand }
-export function ArcadeOnline({ runId, onLobby, onStart, onHistory, onPlayingChange, reviewRequested = false }: { runId: string; onLobby: () => void; onStart: (id: string) => void; onHistory: () => void; onPlayingChange: (playing: boolean) => void; reviewRequested?: boolean }) {
+export function ArcadeOnline({ runId, onLobby, onStart, onHistory, onPlayingChange, onProgressChange, reviewRequested = false }: { runId: string; onLobby: () => void; onStart: (id: string) => void; onHistory: () => void; onPlayingChange: (playing: boolean) => void; onProgressChange: ArcadeProgressReporter; reviewRequested?: boolean }) {
   const [snapshot, setSnapshot] = useState<ArcadeSnapshot | null>(null)
+  useReportArcadeProgress(onProgressChange, snapshot && {
+    phase: snapshot.phase, title: snapshot.title, mode: snapshot.flow?.mode, index: snapshot.index,
+    count: snapshot.count, settled: snapshot.results.length, question: snapshot.question,
+  })
   const playing = snapshot?.phase === 'playing'
   useLayoutEffect(() => {
     onPlayingChange(playing)

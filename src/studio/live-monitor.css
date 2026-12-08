@@ -159,12 +159,20 @@ button.live-monitor-stat.is-selected { border-color: #63f6ff; box-shadow: 0 0 0 
 .live-monitor-session-heading > span { color: #8fa9c7; font-size: .78rem; font-weight: 700; }
 .live-monitor-reset { margin-left: auto; padding: 6px 12px; border: 1px solid #2b5578; border-radius: 999px; background: #0b1c30; color: #a9c2dd; font: inherit; font-size: .76rem; font-weight: 800; cursor: pointer; }
 .live-monitor-reset:hover { color: #e6f7ff; border-color: #3d7fa8; }
-.live-monitor-session { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.2fr) 96px 156px; align-items: center; gap: 10px 16px; padding: 12px 14px; border: 1px solid #234a6c; border-radius: 15px; background: linear-gradient(145deg, #0d2037e6, #08162ae6); }
+.live-monitor-session-filters { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.live-monitor-session-filters :is(input, select) { min-height: 36px; max-width: 100%; padding: 6px 10px; border: 1px solid #2b5578; border-radius: 9px; background: #0b1c30; color: #e6f7ff; color-scheme: dark; font: inherit; font-size: .82rem; }
+.live-monitor-session-filters input { width: min(100%, 270px); }
+.live-monitor-session-filters input::placeholder { color: #9db6d4; }
+.live-monitor-session { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr) 144px 156px; align-items: center; gap: 10px 16px; padding: 12px 14px; border: 1px solid #234a6c; border-radius: 15px; background: linear-gradient(145deg, #0d2037e6, #08162ae6); }
 .live-monitor-session.is-disconnected { border-color: #ff9a9a4d; }
 .live-monitor-session.is-idle { border-color: #ffdd8c40; }
 .live-monitor-session-person strong { display: block; font-size: .95rem; font-weight: 900; overflow-wrap: anywhere; }
 .live-monitor-session-person small, .live-monitor-session-where small, .live-monitor-session-latency small, .live-monitor-session-state small { display: block; color: #8fa9c7; font-size: .72rem; font-weight: 700; }
 .live-monitor-session-where > span { display: block; font-weight: 800; font-size: .86rem; overflow-wrap: anywhere; }
+.live-monitor-session-progress { display: flex; align-items: baseline; flex-wrap: wrap; gap: 3px 10px; margin: 2px 0; font-size: .78rem; font-variant-numeric: tabular-nums; }
+.live-monitor-session-progress strong { color: #81e9fa; }
+.live-monitor-session-progress > span { color: #e6f7ff; font-weight: 800; }
+.live-monitor-session-where .live-monitor-question-title { color: #d8ecff; overflow-wrap: anywhere; }
 .live-monitor-session-latency strong { display: block; font-size: 1rem; font-variant-numeric: tabular-nums; }
 .live-monitor-session-latency.is-good strong { color: #7fffc8; }
 .live-monitor-session-latency.is-slow strong { color: #ffdd8c; }

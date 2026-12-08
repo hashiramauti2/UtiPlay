@@ -20,7 +20,8 @@ import { ArcadeTrainingTarget } from './ArcadeTrainingTarget'
 import { ArcadePlayLayout } from './ArcadePlayLayout'
 import { GameViewport } from '../shared/GameViewport'
 import { usePracticeNavigation } from './use-practice-navigation'
-import { useArcadePresence } from './use-arcade-presence'
+import { useArcadePresence, useReportArcadeProgress, type ArcadeProgressReporter } from './use-arcade-presence'
+import type { ArcadeActivityProgress } from '../../services/presence-api'
 import { loadArcadeDrafts } from './drafts'
 import { ARCADE_PRACTICE_PACKS, ARCADE_TYPE_PRACTICES, isArcadePracticeSample, QUESTION_LABELS, practicePack, applyChallenge, createArcadeRun, instructions, nextArcadeRound, pauseArcade, remainingTime, resumeArcade, startArcadeRound, tickArcade, totalUnits, unitLabel, validateArcadePack, type ArcadePack, type ArcadeRun, type ChallengeCommand } from './engine'
 import { fireArcadeConfetti } from './arcade-fx'
@@ -113,6 +114,7 @@ function readArcadePageRoute(): ArcadePageRoute {
 
 function ArcadePage() {
   const [route, setRoute] = useState(readArcadePageRoute)
+  const [progress, setProgress] = useState<ArcadeActivityProgress | null>(null)
   const { confirm } = useUi()
   const playing = useRef(false)
   const practiceBackGuard = useRef<ArcadeBackGuard | null>(null)
@@ -120,8 +122,9 @@ function ArcadePage() {
   const setPlaying = useCallback((value: boolean) => { playing.current = value }, [])
   const setPracticeBackGuard = useCallback((guard: ArcadeBackGuard | null) => { practiceBackGuard.current = guard }, [])
   useArcadePresence(
-    route.assessments ? 'Asesmen' : route.practice ? 'Latihan mandiri' : route.run ? 'Sesi permainan' : 'Lobby',
-    route.run ? 'run' : route.practice ? 'practice' : route.assessments ? 'assessment' : 'lobby',
+    route.assessments ? 'Daftar asesmen' : route.history ? 'Riwayat' : route.practice ? 'Latihan mandiri' : route.run ? 'Memuat permainan' : route.pack ? 'Detail paket' : 'Lobby',
+    route.run ? 'run' : route.practice ? 'practice' : route.assessments ? 'assessment' : route.history ? 'history' : 'lobby',
+    progress,
   )
   const confirmBack = useCallback(() => practiceBackGuard.current?.() ?? confirm({
     title: 'Kembali ke lobby?',
@@ -182,7 +185,7 @@ function ArcadePage() {
   }
   const showHistory = () => navigate({ run: null, pack: null, practice: false, history: true })
   if (route.practice) return <ArcadePractice onBack={() => { void goBack() }} onBackGuard={setPracticeBackGuard}
-    onSampleChange={(sample) => navigate({ ...route }, 'replace', sample)} />
+    onSampleChange={(sample) => navigate({ ...route }, 'replace', sample)} onProgressChange={setProgress} />
   return <div className={`ws-shell arcade-scrollbar arcade-mode${route.run ? '' : ' am-hub-shell lobby-shell'}`}><a className="skip-link" href="#arcade-content">Lewati ke permainan</a><AppHeader current="games" backToGames={!route.run} /><main className={`ws-main${route.run ? '' : ' am-hub-main'}`} id="arcade-content">
     {route.assessments ? (
       <ArcadeAssessments onBack={() => { void goBack() }} onHistory={showHistory} onOpenRun={(id, review) => navigate({ run: id, pack: null, practice: false, review })} />
@@ -190,7 +193,7 @@ function ArcadePage() {
       <ArcadeHistory onBack={() => { void goBack() }} onOpen={(id, review) => navigate({ run: id, pack: null, practice: false, review })} />
     ) : route.run ? (
       <ArcadeOnline key={route.run} runId={route.run} reviewRequested={route.review} onHistory={showHistory}
-        onPlayingChange={setPlaying} onLobby={() => { void goBack(route.pack) }}
+        onPlayingChange={setPlaying} onProgressChange={setProgress} onLobby={() => { void goBack(route.pack) }}
         onStart={(id) => navigate({ ...route, run: id, review: false }, 'replace')} />
     ) : (
       <ArcadeLobby selectedId={route.pack} onSelect={(id) => navigate({ run: null, pack: id, practice: false })}
@@ -202,7 +205,7 @@ function ArcadePage() {
   </main></div>
 }
 
-function ArcadePractice({ previewPack, previewAttemptLimit = null, onExit, onBack, onBackGuard, onSampleChange, startImmediately = false, skipExitConfirm = false }: { previewPack?: ArcadePack; previewAttemptLimit?: number | null; onExit?: () => void; onBack?: () => void; onBackGuard?: (guard: ArcadeBackGuard | null) => void; onSampleChange?: (sample: string) => void; startImmediately?: boolean; skipExitConfirm?: boolean }) {
+function ArcadePractice({ previewPack, previewAttemptLimit = null, onExit, onBack, onBackGuard, onSampleChange, onProgressChange, startImmediately = false, skipExitConfirm = false }: { previewPack?: ArcadePack; previewAttemptLimit?: number | null; onExit?: () => void; onBack?: () => void; onBackGuard?: (guard: ArcadeBackGuard | null) => void; onSampleChange?: (sample: string) => void; onProgressChange?: ArcadeProgressReporter; startImmediately?: boolean; skipExitConfirm?: boolean }) {
   const params = new URLSearchParams(window.location.search)
   const draftId = previewPack ? null : params.get('draft')
   const demo = params.get('demo')
@@ -237,7 +240,7 @@ function ArcadePractice({ previewPack, previewAttemptLimit = null, onExit, onBac
     <main className="ws-main" id="arcade-content">
       {source.pack
         ? <ArcadeSession key={`${source.pack.id}-${source.pack.revision}-${replay}`} pack={source.pack} startImmediately={startImmediately} skipExitConfirm={skipExitConfirm} onExit={onExit} onBack={onBack} onBackGuard={onBackGuard} onReplay={() => setReplay((value) => value + 1)} onChooseSample={!previewPack && draftId === null ? chooseSample : undefined}
-          assessmentPreview={assessmentPreview}
+          assessmentPreview={assessmentPreview} onProgressChange={!previewPack && draftId === null ? onProgressChange : undefined}
           previewAttempts={assessmentAttempts}
           previewAttemptLimit={previewAttemptLimit}
           onPreviewAttempt={(value) => setAssessmentAttempts((previous) => [...previous, value])}
@@ -247,7 +250,7 @@ function ArcadePractice({ previewPack, previewAttemptLimit = null, onExit, onBac
   </div>
 }
 
-function ArcadeSession({ pack: inputPack, onExit, onBack, onBackGuard, onReplay, onChooseSample, startImmediately = false, skipExitConfirm = false, assessmentPreview = false, previewAttempts = [], previewAttemptLimit = null, onPreviewAttempt, onResetPreviewAttempts }: { pack: ArcadePack; onExit?: () => void; onBack?: () => void; onBackGuard?: (guard: ArcadeBackGuard | null) => void; onReplay: () => void; onChooseSample?: (pack: ArcadePack) => void; startImmediately?: boolean; skipExitConfirm?: boolean; assessmentPreview?: boolean; previewAttempts?: AssessmentPreviewAttempt[]; previewAttemptLimit?: number | null; onPreviewAttempt?: (attempt: AssessmentPreviewAttempt) => void; onResetPreviewAttempts?: () => void }) {
+function ArcadeSession({ pack: inputPack, onExit, onBack, onBackGuard, onReplay, onChooseSample, onProgressChange, startImmediately = false, skipExitConfirm = false, assessmentPreview = false, previewAttempts = [], previewAttemptLimit = null, onPreviewAttempt, onResetPreviewAttempts }: { pack: ArcadePack; onExit?: () => void; onBack?: () => void; onBackGuard?: (guard: ArcadeBackGuard | null) => void; onReplay: () => void; onChooseSample?: (pack: ArcadePack) => void; onProgressChange?: ArcadeProgressReporter; startImmediately?: boolean; skipExitConfirm?: boolean; assessmentPreview?: boolean; previewAttempts?: AssessmentPreviewAttempt[]; previewAttemptLimit?: number | null; onPreviewAttempt?: (attempt: AssessmentPreviewAttempt) => void; onResetPreviewAttempts?: () => void }) {
   const [{ run, now, message }, dispatch] = useReducer(reducer, inputPack, (input) => {
     const timestamp = Date.now()
     const initial = createArcadeRun(input)
@@ -263,6 +266,10 @@ function ArcadeSession({ pack: inputPack, onExit, onBack, onBackGuard, onReplay,
   const resume = useCallback(() => dispatch({ type: 'resume', now: Date.now() }), [])
   const approveNavigation = usePracticeNavigation(!onExit && (active || run.phase === 'round-result'), run.phase === 'playing', pause, resume)
   const question = run.pack.questions[run.index]
+  useReportArcadeProgress(onProgressChange, {
+    phase: run.phase, title: pack.title, mode: pack.flow?.mode, index: run.index,
+    count: pack.questions.length, settled: run.results.length, question,
+  })
   const remainingMs = remainingTime(run, now)
   const totalScore = run.results.reduce((total, result) => total + result.score, 0)
   const [assessmentAttemptNumber] = useState(() => previewAttempts.length + 1)

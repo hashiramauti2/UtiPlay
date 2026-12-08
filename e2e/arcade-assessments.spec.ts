@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { mockUi } from './fixtures/studio'
 import { closeArcadeFlow, openArcadeFlow } from './fixtures/arcade-editor'
+import type { ActivitySession, PresenceHeartbeat } from '../src/services/presence-api'
 
 const API = process.env.E2E_PLAY_API_BASE_URL || 'http://127.0.0.1:8010'
 const packId = 'asesmen-sumpah-pemuda'
@@ -300,6 +301,65 @@ test('Assessment pre-start dialog explains the average and only starts after the
   await page.clock.runFor(3000)
   await expect(page.locator('.arcade-play')).toBeVisible()
   expect(actions).toEqual(['start'])
+})
+
+test('Solo Arcade monitor shows the actual assessment question as the student advances', async ({ page }) => {
+  test.setTimeout(60_000)
+  await setupRun(page, { snapshot: playingSnapshot })
+  const heartbeats: PresenceHeartbeat[] = []
+  await page.route(API + '/api/v1/utiplay/activity', async route => {
+    heartbeats.push(route.request().postDataJSON())
+    await route.fulfill({ json: { data: {} } })
+  })
+  await page.route('**/runs/assessment-ready-run/commands', route => route.fulfill({ json: { data: {
+    ...playingSnapshot(),
+    sequence: 2,
+    index: 1,
+    question: { ...playingQuestion, id: 'q2', title: 'Kongres Pemuda', prompt: 'Kapan Kongres Pemuda II berlangsung?' },
+    results: [{ questionId: 'q1', questionType: 'multiple-choice', title: playingQuestion.title, status: 'complete', found: 1, total: 1, score: 1, remainingMs: 1000 }],
+  } } }))
+
+  await page.goto('/?game=arcade&run=assessment-ready-run')
+  const answer = page.getByRole('button', { name: 'A: 28 Oktober', exact: true })
+  await expect(answer).toBeVisible({ timeout: 20_000 })
+  await expect.poll(() => heartbeats.at(-1)?.progress?.question_number, { timeout: 10_000 }).toBe(1)
+  const first = heartbeats.at(-1)!
+  expect(first.progress?.question_title).toBe('Sumpah Pemuda')
+  await answer.click()
+  await expect.poll(() => heartbeats.at(-1)?.progress?.question_number, { timeout: 10_000 }).toBe(2)
+  const second = heartbeats.at(-1)!
+  expect(second.session_key).toBe(first.session_key)
+  expect(second.progress).toEqual({
+    phase: 'playing', flow: 'assessment', pack_title: 'Asesmen Sumpah Pemuda', question_number: 2,
+    question_total: 2, question_title: 'Kongres Pemuda', question_type: 'multiple-choice', settled: 1,
+  })
+
+  const student: Partial<ActivitySession> = { game: 'arcade', mode: 'run', status: 'online', idle_ms: 2000, visibility: 'visible' }
+  await page.route(API + '/api/v1/utiplay/activity/monitor**', route => route.fulfill({ json: { data: {
+    sessions: [
+      { ...student, id: 'one', name: 'Rani Pratiwi', class_name: 'IX A', progress: second.progress },
+      { ...student, id: 'two', name: 'Bima Putra', class_name: 'IX B', progress: first.progress },
+      { ...student, id: 'old', name: 'Siswa lama', class_name: 'IX A', context: 'Sesi permainan' },
+    ],
+    summary: { sessions: 3, online: 3, idle: 0, disconnected: 0, ended: 0 },
+    diagnosis: {}, events: [], health: { query_ms: 2 },
+  } } }))
+  await page.goto('/?view=monitor&tab=activity')
+  const rani = page.getByRole('article').filter({ hasText: 'Rani Pratiwi' })
+  const bima = page.getByRole('article').filter({ hasText: 'Bima Putra' })
+  await expect(rani).toContainText('Soal 2/2', { timeout: 15_000 })
+  await expect(rani).toContainText('Kongres Pemuda')
+  await expect(rani).toContainText('1/2 soal diproses')
+  await expect(bima).toContainText('Soal 1/2')
+  await expect(page.getByText('Progres soal belum tersedia')).toBeVisible()
+  await page.getByRole('combobox', { name: 'Tahap permainan' }).selectOption('playing')
+  await expect(page.getByText('Siswa lama')).toHaveCount(0)
+  await page.getByRole('searchbox', { name: 'Cari nama, kelas, atau paket' }).fill('IX A')
+  await expect(rani).toBeVisible()
+  await expect(bima).toHaveCount(0)
+  await page.setViewportSize({ width: 375, height: 740 })
+  await expect(rani.getByText('Kongres Pemuda')).toBeVisible()
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(375)
 })
 
 test('Assessment hides discussion until the review window is released', async ({ page }) => {

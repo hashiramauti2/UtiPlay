@@ -1,7 +1,19 @@
 import { playApi } from './play-api'
+import type { ArcadeFlow, QuestionType } from '../games/arcade/content'
 
 export type ActivityStatus = 'online' | 'idle' | 'disconnected' | 'ended'
 export type ActivityFailureKind = 'network' | 'timeout' | 'server' | 'rate_limit' | 'auth' | 'client' | 'offline'
+
+export type ArcadeActivityProgress = {
+  phase: 'ready' | 'playing' | 'paused' | 'round-result' | 'finished' | 'expired' | 'abandoned'
+  pack_title: string
+  flow?: ArcadeFlow['mode'] | null
+  question_number: number | null
+  question_total: number
+  question_title: string | null
+  question_type: QuestionType | null
+  settled: number
+}
 
 export type ActivityFailure = {
   kind: ActivityFailureKind
@@ -16,6 +28,7 @@ export type PresenceHeartbeat = {
   game: string
   context?: string | null
   mode?: string | null
+  progress?: ArcadeActivityProgress | null
   event?: 'start' | 'heartbeat' | 'browser_online' | 'page_hidden' | 'page_visible'
   recovered?: boolean
   latency_ms?: number | null
@@ -35,6 +48,7 @@ export type ActivitySession = {
   game: string
   context: string | null
   mode: string | null
+  progress?: ArcadeActivityProgress | null
   status: ActivityStatus
   idle_ms: number
   latency_ms: number | null

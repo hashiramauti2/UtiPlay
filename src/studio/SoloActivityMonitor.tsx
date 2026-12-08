@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { fetchActivityMonitor, type ActivityMonitor, type ActivitySession, type ActivityStatus } from '../services/presence-api'
+import { fetchActivityMonitor, type ActivityMonitor, type ActivitySession, type ArcadeActivityProgress, type ActivityStatus } from '../services/presence-api'
+import { FLOW_LABELS, QUESTION_LABELS } from '../games/arcade/content'
 import { Icon } from '../ui/Icon'
 import { ConnectionBadge } from '../games/live-arena/LiveDiagnostics'
 import { eventLabel, idleLabel } from '../games/live-arena/live-connection-labels'
@@ -30,11 +31,14 @@ const FILTERS: Array<{ id: 'active' | 'recent' | 'all'; label: string }> = [
 
 type StatusFilter = 'all' | ActivityStatus
 
-const STATUS_LABEL: Record<ActivityStatus, string> = {
-  online: 'Terhubung',
-  idle: 'Lambat',
-  disconnected: 'Terputus',
-  ended: 'Selesai',
+const PHASE_LABEL: Record<ArcadeActivityProgress['phase'], string> = {
+  ready: 'Siap mulai',
+  playing: 'Mengerjakan',
+  paused: 'Dijeda',
+  'round-result': 'Hasil soal',
+  finished: 'Permainan selesai',
+  expired: 'Waktu habis',
+  abandoned: 'Sesi dihentikan',
 }
 
 function nameOf(person: ActivitySession) {
@@ -56,9 +60,33 @@ function latencyClass(latency: number | null) {
   return ' is-good'
 }
 
+function SessionProgress({ person }: { person: ActivitySession }) {
+  const { progress } = person
+  if (!progress) return <div className="live-monitor-session-where">
+    <span>{GAME_LABEL[person.game] ?? person.game}{person.context ? ' · ' + person.context : ''}</span>
+    {person.mode === 'run' && <small>Progres soal belum tersedia</small>}
+  </div>
+
+  return <div className="live-monitor-session-where">
+    <span>{progress.pack_title}</span>
+    <div className="live-monitor-session-progress">
+      <strong>{PHASE_LABEL[progress.phase]}</strong>
+      {progress.question_number != null && <span>Soal {progress.question_number}/{progress.question_total}</span>}
+    </div>
+    {progress.question_number != null && progress.question_title && <small className="live-monitor-question-title">{progress.question_title}</small>}
+    <small>{[
+      person.mode === 'practice' ? 'Latihan mandiri' : progress.flow && FLOW_LABELS[progress.flow],
+      progress.question_type && QUESTION_LABELS[progress.question_type],
+      `${progress.settled}/${progress.question_total} soal diproses`,
+    ].filter(Boolean).join(' · ')}</small>
+  </div>
+}
+
 export function SoloActivityMonitor({ now }: { now: number }) {
   const [filter, setFilter] = useState<'active' | 'recent' | 'all'>('active')
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
+  const [phaseFilter, setPhaseFilter] = useState('all')
+  const [search, setSearch] = useState('')
   const [data, setData] = useState<ActivityMonitor | null>(null)
   const [error, setError] = useState('')
   const [lastOk, setLastOk] = useState<number | null>(null)
@@ -103,11 +131,14 @@ export function SoloActivityMonitor({ now }: { now: number }) {
   const healthy = lastOk !== null && now - lastOk < 12_000 && !error
   const summary = data?.summary
   const diagnosis = data?.diagnosis
-  const visibleSessions = data === null
-    ? []
-    : statusFilter === 'all'
-      ? data.sessions
-      : data.sessions.filter(person => person.status === statusFilter)
+  const searchTerm = search.trim().toLowerCase()
+  const visibleSessions = data?.sessions.filter(person =>
+    (statusFilter === 'all' || person.status === statusFilter)
+    && (phaseFilter === 'all' || person.progress?.phase === phaseFilter)
+    && (!searchTerm || [person.name, person.class_name, person.progress?.pack_title ?? person.context]
+      .some(value => value?.toLowerCase().includes(searchTerm))),
+  ) ?? []
+  const hasFilters = statusFilter !== 'all' || phaseFilter !== 'all' || search !== ''
   const stat = (id: StatusFilter, className: string, label: string, value: number | undefined) =>
     <button
       type="button"
@@ -139,7 +170,7 @@ export function SoloActivityMonitor({ now }: { now: number }) {
       {stat('online', 'is-online', 'Terhubung', summary?.online)}
       {stat('idle', 'is-idle', 'Lambat', summary?.idle)}
       {stat('disconnected', 'is-disconnected', 'Terputus', summary?.disconnected)}
-      {stat('ended', '', 'Selesai', summary?.ended)}
+      {stat('ended', '', 'Sesi berakhir', summary?.ended)}
     </div>
 
     <div className="live-monitor-diagnosis" role="list" aria-label="Penyebab gangguan 30 menit terakhir">
@@ -151,7 +182,7 @@ export function SoloActivityMonitor({ now }: { now: number }) {
     </div>
     <p className="live-monitor-hint">
       <Icon name="help" />
-      <span><strong>Jaringan putus</strong> berarti request siswa tidak sampai ke server (HP/hotspot). <strong>Server error</strong> berarti request sampai tapi API gagal (5xx). Bandingkan jumlah keduanya untuk menentukan sumber masalah.</span>
+      <span>Angka gangguan menghitung kejadian selama 30 menit terakhir. <strong>Timeout</strong> berarti browser tidak menerima respons tepat waktu. <strong>Server error</strong> berarti API mengembalikan HTTP 5xx.</span>
     </p>
 
     {!data && !error && <p className="live-monitor-state" role="status">Memuat aktivitas siswa…</p>}
@@ -165,38 +196,37 @@ export function SoloActivityMonitor({ now }: { now: number }) {
 
     {data && data.sessions.length > 0 && <div className="live-monitor-session-list">
       <div className="live-monitor-session-heading">
-        <strong>{statusFilter === 'all' ? 'Semua siswa' : 'Siswa ' + STATUS_LABEL[statusFilter].toLowerCase()}</strong>
+        <strong>Aktivitas siswa</strong>
         <span>{visibleSessions.length} dari {data.sessions.length} sesi</span>
-        {statusFilter !== 'all' && <button type="button" className="live-monitor-reset" onClick={() => setStatusFilter('all')}>Tampilkan semua</button>}
+      </div>
+      <div className="live-monitor-session-filters">
+        <input type="search" aria-label="Cari nama, kelas, atau paket" placeholder="Cari nama, kelas, atau paket" value={search} onChange={event => setSearch(event.target.value)} />
+        <select aria-label="Tahap permainan" value={phaseFilter} onChange={event => setPhaseFilter(event.target.value)}>
+          <option value="all">Semua tahap permainan</option>
+          {Object.entries(PHASE_LABEL).map(([phase, label]) => <option key={phase} value={phase}>{label}</option>)}
+        </select>
+        {hasFilters && <button type="button" className="live-monitor-reset" onClick={() => { setStatusFilter('all'); setPhaseFilter('all'); setSearch('') }}>Tampilkan semua</button>}
       </div>
       {visibleSessions.length === 0
-        ? <p className="live-monitor-state" role="status">Tidak ada siswa berstatus {statusFilter === 'all' ? 'ini' : STATUS_LABEL[statusFilter].toLowerCase()} saat ini.</p>
+        ? <p className="live-monitor-state" role="status">Tidak ada sesi yang cocok dengan filter.</p>
         : visibleSessions.map(person => <article key={person.id} className={'live-monitor-session is-' + person.status}>
           <div className="live-monitor-session-person">
             <strong>{nameOf(person)}</strong>
             <small>{person.class_name ?? 'Tanpa kelas'}</small>
           </div>
-          <div className="live-monitor-session-where">
-            <span>{GAME_LABEL[person.game] ?? person.game}{person.context ? ' · ' + person.context : ''}</span>
-            <small>{networkLabel(person)}</small>
-          </div>
+          <SessionProgress person={person} />
           <div className={'live-monitor-session-latency' + latencyClass(person.latency_ms)}>
             <strong>{person.latency_ms == null ? '—' : person.latency_ms + ' ms'}</strong>
-            <small>latensi API</small>
+            <small>latensi API · {networkLabel(person)}</small>
           </div>
           <div className="live-monitor-session-state">
             {person.status === 'ended'
               ? <span className="live-monitor-ended">Sesi selesai</span>
               : <ConnectionBadge connection={person.status} idleMs={person.idle_ms} />}
-            <small>
-              {person.error_count > 0
-                ? person.error_count + ' error API'
-                : person.online === false
-                  ? 'Browser offline'
-                  : person.visibility === 'hidden'
-                    ? 'Tab lain / layar mati'
-                    : idleLabel(person.idle_ms)}
-            </small>
+            <small>Sinyal terakhir {idleLabel(person.idle_ms)}</small>
+            {person.online === false && <small>Browser offline</small>}
+            {person.visibility === 'hidden' && <small>Tab tidak terlihat</small>}
+            {person.error_count > 0 && <small>{person.error_count} gangguan</small>}
           </div>
         </article>)}
       <p className="live-monitor-refresh"><Icon name="refresh" />{lastOk ? 'Diperbarui ' + idleLabel(now - lastOk) : 'Memuat data…'}</p>
