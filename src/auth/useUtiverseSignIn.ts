@@ -3,7 +3,8 @@ import { playApi, utiverseLoginUrl } from '../services/play-api'
 
 export async function utiverseLaunchUrl(): Promise<string | null> {
   const page = new URL(window.location.href)
-  if (page.pathname !== '/' || window.top !== window.self) return null
+  if (page.pathname !== '/' || window.top !== window.self || page.searchParams.get('school') === '1'
+    || page.searchParams.get('lab') === '1' || page.searchParams.get('view') === 'assessments') return null
 
   const launch = page.searchParams.get('sso') === '1'
   const subjectHint = page.searchParams.get('sso_subject')

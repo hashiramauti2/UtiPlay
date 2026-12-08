@@ -5,7 +5,7 @@ import {
   type ArcadeAssessmentSummary,
   type ArcadeAssessmentIdentity,
 } from '../../services/arcade-api'
-import { PlayApiError, playLoginUrl } from '../../services/play-api'
+import { PlayApiError, playApi, schoolLoginUrl } from '../../services/play-api'
 import { ArcadeStage } from './ArcadeStage'
 import { ArcadeCoverArt } from './ArcadeCoverArt'
 import { coverStyle, defaultArcadeCover } from './covers'
@@ -83,6 +83,15 @@ export function ArcadeAssessments({ onBack, onHistory, onOpenRun }: { onBack: ()
     }
   }
 
+  async function switchToSchool() {
+    try {
+      const destination = schoolLoginUrl()
+      window.location.assign((await playApi.logout(destination)) ?? destination)
+    } catch {
+      setError('Sesi sebelumnya belum dapat diakhiri. Coba lagi.')
+    }
+  }
+
   if (login) {
     return <ArcadeStage onBack={onBack} label="Asesmen Saya">
       <div className="am-assess-page">
@@ -90,7 +99,7 @@ export function ArcadeAssessments({ onBack, onHistory, onOpenRun }: { onBack: ()
           <Icon name="shield" />
           <h1>Masuk lewat UtiClass</h1>
           <p>Asesmen hanya dapat dibuka oleh siswa yang terdaftar. Masuk dengan akun UtiClass sekolahmu, lalu kembali ke halaman ini.</p>
-          <a className="am-launch-play" href={playLoginUrl()}>Masuk UtiClass<Icon name="arrowRight" /></a>
+          <a className="am-launch-play" href={schoolLoginUrl()}>Masuk dengan akun sekolah<Icon name="arrowRight" /></a>
         </section>
       </div>
     </ArcadeStage>
@@ -114,7 +123,7 @@ export function ArcadeAssessments({ onBack, onHistory, onOpenRun }: { onBack: ()
           <Icon name="shield" />
           <h2>Masuk lewat UtiClass</h2>
           <p>{identity.message || 'Asesmen hanya dapat dibuka lewat login UtiClass. Masuk kembali dengan akun UtiClass sekolahmu.'}</p>
-          <a className="am-launch-play" href={playLoginUrl()}>Masuk UtiClass<Icon name="arrowRight" /></a>
+          <button type="button" className="am-launch-play" onClick={() => void switchToSchool()}>Ganti ke akun sekolah<Icon name="arrowRight" /></button>
         </section>
       ) : identity && identity.status !== 'verified' ? (
         <section className="am-assess-gate">

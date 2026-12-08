@@ -197,6 +197,8 @@ describe('Arcade access schedule helpers and Excel metadata', () => {
     expect(canAccessStudentAssessments(null)).toBe(false)
     expect(canAccessStudentAssessments(base)).toBe(true)
     expect(canAccessStudentAssessments({ ...base, auth_provider: 'google' })).toBe(false)
+    expect(canAccessStudentAssessments({ ...base, auth_provider: 'utiverse', school_session: true })).toBe(true)
+    expect(canAccessStudentAssessments({ ...base, auth_provider: 'utiverse', school_session: false })).toBe(false)
     expect(canAccessStudentAssessments({ ...base, status: 'inactive' })).toBe(false)
     expect(canAccessStudentAssessments({ ...base, capabilities: { studio: true } })).toBe(false)
     expect(canAccessStudentAssessments({ ...base, auth_provider: undefined })).toBe(true)

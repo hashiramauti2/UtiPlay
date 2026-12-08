@@ -11,6 +11,7 @@ export type PlaySession = {
   avatar_url?: string | null
   profile_provider?: AccountProvider | null
   auth_provider?: AccountProvider | 'password' | null
+  school_session?: boolean
   email: string | null
   status: string
   capabilities?: { studio: boolean; superadmin?: boolean }
@@ -217,13 +218,17 @@ export function playLoginUrl(returnTo = `${window.location.pathname}${window.loc
   return `/?view=login&return_to=${encodeURIComponent(safeLoginReturnTo(returnTo))}`
 }
 
+export function schoolLoginUrl(returnTo?: string): string {
+  return playLoginUrl(returnTo) + '&school=1'
+}
+
 export function googleLoginUrl(returnTo: string): string {
   return `${PLAY_API_BASE_URL}/auth/google/redirect?return_to=${encodeURIComponent(providerLoginReturnTo(returnTo))}`
 }
 
-export function utiverseLoginUrl(returnTo: string, mode?: 'silent', expectedSubject?: string): string {
+export function utiverseLoginUrl(returnTo: string, mode?: 'silent' | 'school', expectedSubject?: string): string {
   const destination = encodeURIComponent(providerLoginReturnTo(returnTo))
-  return `${PLAY_API_BASE_URL}/auth/utiverse/redirect?return_to=${destination}${mode === 'silent' ? '&mode=silent' : ''}${expectedSubject ? `&expected_subject=${encodeURIComponent(expectedSubject)}` : ''}`
+  return `${PLAY_API_BASE_URL}/auth/utiverse/redirect?return_to=${destination}${mode ? '&mode=' + mode : ''}${expectedSubject ? `&expected_subject=${encodeURIComponent(expectedSubject)}` : ''}`
 }
 
 export function utiverseLinkUrl(returnTo: string): string {
@@ -330,8 +335,8 @@ export class PlayApiClient {
     this.csrfToken = null
   }
 
-  async authProviders(): Promise<{ google: boolean; uticlass: boolean; utiverse?: boolean; utiverse_probe?: string | null }> {
-    const payload = await this.request<{ data: { google: boolean; uticlass: boolean; utiverse?: boolean; utiverse_probe?: string | null } }>('/api/v1/auth/providers', {}, false, ACCOUNT_CHECK_TIMEOUT_MS)
+  async authProviders(): Promise<{ google: boolean; uticlass: boolean; utiverse?: boolean; utiverse_probe?: string | null; school_login?: boolean }> {
+    const payload = await this.request<{ data: { google: boolean; uticlass: boolean; utiverse?: boolean; utiverse_probe?: string | null; school_login?: boolean } }>('/api/v1/auth/providers', {}, false, ACCOUNT_CHECK_TIMEOUT_MS)
     return payload.data
   }
 

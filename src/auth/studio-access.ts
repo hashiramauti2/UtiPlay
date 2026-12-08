@@ -10,9 +10,9 @@ export function canOpenStudio(session: PlaySession | null): boolean {
 
 export function canAccessStudentAssessments(session: PlaySession | null): boolean {
   if (session?.status !== 'active' || canOpenStudio(session)) return false
-  const viaUtiClass = session.auth_provider != null
+  const viaUtiClass = session.school_session ?? (session.auth_provider != null
     ? session.auth_provider === 'uticlass'
-    : session.identities.some((identity) => identity.provider === 'uticlass')
+    : session.identities.some((identity) => identity.provider === 'uticlass'))
   if (!viaUtiClass) return false
   return !!session.school_student || session.memberships.some((item) => item.status === 'active' && item.role === 'student')
 }

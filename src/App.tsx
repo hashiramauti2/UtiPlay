@@ -64,8 +64,8 @@ function AppRoute() {
     return <StudioGate monitor />
   }
 
-  if (view === 'login') {
-    return <LoginPage />
+  if (view === 'login' || /^\/siswa\/?$/.test(url.pathname)) {
+    return <LoginPage schoolEntry={/^\/siswa\/?$/.test(url.pathname)} />
   }
 
   if (!params.get('room') && !params.has('host') && view !== 'host' && (
