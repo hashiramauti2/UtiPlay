@@ -338,7 +338,7 @@ test('Solo Arcade monitor shows the actual assessment question as the student ad
   await page.route(API + '/api/v1/utiplay/activity/monitor**', route => route.fulfill({ json: { data: {
     sessions: [
       { ...student, id: 'one', name: 'Rani Pratiwi', class_name: 'IX A', progress: second.progress },
-      { ...student, id: 'two', name: 'Bima Putra', class_name: 'IX B', progress: first.progress },
+      { ...student, id: 'two', name: 'Bima Putra', class_name: 'IX B', progress: first.progress, progress_source: 'server' },
       { ...student, id: 'old', name: 'Siswa lama', class_name: 'IX A', context: 'Sesi permainan' },
     ],
     summary: { sessions: 3, online: 3, idle: 0, disconnected: 0, ended: 0 },
@@ -351,6 +351,7 @@ test('Solo Arcade monitor shows the actual assessment question as the student ad
   await expect(rani).toContainText('Kongres Pemuda')
   await expect(rani).toContainText('1/2 soal diproses')
   await expect(bima).toContainText('Soal 1/2')
+  await expect(bima).toContainText('Progres terakhir di server')
   await expect(page.getByText('Progres soal belum tersedia')).toBeVisible()
   await page.getByRole('combobox', { name: 'Tahap permainan' }).selectOption('playing')
   await expect(page.getByText('Siswa lama')).toHaveCount(0)

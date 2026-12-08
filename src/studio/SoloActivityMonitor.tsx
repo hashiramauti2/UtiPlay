@@ -78,6 +78,7 @@ function SessionProgress({ person }: { person: ActivitySession }) {
       person.mode === 'practice' ? 'Latihan mandiri' : progress.flow && FLOW_LABELS[progress.flow],
       progress.question_type && QUESTION_LABELS[progress.question_type],
       `${progress.settled}/${progress.question_total} soal diproses`,
+      person.progress_source === 'server' && 'Progres terakhir di server',
     ].filter(Boolean).join(' · ')}</small>
   </div>
 }

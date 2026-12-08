@@ -50,6 +50,7 @@ export type ActivitySession = {
   mode: string | null
   progress?: ArcadeActivityProgress | null
   status: ActivityStatus
+  progress_source?: 'server' | null
   idle_ms: number
   latency_ms: number | null
   online: boolean | null
