@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { playApi, safeLoginReturnTo, utiClassLoginUrl, utiverseLoginUrl } from '../services/play-api'
+import { PlayApiError, playApi, safeLoginReturnTo, utiClassLoginUrl, utiverseLoginUrl } from '../services/play-api'
 import { Brand } from '../ui/Brand'
 import { Icon } from '../ui/Icon'
 import './auth.css'
@@ -52,11 +52,20 @@ export function LoginPage({ preview = false, schoolEntry = false }: { preview?: 
   useEffect(() => {
     if (preview) return
     let active = true
-    void playApi.authProviders().then((providers) => {
+    void playApi.authProviders().then(async (providers) => {
       if (!active) return
       if (providers.school_login === true && providers.utiverse === true && !authError && !useLocalLogin) {
-        window.location.replace(sharedLoginUrl)
-        return
+        const available = await playApi.utiverseAvailable().catch((error: unknown) => {
+          // Older API releases can still start the normal redirect.
+          if (error instanceof PlayApiError && error.status === 404) return true
+          throw error
+        })
+        if (!active) return
+        if (available) {
+          window.location.replace(sharedLoginUrl)
+          return
+        }
+        setProviderError(true)
       }
       setProviders({ utiverse: providers.utiverse === true, uticlass: providers.uticlass, school: providers.school_login === true })
     }).catch(() => { if (active) setProviderError(true) })
@@ -64,34 +73,40 @@ export function LoginPage({ preview = false, schoolEntry = false }: { preview?: 
   }, [preview, authError, useLocalLogin, sharedLoginUrl])
 
   const loading = !preview && !providers && !providerError && !authError && !useLocalLogin
+  const shared = providers?.school || providerError
+  const serviceUnavailable = providerError || providers?.utiverse === false || authError === 'utiverse_unavailable' || authError === 'utiverse_not_configured'
+
+  if (loading) {
+    return (
+      <main className="auth-loading" role="status">
+        <img src="/assets/landing/arcade-loading-mascot.webp" alt="" width="72" height="72" />
+        <p>Membuka halaman Utiverse…</p>
+        <progress aria-label="Membuka halaman Utiverse" />
+      </main>
+    )
+  }
 
   return (
     <main className="auth-shell">
       <a className="auth-home" href="/"><Icon name="arrowLeft" /> Kembali ke UtiPlay</a>
       <section className="auth-card" aria-labelledby="auth-title">
         <Brand variant="stacked" linked={false} />
-        <h1 id="auth-title">{school ? 'Masuk sebagai siswa' : 'Masuk atau daftar'}</h1>
-        {loading ? <p className="auth-intro" role="status">Membuka halaman login…</p> : <>
-          <p className="auth-intro">{providers?.school ? 'Gunakan akun Utiverse untuk melanjutkan.' : 'Pilih akun untuk melanjutkan permainanmu.'}</p>
-          {authError && <p className="auth-error" role="alert">{ERROR_MESSAGES[authError] || 'Masuk belum berhasil. Silakan coba lagi.'}</p>}
+        <h1 id="auth-title">{shared || authError ? 'Masuk ke UtiPlay' : 'Pilih akun'}</h1>
+          {serviceUnavailable ? <p className="auth-error" role="alert">Utiverse belum bisa dibuka. Kamu bisa masuk langsung lewat UtiClass.</p>
+            : authError && <p className="auth-error" role="alert">{ERROR_MESSAGES[authError] || 'Masuk belum berhasil. Silakan coba lagi.'}</p>}
           {authError === 'utiverse_account_mismatch' && <a className="ui-button" href="https://account.utiverse.app/account?tab=security" target="_blank" rel="noopener noreferrer">Periksa Akun Utiverse</a>}
           {authError === 'utiverse_session_changed' && expectedSubject && <button type="button" className="ui-button" disabled={switching} onClick={() => void switchAccount()}>{switching ? 'Menyiapkan akun…' : 'Keluar dari UtiPlay dan lanjutkan akun MABA'}</button>}
-          {providers?.school ? <>
-            <a className="ui-button ui-button-primary" href={sharedLoginUrl}>
-              {school ? 'Masuk dengan NISN' : 'Lanjutkan ke Utiverse'}
-            </a>
-            {providers.uticlass && <p className="auth-note"><a href={utiClassLoginUrl(returnTo)}>Masuk langsung lewat UtiClass</a></p>}
-          </> : <>
+          {shared || serviceUnavailable ? <div className="auth-recovery-actions">
+            {providers?.uticlass !== false && <a className="ui-button ui-button-primary" href={utiClassLoginUrl(returnTo)}>Masuk langsung lewat UtiClass</a>}
+            {providers?.utiverse !== false && <a className="ui-button" href={sharedLoginUrl}>Coba lagi lewat Utiverse</a>}
+          </div> : <>
             <div className="auth-providers" role="group" aria-label="Pilih akun untuk masuk">
               <ProviderChoice name="Utiverse" icon="utiverse-icon.png" href={utiverseLoginUrl(returnTo)} available={providers?.utiverse !== false} />
               <ProviderChoice name="UtiClass" icon="uticlass-icon.webp" href={utiClassLoginUrl(returnTo)} available={providers?.uticlass !== false} />
             </div>
             <p className="auth-note">Google tersedia melalui Utiverse.<br />Punya akun sekolah? Pilih UtiClass.</p>
           </>}
-          {providers?.utiverse === false && <p className="auth-note" role="status">Login Utiverse belum tersedia. Silakan coba lagi nanti.</p>}
           {providers?.uticlass === false && <p className="auth-note" role="status">Login UtiClass belum tersedia. Silakan coba lagi nanti.</p>}
-          {providerError && <div className="auth-error" role="alert">Status layanan belum dapat diperiksa. Kamu tetap bisa mencoba masuk. <button type="button" className="ui-button" onClick={() => window.location.reload()}><Icon name="refresh" />Coba lagi</button></div>}
-        </>}
       </section>
     </main>
   )

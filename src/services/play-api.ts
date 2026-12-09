@@ -340,6 +340,11 @@ export class PlayApiClient {
     return payload.data
   }
 
+  async utiverseAvailable(): Promise<boolean> {
+    const payload = await this.request<{ data: { available: boolean } }>('/api/v1/auth/utiverse/availability', {}, false, 5000, 0)
+    return payload.data.available
+  }
+
   async logout(returnTo?: string): Promise<string | null> {
     const query = returnTo ? `?return_to=${encodeURIComponent(returnTo)}` : ''
     const payload = await this.mutate<{ logout_url?: string | null } | null>(

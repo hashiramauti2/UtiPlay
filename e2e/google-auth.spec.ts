@@ -233,6 +233,7 @@ async function mockAuth(page: Page, authenticated = false, utiverseAvailable = t
       await route.fulfill({ status: state.authenticated ? 200 : 401, json: state.authenticated ? { data: state.session } : {} })
       return
     }
+    if (path === '/api/v1/auth/utiverse/availability') { await route.fulfill({ json: { data: { available: true } } }); return }
     if (path === '/api/v1/auth/providers') { await route.fulfill({ json: { data: { google: true, uticlass: true, utiverse: utiverseAvailable } } }); return }
     if (path.endsWith('/my-packs') || path.endsWith('/library')) { await route.fulfill({ json: { data: [] } }); return }
     await route.fulfill({ status: 404, json: {} })
@@ -244,7 +245,7 @@ test('guest can choose Utiverse registration or UtiClass from landing', async ({
   await mockAuth(page)
   await page.goto('/')
   await page.getByRole('link', { name: 'Masuk', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'Masuk atau daftar' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Pilih akun' })).toBeVisible()
   const google = page.getByRole('link', { name: 'Lanjutkan dengan Utiverse' })
   await expect(google).toHaveAttribute('href', `${API}/auth/utiverse/redirect?return_to=%2F`)
   await expect(page.getByRole('link', { name: 'Lanjutkan dengan UtiClass' })).toHaveAttribute('href', `${API}/auth/uticlass/redirect?return_to=%2F`)
@@ -312,8 +313,7 @@ for (const [width, height] of [[320, 568], [390, 844], [844, 390], [1280, 720], 
 test('unconfigured Utiverse is disabled while school login remains available', async ({ page }) => {
   await mockAuth(page, false, false)
   await page.goto('/?view=login')
-  await expect(page.getByRole('button', { name: 'Login Utiverse belum tersedia' })).toBeDisabled()
-  await expect(page.getByRole('link', { name: 'Lanjutkan dengan UtiClass' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Masuk langsung lewat UtiClass' })).toBeVisible()
 })
 
 for (const width of [390, 1440]) {
@@ -327,7 +327,7 @@ for (const width of [390, 1440]) {
     await expect(login).toBeInViewport()
     await expect(login).toHaveAttribute('href', '/?view=login&return_to=%2F')
     await login.click()
-    await expect(page.getByRole('heading', { name: 'Masuk atau daftar' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Pilih akun' })).toBeVisible()
     await expect(page.getByRole('link', { name: 'Lanjutkan dengan Utiverse' })).toBeVisible()
   })
 }
@@ -342,7 +342,7 @@ test('Studio session outage still offers login and preserves the destination', a
   await expect(page.locator('.studio-layout')).toHaveCount(0)
   expect(requests.some((request) => request.includes('/utiplay/') && !request.endsWith('/game-visibility'))).toBe(false)
   await dialog.getByRole('link', { name: 'Masuk ke UtiPlay' }).click()
-  await expect(page.getByRole('heading', { name: 'Masuk atau daftar' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Pilih akun' })).toBeVisible()
   expect(new URL(page.url()).searchParams.get('return_to')).toBe(destination)
   await expect(page.getByRole('link', { name: 'Lanjutkan dengan Utiverse' })).toHaveAttribute('href', `${API}/auth/utiverse/redirect?return_to=${encodeURIComponent(destination)}`)
 })
@@ -353,10 +353,10 @@ test('provider status failure still lets Utiverse login start with its destinati
   await page.route(`${API}/api/v1/auth/providers`, (route) => route.abort('connectionrefused'))
   await page.route(`${API}/auth/utiverse/redirect**`, (route) => route.fulfill({ contentType: 'text/html', body: '<h1>Utiverse login started</h1>' }))
   await page.goto(`/?view=login&return_to=${encodeURIComponent(destination)}`)
-  await expect(page.getByRole('alert')).toContainText('belum dapat diperiksa')
-  const google = page.getByRole('link', { name: 'Lanjutkan dengan Utiverse' })
+  await expect(page.getByRole('alert')).toContainText('Utiverse belum bisa dibuka')
+  const google = page.getByRole('link', { name: 'Coba lagi lewat Utiverse' })
   await expect(google).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Lanjutkan dengan UtiClass' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Masuk langsung lewat UtiClass' })).toBeVisible()
   await google.click()
   await expect(page.getByRole('heading', { name: 'Utiverse login started' })).toBeVisible()
   expect(new URL(page.url()).searchParams.get('return_to')).toBe(destination)
@@ -372,10 +372,10 @@ test('Login does not show provider choices while checking status and respects an
   })
   await page.goto('/?view=login')
   try {
-    await expect(page.getByRole('status')).toHaveText('Membuka halaman login…')
+    await expect(page.getByRole('status')).toHaveText('Membuka halaman Utiverse…')
     await expect(page.getByRole('link', { name: /Lanjutkan dengan/ })).toHaveCount(0)
   } finally { release() }
-  await expect(page.getByRole('button', { name: 'Login Utiverse belum tersedia' })).toBeDisabled()
+  await expect(page.getByRole('link', { name: 'Masuk langsung lewat UtiClass' })).toBeVisible()
 })
 
 test('Login after logout opens Utiverse without another selection', async ({ page }) => {
@@ -392,6 +392,21 @@ test('Login after logout opens Utiverse without another selection', async ({ pag
   await page.goto('/?view=login&auth_error=utiverse_cancelled')
   await expect(page.getByRole('alert')).toContainText('Login Utiverse dibatalkan')
   await expect(page.getByRole('link', { name: 'Masuk langsung lewat UtiClass' })).toBeVisible()
+})
+
+test('A failed Utiverse health check offers school login and preserves the destination', async ({ page }) => {
+  await mockAuth(page)
+  await page.route(`${API}/api/v1/auth/providers`, (route) => route.fulfill({
+    json: { data: { utiverse: true, uticlass: true, school_login: true } },
+  }))
+  await page.route(`${API}/api/v1/auth/utiverse/availability`, (route) => route.fulfill({ json: { data: { available: false } } }))
+
+  const destination = '/?game=arcade&view=assessments'
+  await page.goto(`/?view=login&school=1&return_to=${encodeURIComponent(destination)}`)
+  await expect(page.getByRole('alert')).toContainText('Utiverse belum bisa dibuka')
+  await expect(page.getByRole('link', { name: 'Masuk langsung lewat UtiClass' })).toHaveAttribute(
+    'href', `${API}/auth/uticlass/redirect?return_to=${encodeURIComponent(destination)}`,
+  )
 })
 
 test('Google cancel shows a retryable message on mobile without horizontal overflow', async ({ page }) => {
@@ -417,7 +432,7 @@ test('callback rejects external destination and failed session offers login retr
   await page.goto('/auth/callback?return_to=https%3A%2F%2Fevil.test')
   await expect(page.getByRole('heading', { name: 'Masuk belum berhasil' })).toBeVisible()
   await page.getByRole('link', { name: 'Coba masuk lagi' }).click()
-  await expect(page.getByRole('heading', { name: 'Masuk atau daftar' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Pilih akun' })).toBeVisible()
   expect(new URL(page.url()).origin).toBe('http://127.0.0.1:5174')
 })
 

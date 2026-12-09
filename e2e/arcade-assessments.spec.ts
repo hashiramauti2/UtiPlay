@@ -293,6 +293,7 @@ test('School link opens Utiverse immediately and keeps the assessment destinatio
       json: { data: { google: true, utiverse: true, uticlass: true, school_login: true } },
     })
   })
+  await page.route(API + '/api/v1/auth/utiverse/availability', (route) => route.fulfill({ json: { data: { available: true } } }))
   await page.route(API + '/auth/utiverse/redirect**', (route) => route.fulfill({ contentType: 'text/html', body: '<h1>Login Utiverse</h1>' }))
   await page.goto('/siswa')
   await expect(page.getByRole('heading', { name: 'Login Utiverse' })).toBeVisible()
