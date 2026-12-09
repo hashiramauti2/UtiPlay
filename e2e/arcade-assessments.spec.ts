@@ -229,6 +229,86 @@ test('Asesmen Saya lists the verified class assessment and explains the fixed ru
   await expect(infoDialog).toContainText('Asesmen kelas IX tentang Sumpah Pemuda.')
 })
 
+async function setupBlockedAssessment(page: Page, myAccess: unknown) {
+  await mockUi(page)
+  const blockedSummary = { ...summary, my_access: myAccess }
+  let starts = 0
+  await page.route(API + '/api/v1/utiplay/arcade/**', async (route) => {
+    const path = new URL(route.request().url()).pathname
+    if (route.request().method() === 'POST' && path.endsWith('/runs')) {
+      starts += 1
+      return route.fulfill({ status: 500, json: { message: 'Tidak boleh memulai percobaan baru.' } })
+    }
+    if (path.endsWith('/assessments')) {
+      return route.fulfill({ json: { data: { identity, assessments: [blockedSummary] } } })
+    }
+    if (path.endsWith(`/catalog/${packId}`)) {
+      return route.fulfill({ json: { data: blockedSummary } })
+    }
+    if (path.endsWith('/leaderboard')) {
+      return route.fulfill({ json: { data: {
+        version: 1,
+        ruleset: summary.ruleset,
+        entries: [{ rank: 1, name: 'Bima Putra', class_name: 'IX B', score: 100, active_ms: 38_000, is_me: false }],
+        me: null,
+      } } })
+    }
+    return route.fulfill({ json: { data: readySnapshot() } })
+  })
+  return { starts: () => starts }
+}
+
+test('Exhausted assessment card still opens its cover and record board without starting', async ({ page }) => {
+  const state = await setupBlockedAssessment(page, {
+    ...access,
+    status: 'failed',
+    final: true,
+    used_attempts: 2,
+    remaining_attempts: 0,
+    finished_attempts: 2,
+    average: 65,
+    can_start_new: false,
+    can_start_remedial: false,
+    blocked_reason: 'attempt_limit_reached',
+  })
+  await page.goto('/?game=arcade&view=assessments')
+  const card = page.locator('.am-assess-card')
+  const exhausted = card.getByRole('button', { name: 'Kesempatan utama selesai: buka cover dan Papan Rekor Asesmen Sumpah Pemuda', exact: true })
+  await expect(exhausted).toBeVisible({ timeout: 20000 })
+  await expect(exhausted).toBeEnabled()
+  await exhausted.click()
+
+  const cover = page.getByRole('region', { name: 'Siap bermain', exact: true })
+  await expect(cover).toContainText('Asesmen Sumpah Pemuda')
+  await expect(cover.getByRole('button', { name: 'Kesempatan habis', exact: true })).toBeDisabled()
+  await cover.getByRole('button', { name: 'Papan Rekor', exact: true }).click()
+  const records = page.getByRole('dialog', { name: 'Papan Rekor', exact: true })
+  await expect(records).toContainText('Bima Putra')
+  expect(state.starts()).toBe(0)
+})
+
+test('Locked assessment card still opens its cover and record board', async ({ page }) => {
+  const state = await setupBlockedAssessment(page, {
+    ...access,
+    is_locked: true,
+    can_start_new: false,
+    blocked_reason: 'pack_locked',
+    student_blocked_reason: 'pack_locked',
+  })
+  await page.goto('/?game=arcade&view=assessments')
+  const card = page.locator('.am-assess-card')
+  const locked = card.getByRole('button', { name: 'Sedang dikunci guru: buka cover dan Papan Rekor Asesmen Sumpah Pemuda', exact: true })
+  await expect(locked).toBeVisible({ timeout: 20000 })
+  await expect(locked).toBeEnabled()
+  await locked.click()
+
+  const cover = page.getByRole('region', { name: 'Siap bermain', exact: true })
+  await expect(cover).toContainText('Asesmen Sumpah Pemuda')
+  await expect(cover.getByRole('button', { name: 'Paket dikunci', exact: true })).toBeDisabled()
+  await expect(cover.getByRole('button', { name: 'Papan Rekor', exact: true })).toBeVisible()
+  expect(state.starts()).toBe(0)
+})
+
 test('Asesmen Saya scrolls vertically when assessment cards overflow the viewport', async ({ page }) => {
   await mockUi(page)
   const manyAssessments = Array.from({ length: 8 }, (_, index) => ({

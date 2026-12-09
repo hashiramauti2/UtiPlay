@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   arcadeApi,
   type ArcadeAssessmentAccess,
@@ -14,6 +14,9 @@ import { arenaDuration } from './arena'
 import { describePackSchedule, formatScheduleDate } from './access-schedule'
 import { GameDialog } from '../shared/GameDialog'
 import { Icon } from '../../ui/Icon'
+import { ArcadeAssessmentCover } from './ArcadeAssessmentCover'
+import { ArcadeLeaderboard } from './ArcadeLeaderboard'
+import { useArcadeRanking } from './use-arcade-ranking'
 import './arcade-assessments.css'
 
 function statusClass(status: string): string {
@@ -33,6 +36,7 @@ export function ArcadeAssessments({ onBack, onHistory, onOpenRun }: { onBack: ()
   const [identity, setIdentity] = useState<ArcadeAssessmentIdentity | null>(null)
   const [assessments, setAssessments] = useState<ArcadeAssessmentSummary[]>([])
   const [infoPack, setInfoPack] = useState<ArcadeAssessmentSummary | null>(null)
+  const [coverPack, setCoverPack] = useState<ArcadeAssessmentSummary | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [login, setLogin] = useState(false)
@@ -92,6 +96,18 @@ export function ArcadeAssessments({ onBack, onHistory, onOpenRun }: { onBack: ()
     }
   }
 
+  const infoDialog = infoPack ? (
+    <GameDialog title="Info asesmen" onClose={() => setInfoPack(null)}>
+      <ArcadeAssessmentInfo
+        pack={infoPack}
+        onOpenReview={(runId) => {
+          setInfoPack(null)
+          onOpenRun(runId, true)
+        }}
+      />
+    </GameDialog>
+  ) : null
+
   if (login) {
     return <ArcadeStage onBack={onBack} label="Asesmen Saya">
       <div className="am-assess-page">
@@ -102,6 +118,13 @@ export function ArcadeAssessments({ onBack, onHistory, onOpenRun }: { onBack: ()
           <a className="am-launch-play" href={schoolLoginUrl()}>Masuk dengan akun sekolah<Icon name="arrowRight" /></a>
         </section>
       </div>
+    </ArcadeStage>
+  }
+
+  if (coverPack) {
+    return <ArcadeStage onBack={() => setCoverPack(null)} onHistory={onHistory} backLabel="Asesmen Saya" label="Asesmen Saya">
+      <ArcadeAssessmentPackCover pack={coverPack} onHistory={onHistory} onInfo={() => setInfoPack(coverPack)} />
+      {infoDialog}
     </ArcadeStage>
   }
 
@@ -230,7 +253,13 @@ export function ArcadeAssessments({ onBack, onHistory, onOpenRun }: { onBack: ()
                         <span>{actionLabel}</span>
                       </button>
                     ) : (
-                      <button type="button" className="am-play-button is-blocked" disabled>
+                      <button
+                        type="button"
+                        className="am-play-button is-blocked"
+                        title="Buka cover dan Papan Rekor"
+                        aria-label={`${actionLabel}: buka cover dan Papan Rekor ${pack.title}`}
+                        onClick={() => setCoverPack(pack)}
+                      >
                         <Icon name={access.blocked_reason === 'pack_locked' ? 'lock' : access.blocked_reason === 'not_open_yet' ? 'clock' : 'check'} />
                         <span>{actionLabel}</span>
                       </button>
@@ -253,18 +282,40 @@ export function ArcadeAssessments({ onBack, onHistory, onOpenRun }: { onBack: ()
         </ul>
       )}
     </div>
-    {infoPack && (
-      <GameDialog title="Info asesmen" onClose={() => setInfoPack(null)}>
-        <ArcadeAssessmentInfo
-          pack={infoPack}
-          onOpenReview={(runId) => {
-            setInfoPack(null)
-            onOpenRun(runId, true)
-          }}
-        />
-      </GameDialog>
-    )}
+    {infoDialog}
   </ArcadeStage>
+}
+
+function ArcadeAssessmentPackCover({ pack, onHistory, onInfo }: { pack: ArcadeAssessmentSummary; onHistory: () => void; onInfo: () => void }) {
+  const ranking = useArcadeRanking(pack.id, pack.version)
+  const heading = useRef<HTMLHeadingElement>(null)
+  const [rankingOpen, setRankingOpen] = useState(false)
+  const access = pack.my_access
+
+  useEffect(() => {
+    heading.current?.focus({ preventScroll: true })
+  }, [])
+
+  return <>
+    <ArcadeAssessmentCover
+      snapshot={{ pack_id: pack.id, title: pack.title, count: pack.questions_count, assessment: access }}
+      ranking={ranking}
+      headingRef={heading}
+      busy={false}
+      canStart={false}
+      onStart={() => {}}
+      onRanking={() => setRankingOpen(true)}
+      onHistory={onHistory}
+      onInfo={onInfo}
+    >
+      <p className="am-stage-caption">
+        {access.used_attempts > 0
+          ? `Kamu sudah memakai ${access.used_attempts}${access.max_attempts != null ? `/${access.max_attempts}` : ''} kesempatan. `
+          : ''}Kamu tetap bisa melihat Papan Rekor dan rincian paket ini meski tidak dapat memulai percobaan baru.
+      </p>
+    </ArcadeAssessmentCover>
+    {rankingOpen && <GameDialog title="Papan Rekor" onClose={() => setRankingOpen(false)}><ArcadeLeaderboard state={ranking} title={pack.title} /></GameDialog>}
+  </>
 }
 
 function ArcadeAssessmentInfo({ pack, onOpenReview }: { pack: ArcadeAssessmentSummary; onOpenReview: (runId: string) => void }) {

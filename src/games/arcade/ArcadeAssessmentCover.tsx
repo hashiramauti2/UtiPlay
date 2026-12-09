@@ -14,8 +14,10 @@ const blockedLabels = {
   attempt_limit_reached: 'Kesempatan habis',
 }
 
+export type ArcadeAssessmentCoverInfo = Pick<ArcadeSnapshot, 'pack_id' | 'title' | 'count' | 'run_kind' | 'assessment'>
+
 export function ArcadeAssessmentCover({ snapshot, ranking, headingRef, busy, canStart, onStart, onRanking, onHistory, onInfo, children }: {
-  snapshot: ArcadeSnapshot
+  snapshot: ArcadeAssessmentCoverInfo
   ranking: ReturnType<typeof useArcadeRanking>
   headingRef: Ref<HTMLHeadingElement>
   busy: boolean
