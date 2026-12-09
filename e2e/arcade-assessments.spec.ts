@@ -682,6 +682,42 @@ test('Assessment report filters participants and opens remedial and extension ac
   await expect.poll(() => actions).toContain('extension')
 })
 
+test('Assessment extension dialog edits the total and can remove extra attempts', async ({ page }) => {
+  await mockUi(page)
+  const bodies: Array<Record<string, unknown>> = []
+  const boosted = {
+    ...report,
+    students: [{ ...report.students[0], extra_attempts: 7, max_attempts: 9, remaining_attempts: 2 }],
+  }
+  await page.route(API + '/api/v1/utiplay/arcade/reports/' + packId + '**', async (route) => {
+    if (route.request().method() === 'POST') {
+      bodies.push(route.request().postDataJSON() as Record<string, unknown>)
+      return route.fulfill({ json: { data: boosted.students[0] } })
+    }
+    return route.fulfill({ json: { data: boosted } })
+  })
+  await page.goto('/?view=studio&section=reports&kind=arcade&pack=' + packId)
+  await expect(page.getByRole('heading', { name: 'Asesmen Sumpah Pemuda', exact: true })).toBeVisible({ timeout: 20000 })
+
+  await page.getByRole('button', { name: 'Susulan', exact: true }).click()
+  const extension = page.getByRole('dialog', { name: 'Susulan · Rani Pratiwi', exact: true })
+  await expect(extension).toBeVisible()
+  const total = extension.getByLabel('Total tambahan kesempatan', { exact: true })
+  await expect(total).toHaveValue('7')
+
+  // Saving again without changing the total must not add another attempt.
+  await extension.getByRole('button', { name: 'Simpan susulan', exact: true }).click()
+  await expect.poll(() => bodies.length).toBe(1)
+  expect(bodies[0]).not.toHaveProperty('extra_attempts_delta')
+
+  await page.getByRole('button', { name: 'Susulan', exact: true }).click()
+  await extension.getByRole('button', { name: 'Hapus semua tambahan kesempatan', exact: true }).click()
+  await expect(total).toHaveValue('0')
+  await extension.getByRole('button', { name: 'Simpan susulan', exact: true }).click()
+  await expect.poll(() => bodies.length).toBe(2)
+  expect(bodies[1].extra_attempts_delta).toBe(-7)
+})
+
 test('Assessment teacher can release a device without cancelling the attempt', async ({ page }) => {
   await mockUi(page)
   const revision = '11111111-1111-4111-8111-111111111111'

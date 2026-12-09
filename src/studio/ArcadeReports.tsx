@@ -1321,7 +1321,7 @@ function ArcadeAssessmentReportDetail({
   const [remedialOpens, setRemedialOpens] = useState(() => toLocalDateTimeInput(new Date().toISOString()) ?? '')
   const [remedialCloses, setRemedialCloses] = useState(() => toLocalDateTimeInput(new Date(Date.now() + 7 * 86400000).toISOString()) ?? '')
   const [remedialNote, setRemedialNote] = useState('')
-  const [extraAttempts, setExtraAttempts] = useState(1)
+  const [extraAttempts, setExtraAttempts] = useState(0)
   const [extendHours, setExtendHours] = useState(24)
   const [clearExtension, setClearExtension] = useState(false)
 
@@ -1372,11 +1372,16 @@ function ArcadeAssessmentReportDetail({
 
   const submitExtension = async () => {
     if (!extensionTarget || busy) return
+    const currentExtra = extensionTarget.extra_attempts ?? 0
+    const nextExtra = Number.isFinite(extraAttempts)
+      ? Math.max(0, Math.min(20, Math.trunc(extraAttempts)))
+      : currentExtra
+    const extraDelta = nextExtra - currentExtra
     setBusy(true)
     setError('')
     try {
       await arcadeApi.extendAssessmentParticipant(packId, extensionTarget.participant_id, {
-        ...(extraAttempts ? { extra_attempts_delta: extraAttempts } : {}),
+        ...(extraDelta !== 0 ? { extra_attempts_delta: extraDelta } : {}),
         ...(clearExtension ? { clear_extension: true } : extendHours ? { extend_hours: extendHours } : {}),
       })
       setExtensionTarget(null)
@@ -1550,7 +1555,7 @@ function ArcadeAssessmentReportDetail({
                         <button type="button" className="studio-button" onClick={() => setSelected(student)}>Rincian</button>
                         {student.ongoing_session && <button type="button" className="studio-button" disabled={busy} onClick={() => void releaseSession(student)}>Lepaskan sesi</button>}
                         {student.can_assign_remedial && <button type="button" className="studio-button studio-button-primary" onClick={() => openRemedial(student)}>Buka Remedial</button>}
-                        {student.can_extend && <button type="button" className="studio-button" onClick={() => { setError(''); setExtraAttempts(1); setExtendHours(24); setClearExtension(false); setExtensionTarget(student) }}>Susulan</button>}
+                        {student.can_extend && <button type="button" className="studio-button" onClick={() => { setError(''); setExtraAttempts(student.extra_attempts ?? 0); setExtendHours(24); setClearExtension(false); setExtensionTarget(student) }}>Susulan</button>}
                       </div>
                     </td>
                   </tr>
@@ -1604,10 +1609,18 @@ function ArcadeAssessmentReportDetail({
 
       {extensionTarget && <GameDialog title={`Susulan · ${extensionTarget.name}`} onClose={() => setExtensionTarget(null)}>
         <div className="am-assess-dialog">
-          <p>Tambah kesempatan utama atau perpanjang waktu akses. Hasil sah sebelumnya tetap masuk rata-rata.</p>
-          <div className="studio-field"><label htmlFor="assessment-extension-attempts">Tambah kesempatan</label><input id="assessment-extension-attempts" type="number" min={0} max={20} value={extraAttempts} onChange={(event) => setExtraAttempts(event.target.valueAsNumber)} /></div>
+          <p>Atur total tambahan kesempatan dan perpanjangan waktu akses. Hasil sah sebelumnya tetap masuk rata-rata.</p>
+          <p className="ar-override-note">
+            Tambahan kesempatan saat ini: +{extensionTarget.extra_attempts ?? 0}× · batas dasar {extensionTarget.attempt_limit ?? 'tanpa batas'}× · maksimal percobaan {extensionTarget.max_attempts ?? 'tanpa batas'}×
+          </p>
+          <div className="studio-field">
+            <label htmlFor="assessment-extension-attempts">Total tambahan kesempatan</label>
+            <input id="assessment-extension-attempts" type="number" min={0} max={20} value={extraAttempts} onChange={(event) => setExtraAttempts(event.target.valueAsNumber)} />
+            <p className="studio-help">Isi 0 untuk menghapus semua tambahan kesempatan. Nilai ini adalah total tambahan, bukan tambahan baru, sehingga menyimpan ulang tidak menambah kuota.</p>
+            {(extensionTarget.extra_attempts ?? 0) > 0 && <button type="button" className="studio-button" disabled={busy} onClick={() => setExtraAttempts(0)}>Hapus semua tambahan kesempatan</button>}
+          </div>
           <div className="studio-field"><label htmlFor="assessment-extension-hours">Perpanjang akses (jam)</label><input id="assessment-extension-hours" type="number" min={1} max={720} disabled={clearExtension} value={extendHours} onChange={(event) => setExtendHours(event.target.valueAsNumber)} /></div>
-          <label><input type="checkbox" checked={clearExtension} onChange={(event) => setClearExtension(event.target.checked)} />Hapus perpanjangan waktu</label>
+          <label><input type="checkbox" checked={clearExtension} onChange={(event) => setClearExtension(event.target.checked)} />Hapus perpanjangan waktu akses (tidak mengurangi kesempatan)</label>
           <div className="ar-row-actions">
             <button type="button" className="studio-button" disabled={busy} onClick={() => setExtensionTarget(null)}>Batal</button>
             <button type="button" className="studio-button studio-button-primary" disabled={busy} onClick={() => { void submitExtension() }}>{busy ? 'Menyimpan…' : 'Simpan susulan'}</button>
