@@ -10,6 +10,7 @@ import {
   type MysteryBoardSnapshot,
   type MysteryBoardTeamInput,
 } from '../../services/mystery-board-api'
+import { useUi } from '../../ui/UiContext'
 import { TEAM_THEMES } from './QuizBoard'
 import { MYSTERY_BOARD_DEFAULT_CONFIG, mysteryBoardQuestionNeeds, mysteryBoardTopic } from './mystery-board-setup'
 
@@ -53,8 +54,26 @@ export function MysteryBoardSessionForm({
 }: Props) {
   const editingId = initialMatch?.id ?? null
   const config = { ...MYSTERY_BOARD_DEFAULT_CONFIG, ...(initialMatch?.config ?? initialPreset?.config) }
-  const [title, setTitle] = useState(initialMatch?.title ?? initialPreset?.title ?? 'Latihan Mystery Board')
+  const suggestedTitle = useRef(initialMatch?.title ?? initialPreset?.title ?? 'Latihan Mystery Board')
+  const [title, setTitle] = useState(suggestedTitle.current)
   const [className, setClassName] = useState(initialMatch?.class_name ?? '')
+  const { confirm } = useUi()
+  const [savedPresets, setSavedPresets] = useState<MysteryBoardPreset[]>([])
+  const [chosenPresetId, setChosenPresetId] = useState(initialPreset?.id ?? '')
+  const chosenPreset = savedPresets.find((item) => item.id === chosenPresetId)
+  const [presetsFailed, setPresetsFailed] = useState(false)
+  const [presetListAttempt, setPresetListAttempt] = useState(0)
+
+  useEffect(() => {
+    if (!isTeacher || editingId) return
+    let active = true
+    void mysteryBoardApi.presets().then((presets) => {
+      if (active) setSavedPresets(presets)
+    }).catch(() => {
+      if (active) setPresetsFailed(true)
+    })
+    return () => { active = false }
+  }, [editingId, isTeacher, presetListAttempt])
 
   // Track explicit user overrides so async bank loading from Studio shortcuts auto-selects cleanly.
   const userTouchedSourceRef = useRef(Boolean(initialPreset))
@@ -325,6 +344,39 @@ export function MysteryBoardSessionForm({
     }
   }
 
+  const applySavedPreset = async () => {
+    const preset = chosenPreset
+    if (!preset) return
+
+    const next = preset.config
+    const removesEditedTeams = teams.slice(next.team_count).some((team, index) => (
+      team.members.length > 0 || team.name !== DEFAULT_TEAM_NAMES[next.team_count + index]
+    ))
+    if (removesEditedTeams && !await confirm({
+      title: 'Pakai preset dengan tim lebih sedikit?',
+      message: `Pengaturan ini menyisakan ${next.team_count} tim. Nama dan anggota pada tim selebihnya akan dikeluarkan dari sesi ini.`,
+      confirmLabel: 'Pakai preset',
+    })) return
+
+    if (!title.trim() || title === suggestedTitle.current) setTitle(preset.title)
+    suggestedTitle.current = preset.title
+    userTouchedSourceRef.current = true
+    setSourceType(preset.bank_id || banks.length > 0 ? 'bank' : 'demo')
+    setBankId(preset.bank_id ?? '')
+    setTopicFilter(next.topic_filter ?? '')
+    setTeamCount(next.team_count)
+    setTilesPerTeam(next.tiles_per_team)
+    setRounds(next.rounds)
+    setRisk(next.risk)
+    setBombsPerTeam(next.bombs_per_team)
+    setPointsPerQuestion(next.points_per_question)
+    setWrongPenalty(next.wrong_penalty)
+    setSecondsPerQuestion(next.seconds_per_question)
+    setTimingMode(next.timing_mode)
+    setPreferHardBombs(next.prefer_hard_bombs)
+    setError('')
+  }
+
   const updateTeamName = (index: number, value: string) => {
     setTeams((prev) => prev.map((t, i) => (i === index ? { ...t, name: value } : t)))
   }
@@ -489,17 +541,33 @@ export function MysteryBoardSessionForm({
       </nav>
 
       <section className="pk-form-card arcade-scrollbar" id="mb-panel-source" aria-labelledby="mb-step-source" hidden={activeStep !== 'source'}>
-        <div className="pk-field">
-          <label htmlFor="mb-title">Nama sesi permainan</label>
-          <input
-            id="mb-title"
-            type="text"
-            maxLength={120}
-            required
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="Mis. VIII A · Latihan Soal Bab 3"
-          />
+        <div className="pk-field-row">
+          {isTeacher && !editingId && savedPresets.length > 0 && (
+            <div className="pk-field">
+              <label htmlFor="mb-saved-preset">Preset dari Studio</label>
+              <div className="pk-saved-preset">
+                <select id="mb-saved-preset" value={chosenPreset?.id ?? ''} onChange={(event) => setChosenPresetId(event.target.value)}>
+                  <option value="">Pilih preset tersimpan</option>
+                  {savedPresets.map((preset) => <option key={preset.id} value={preset.id}>{preset.title}</option>)}
+                </select>
+                <button type="button" className="pk-btn pk-btn-outline" onClick={() => void applySavedPreset()} disabled={!chosenPreset || saving || loadingBanks}>
+                  Pakai preset
+                </button>
+              </div>
+            </div>
+          )}
+          <div className="pk-field">
+            <label htmlFor="mb-title">Nama sesi permainan</label>
+            <input
+              id="mb-title"
+              type="text"
+              maxLength={120}
+              required
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="Mis. VIII A · Latihan Soal Bab 3"
+            />
+          </div>
         </div>
 
         <div className="pk-field-row">
@@ -590,6 +658,15 @@ export function MysteryBoardSessionForm({
           <p className="pk-field-hint">
             <a href="/?view=studio&game=question-bank">Kelola Bank Soal di Studio</a>
           </p>
+        )}
+        {presetsFailed && (
+          <div className="pk-field-hint pk-saved-preset-retry">
+            <span role="status">Daftar preset gagal dimuat.</span>
+            <button type="button" className="pk-chip-btn" onClick={() => {
+              setPresetsFailed(false)
+              setPresetListAttempt((current) => current + 1)
+            }}>Muat ulang preset</button>
+          </div>
         )}
       </section>
 

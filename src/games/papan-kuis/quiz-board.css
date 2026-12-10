@@ -2579,6 +2579,10 @@
 .pk-field-hint { margin: 0; font-size: 0.84rem; color: var(--pk-muted); line-height: 1.4; }
 .pk-field-hint a { color: #66399b; font-weight: 700; }
 .pk-field-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 12px; align-items: end; }
+.pk-saved-preset { display: flex; align-items: stretch; gap: 8px; }
+.pk-saved-preset select { flex: 1 1 0; }
+.pk-saved-preset .pk-btn { flex: none; padding-inline: 12px; min-height: 0; border-radius: .65rem; }
+.pk-saved-preset-retry { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .pk-field-grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr)); gap: 10px; }
 
 .pk-check-inline {

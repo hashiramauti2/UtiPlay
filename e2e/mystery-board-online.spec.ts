@@ -133,6 +133,10 @@ async function setupMysteryBoardMock(
       await route.fulfill({ json: { data: role === 'teacher' ? [privateBank, publicBank] : [publicBank] } })
       return
     }
+    if (path === '/api/v1/utiplay/mystery-board/presets') {
+      await route.fulfill({ json: { data: [] } })
+      return
+    }
     if (path === '/api/v1/utiplay/directory/classes') {
       if (role !== 'teacher') {
         await route.fulfill({ status: 403, json: { error: { code: 'forbidden', message: 'Forbidden' } } })
@@ -582,6 +586,9 @@ test('guru menyimpan rencana soal di Studio dan membuka preset tersimpan di laya
   await expect(page.getByRole('row', { name: 'Sulit 10 8 2' })).toBeVisible()
   await expect(page.getByRole('row', { name: 'Sedang 8 10 0' })).toBeVisible()
   await expect(page.getByText('Bank bisa dimainkan.', { exact: false })).toBeVisible()
+  await page.getByLabel('Topik', { exact: true }).selectOption('Fisika')
+  await page.getByText('Poin dan durasi', { exact: true }).click()
+  await page.getByLabel('Poin dasar benar').fill('130')
   await page.getByRole('button', { name: 'Simpan preset' }).click()
   await expect(page.getByText('Preset tersimpan di akun.')).toBeVisible()
 
@@ -606,6 +613,25 @@ test('guru menyimpan rencana soal di Studio dan membuka preset tersimpan di laya
   await expect(page.getByRole('button', { name: 'Simpan Sesi' })).toBeDisabled()
   await sessionBank.selectOption('01BANKPUBLIK00000000000002')
   await expect(page.getByRole('button', { name: 'Simpan Sesi' })).toBeEnabled()
+
+  await page.goto('/?game=mystery-board')
+  await page.getByRole('button', { name: '+ Buat Permainan', exact: true }).click()
+  const picker = page.getByLabel('Preset dari Studio')
+  await picker.selectOption({ label: 'Fisika untuk layar kelas' })
+  await page.getByLabel('Keterangan kelas / acara (opsional)').fill('VIII C')
+  await page.getByLabel('Nama sesi permainan').fill('Latihan VIII C')
+  await page.getByRole('button', { name: 'Pakai preset', exact: true }).click()
+  await expect(page.getByLabel('Nama sesi permainan')).toHaveValue('Latihan VIII C')
+  await expect(page.getByLabel('Keterangan kelas / acara (opsional)')).toHaveValue('VIII C')
+  await expect(sessionBank).toHaveValue('01BANKPUBLIK00000000000002')
+  await expect(page.getByLabel('Filter topik (opsional)')).toHaveValue('Fisika')
+  const material = page.locator('#mb-panel-source')
+  expect(await material.evaluate((panel) => panel.scrollHeight - panel.clientHeight)).toBeLessThanOrEqual(1)
+  await page.getByRole('button', { name: 'Papan', exact: true }).click()
+  await expect(page.getByLabel('Jumlah tim')).toHaveValue('4')
+  await expect(page.getByLabel('Poin dasar benar')).toHaveValue('130')
+  await page.getByRole('button', { name: 'Simpan Sesi' }).click()
+  await expect(page.locator('.pk-intro-hero h1')).toContainText('Latihan VIII C')
 })
 
 test('tautan preset dan menu Studio meminta akun sebelum memuat preset pribadi', async ({ page }) => {
