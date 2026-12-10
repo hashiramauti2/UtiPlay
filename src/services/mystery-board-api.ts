@@ -1,8 +1,11 @@
 import { playApi, PLAY_API_BASE_URL, PlayApiError } from './play-api'
 
+export type MysteryBoardDifficultyCounts = Record<'easy' | 'medium' | 'hard', number>
+
 export type MysteryBoardTopicSummary = {
   name: string
   count: number
+  difficulty_counts?: MysteryBoardDifficultyCounts
 }
 
 export type MysteryBoardBank = {
@@ -14,11 +17,7 @@ export type MysteryBoardBank = {
   is_owner: boolean
   total_questions: number
   pg_count: number
-  difficulty_counts: {
-    easy: number
-    medium: number
-    hard: number
-  }
+  difficulty_counts: MysteryBoardDifficultyCounts
   topics: MysteryBoardTopicSummary[]
 }
 
@@ -77,6 +76,14 @@ export type MysteryBoardStakes = {
   bomb_keep_correct: number
   bomb_thrown_correct: number
   bomb_miss: number
+}
+
+export type MysteryBoardPreset = {
+  id: string
+  title: string
+  bank_id: string | null
+  config: MysteryBoardConfigInput
+  easy_target: number | null
 }
 
 export type MysteryBoardMatchPayload = {
@@ -301,6 +308,13 @@ const seg = encodeURIComponent
 
 export const mysteryBoardApi = {
   banks: () => playApi.readMysteryBoard<Data<MysteryBoardBank[]>>('/banks').then((r) => r.data),
+  presets: () => playApi.readMysteryBoard<Data<MysteryBoardPreset[]>>('/presets').then((r) => r.data),
+  preset: (id: string) => playApi.readMysteryBoard<Data<MysteryBoardPreset>>(`/presets/${seg(id)}`).then((r) => r.data),
+  createPreset: (preset: MysteryBoardPreset) =>
+    playApi.writeMysteryBoard<Data<MysteryBoardPreset>>('/presets', preset).then((r) => r.data),
+  updatePreset: (preset: MysteryBoardPreset) =>
+    playApi.writeMysteryBoard<Data<MysteryBoardPreset>>(`/presets/${seg(preset.id)}`, preset, 'PUT').then((r) => r.data),
+  removePreset: (id: string) => playApi.writeMysteryBoard<void>(`/presets/${seg(id)}`, {}, 'DELETE'),
   matches: (filters?: { status?: string; q?: string }) => {
     const params = new URLSearchParams()
     if (filters?.status && filters.status !== 'all') params.set('status', filters.status)

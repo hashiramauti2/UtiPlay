@@ -4,6 +4,7 @@ import {
   mysteryBoardError,
   type MysteryBoardBank,
   type MysteryBoardMatchSummary,
+  type MysteryBoardPreset,
   type MysteryBoardSnapshot,
 } from '../../services/mystery-board-api'
 import { Icon } from '../../ui/Icon'
@@ -36,6 +37,7 @@ type Props = {
   isTeacher: boolean
   userName: string
   preselectedBankId?: string | null
+  initialPresetId?: string | null
   initialMatchId?: string | null
   demoPreview: DemoCoverPreview
   onOpenMatch: (snapshot: MysteryBoardSnapshot, options?: { countdown?: boolean }) => void
@@ -112,6 +114,7 @@ export function MysteryBoardHub({
   isTeacher,
   userName,
   preselectedBankId,
+  initialPresetId,
   initialMatchId,
   demoPreview,
   onOpenMatch,
@@ -128,8 +131,11 @@ export function MysteryBoardHub({
   const [error, setError] = useState('')
 
   const [formMode, setFormMode] = useState<'closed' | 'create' | 'edit'>(() =>
-    preselectedBankId ? 'create' : 'closed',
+    preselectedBankId || initialPresetId ? 'create' : 'closed',
   )
+  const [preset, setPreset] = useState<MysteryBoardPreset | null>(null)
+  const [presetPending, setPresetPending] = useState(Boolean(initialPresetId && isTeacher))
+  const [presetError, setPresetError] = useState(initialPresetId && !isTeacher ? 'Gunakan akun guru pemilik preset ini.' : '')
   const [editingMatch, setEditingMatch] = useState<MysteryBoardSnapshot | null>(null)
   const [reportMatchId, setReportMatchId] = useState<string | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
@@ -138,6 +144,25 @@ export function MysteryBoardHub({
   const [featuredSummary, setFeaturedSummary] = useState<MysteryBoardMatchSummary | null>(null)
   const [featuredSnapshot, setFeaturedSnapshot] = useState<MysteryBoardSnapshot | null>(null)
   const [totalMatchesKnown, setTotalMatchesKnown] = useState(0)
+
+  useEffect(() => {
+    if (!isTeacher || !initialPresetId) return
+    let active = true
+    mysteryBoardApi.preset(initialPresetId)
+      .then((data) => { if (active) setPreset(data) })
+      .catch((err) => { if (active) setPresetError(mysteryBoardError(err)) })
+      .finally(() => { if (active) setPresetPending(false) })
+    return () => { active = false }
+  }, [initialPresetId, isTeacher])
+
+  const clearPreset = () => {
+    if (!initialPresetId) return
+    setPreset(null)
+    setPresetError('')
+    const url = new URL(window.location.href)
+    url.searchParams.delete('preset')
+    window.history.replaceState(window.history.state, '', url)
+  }
 
   const drawerRef = useRef<HTMLElement>(null)
   const featuredIdRef = useRef(featuredMatchId)
@@ -476,20 +501,28 @@ export function MysteryBoardHub({
 
       {formMode !== 'closed' ? (
         <section className="pk-hub-shell pk-intro-form-shell" aria-label="Formulir sesi Mystery Board">
-          {loading && preselectedBankId && banks.length === 0 && formMode === 'create' ? (
-            <p className="pk-hub-empty">Menyiapkan Bank Soal terpilih...</p>
+          {presetError ? (
+            <div className="pk-form-alert" role="alert">
+              <p>Preset belum bisa dibuka. {presetError}</p>
+              <button type="button" className="pk-btn pk-btn-outline" onClick={clearPreset}>Buat sesi tanpa preset</button>
+            </div>
+          ) : presetPending || (loading && (preselectedBankId || preset) && formMode === 'create') ? (
+            <p className="pk-hub-empty" role="status">Menyiapkan pengaturan sesi…</p>
           ) : (
             <MysteryBoardSessionForm
               isTeacher={isTeacher}
               banks={banks}
               loadingBanks={loading}
               initialMatch={formMode === 'edit' ? editingMatch : null}
+              initialPreset={formMode === 'create' ? preset : null}
               preselectedBankId={preselectedBankId}
               onCancel={() => {
+                clearPreset()
                 setFormMode('closed')
                 setEditingMatch(null)
               }}
               onSaved={(saved) => {
+                clearPreset()
                 setFormMode('closed')
                 setEditingMatch(null)
                 setTotalMatchesKnown((prev) => Math.max(1, prev))

@@ -16,6 +16,8 @@ import { QuestionBankStudio } from './QuestionBankStudio'
 import { TournamentReports } from './TournamentReports'
 import { ArcadeReports } from './ArcadeReports'
 import { LiveArenaReports } from './LiveArenaReports'
+import { MysteryBoardStudio } from './MysteryBoardStudio'
+import { MysteryBoardReports } from './MysteryBoardReports'
 import { AppHeader } from '../ui/AppHeader'
 import { StudioNavigation } from './StudioNavigation'
 import { StudioDashboard } from './StudioDashboard'
@@ -23,7 +25,7 @@ import { StudioSettings } from './StudioSettings'
 import { GameVisibilityAdmin } from './GameVisibilityAdmin'
 import { GameAccessGate } from '../games/GameAccessGate'
 import { useGameVisibility } from '../games/game-visibility'
-import { readStudioLocation, writeStudioLocation, STUDIO_GAME_ACCESS, type StudioSection, type StudioGame } from './studio-navigation'
+import { readStudioLocation, writeStudioLocation, STUDIO_GAMES, STUDIO_GAME_ACCESS, type StudioSection, type StudioGame } from './studio-navigation'
 import { Icon } from '../ui/Icon'
 import { useUi } from '../ui/UiContext'
 import './studio.css'
@@ -214,7 +216,7 @@ export function StudioPage({ session }: { session: PlaySession }) {
       {!focusedEditorOpen && <StudioNavigation section={section} game={game} onNavigate={navigate} />}
       <main className="studio-body arcade-scrollbar" id="studio-content" tabIndex={-1} key={`${section}-${game}`}>
         {!focusedEditorOpen && <div className="studio-page-heading">
-          <h1>{section === 'reports' ? 'Laporan' : section === 'dashboard' ? 'Dashboard' : section === 'game-access' ? 'Akses Game' : section === 'settings' ? 'Pengaturan' : game === 'question-bank' ? 'Bank Soal' : game === 'language-lab' ? 'SpeakQuest' : game === 'arcade' ? 'Arcade' : game === 'word-search' ? 'Cari Kata' : game === 'word-pull' ? 'Word Pull' : 'Pick A Side'}</h1>
+          <h1>{section === 'reports' ? 'Laporan' : section === 'dashboard' ? 'Dashboard' : section === 'game-access' ? 'Akses Game' : section === 'settings' ? 'Pengaturan' : game === 'question-bank' ? 'Bank Soal' : STUDIO_GAMES.find((item) => item.id === game)?.name}</h1>
           <a className="studio-button studio-back-games" href="/#games"><Icon name="game" />Koleksi game<Icon name="arrowUpRight" /></a>
         </div>}
         {section === 'dashboard' && <StudioDashboard session={session} canAuthor={canAuthor} onSelectGame={(next) => navigate('games', next)} />}
@@ -222,6 +224,7 @@ export function StudioPage({ session }: { session: PlaySession }) {
         {section === 'settings' && <StudioSettings session={session} compact={compact} onCompactChange={setCompact} />}
         {section === 'reports' && <StudioReports key={reportLocation} canAuthor={canAuthor} onPushLocation={(url) => { historyIndex.current += 1; window.history.pushState({ studioIndex: historyIndex.current }, '', url); setReportLocation(window.location.search) }} />}
         {section === 'games' && <GameAccessGate game={STUDIO_GAME_ACCESS[game]} inStudio>
+        {game === 'mystery-board' && canAuthor && <MysteryBoardStudio />}
         {game === 'question-bank' && <QuestionBankStudio key={editingPackId ?? 'list'} owner={session.id} packId={editingPackId} canAuthor={canAuthor} onOpen={openPack} onExit={closePack} />}
         {game === 'arcade' && <ArcadeStudio key={editingPackId ?? 'list'} owner={session.id} packId={editingPackId} canAuthor={canAuthor} onOpen={openPack} onExit={closePack} navigation={arcadeEditorOpen ? <StudioNavigation section={section} game={game} onNavigate={navigate} compact /> : undefined} />}
         {game === 'language-lab' && <LanguageLabStudio key={editingPackId ?? 'list'} packId={editingPackId} onOpen={openPack} onExit={closePack} />}
@@ -359,15 +362,14 @@ export function StudioPage({ session }: { session: PlaySession }) {
 function StudioReports({ canAuthor, onPushLocation }: { canAuthor: boolean; onPushLocation: (url: string) => void }) {
   const params = new URLSearchParams(window.location.search)
   const requested = params.get('kind')
-  const kind: 'tournament' | 'arcade' | 'live' = requested === 'arcade' ? 'arcade' : requested === 'live' ? 'live' : 'tournament'
-  const switchKind = (next: 'tournament' | 'arcade' | 'live') => {
+  const kind = requested === 'arcade' || requested === 'live' || requested === 'mystery-board' ? requested : 'tournament'
+  const switchKind = (next: typeof kind) => {
     if (next === kind) return
     const url = new URL(window.location.href)
     url.searchParams.set('view', 'studio')
     url.searchParams.set('section', 'reports')
     for (const key of ['report', 'bank', 'tab', 'pack']) url.searchParams.delete(key)
-    if (next === 'arcade') url.searchParams.set('kind', 'arcade')
-    else if (next === 'live') url.searchParams.set('kind', 'live')
+    if (next !== 'tournament') url.searchParams.set('kind', next)
     else url.searchParams.delete('kind')
     onPushLocation(`${url.pathname}${url.search}`)
   }
@@ -376,9 +378,14 @@ function StudioReports({ canAuthor, onPushLocation }: { canAuthor: boolean; onPu
       <button type="button" className={kind === 'tournament' ? 'is-active' : ''} aria-pressed={kind === 'tournament'} onClick={() => switchKind('tournament')}>Live Tournament</button>
       <button type="button" className={kind === 'arcade' ? 'is-active' : ''} aria-pressed={kind === 'arcade'} onClick={() => switchKind('arcade')}>Arcade (Riwayat Siswa)</button>
       <button type="button" className={kind === 'live' ? 'is-active' : ''} aria-pressed={kind === 'live'} onClick={() => switchKind('live')}>Live Arena &amp; Battle</button>
+      <button type="button" className={kind === 'mystery-board' ? 'is-active' : ''} aria-pressed={kind === 'mystery-board'} onClick={() => switchKind('mystery-board')}>Mystery Board</button>
     </nav>
     {kind === 'live' ? (
       <LiveArenaReports canAuthor={canAuthor} />
+    ) : kind === 'mystery-board' ? (
+      <GameAccessGate game="mystery-board" inStudio>
+        {canAuthor && <MysteryBoardReports />}
+      </GameAccessGate>
     ) : (
       <GameAccessGate game={kind === 'arcade' ? 'arcade' : 'live-tournament'} inStudio>
         {kind === 'arcade' ? <ArcadeReports canAuthor={canAuthor} /> : <TournamentReports canAuthor={canAuthor} />}

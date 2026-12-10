@@ -6,10 +6,12 @@ import {
   type DirectoryStudent,
   type MysteryBoardBank,
   type MysteryBoardMatchPayload,
+  type MysteryBoardPreset,
   type MysteryBoardSnapshot,
   type MysteryBoardTeamInput,
 } from '../../services/mystery-board-api'
 import { TEAM_THEMES } from './QuizBoard'
+import { MYSTERY_BOARD_DEFAULT_CONFIG, mysteryBoardQuestionNeeds, mysteryBoardTopic } from './mystery-board-setup'
 
 const DEFAULT_TEAM_NAMES = ['Tim Merah', 'Tim Biru', 'Tim Hijau', 'Tim Ungu', 'Tim Oranye', 'Tim Teal']
 const SETUP_STEPS = [
@@ -33,6 +35,7 @@ type Props = {
   banks: MysteryBoardBank[]
   loadingBanks?: boolean
   initialMatch?: MysteryBoardSnapshot | null
+  initialPreset?: MysteryBoardPreset | null
   preselectedBankId?: string | null
   onSaved: (match: MysteryBoardSnapshot) => void
   onCancel: () => void
@@ -43,23 +46,27 @@ export function MysteryBoardSessionForm({
   banks,
   loadingBanks = false,
   initialMatch,
+  initialPreset,
   preselectedBankId,
   onSaved,
   onCancel,
 }: Props) {
   const editingId = initialMatch?.id ?? null
-  const [title, setTitle] = useState(initialMatch?.title ?? 'Latihan Mystery Board')
+  const config = { ...MYSTERY_BOARD_DEFAULT_CONFIG, ...(initialMatch?.config ?? initialPreset?.config) }
+  const [title, setTitle] = useState(initialMatch?.title ?? initialPreset?.title ?? 'Latihan Mystery Board')
   const [className, setClassName] = useState(initialMatch?.class_name ?? '')
 
   // Track explicit user overrides so async bank loading from Studio shortcuts auto-selects cleanly.
-  const userTouchedSourceRef = useRef(false)
+  const userTouchedSourceRef = useRef(Boolean(initialPreset))
   const [sourceType, setSourceType] = useState<'bank' | 'demo'>(() => {
     if (initialMatch) return initialMatch.source_type
+    if (initialPreset?.bank_id) return 'bank'
     if (preselectedBankId && banks.some((b) => b.id === preselectedBankId)) return 'bank'
     return banks.length > 0 ? 'bank' : 'demo'
   })
   const [bankId, setBankId] = useState<string>(() => {
     if (initialMatch?.bank?.id) return initialMatch.bank.id
+    if (initialPreset) return initialPreset.bank_id ?? ''
     if (preselectedBankId && banks.some((b) => b.id === preselectedBankId)) return preselectedBankId
     return banks[0]?.id ?? ''
   })
@@ -80,17 +87,17 @@ export function MysteryBoardSessionForm({
     }
   }, [banks, editingId, preselectedBankId, bankId, sourceType])
 
-  const [teamCount, setTeamCount] = useState(initialMatch?.config.team_count ?? 3)
-  const [tilesPerTeam, setTilesPerTeam] = useState(initialMatch?.config.tiles_per_team ?? 3)
-  const [rounds, setRounds] = useState<1 | 2>(initialMatch?.config.rounds ?? 2)
-  const [risk, setRisk] = useState<'easy' | 'medium'>(initialMatch?.config.risk ?? 'medium')
-  const [bombsPerTeam, setBombsPerTeam] = useState(initialMatch?.config.bombs_per_team ?? 1)
-  const [pointsPerQuestion, setPointsPerQuestion] = useState(initialMatch?.config.points_per_question ?? 100)
-  const [wrongPenalty, setWrongPenalty] = useState(initialMatch?.config.wrong_penalty ?? 0)
-  const [secondsPerQuestion, setSecondsPerQuestion] = useState(initialMatch?.config.seconds_per_question ?? 20)
-  const [timingMode, setTimingMode] = useState<'question' | 'fixed'>(initialMatch?.config.timing_mode ?? 'question')
-  const [preferHardBombs, setPreferHardBombs] = useState(initialMatch?.config.prefer_hard_bombs ?? true)
-  const [topicFilter, setTopicFilter] = useState<string>(initialMatch?.config.topic_filter ?? '')
+  const [teamCount, setTeamCount] = useState(config.team_count)
+  const [tilesPerTeam, setTilesPerTeam] = useState(config.tiles_per_team)
+  const [rounds, setRounds] = useState(config.rounds)
+  const [risk, setRisk] = useState(config.risk)
+  const [bombsPerTeam, setBombsPerTeam] = useState(config.bombs_per_team)
+  const [pointsPerQuestion, setPointsPerQuestion] = useState(config.points_per_question)
+  const [wrongPenalty, setWrongPenalty] = useState(config.wrong_penalty)
+  const [secondsPerQuestion, setSecondsPerQuestion] = useState(config.seconds_per_question)
+  const [timingMode, setTimingMode] = useState(config.timing_mode)
+  const [preferHardBombs, setPreferHardBombs] = useState(config.prefer_hard_bombs)
+  const [topicFilter, setTopicFilter] = useState(config.topic_filter ?? '')
 
   const [teams, setTeams] = useState<MysteryBoardTeamInput[]>(() => {
     if (initialMatch?.teams?.length) {
@@ -100,7 +107,7 @@ export function MysteryBoardSessionForm({
         members: [...(t.members ?? [])],
       }))
     }
-    return emptyTeams(3)
+    return emptyTeams(config.team_count)
   })
   const [manualMemberInputs, setManualMemberInputs] = useState<Record<number, string>>({})
 
@@ -197,16 +204,11 @@ export function MysteryBoardSessionForm({
     }
   }, [risk, tilesPerTeam, bombsPerTeam])
 
-  const tilesPerRound = teamCount * tilesPerTeam
-  const mainNeeded = tilesPerRound * rounds
-
-  const bombsNeeded = useMemo(() => {
-    if (risk === 'easy') return 0
-    const effectivePerTeam = Math.max(1, Math.min(tilesPerTeam - 1, bombsPerTeam))
-    const r1 = Math.min(tilesPerRound, teamCount * effectivePerTeam)
-    const r2 = rounds === 2 ? Math.min(tilesPerRound, Math.max(teamCount * effectivePerTeam, Math.min(10, Math.floor(tilesPerRound / 2)))) : 0
-    return r1 + r2
-  }, [risk, tilesPerTeam, bombsPerTeam, tilesPerRound, teamCount, rounds])
+  const { total: mainNeeded, bombs: bombsNeeded } = mysteryBoardQuestionNeeds({
+    team_count: teamCount, tiles_per_team: tilesPerTeam, rounds, risk, bombs_per_team: bombsPerTeam,
+  })
+  const selectedTopic = mysteryBoardTopic(selectedBank, topicFilter)
+  const difficultyCounts = selectedTopic?.difficulty_counts ?? selectedBank?.difficulty_counts
 
   const halfBase = Math.round(pointsPerQuestion * 0.5)
   const bombKeepPoints = pointsPerQuestion + halfBase
@@ -223,17 +225,16 @@ export function MysteryBoardSessionForm({
     if (!selectedBank) {
       return { availablePg: 0, hardCount: 0, reserveCount: 0 }
     }
-    const topicCount = topicFilter
-      ? (selectedBank.topics.find((t) => t.name === topicFilter)?.count ?? 0)
-      : selectedBank.pg_count
+    const topicCount = topicFilter ? (selectedTopic?.count ?? 0) : selectedBank.pg_count
     return {
       availablePg: topicCount,
-      hardCount: topicCount < selectedBank.pg_count && selectedBank.difficulty_counts.hard > 0
-        ? null
-        : selectedBank.difficulty_counts.hard,
+      hardCount: selectedTopic?.difficulty_counts?.hard
+        ?? (topicCount === 0 ? 0 : topicCount < selectedBank.pg_count && selectedBank.difficulty_counts.hard > 0
+          ? null
+          : selectedBank.difficulty_counts.hard),
       reserveCount: Math.max(0, topicCount - mainNeeded),
     }
-  }, [sourceType, selectedBank, topicFilter, mainNeeded])
+  }, [sourceType, selectedBank, selectedTopic, topicFilter, mainNeeded])
 
   const enoughQuestions = poolStats.availablePg >= mainNeeded
   const possibleBombFallback = preferHardBombs && bombsNeeded > 0
@@ -549,6 +550,7 @@ export function MysteryBoardSessionForm({
                   setTopicFilter('')
                 }}
               >
+                {!selectedBank && <option value={bankId} disabled>{bankId ? 'Bank Soal belum tersedia' : 'Pilih Bank Soal'}</option>}
                 {banks.map((b) => (
                   <option key={b.id} value={b.id}>
                     {b.title} · {b.subject} ({b.pg_count} PG · Sulit {b.difficulty_counts.hard}) [{b.is_owner ? (b.visibility === 'public' ? 'Milik Anda · Publik' : 'Milik Anda') : 'Publik'}]
@@ -562,11 +564,12 @@ export function MysteryBoardSessionForm({
               )}
             </div>
 
-            {selectedBank && selectedBank.topics.length > 0 && (
+            {selectedBank && (selectedBank.topics.length > 0 || topicFilter) && (
               <div className="pk-field">
                 <label htmlFor="mb-topic-filter">Filter topik (opsional)</label>
-                <select id="mb-topic-filter" value={topicFilter} onChange={(e) => setTopicFilter(e.target.value)}>
+                <select id="mb-topic-filter" value={selectedTopic?.name ?? topicFilter} onChange={(e) => setTopicFilter(e.target.value)}>
                   <option value="">Semua topik ({selectedBank.pg_count} soal)</option>
+                  {topicFilter && !selectedTopic && <option value={topicFilter} disabled>{topicFilter} (tidak tersedia)</option>}
                   {selectedBank.topics.map((t) => (
                     <option key={t.name} value={t.name}>
                       {t.name} ({t.count} soal)
@@ -578,9 +581,9 @@ export function MysteryBoardSessionForm({
           </div>
         )}
 
-        {sourceType === 'bank' && selectedBank && (
+        {sourceType === 'bank' && difficultyCounts && (
           <p className="pk-field-hint">
-            Seluruh bank · {selectedBank.difficulty_counts.easy} Mudah · {selectedBank.difficulty_counts.medium} Sedang · {selectedBank.difficulty_counts.hard} Sulit
+            {selectedTopic?.difficulty_counts ? selectedTopic.name : 'Seluruh bank'} · {difficultyCounts.easy} Mudah · {difficultyCounts.medium} Sedang · {difficultyCounts.hard} Sulit
           </p>
         )}
         {isTeacher && (

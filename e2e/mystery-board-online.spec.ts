@@ -1,4 +1,5 @@
 import { gameVisibilityFixture } from './fixtures/game-visibility'
+import { mockUi } from './fixtures/studio'
 import { expect, test, type Page } from '@playwright/test'
 
 const API = process.env.E2E_PLAY_API_BASE_URL || 'http://127.0.0.1:8010'
@@ -83,7 +84,7 @@ async function setupMysteryBoardMock(
     difficulty_counts: { easy: 0, medium: 12, hard: 8 },
     topics: [
       { name: 'Aljabar', count: 10 },
-      { name: 'Geometri', count: 10 },
+      { name: 'Geometri', count: 10, difficulty_counts: { easy: 0, medium: 8, hard: 2 } },
     ],
   }
 
@@ -534,6 +535,90 @@ test('guru UtiClass memilih Bank Soal, menyusun kelompok bersih tanpa tercampur 
 
   await expect(page.getByRole('heading', { name: 'Rekap Per Perwakilan Siswa' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Unduh CSV' })).toHaveAttribute('href', /\/report\?format=csv$/)
+
+  await page.goto('/?view=studio&section=reports&kind=mystery-board')
+  const openReport = page.getByRole('button', { name: 'Buka hasil 8B · Latihan Aljabar Online (salinan)', exact: true })
+  await openReport.click()
+  const studioReport = page.getByRole('dialog', { name: 'Laporan Mystery Board' })
+  await expect(studioReport.getByRole('heading', { name: 'Rekap Per Perwakilan Siswa' })).toBeVisible()
+  await expect(studioReport.getByRole('link', { name: 'Unduh CSV' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(studioReport).not.toBeVisible()
+  await expect(openReport).toBeFocused()
+})
+
+test('guru menyimpan rencana soal di Studio dan membuka preset tersimpan di layar kelas', async ({ page }) => {
+  await setupMysteryBoardMock(page, 'teacher')
+  const presetPath = `${API}/api/v1/utiplay/mystery-board/presets`
+  const presets = new Map<string, Record<string, unknown>>()
+  await page.route(presetPath, async (route) => {
+    if (route.request().method() === 'POST') {
+      const payload = route.request().postDataJSON()
+      presets.set(payload.id, payload)
+      await route.fulfill({ status: 201, json: { data: payload } })
+    } else {
+      await route.fulfill({ json: { data: [...presets.values()] } })
+    }
+  })
+  await page.route(`${presetPath}/*`, async (route) => {
+    const id = new URL(route.request().url()).pathname.split('/').at(-1)!
+    await route.fulfill({ json: { data: presets.get(id) } })
+  })
+
+  await page.goto('/?view=studio')
+  const gameCard = page.locator('.studio-game-card').filter({ hasText: 'Mystery Board' })
+  await expect(gameCard.locator('.studio-game-art')).toHaveCSS('background-image', /mystery-board-classroom-cover.webp/)
+  await gameCard.getByRole('button', { name: 'Kelola paket Mystery Board' }).click()
+  await expect(page.getByRole('heading', { name: 'Mystery Board', exact: true })).toBeVisible()
+  await page.getByLabel('Nama preset').fill('Fisika untuk layar kelas')
+  await page.getByLabel('Jumlah tim').selectOption('4')
+  const bankInput = page.getByLabel('Bank Soal terbit')
+  await bankInput.selectOption('01BANKPRIVAT00000000000001')
+  await page.getByLabel('Topik', { exact: true }).selectOption('Geometri')
+  await expect(page.getByRole('row', { name: 'Sulit 10 2 8' })).toBeVisible()
+  await expect(page.getByText('Bank masih kurang 14 PG untuk memulai.', { exact: false })).toBeVisible()
+  await bankInput.selectOption('01BANKPUBLIK00000000000002')
+  await page.getByLabel('Target soal Mudah').fill('6')
+  await expect(page.getByRole('row', { name: 'Sulit 10 8 2' })).toBeVisible()
+  await expect(page.getByRole('row', { name: 'Sedang 8 10 0' })).toBeVisible()
+  await expect(page.getByText('Bank bisa dimainkan.', { exact: false })).toBeVisible()
+  await page.getByRole('button', { name: 'Simpan preset' }).click()
+  await expect(page.getByText('Preset tersimpan di akun.')).toBeVisible()
+
+  await page.reload()
+  const preset = page.locator('.studio-pack-card').filter({ hasText: 'Fisika untuk layar kelas' })
+  await expect(preset).toBeVisible()
+  await preset.getByRole('button', { name: 'Edit preset' }).click()
+  await expect(page.getByLabel('Target soal Mudah')).toHaveValue('6')
+  await preset.getByRole('link', { name: 'Buka di layar kelas' }).click()
+  await expect(page.getByLabel('Nama sesi permainan')).toHaveValue('Fisika untuk layar kelas')
+  await expect(page.getByLabel('Pilih Bank Soal (khusus Pilihan Ganda)')).toHaveValue('01BANKPUBLIK00000000000002')
+  await page.getByRole('button', { name: 'Papan', exact: true }).click()
+  await expect(page.getByLabel('Jumlah tim')).toHaveValue('4')
+  await page.getByRole('button', { name: 'Simpan Sesi' }).click()
+  await expect(page.locator('.pk-intro-hero h1')).toContainText('Fisika untuk layar kelas')
+
+  const banklessId = 'aa0459ce-7ce1-46c0-aaf9-59af056d1211'
+  presets.set(banklessId, { ...[...presets.values()][0], id: banklessId, bank_id: null })
+  await page.goto(`/?game=mystery-board&preset=${banklessId}`)
+  const sessionBank = page.getByLabel('Pilih Bank Soal (khusus Pilihan Ganda)')
+  await expect(sessionBank).toHaveValue('')
+  await expect(page.getByRole('button', { name: 'Simpan Sesi' })).toBeDisabled()
+  await sessionBank.selectOption('01BANKPUBLIK00000000000002')
+  await expect(page.getByRole('button', { name: 'Simpan Sesi' })).toBeEnabled()
+})
+
+test('tautan preset dan menu Studio meminta akun sebelum memuat preset pribadi', async ({ page }) => {
+  const requests = await mockUi(page, 'guest')
+  const presetUrl = '/?game=mystery-board&preset=aa0459ce-7ce1-46c0-aaf9-59af056d1211'
+  await page.goto(presetUrl)
+  await expect(page.getByRole('link', { name: 'Masuk sebagai guru' })).toHaveAttribute(
+    'href',
+    `/?view=login&return_to=${encodeURIComponent(presetUrl)}`,
+  )
+  await page.goto('/?view=studio&game=mystery-board')
+  await expect(page.getByRole('dialog', { name: 'Masuk dulu, yuk!' })).toBeVisible()
+  expect(requests.some((request) => request.includes('/mystery-board/presets'))).toBe(false)
 })
 
 test('pintasan Studio ?bank= tetap memilih Bank Soal target walaupun daftar bank dimuat belakangan', async ({ page }) => {

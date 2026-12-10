@@ -34,7 +34,7 @@ const CARD_STYLE: Record<string, CardPresentation> = {
     badgeIcon: 'bolt',
     badgeLabel: 'Rebut poin',
     cardClass: 'ca-game-mystery',
-    studioGame: 'question-bank',
+    studioGame: 'mystery-board',
   },
   'duel-rasi-word-pull': {
     cover: 'word-pull',

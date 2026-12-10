@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import { canAccessStudio } from '../../auth/studio-access'
-import { playApi, type PlaySession } from '../../services/play-api'
+import { playApi, playLoginUrl, type PlaySession } from '../../services/play-api'
 import type { MysteryBoardSnapshot } from '../../services/mystery-board-api'
 import { Icon } from '../../ui/Icon'
 import { fireArcadeConfetti } from '../arcade/arcade-fx'
@@ -407,14 +407,16 @@ export function QuizBoardPage() {
   const queryParams = useMemo(() => new URLSearchParams(window.location.search), [])
   const bankParam = queryParams.get('bank')
   const matchParam = queryParams.get('match')
+  const presetParam = queryParams.get('preset')
 
-  const [session, setSession] = useState<PlaySession | null>(null)
+  const [session, setSession] = useState<PlaySession | null>()
   const [activeServerMatch, setActiveServerMatch] = useState<{
     snapshot: MysteryBoardSnapshot
     countdown: boolean
   } | null>(null)
 
-  const [match, setMatch] = useState(restoreMatch)
+  const [match, setMatch] = useState(() => presetParam ? null : restoreMatch())
+  const keepStoredDemo = useRef(Boolean(presetParam))
   const [draft, setDraft] = useState<DraftConfig>(() => initialDraft(match?.config ?? null))
   const [showSetup, setShowSetup] = useState(false)
   const [confirmReset, setConfirmReset] = useState(false)
@@ -433,11 +435,11 @@ export function QuizBoardPage() {
     playApi
       .session()
       .then((userSession) => {
-        if (!active || !userSession) return
-        setSession(userSession)
+        if (active) setSession(userSession)
       })
       .catch(() => {
         // Guests and offline browsers continue in instant demo mode.
+        if (active) setSession(null)
       })
     return () => {
       active = false
@@ -472,8 +474,10 @@ export function QuizBoardPage() {
 
   useEffect(() => {
     try {
-      if (match) sessionStorage.setItem(STORAGE_KEY, JSON.stringify(match))
-      else sessionStorage.removeItem(STORAGE_KEY)
+      if (match) {
+        keepStoredDemo.current = false
+        sessionStorage.setItem(STORAGE_KEY, JSON.stringify(match))
+      } else if (!keepStoredDemo.current) sessionStorage.removeItem(STORAGE_KEY)
     } catch {
       // Storage may be blocked in sandboxed browsers.
     }
@@ -711,6 +715,7 @@ export function QuizBoardPage() {
         isTeacher={canAccessStudio(session)}
         userName={session.name}
         preselectedBankId={bankParam}
+        initialPresetId={presetParam}
         initialMatchId={matchParam}
         demoPreview={{
           teams: activeConfig.teams,
@@ -731,7 +736,21 @@ export function QuizBoardPage() {
       />
     )}
 
-    {!match && !session && (
+    {!match && !session && presetParam && (
+      <div className="pk-intro">
+        {introTopbar}
+        <main className="pk-intro-content">
+          <h1>Preset Mystery Board</h1>
+          {session === null ? (
+            <a className="pk-btn pk-btn-lime" href={playLoginUrl(`/?game=mystery-board&preset=${encodeURIComponent(presetParam)}`)}>
+              Masuk sebagai guru
+            </a>
+          ) : <p role="status">Memeriksa akun…</p>}
+        </main>
+      </div>
+    )}
+
+    {!match && !session && !presetParam && (
       <div className="pk-intro">
         {introTopbar}
 

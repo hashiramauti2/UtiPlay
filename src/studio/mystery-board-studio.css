@@ -1,0 +1,95 @@
+.mb-studio,
+.mb-studio-editor,
+.mb-studio-fields {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.mb-studio-fields {
+  margin: 1rem 0 0;
+  padding: 0;
+  border: 0;
+}
+
+@media (min-width: 1050px) {
+  .mb-studio-editor {
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .mb-studio-editor > .mb-studio-actions { grid-column: 1 / -1; }
+}
+
+.mb-studio-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .65rem;
+}
+
+.mb-studio-field-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr));
+  gap: .75rem;
+  align-items: end;
+}
+
+.mb-studio-checkbox {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+}
+
+.mb-studio-details summary { cursor: pointer; width: fit-content; }
+.mb-studio-details[open] summary { margin-bottom: .75rem; }
+.mb-studio-target { max-width: 15rem; }
+
+.mb-studio-stock {
+  width: 100%;
+  margin: 1rem 0;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.mb-studio-stock th,
+.mb-studio-stock td {
+  padding: .55rem .6rem;
+  border-bottom: 1px solid rgb(142 156 202 / .25);
+}
+
+.mb-studio-stock :is(th, td):not(:first-child) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.mb-studio-stock-status {
+  margin: .85rem 0;
+  padding: .75rem;
+  border-radius: .65rem;
+  background: rgb(70 130 235 / .14);
+}
+
+.mb-studio-report {
+  --pk-ink: #2c2449;
+  --pk-muted: #5e506c;
+  --pk-surface: #fffaf5;
+  --pk-line: #dfcfe7;
+  --pk-lime: #d3fb70;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  overflow: hidden;
+  background: transparent;
+  color: var(--pk-ink);
+}
+
+.mb-studio-report::backdrop { background: rgba(24, 15, 42, .36); }
+.mb-studio-report .pk-dialog-backdrop { background: transparent; }
+.mb-studio-report-loading { margin: 15vh auto; width: max-content; padding: 1rem; border-radius: .75rem; background: white; }

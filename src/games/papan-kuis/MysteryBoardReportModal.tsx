@@ -13,9 +13,10 @@ const RESOLUTION_LABELS: Record<string, string> = {
 type Props = {
   matchId: string
   onClose: () => void
+  embedded?: boolean
 }
 
-export function MysteryBoardReportModal({ matchId, onClose }: Props) {
+export function MysteryBoardReportModal({ matchId, onClose, embedded = false }: Props) {
   const [report, setReport] = useState<MysteryBoardReport | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -74,9 +75,9 @@ export function MysteryBoardReportModal({ matchId, onClose }: Props) {
     <div className="pk-dialog-backdrop" role="presentation" onClick={onClose}>
       <section
         className="pk-dialog pk-report-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="pk-report-title"
+        role={embedded ? undefined : 'dialog'}
+        aria-modal={embedded ? undefined : true}
+        aria-labelledby={embedded ? undefined : 'pk-report-title'}
         onClick={(event) => event.stopPropagation()}
       >
         <header className="pk-report-head">

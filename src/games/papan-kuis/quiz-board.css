@@ -2212,6 +2212,8 @@
   grid-template-rows: minmax(0, 1fr);
 }
 
+.pk-intro-form-shell > .pk-form-alert { align-self: start; }
+
 .pk-hub-navrow {
   display: flex;
   gap: 10px;
