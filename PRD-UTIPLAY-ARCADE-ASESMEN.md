@@ -15,7 +15,7 @@ Guru dapat memberi asesmen berbentuk permainan kepada beberapa kelas sekaligus. 
 | Kuota | Maksimal percobaan dapat diatur. Setelan pilot yang diusulkan **3 kesempatan** dan **30 soal**. Jumlah kesempatan boleh 5 atau sesuai kebutuhan guru. |
 | Nilai | Skala **0–100** per percobaan. Nilai akhir adalah rata-rata semua percobaan sah yang dikerjakan. |
 | Kompetisi | Satu **Papan Rekor** untuk kelas peserta. Rekor terbaik tiap siswa menentukan urutan. Jika nilai rekor sama, waktu aktif tercepat unggul. Waktu hanya memengaruhi rekor. |
-| Pembahasan | Dua pilihan **Setelah setiap percobaan** atau **Setelah jadwal asesmen dan susulan tutup**. Untuk pilot kelas serentak, gunakan pilihan pertama. |
+| Pembahasan | Dibuka setelah jadwal utama dan seluruh susulan ditutup. |
 | Ketuntasan | Guru menetapkan **Nilai Ketuntasan**. Jika nilai akhir di bawah batas, guru dapat membuka satu kesempatan remedial dengan hasil terpisah. |
 | Kendala teknis | Lanjutkan sesi yang sama jika masih berjalan. Guru dapat membatalkan percobaan terdampak, mengembalikan satu kuota, dan mencatat alasan. |
 
@@ -47,7 +47,7 @@ Guru dapat memberi asesmen berbentuk permainan kepada beberapa kelas sekaligus. 
    > Percobaan **1 dari 3** · **30 soal**  
    > Jawab dengan sungguh-sungguh sejak percobaan pertama. **Nilai akhir adalah rata-rata dari semua percobaan yang kamu kerjakan.**  
    > Kalau nilaimu **40**, lalu **100** dan **100**, nilai akhirnya **80**.  
-   > Target ketuntasanmu **75**. Pembahasan dibuka setelah setiap percobaan selesai.  
+   > Target ketuntasanmu **75**. Pembahasan dibuka setelah jadwal utama dan seluruh susulan ditutup.
    > Waktu hanya menentukan posisi di Papan Rekor.  
    > **Belum siap** · **Mulai percobaan 1**
 
@@ -62,7 +62,7 @@ Guru dapat memberi asesmen berbentuk permainan kepada beberapa kelas sekaligus. 
 - Rumus versi pertama adalah `100 × jumlah jawaban benar / jumlah soal terbit`. Bobot tiap soal sama. Jawaban salah atau kosong memperoleh 0. Soal yang belum sempat dibuka tetap masuk penyebut ketika waktu habis. Bonus waktu, streak, petunjuk, dan power-up dinonaktifkan pada aturan Asesmen.
 - Simpan jumlah benar dan jumlah soal. Hitung rata-rata secara presisi sebelum pembulatan akhir. Usulan tampilan dan perbandingan ketuntasan adalah satu angka desimal dengan pembulatan yang sama di API, UI, dan ekspor. Contoh 80, 100, dan 100 menjadi 93,3. Jika hanya memakai dua kesempatan, penyebut rata-rata adalah dua. Percobaan yang dipulihkan guru keluar dari perhitungan.
 - Gunakan **Belum mengerjakan**, **Berjalan** dengan rata-rata sementara, **Tuntas**, **Belum Tuntas**, **Remedial tersedia**, dan **Tuntas lewat Remedial**. Nilai utama menjadi final setelah kuota sah habis dan seluruh percobaan utama terminal, atau jendela pengerjaan siswa berakhir dan sesi terakhir diselesaikan server. Siswa dengan nol percobaan sah tetap **Belum mengerjakan**.
-- Catat nilai pertama, nilai per percobaan, rata-rata, batas tuntas, dan status. Pada soal tetap dengan pembahasan per percobaan, nilai pertama membantu guru membaca kemampuan awal. Rata-rata menunjukkan hasil selama kesempatan yang dipakai.
+- Catat nilai pertama, nilai per percobaan, rata-rata, batas tuntas, dan status. Nilai pertama membantu guru membaca kemampuan awal. Rata-rata menunjukkan hasil selama kesempatan yang dipakai.
 
 ### Papan Rekor
 
@@ -72,8 +72,8 @@ Guru dapat memberi asesmen berbentuk permainan kepada beberapa kelas sekaligus. 
 
 ### Pembahasan
 
-- **Setelah setiap percobaan.** Guru mengizinkan pembahasan lengkap dari sesi utama milik siswa setelah sesi tersebut terminal dan sah. Siswa dapat membacanya sebelum mencoba lagi. Pembahasan ketiga tetap tersedia. Aturan ini berlaku setelah satu percobaan penuh, bukan setelah tiap soal.
-- **Setelah jadwal asesmen dan susulan tutup.** Saat masih terkunci, tampilkan hanya nilai agregat seperti nilai percobaan, jumlah benar, dan rata-rata. Hilangkan kunci, penjelasan, status benar per nomor, serta indikator jawaban yang dapat dipakai sebagai pengganti kunci dari respons siswa.
+- Selama percobaan berjalan, akui pengiriman dengan **Jawaban tersimpan**. Tampilkan progres dan waktu. Hasil satu percobaan, termasuk nilai dan jumlah benar, tersedia setelah percobaan berakhir.
+- Setelah jadwal utama dan seluruh susulan ditutup, siswa dapat membuka kunci dan penjelasan. Sebelum waktu rilis, respons siswa menyembunyikan status benar per nomor serta indikator lain yang membocorkan jawaban.
 - Gunakan waktu rilis bersama, paling cepat setelah tenggat utama dan seluruh susulan utama yang aktif berakhir. Jika ada susulan baru sebelum rilis, sesuaikan waktu buka. Begitu pembahasan dapat diakses, catat waktu rilis secara permanen. Setelah rilis, pemilik dapat memberi remedial dengan soal susulan. Usulan pilot adalah mencegah pembukaan kembali sesi utama dari set yang kuncinya sudah terbit dalam kebijakan ini.
 - Pembahasan tetap harus diperiksa di server pada snapshot, hasil, dan route terpisah bila digunakan. Riwayat dan PWA mengikuti aturan yang sama. Gunakan `private, no-store` pada respons data peserta, hasil, media, dan pembahasan.
 
@@ -149,7 +149,7 @@ Nama tabel tambahan, properti, dan endpoint di bawah adalah usulan kontrak. Guna
 
 ### Integrasi frontend
 
-- Perbarui `src/games/arcade/content.ts`, `src/studio/ArcadeFlowFields.tsx`, `ArcadeEditorWorkspace.tsx`, `ArcadeStudio.tsx`, serta editor akses untuk mode keempat. Sediakan pemilih kelas/siswa, set soal tetap, batas ketuntasan, durasi/kuota, dan dua pilihan pembahasan.
+- Perbarui `src/games/arcade/content.ts`, `src/studio/ArcadeFlowFields.tsx`, `ArcadeEditorWorkspace.tsx`, `ArcadeStudio.tsx`, serta editor akses untuk mode keempat. Sediakan pemilih kelas/siswa, set soal tetap, batas ketuntasan, serta durasi dan kuota.
 - Perluas `src/services/arcade-api.ts` untuk tipe akses, nilai, remedial, dan respons konflik. Ikuti typed contract dari API. Sediakan **Asesmen Saya**, tautan login UtiClass dengan tujuan kembali yang tervalidasi, serta status paket saat jadwal belum mulai, terkunci, atau ditutup.
 - Pakai ulang dialog siap, countdown, dan arena pada `ArcadeSprintReady.tsx` dan `ArcadeOnline.tsx`. Pastikan tidak ada cabang `mode === 'sprint'` yang melewatkan aturan Asesmen untuk timer, finalisasi, atau tampilan review. Tampilkan peringatan nilai dan pembahasan sebelum start, serta tombol lanjut yang mengutamakan sesi berjalan.
 - Perluas `ArcadeReports.tsx` dan `arcade-report-excel.ts` untuk nilai pertama, nilai per percobaan, rata-rata resmi, ambang, ketuntasan, kuota, jadwal, remedial, serta pemulihan dan alasannya. Tampilkan skor resmi skala 0–100 dan klik detail siswa dari roster.
@@ -158,7 +158,7 @@ Nama tabel tambahan, properti, dan endpoint di bawah adalah usulan kontrak. Guna
 
 1. **Validasi identitas.** Mulai dari endpoint roster Mystery Board yang sudah tersedia. Buktikan kecocokan roster itu dengan login UtiClass, termasuk siswa yang belum pernah login UtiPlay. Buat fixture satu sekolah dengan minimal dua kelas terpilih dan satu kelas di luar roster.
 2. **Fondasi backend.** Buat migrasi aditif, validasi mode dan aturan baru, set tetap, publish roster, dan otorisasi di seluruh jalur baca/main/Live/share. Kirim kontrak API yang tetap kompatibel dengan build lama.
-3. **Percobaan dan nilai.** Implementasikan start/resume/timeout, nilai 0–100 berdasarkan ketepatan, rata-rata, status, dua aturan pembahasan, dan Papan Rekor. Pastikan seluruh jalur server menerapkan aturan yang sama.
+3. **Percobaan dan nilai.** Implementasikan start/resume/timeout, nilai 0–100 berdasarkan ketepatan, rata-rata, status, rilis pembahasan berdasarkan jadwal, dan Papan Rekor. Pastikan seluruh jalur server menerapkan aturan yang sama.
 4. **Alur guru dan siswa.** Sambungkan Studio, Asesmen Saya, popup, hasil, rekap dan ekspor, pemulihan, susulan, serta remedial. Pastikan guru dapat melihat siswa yang belum bermain, dan siswa menggunakan tautan yang sama sesudah login ulang.
 5. **Uji lokal lalu pilot.** Jalankan migrasi pada salinan yang sesuai, tes backend relevan, build/typecheck dan tes frontend. Uji dua kelas serentak pada ponsel dan koneksi sekolah sebelum mengandalkan fitur untuk jadwal resmi. Terapkan migrasi kompatibel dan backend sebelum mengaktifkan opsi di frontend. Rilis produksi merupakan tahap tersendiri.
 
@@ -170,7 +170,7 @@ Nama tabel tambahan, properti, dan endpoint di bawah adalah usulan kontrak. Guna
 | Popup dan kuota | **Belum siap** tidak memakai jatah, dan soal pertama belum ada di payload. Klik Mulai dua kali atau dari dua perangkat tetap memakai satu jatah. Kuota 3 dan 5 bekerja sesuai konfigurasi dan percobaan melebihi batas ditolak. |
 | Koneksi | Putus, refresh, atau kirim ulang melanjutkan sesi yang sama. Jawaban tersimpan tetap ada. Pada timeout, soal kosong bernilai 0. Guru yang memulihkan sesi mengembalikan tepat satu kesempatan dan menghapus kontribusi sesi itu dari rata-rata serta rekor. |
 | Nilai dan peringkat | 40, 100, 100 menghasilkan 80. Dua nilai 80 dan 100 menghasilkan 90. Siswa dengan nilai terbaik sama diurutkan berdasarkan waktu. Nol percobaan berbeda dari percobaan bernilai 0. |
-| Pembahasan | Pilihan per percobaan membuka review setelah sesi selesai, termasuk percobaan pertama. Pilihan setelah jadwal melindungi kunci dan feedback per soal di semua payload sampai susulan terakhir berakhir. Peserta yang hanya memakai satu kesempatan tetap dapat membaca review saat rilis bersama. |
+| Nilai dan pembahasan | Pengiriman jawaban menampilkan konfirmasi yang sama untuk benar dan salah. Nilai dan jumlah benar menjadi terlihat setelah percobaan berakhir. Kunci dan hasil per soal tetap terkunci sampai susulan terakhir berakhir. Peserta yang hanya memakai satu kesempatan tetap dapat membaca pembahasan saat rilis bersama. |
 | Remedial | Ambang 75 dan nilai utama 60 memberi akses tombol remedial di laporan. Hasil remedial 82 menjadi **Tuntas lewat Remedial**, sementara nilai utama tetap 60. Remedial di bawah 75 tetap **Belum Tuntas**. |
 | Kompatibilitas | Belajar/Sprint/Per Babak, paket publik/pribadi/tautan, penggunaan Bank Soal biasa, media, laporan lama, dan Battle/Live dari paket biasa lulus tes regresi. |
 
@@ -194,3 +194,12 @@ npm run test:e2e -- e2e/arcade-sprint-ready.spec.ts e2e/arcade-bank-sources.spec
 ### Handoff untuk implementor berikutnya
 
 Baca PRD ini bersama [PRD Arcade](PRD-UTIPLAY-ARCADE.md), [PRD Bank Soal dan akses](PRD-UTIPLAY-TOURNAMENT-MISSIONS-ACCESS.md), serta aturan repo pada `AGENTS.md`. Kerjakan frontend dan backend dengan kontrak yang sama. Mulai dari bukti pemetaan roster, lalu ikuti urutan pengerjaan dan catat pilihan desain yang berubah. Laporkan migrasi, tes aktual, hasil pilot, dan status rilis secara terpisah.
+
+### Perbaikan umpan balik siswa pada 11 Desember 2026
+
+Layar Asesmen mengonfirmasi setiap jawaban dengan pesan yang sama. Nilai dan jumlah benar tersedia setelah percobaan berakhir. Jadwal tutup terakhir mengatur rilis pembahasan untuk paket lama dan baru. Paket perlu memiliki jadwal tutup utama sebelum pembahasan dapat dirilis.
+
+- `php vendor/bin/phpunit tests/Feature/Api/Arcade` meluluskan 183 tes. `php vendor/bin/pint --dirty --format agent` lulus.
+- `npm run lint`, `npm run typecheck`, `npm run test:e2e:typecheck`, dan `npm run build` lulus. `npm test` meluluskan 308 tes.
+- `npm run test:e2e -- e2e/arcade-assessments.spec.ts e2e/arcade-assessment-preview.spec.ts e2e/arcade-history.spec.ts` meluluskan 33 dari 34 skenario pada putaran awal. Skenario progres Monitor yang awalnya gagal lulus setelah data progres dan pencari elemen tabel diperbaiki. Jalankan ulang dengan `npm run test:e2e -- e2e/arcade-assessments.spec.ts --grep 'actual assessment question'`.
+- Perubahan diverifikasi secara lokal. Verifikasi produksi dan perangkat siswa menunggu rilis.

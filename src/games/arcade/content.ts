@@ -28,7 +28,7 @@ export const ASSESSMENT_STATUS_LABELS: Record<string, string> = {
   not_eligible: 'Tidak terdaftar',
 }
 export const DEFAULT_ARCADE_FLOW: ArcadeFlow = { mode: 'sprint', seconds: 180, bonusSeconds: 10, bonusCapSeconds: 60 }
-export const DEFAULT_ARCADE_ASSESSMENT: ArcadeAssessmentConfig = { passing_score: 75, review: 'after_attempt', classrooms: [], students: [] }
+export const DEFAULT_ARCADE_ASSESSMENT: ArcadeAssessmentConfig = { passing_score: 75, review: 'after_all_windows_close', classrooms: [], students: [] }
 export const ASSESSMENT_QUESTION_TYPES = ['multiple-choice', 'true-false'] as const
 export type WordSearchQuestion = BaseQuestion & { type: 'word-search'; difficulty: Difficulty; words: string[] }
 export type Pair = { id: string; left: string; right: string }

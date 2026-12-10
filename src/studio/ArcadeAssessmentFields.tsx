@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  ASSESSMENT_REVIEW_LABELS,
   type ArcadeAssessmentClassroom,
   type ArcadeAssessmentConfig,
   type ArcadeAssessmentStudent,
@@ -180,18 +179,7 @@ export function ArcadeAssessmentFields({ assessment, onChange, disabled = false 
           <p className="studio-help">Nilai akhir 0–100 adalah rata-rata semua percobaan sah.</p>
         </div>
         <div className="studio-field">
-          <label htmlFor="arcade-assessment-review">Pembahasan</label>
-          <select
-            id="arcade-assessment-review"
-            disabled={disabled}
-            value={assessment.review}
-            onChange={(event) => update({ review: event.target.value as ArcadeAssessmentConfig['review'] })}
-          >
-            {Object.entries(ASSESSMENT_REVIEW_LABELS).map(([value, label]) => (
-              <option key={value} value={value}>{label}</option>
-            ))}
-          </select>
-          <p className="studio-help">Setelah jadwal menutup kunci dan penjelasan disembunyikan sampai seluruh susulan berakhir.</p>
+          <p className="studio-help">Pembahasan dibuka setelah jadwal utama dan seluruh susulan ditutup.</p>
         </div>
       </div>
 

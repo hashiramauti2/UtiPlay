@@ -116,7 +116,7 @@ export type ArcadeAssessmentAccess = {
   can_start_new: boolean
   can_start_remedial: boolean
   can_resume: boolean
-  ongoing_run: ArcadeAssessmentAttempt | null
+  ongoing_run: Pick<ArcadeAssessmentAttempt, 'id'> | null
   ready_run_id: string | null
   blocked_reason: 'not_eligible' | 'pack_locked' | 'not_open_yet' | 'schedule_closed' | 'attempt_limit_reached' | null
   student_blocked_reason: string | null

@@ -32,7 +32,7 @@ const access = {
   final: false,
   attempts: [],
   remedial: null,
-  review_policy: 'after_attempt',
+  review_policy: 'after_all_windows_close',
   review_available: false,
   review_release_at: null,
   opens_at: null,
@@ -527,7 +527,7 @@ for (const { answer, correctCount } of [
   { answer: 'A: 28 Oktober', correctCount: 1 },
   { answer: 'B: 17 Agustus', correctCount: 0 },
 ]) {
-  test(`Assessment confirms ${answer} without guessing the hidden answer status`, async ({ page }) => {
+  test(`Assessment saves ${answer} without displaying the verdict or provisional grade`, async ({ page }) => {
     await setupRun(page, { snapshot: playingSnapshot })
     const score = correctCount * 50
     await page.route('**/runs/assessment-ready-run/commands', route => {
@@ -536,21 +536,22 @@ for (const { answer, correctCount } of [
         ...playing,
         sequence: 2,
         phase: 'round-result',
-        feedback: 'submitted',
+        feedback: correctCount ? 'complete' : 'incorrect',
         score,
         correct_count: correctCount,
         questions_total: 2,
         autoAdvanceAt: playing.server_now + 60_000,
-        results: [{ questionId: 'q1', questionType: 'multiple-choice', title: playingQuestion.title, activeMs: 1000 }],
+        results: [{ questionId: 'q1', questionType: 'multiple-choice', title: playingQuestion.title, activeMs: 1000, status: correctCount ? 'complete' : 'incorrect' }],
       } } })
     })
 
     await page.goto('/?game=arcade&run=assessment-ready-run')
     await page.getByRole('button', { name: 'Aktifkan layar penuh', exact: true }).click({ timeout: 20_000 })
+    await expect(page.locator('.ap-score')).toHaveCount(0)
     await page.getByRole('button', { name: answer, exact: true }).click({ timeout: 20_000 })
     await expect(page.getByRole('heading', { name: 'Jawaban tersimpan.', exact: true })).toBeVisible()
-    await expect(page.getByRole('heading', { name: /Jawaban benar|Belum tepat/ })).toHaveCount(0)
-    await expect(page.getByRole('definition').filter({ hasText: `${score}/100` })).toBeVisible()
+    await expect(page.getByText(/Jawaban benar|Belum tepat|Nilai sementara/i)).toHaveCount(0)
+    await expect(page.locator('.ap-score')).toHaveCount(0)
   })
 }
 
@@ -597,24 +598,30 @@ test('Solo Arcade monitor shows the actual assessment question as the student ad
     diagnosis: {}, events: [], health: { query_ms: 2 },
   } } }))
   await page.goto('/?view=monitor&tab=activity')
-  const rani = page.getByRole('article').filter({ hasText: 'Rani Pratiwi' })
-  const bima = page.getByRole('article').filter({ hasText: 'Bima Putra' })
+  const studentRow = (name: string) => page.getByRole('row').filter({ has: page.getByRole('rowheader', { name }) })
+  const rani = studentRow('Rani Pratiwi IX A')
+  const bima = studentRow('Bima Putra IX B')
+  const oldStudent = studentRow('Siswa lama IX A')
   await expect(rani).toContainText('Soal 2/2', { timeout: 15_000 })
-  await expect(rani).toContainText('Kongres Pemuda')
-  await expect(rani).toContainText('1/2 soal diproses')
-  await expect(rani.getByRole('progressbar')).toHaveJSProperty('position', 0.5)
+  const raniProgress = rani.getByRole('progressbar')
+  await expect(raniProgress).toHaveAttribute('aria-valuetext', '1/2 soal diproses')
+  await expect(raniProgress).toHaveJSProperty('position', 0.5)
+  await rani.getByRole('button', { name: 'Detail Rani Pratiwi' }).click()
+  await expect(page.getByText('Kongres Pemuda', { exact: true })).toBeVisible()
   await expect(bima).toContainText('Soal 1/2')
-  await expect(bima).toContainText('Progres terakhir di server')
   await expect(bima.getByRole('progressbar')).toHaveJSProperty('position', 0)
+  await bima.getByRole('button', { name: 'Detail Bima Putra' }).click()
+  await expect(page.getByText('Progres terakhir di server', { exact: false })).toBeVisible()
+  await expect(oldStudent.getByRole('progressbar')).toHaveCount(0)
+  await oldStudent.getByRole('button', { name: 'Detail Siswa lama' }).click()
   await expect(page.getByText('Progres soal belum tersedia')).toBeVisible()
-  await expect(page.getByRole('article').filter({ hasText: 'Siswa lama' }).getByRole('progressbar')).toHaveCount(0)
   await page.getByRole('combobox', { name: 'Tahap permainan' }).selectOption('playing')
-  await expect(page.getByText('Siswa lama')).toHaveCount(0)
+  await expect(oldStudent).toHaveCount(0)
   await page.getByRole('searchbox', { name: 'Cari nama, kelas, atau paket' }).fill('IX A')
   await expect(rani).toBeVisible()
   await expect(bima).toHaveCount(0)
   await page.setViewportSize({ width: 375, height: 740 })
-  await expect(rani.getByText('Kongres Pemuda')).toBeVisible()
+  await expect(page.getByText('Kongres Pemuda', { exact: true })).toBeVisible()
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(375)
 })
 
@@ -622,6 +629,8 @@ test('Assessment hides discussion until the review window is released', async ({
   await setupRun(page, { snapshot: () => finishedSnapshot(false) })
   await page.goto('/?game=arcade&run=assessment-ready-run&review=1')
   await expect(page.getByRole('heading', { name: 'Nilai percobaan tersimpan.', exact: true })).toBeVisible({ timeout: 20000 })
+  await expect(page.locator('.am-finish-score').first()).toContainText('50/100')
+  await expect(page.getByText('1 benar dari 2 soal.', { exact: false })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Papan Rekor', exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Lihat pembahasan', exact: true })).toHaveCount(0)
   await expect(page.getByRole('dialog')).toHaveCount(0)

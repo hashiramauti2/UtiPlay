@@ -1,13 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { GameDialog } from '../shared/GameDialog'
 import { Icon } from '../../ui/Icon'
-import type { ArcadeAssessmentReview } from './content'
 import './arcade-assessment-ready.css'
 
 type ReadyAttempt = { correct_count: number; questions_total: number; score: number }
 type ReadyAssessment = {
   passing_score: number
-  review_policy: ArcadeAssessmentReview
   attempts: ReadyAttempt[]
   average: number | null
   used_attempts: number
@@ -76,7 +74,7 @@ export function ArcadeAssessmentReady({ snapshot, busy, onStart, onCancel, previ
             <p>Jawab dengan sungguh-sungguh sejak percobaan pertama. <strong>Nilai akhir adalah rata-rata dari semua percobaan yang kamu kerjakan.</strong></p>
             {access && access.attempts.length > 0 ? <p>Nilai sah sebelumnya: {access.attempts.map((attempt) => attempt.score.toLocaleString('id-ID')).join(', ')} · rata-rata sementara <strong>{access.average?.toLocaleString('id-ID') ?? '—'}</strong>.</p> : <p>Contoh: nilai 40, lalu 100 dan 100 menghasilkan nilai akhir 80.</p>}
             {example && <p>{example}</p>}
-            <p>Target ketuntasanmu <strong>{access?.passing_score ?? '—'}</strong>. {access?.review_policy === 'after_attempt' ? 'Pembahasan dibuka setelah setiap percobaan selesai.' : 'Pembahasan dibuka setelah jadwal asesmen dan seluruh susulan ditutup.'}</p>
+            <p>Target ketuntasanmu <strong>{access?.passing_score ?? '—'}</strong>. Pembahasan dibuka setelah jadwal utama dan seluruh susulan ditutup.</p>
           </>
         )}
         <p className="am-assessment-note"><Icon name="clock" />Waktu hanya menentukan posisi di Papan Rekor. Bonus waktu, petunjuk, dan power-up tidak aktif.</p>

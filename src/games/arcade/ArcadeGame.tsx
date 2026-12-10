@@ -323,12 +323,13 @@ function ArcadeSession({ pack: inputPack, onExit, onBack, onBackGuard, onReplay,
     const powerUsed = run.powerUpsUsed > previousPower.current.used
     const chargeEarned = run.charges > previousPower.current.charges
     previousPower.current = { used: run.powerUpsUsed, charges: run.charges }
+    if (assessmentPreview) return
     if (chargeEarned) { audio.controls.playStreak(); fireArcadeConfetti('streak'); return }
     if (powerUsed) { audio.controls.playPowerUp(); return }
     if (lastEvent?.type === 'found') audio.controls.playFound()
     if (lastEvent?.type === 'complete') { audio.controls.playFound(); fireArcadeConfetti('round') }
     if (lastEvent?.type === 'miss' || lastEvent?.type === 'incorrect') audio.controls.playWrong()
-  }, [lastEvent, run.powerUpsUsed, run.charges, audio.controls])
+  }, [lastEvent, run.powerUpsUsed, run.charges, audio.controls, assessmentPreview])
   useEffect(() => {
     heading.current?.focus({ preventScroll: true })
     if (run.phase === 'finished') {
@@ -367,10 +368,7 @@ function ArcadeSession({ pack: inputPack, onExit, onBack, onBackGuard, onReplay,
     const last = run.results.at(-1)
     const result = run.phase === 'round-result' && last ? (assessmentPreview ? <div className="am-summary">
       <span className="ws-eyebrow">Asesmen · Soal {run.index + 1} / {pack.questions.length}</span>
-      <h1>{last.status === 'complete' ? 'Jawaban benar!' : last.status === 'timeout' ? 'Waktu habis.' : 'Belum tepat.'}</h1>
-      <strong className="am-final-score">{assessmentScore}<small>NILAI SEMENTARA</small></strong>
-      <dl className="am-result-stats"><div><dt>Jawaban benar</dt><dd>{assessmentCorrect}/{assessmentTotal}</dd></div><div><dt>Sisa waktu</dt><dd>{Math.floor(last.remainingMs / 1000)} detik</dd></div><div><dt>Nilai</dt><dd>{assessmentScore}/100</dd></div></dl>
-      <p className="am-result-power">Tanpa bonus waktu, petunjuk, atau power-up. Nilai dihitung dari seluruh soal terbit.</p>
+      <h1>Jawaban tersimpan.</h1>
     </div> : <div className="am-summary">
       <span className="ws-eyebrow">{pack.flow ? FLOW_LABELS[pack.flow.mode] + ' · ' : ''}Soal {run.index + 1} / {pack.questions.length}</span>
       <h1>{last.status === 'complete' ? question.type === 'word-search' ? 'Papan ditaklukkan!' : 'Tantangan ditaklukkan!' : last.status === 'incorrect' ? 'Belum tepat. Terus berjuang!' : last.score > 0 ? 'Waktu habis. Tetap dapat poin!' : 'Waktu habis. Terus berjuang!'}</h1>
@@ -378,14 +376,14 @@ function ArcadeSession({ pack: inputPack, onExit, onBack, onBackGuard, onReplay,
       <dl className="am-result-stats"><div><dt>Bagian tuntas</dt><dd>{run.found.length}/{totalUnits(question)} {unitLabel(question)}</dd></div><div><dt>Sisa waktu</dt><dd>{Math.floor(last.remainingMs / 1000)} detik</dd></div><div><dt>Total sementara</dt><dd>{totalScore} poin</dd></div></dl>
       <p className="am-result-power">Streak {run.streak}/3 · {run.charges}/3 charge · {last.powerUpsUsed ?? 0} bantuan pada soal ini</p>{!sharedArcadeTime(run) && <AnswerReview question={question} />}
     </div>) : undefined
-    return <ArcadePlayLayout run={run} now={now} remaining={remainingMs} score={assessmentPreview ? assessmentScore : totalScore} index={run.index} count={pack.questions.length} assessment={assessmentPreview} powerEnabled={!assessmentPreview} feedback={message} onAction={(command) => dispatch({ type: 'challenge', command, now: Date.now() })} onPause={assessmentPreview ? undefined : pause} onResume={assessmentPreview ? undefined : () => { audio.controls.start(); resume() }} onExit={() => { void exitPreview() }} exitLabel={exitLabel} result={result}
+    return <ArcadePlayLayout run={run} now={now} remaining={remainingMs} score={totalScore} index={run.index} count={pack.questions.length} assessment={assessmentPreview} powerEnabled={!assessmentPreview} feedback={assessmentPreview ? '' : message} onAction={(command) => dispatch({ type: 'challenge', command, now: Date.now() })} onPause={assessmentPreview ? undefined : pause} onResume={assessmentPreview ? undefined : () => { audio.controls.start(); resume() }} onExit={() => { void exitPreview() }} exitLabel={exitLabel} result={result}
       resultAction={result && run.autoAdvanceAt != null ? <span role="status">Lanjut otomatis…</span> : result ? <button type="button" className="ui-button ui-button-primary" onClick={() => dispatch({ type: 'next', now: Date.now() })}>{pack.flow?.mode === 'staged' && run.index + 1 < pack.questions.length ? 'Mulai babak berikutnya' : run.index + 1 < pack.questions.length ? 'Lanjut ke soal ' + (run.index + 2) : assessmentPreview ? 'Simpan dan lihat hasil' : 'Lihat hasil putaran'}<Icon name="arrowRight" /></button> : undefined} />
   }
   if (run.phase === 'ready' && assessmentPreview) return <AssessmentPreviewReady pack={pack} attemptNumber={assessmentAttemptNumber} attempts={previewAttempts} maxAttempts={previewAttemptLimit} average={previewAverage(previewAttempts)} onStart={start} onExit={() => { void exitPreview() }} />
   if (run.phase === 'ready') return <ArcadePracticeIntro pack={pack} onStart={start} onBack={() => { void exitPreview() }} backLabel={exitLabel} onChooseSample={onChooseSample} />
   if (run.phase === 'finished' && assessmentPreview) {
     const attempts = previewAttempts.length >= assessmentAttemptNumber ? previewAttempts : [...previewAttempts, { correct: assessmentCorrect, total: assessmentTotal, score: assessmentScore }]
-    return <AssessmentPreviewResult pack={pack} attempt={{ correct: assessmentCorrect, total: assessmentTotal, score: assessmentScore }} attemptNumber={assessmentAttemptNumber} attempts={attempts} maxAttempts={previewAttemptLimit} average={previewAverage(attempts)} results={run.results} onReplay={onReplay} onReset={onResetPreviewAttempts ?? onReplay} onExit={() => { void exitPreview() }} />
+    return <AssessmentPreviewResult pack={pack} attempt={{ correct: assessmentCorrect, total: assessmentTotal, score: assessmentScore }} attemptNumber={assessmentAttemptNumber} attempts={attempts} maxAttempts={previewAttemptLimit} average={previewAverage(attempts)} onReplay={onReplay} onReset={onResetPreviewAttempts ?? onReplay} onExit={() => { void exitPreview() }} />
   }
   const result = <>
     <div className="am-topline"><span className="am-practice"><Icon name="game" />Latihan Arcade</span><div className="am-actions"><button type="button" className="ui-button" disabled={audio.unavailable} aria-pressed={!audio.muted && !audio.unavailable} onClick={audio.toggle}><Icon name={audio.muted ? 'volumeOff' : 'volume'} />{audio.unavailable ? 'Suara tidak tersedia' : audio.muted ? 'Suara mati' : 'Suara aktif'}</button>{onExit ? <button type="button" className="ui-button" onClick={() => { void exitPreview() }}>{exitLabel}</button> : <a className="ui-button" href="/?game=arcade&view=play"><Icon name="arrowLeft" />{exitLabel}</a>}</div></div>
