@@ -6,6 +6,38 @@ import { closeArcadeProperties, openArcadeProperties, openArcadeQuestion, setArc
 const API = process.env.E2E_PLAY_API_BASE_URL || 'http://127.0.0.1:8010'
 const pack = { ...SAMPLE_MIXED_PACK, id: 'workspace-pack', subject: 'Bahasa Inggris', visibility: 'public', status: 'published', published_version: 1, questions_count: 30, questions: Array.from({ length: 30 }, (_, index) => ({ ...SAMPLE_MIXED_PACK.questions[2], id: 'question-' + index, title: `Percakapan sehari-hari ${index + 1}` })) }
 
+test('Studio saves student-only access for Learn and Sprint', async ({ page }) => {
+  await mockUi(page)
+  let current = { ...pack, revision: 1 }
+  const savedModes: string[] = []
+  await page.route(API + '/api/v1/utiplay/arcade/packs/workspace-pack', async route => {
+    if (route.request().method() === 'PUT') {
+      const body = route.request().postDataJSON()
+      expect(body.visibility).toBe('school_students')
+      savedModes.push(body.flow.mode)
+      current = { ...current, ...body, revision: current.revision + 1 }
+    }
+    await route.fulfill({ json: { data: current } })
+  })
+
+  await page.goto('/?view=studio&game=arcade&pack=cloud:workspace-pack')
+  const access = page.getByRole('combobox', { name: 'Akses tantangan' })
+  await setArcadeFlowMode(page, 'staged')
+  await expect(access.getByRole('option', { name: 'Khusus siswa (login NISN)' })).toHaveCount(0)
+  await setArcadeFlowMode(page, 'learn')
+  await access.selectOption({ label: 'Khusus siswa (login NISN)' })
+  const save = page.getByRole('button', { name: 'Simpan perubahan ke akun' })
+  await save.click()
+  await expect(save).toBeDisabled()
+  await setArcadeFlowMode(page, 'sprint')
+  await expect(access).toHaveValue('school_students')
+  await save.click()
+  await expect(save).toBeDisabled()
+  expect(savedModes).toEqual(['learn', 'sprint'])
+  await page.getByRole('tab', { name: /^3 Tinjau/ }).click()
+  await expect(page.getByText('Khusus siswa (login NISN)', { exact: true })).toBeVisible()
+})
+
 for (const width of [1440, 1280, 390, 320]) test(`Arcade separates information, one question and publishing at ${width}px`, async ({ page }) => {
   await page.setViewportSize({ width, height: 1000 })
   await mockUi(page)

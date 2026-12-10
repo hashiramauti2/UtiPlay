@@ -1,9 +1,45 @@
 import { useState } from 'react'
 import { localTimeZoneLabel } from '../games/arcade/access-schedule'
+import type { ArcadeFlow } from '../games/arcade/content'
+import { ARCADE_VISIBILITY_LABELS, type ArcadeVisibility } from '../services/arcade-api'
 import { parseLocalDateTimeParts } from './schedule-datetime'
 import { ScheduleDateTimePanel, ScheduleDateTimeTrigger } from './ScheduleDateTimePicker'
 
 const PRESET_LIMITS = new Set([1, 2, 3, 5])
+
+export function ArcadeVisibilityField({ id, mode, value, onChange, disabled }: {
+  id: string
+  mode: ArcadeFlow['mode']
+  value: ArcadeVisibility
+  onChange: (visibility: ArcadeVisibility) => void
+  disabled?: boolean
+}) {
+  const supportsStudentAccess = mode === 'learn' || mode === 'sprint'
+  const noteId = `${id}-note`
+  let note = 'Akses berlaku setelah disimpan ke akun, termasuk untuk versi yang sudah terbit.'
+  if (mode === 'assessment') {
+    note = 'Paket Asesmen hanya dapat dibuka peserta dari kelas terpilih.'
+  } else if (value === 'school_students') {
+    note = supportsStudentAccess
+      ? 'Setelah disimpan, siswa yang masuk lewat NISN dapat melihat paket di lobby dan membukanya lewat tautan.'
+      : 'Pilih akses lain untuk mode ini sebelum menyimpan. Akses khusus siswa tersedia di Belajar dan Sprint.'
+  } else if (value === 'private') {
+    note = 'Paket hanya dapat dibuka pemiliknya setelah disimpan.'
+  }
+
+  return <div className="studio-field">
+    <label htmlFor={id}>Akses tantangan</label>
+    {mode === 'assessment'
+      ? <input id={id} value="Khusus kelas peserta Asesmen" readOnly aria-describedby={noteId} />
+      : <select id={id} value={value} disabled={disabled} aria-describedby={noteId} onChange={event => onChange(event.target.value as ArcadeVisibility)}>
+        <option value="unlisted">{ARCADE_VISIBILITY_LABELS.unlisted}</option>
+        <option value="public">{ARCADE_VISIBILITY_LABELS.public}</option>
+        {(supportsStudentAccess || value === 'school_students') && <option value="school_students" disabled={!supportsStudentAccess}>{ARCADE_VISIBILITY_LABELS.school_students}</option>}
+        <option value="private">{ARCADE_VISIBILITY_LABELS.private}</option>
+      </select>}
+    <p id={noteId} className="studio-help">{note}</p>
+  </div>
+}
 
 type Props = {
   attemptLimit: number | null

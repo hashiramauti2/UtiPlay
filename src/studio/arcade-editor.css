@@ -32,7 +32,6 @@
 .arcade-cover-thumb-button { justify-content: center; min-height: 34px; padding: 6px 8px; font-size: 10px; }
 .arcade-identity-fields { display: grid; gap: 12px; min-width: 0; }
 .arcade-identity-heading .studio-help { margin: 3px 0 0; }
-.arcade-identity-note { margin: -4px 0 0 !important; font-size: 11px !important; }
 .arcade-setting-rows { display: grid; gap: 10px; }
 .arcade-setting-row { display: flex; align-items: center; justify-content: space-between; gap: 12px 18px; flex-wrap: wrap; padding: 14px 18px; }
 .arcade-setting-copy { min-width: 0; }

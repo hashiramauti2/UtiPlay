@@ -4,7 +4,13 @@ import type { Puzzle } from '../games/word-search/engine'
 import type { ArcadeCover } from '../games/arcade/covers'
 import type { ArcadeFlow, ArcadeAssessmentConfig, ArcadeAssessmentReview } from '../games/arcade/content'
 
-export type ArcadeVisibility = 'private' | 'unlisted' | 'public'
+export type ArcadeVisibility = 'private' | 'unlisted' | 'public' | 'school_students'
+export const ARCADE_VISIBILITY_LABELS: Record<ArcadeVisibility, string> = {
+  unlisted: 'Melalui tautan',
+  public: 'Tampil di lobby publik',
+  school_students: 'Khusus siswa (login NISN)',
+  private: 'Pribadi',
+}
 export type ArcadeScheduleStatus = 'always' | 'scheduled' | 'open' | 'closed'
 export type ArcadeOngoingRun = {
   id: string
@@ -359,6 +365,7 @@ export type ArcadePackReport = {
     revision?: number
     is_mine: boolean
     can_manage_access?: boolean
+    draft_mode?: ArcadeFlow['mode']
     owner_name: string
     ruleset: string
     mode: ArcadeFlow['mode']

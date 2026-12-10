@@ -3,6 +3,7 @@ import {
   fromLocalDateTimeInput,
   toLocalDateTimeInput,
 } from '../games/arcade/access-schedule'
+import type { ArcadeFlow } from '../games/arcade/content'
 import {
   arcadeApi,
   arcadeReportPath,
@@ -10,7 +11,7 @@ import {
   type ArcadeVisibility,
 } from '../services/arcade-api'
 import { Icon } from '../ui/Icon'
-import { ArcadeAccessFields } from './ArcadeAccessFields'
+import { ArcadeAccessFields, ArcadeVisibilityField } from './ArcadeAccessFields'
 import './tournament-reports.css'
 import './arcade-reports.css'
 
@@ -18,6 +19,9 @@ export type AccessEditablePack = {
   id: string
   title: string
   visibility: ArcadeVisibility
+  flow?: ArcadeFlow | null
+  mode?: ArcadeFlow['mode']
+  draft_mode?: ArcadeFlow['mode']
   revision?: number
   attempt_limit?: number | null
   opens_at?: string | null
@@ -84,6 +88,7 @@ function AccessDialogForm({
   const [unlockNotice, setUnlockNotice] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const mode = pack.draft_mode ?? pack.flow?.mode ?? pack.mode ?? 'learn'
 
   const hasLimits =
     isLocked ||
@@ -158,7 +163,7 @@ function AccessDialogForm({
       </header>
 
       <form className="ar-access-form" onSubmit={(event) => { void submit(event) }}>
-        {hasLimits && (
+        {hasLimits && mode !== 'assessment' && (
           <div className="ar-access-presets">
             <button type="button" className="studio-button" disabled={busy} onClick={unlockForPublic}>
               <Icon name="users" />
@@ -204,19 +209,7 @@ function AccessDialogForm({
           </p>
         )}
 
-        <div className="studio-field">
-          <label htmlFor="quick-access-visibility">Akses tantangan</label>
-          <select
-            id="quick-access-visibility"
-            value={visibility}
-            disabled={busy}
-            onChange={(event) => setVisibility(event.target.value as ArcadeVisibility)}
-          >
-            <option value="unlisted">Melalui tautan</option>
-            <option value="public">Tampil di lobby publik</option>
-            <option value="private">Pribadi</option>
-          </select>
-        </div>
+        <ArcadeVisibilityField id="quick-access-visibility" mode={mode} value={visibility} onChange={setVisibility} disabled={busy} />
 
         <label className="ar-checkbox">
           <input
