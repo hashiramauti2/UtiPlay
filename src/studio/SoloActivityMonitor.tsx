@@ -328,7 +328,7 @@ export function SoloActivityMonitor({ now }: { now: number }) {
     </p>}
     {error && <p className="live-monitor-banner is-error" role="alert">{error}</p>}
 
-    <div className="live-monitor-summary is-activity" role="group" aria-label="Ringkasan aktivitas — klik kartu untuk memfilter">
+    <div className="live-monitor-summary" role="group" aria-label="Ringkasan aktivitas — klik kartu untuk memfilter">
       {stat('all', 'is-rooms', 'Akun siswa', data ? students.length : undefined)}
       {stat('online', 'is-online', 'Terhubung', data ? summary.online : undefined)}
       {stat('idle', 'is-idle', 'Lambat', data ? summary.idle : undefined)}

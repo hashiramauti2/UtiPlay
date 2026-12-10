@@ -29,7 +29,7 @@ const STATUS_LABEL: Record<string, string> = {
 
 const FILTERS: Array<{ id: 'active' | 'recent' | 'all'; label: string }> = [
   { id: 'active', label: 'Aktif sekarang' },
-  { id: 'recent', label: '1 jam terakhir' },
+  { id: 'recent', label: '1 jam' },
   { id: 'all', label: '24 jam' },
 ]
 
@@ -71,9 +71,9 @@ function MonitorRoomCard({ room }: { room: LiveMonitorRoom }) {
   const percent = (value: number) => Math.round((value / total) * 100)
   return <article className={'live-monitor-room' + (room.is_live ? ' is-live' : ' is-history') + (room.problem_count > 0 && room.is_live ? ' has-problems' : '')}>
     <header className="live-monitor-room-head">
-      <div>
-        <span className={'live-monitor-room-status is-' + room.status}><i aria-hidden="true" />{STATUS_LABEL[room.status] ?? room.status}</span>
+      <div className="live-monitor-room-heading">
         <h2>{room.title}</h2>
+        <span className={'live-monitor-room-status is-' + room.status}><i aria-hidden="true" />{STATUS_LABEL[room.status] ?? room.status}</span>
       </div>
       <a className="ui-button live-monitor-open" href={roomUrl(room)} target="_blank" rel="noopener">Buka room<Icon name="arrowUpRight" /></a>
     </header>
@@ -98,13 +98,10 @@ function MonitorRoomCard({ room }: { room: LiveMonitorRoom }) {
       {summary.unknown > 0 && <span role="listitem" className="is-unknown"><strong>{summary.unknown}</strong> tanpa data</span>}
     </div>}
 
-    {!room.is_live && <p className="live-monitor-history-note">Sesi sudah selesai. Buka room untuk melihat hasil lengkap dan rekap jawaban.</p>}
+    {!room.is_live && <p className="live-monitor-history-note">Buka room untuk melihat hasil dan rekap jawaban.</p>}
 
-    {room.is_live && <section className="live-monitor-problems" aria-label={'Peserta bermasalah di ' + room.title}>
-      <h3 className={room.problem_count ? 'has-problems' : undefined}>
-        <Icon name={room.problem_count ? 'alert' : 'check'} />
-        {room.problem_count ? room.problem_count + ' peserta perlu dicek' : 'Semua peserta terhubung'}
-      </h3>
+    {room.is_live && room.problem_count > 0 && <section className="live-monitor-problems" aria-label={'Peserta bermasalah di ' + room.title}>
+      <h3><Icon name="alert" />{room.problem_count} peserta perlu dicek</h3>
       {room.problems.length > 0 && <ul>
         {room.problems.slice(0, 6).map(person => <li key={person.id}>
           <strong>{person.name}</strong>
@@ -122,11 +119,6 @@ function MonitorRoomCard({ room }: { room: LiveMonitorRoom }) {
         <small>{event.age_ms == null ? '' : idleLabel(event.age_ms)}{event.reason && ' · ' + event.reason}{event.status_code != null && ' · HTTP ' + event.status_code}</small>
       </li>)}
     </ol>}
-
-    <footer className="live-monitor-room-foot">
-      <span>{room.is_live ? 'Pemantauan aktif' : 'Arsip sesi'}</span>
-      <span>{room.is_live ? summary.online + '/' + summary.total + ' aktif' : 'Tidak dipantau lagi'}</span>
-    </footer>
   </article>
 }
 
@@ -212,39 +204,43 @@ export function LiveMonitorPage({ session }: { session: PlaySession }) {
 
     {tab === 'activity' && <SoloActivityMonitor now={now} />}
 
-    {tab === 'arena' && <>
-    <section className="live-monitor-summary" aria-label="Ringkasan kelas">
-      <div className="live-monitor-stat is-rooms"><span>Room dipantau</span><strong>{summary?.rooms ?? '—'}</strong></div>
-      <div className="live-monitor-stat"><span>Peserta</span><strong>{summary?.total ?? '—'}</strong></div>
-      <div className="live-monitor-stat is-online"><span>Terhubung</span><strong>{summary?.online ?? '—'}</strong></div>
-      <div className="live-monitor-stat is-idle"><span>Lambat</span><strong>{summary?.idle ?? '—'}</strong></div>
-      <div className="live-monitor-stat is-disconnected"><span>Terputus</span><strong>{summary?.disconnected ?? '—'}</strong></div>
-    </section>
+    {tab === 'arena' && <div className="live-monitor-arena">
+      <section className="live-monitor-summary" aria-label="Ringkasan kelas">
+        <div className="live-monitor-stat is-rooms"><span>Room dipantau</span><strong>{summary?.rooms ?? '—'}</strong></div>
+        <div className="live-monitor-stat"><span>Peserta</span><strong>{summary?.total ?? '—'}</strong></div>
+        <div className="live-monitor-stat is-online"><span>Terhubung</span><strong>{summary?.online ?? '—'}</strong></div>
+        <div className="live-monitor-stat is-idle"><span>Lambat</span><strong>{summary?.idle ?? '—'}</strong></div>
+        <div className="live-monitor-stat is-disconnected"><span>Terputus</span><strong>{summary?.disconnected ?? '—'}</strong></div>
+      </section>
 
-    <div className="live-monitor-toolbar">
-      <nav className="live-monitor-filters" aria-label="Rentang monitor">
-        {FILTERS.map(item => <button key={item.id} type="button" className={filter === item.id ? 'is-active' : ''} aria-pressed={filter === item.id} onClick={() => setFilter(item.id)}>{item.label}</button>)}
-      </nav>
-      <span className={'live-monitor-api ' + (apiHealthy ? 'is-ok' : 'is-bad')} role="status">
-        <i aria-hidden="true" />{apiHealthy ? 'API terhubung' : lastOk ? 'Menyambung ulang…' : 'Menghubungkan…'}
-        {data && <em>{data.health.query_ms} ms</em>}
-      </span>
-      <span className="live-monitor-refresh"><Icon name="refresh" />{lastOk ? 'Diperbarui ' + idleLabel(now - lastOk) : 'Memuat data…'}</span>
-    </div>
+      <div className="live-monitor-toolbar">
+        <nav className="live-monitor-filters" aria-label="Rentang monitor">
+          {FILTERS.map(item => <button key={item.id} type="button" className={filter === item.id ? 'is-active' : ''} aria-pressed={filter === item.id} onClick={() => setFilter(item.id)}>{item.label}</button>)}
+        </nav>
+        <div className="live-monitor-arena-health">
+          <span className={'live-monitor-api ' + (apiHealthy ? 'is-ok' : 'is-bad')} role="status">
+            <i aria-hidden="true" />{apiHealthy ? 'API terhubung' : lastOk ? 'Menyambung ulang…' : 'Menghubungkan…'}
+            {data && <em>{data.health.query_ms} ms</em>}
+          </span>
+          <span className="live-monitor-refresh"><Icon name="refresh" />{lastOk ? 'Diperbarui ' + idleLabel(now - lastOk) : 'Memuat data…'}</span>
+        </div>
+      </div>
 
-    {error && <p className="live-monitor-banner is-error" role="alert">{error}</p>}
+      {error && <p className="live-monitor-banner is-error" role="alert">{error}</p>}
 
-    {!data && !error && <p className="live-monitor-state" role="status">Memuat monitor kelas…</p>}
-    {data && data.rooms.length === 0 && <section className="live-monitor-empty">
-      <Icon name="monitor" />
-      <h2>Belum ada room yang dipantau</h2>
-      <p>{filter === 'active' ? 'Mulai sesi Live Arena dari layar guru. Room akan muncul di sini secara otomatis.' : 'Belum ada room pada rentang waktu ini.'}</p>
-      <a className="ui-button ui-button-primary" href="/?game=live-arena"><Icon name="game" />Buka Live Arena</a>
-    </section>}
+      {!data && !error && <p className="live-monitor-state" role="status">Memuat monitor kelas…</p>}
+      {data && data.rooms.length === 0 && <section className="live-monitor-arena-empty" aria-labelledby="live-monitor-arena-empty-title">
+        <Icon name="monitor" />
+        <div>
+          <h2 id="live-monitor-arena-empty-title">{filter === 'active' ? 'Belum ada room yang dipantau' : 'Belum ada room pada rentang ini'}</h2>
+          {filter === 'active' && <p>Mulai sesi dari layar guru. Room aktif akan muncul otomatis.</p>}
+        </div>
+        <a className="ui-button ui-button-primary" href="/?game=live-arena"><Icon name="game" />Buka Live Arena</a>
+      </section>}
 
-    {data && data.rooms.length > 0 && <div className="live-monitor-grid">
-      {data.rooms.map(room => <MonitorRoomCard key={room.id} room={room} />)}
+      {data && data.rooms.length > 0 && <div className="live-monitor-grid">
+        {data.rooms.map(room => <MonitorRoomCard key={room.id} room={room} />)}
+      </div>}
     </div>}
-    </>}
   </div>
 }

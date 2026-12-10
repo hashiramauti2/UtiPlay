@@ -1,8 +1,57 @@
 import { expect, test } from '@playwright/test'
+import type { LiveMonitorRoom, LiveRoomMonitor } from '../src/services/live-api'
 import type { ActivitySession, ArcadeActivityProgress } from '../src/services/presence-api'
 import { mockUi } from './fixtures/studio'
 
 const API = process.env.E2E_PLAY_API_BASE_URL || 'http://127.0.0.1:8010'
+
+test('Live Arena keeps the summary and room panel compact on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 720 })
+  await mockUi(page)
+
+  const participant = {
+    id: 's1', name: 'Siswa Uji', class_name: 'IX A', score: 320, ready: true,
+    connection: 'disconnected' as const, connected: false, last_seen_ms: null, idle_ms: 65_000,
+  }
+  const room: LiveMonitorRoom = {
+    id: 'arena-uji', pin: '583210', title: 'Kuis Informatika Kelas IX', mode: 'live-quiz',
+    status: 'active', is_live: true, round: 3, sequence: 5, capacity: 30, host: null, created_at: null, finished_at: null,
+    summary: { total: 2, online: 1, idle: 0, disconnected: 1, unknown: 0 },
+    problem_count: 1, problems: [participant], participants: [participant], events: [],
+  }
+  await page.route(API + '/api/v1/utiplay/rooms/monitor**', async route => {
+    const filter = new URL(route.request().url()).searchParams.get('filter')
+    const recent = filter === 'recent'
+    const data: LiveRoomMonitor = {
+      server_now: Date.now(),
+      filter: recent ? 'recent' : 'active',
+      thresholds: { online_ms: 15_000, disconnected_ms: 60_000 },
+      summary: { rooms: recent ? 1 : 0, total: recent ? 2 : 0, online: recent ? 1 : 0, idle: 0, disconnected: recent ? 1 : 0, unknown: 0 },
+      health: { ok: true, query_ms: 3 },
+      rooms: recent ? [room] : [],
+    }
+    await route.fulfill({ json: { data } })
+  })
+  await page.goto('/?view=monitor&tab=arena')
+
+  const summary = page.getByRole('region', { name: 'Ringkasan kelas' })
+  const emptyPanel = page.getByRole('region', { name: 'Belum ada room yang dipantau' })
+  await expect(emptyPanel).toBeVisible()
+  expect((await summary.boundingBox())?.height).toBeLessThan(64)
+  expect((await emptyPanel.boundingBox())?.height).toBeLessThan(140)
+  await expect(emptyPanel.getByRole('link', { name: 'Buka Live Arena' })).toHaveAttribute('href', '/?game=live-arena')
+  await page.setViewportSize({ width: 1280, height: 720 })
+  expect((await emptyPanel.boundingBox())?.height).toBeLessThan(96)
+  await page.setViewportSize({ width: 390, height: 720 })
+
+  await page.getByRole('button', { name: '1 jam', exact: true }).click()
+  const card = page.getByRole('article').filter({ has: page.getByRole('heading', { name: room.title }) })
+  await expect(card.getByText('1 peserta perlu dicek')).toBeVisible()
+  await expect(card.getByText('Siswa Uji')).toBeInViewport()
+  await expect(card.getByRole('link', { name: 'Buka room' })).toHaveAttribute('href', '/?game=live-arena&room=arena-uji')
+  const monitor = page.locator('.live-monitor')
+  expect(await monitor.evaluate(node => node.scrollWidth)).toBeLessThanOrEqual(390)
+})
 
 for (const width of [1280, 390]) {
   test(`Solo Arcade keeps the same student in view when heartbeats reorder sessions at ${width}px`, async ({ page }) => {
