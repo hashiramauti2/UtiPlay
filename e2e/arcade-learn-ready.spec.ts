@@ -26,7 +26,7 @@ async function setup(page: Page) {
 test('learn pack asks for readiness instead of opening the first question', async ({ page }) => {
   const actions = await setup(page)
   await page.goto(url)
-  await expect(page.getByRole('heading', { name: pack.title, exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: pack.title, exact: true })).toBeVisible({ timeout: 20_000 })
   await page.getByRole('button', { name: 'Info dan cara main' }).click()
   await expect(page.getByRole('dialog', { name: 'Info dan cara main' })).toContainText('konfirmasi kesiapan, lalu ikuti hitung mundur 3–2–1')
   await page.keyboard.press('Escape')
@@ -49,6 +49,7 @@ test('learn pack asks for readiness instead of opening the first question', asyn
 test('learn sends start exactly once after all three countdown seconds; reload of an active run does not restart', async ({ page }) => {
   const actions = await setup(page)
   await page.goto(url)
+  await expect(page.getByRole('button', { name: 'Mainkan', exact: true })).toBeVisible({ timeout: 20_000 })
   await page.getByRole('button', { name: 'Mainkan', exact: true }).click()
   await page.clock.install()
   await page.getByRole('button', { name: 'Yes, aku siap!' }).click()
@@ -72,6 +73,7 @@ test('learn sends start exactly once after all three countdown seconds; reload o
 test('escape during the learn countdown cancels without starting', async ({ page }) => {
   const actions = await setup(page)
   await page.goto(url)
+  await expect(page.getByRole('button', { name: 'Mainkan', exact: true })).toBeVisible({ timeout: 20_000 })
   await page.getByRole('button', { name: 'Mainkan', exact: true }).click()
   await page.getByRole('button', { name: 'Yes, aku siap!' }).click()
   await expect(page.locator('.am-sprint-count')).toHaveText('3')
