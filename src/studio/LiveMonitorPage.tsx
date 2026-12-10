@@ -192,18 +192,14 @@ export function LiveMonitorPage({ session }: { session: PlaySession }) {
     <header className="live-monitor-top">
       <div className="live-monitor-brand">
         <span aria-hidden="true"><Icon name="monitor" /></span>
-        <div><strong>Monitor Kelas</strong><small>Live Arena + Arcade · {session.name}</small></div>
+        <div><h1>Monitor Kelas</h1><small>{session.name}</small></div>
       </div>
       <div className="live-monitor-clock"><strong>{new Date(now).toLocaleTimeString('id-ID')}</strong><span>{new Date(now).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' })}</span></div>
       <div className="live-monitor-actions">
-        {tab === 'arena' && <span className={'live-monitor-api ' + (apiHealthy ? 'is-ok' : 'is-bad')} role="status">
-          <i aria-hidden="true" />{apiHealthy ? 'API terhubung' : lastOk ? 'Menyambung ulang…' : 'Menghubungkan…'}
-          {data && <em>{data.health.query_ms} ms</em>}
-        </span>}
-        <button className="ui-button" type="button" onClick={() => { void fullscreen.toggle() }} disabled={fullscreen.pending}>
-          <Icon name={fullscreen.active ? 'minimize' : 'fullscreen'} />{fullscreen.active ? 'Keluar layar penuh' : 'Layar penuh'}
+        <button className="ui-button" type="button" aria-label={fullscreen.active ? 'Keluar layar penuh' : 'Layar penuh'} onClick={() => { void fullscreen.toggle() }} disabled={fullscreen.pending}>
+          <Icon name={fullscreen.active ? 'minimize' : 'fullscreen'} /><span>{fullscreen.active ? 'Keluar layar penuh' : 'Layar penuh'}</span>
         </button>
-        <a className="ui-button" href="/?view=studio"><Icon name="studio" />Studio</a>
+        <a className="ui-button" href="/?view=studio" aria-label="Studio"><Icon name="studio" /><span>Studio</span></a>
       </div>
     </header>
 
@@ -229,6 +225,10 @@ export function LiveMonitorPage({ session }: { session: PlaySession }) {
       <nav className="live-monitor-filters" aria-label="Rentang monitor">
         {FILTERS.map(item => <button key={item.id} type="button" className={filter === item.id ? 'is-active' : ''} aria-pressed={filter === item.id} onClick={() => setFilter(item.id)}>{item.label}</button>)}
       </nav>
+      <span className={'live-monitor-api ' + (apiHealthy ? 'is-ok' : 'is-bad')} role="status">
+        <i aria-hidden="true" />{apiHealthy ? 'API terhubung' : lastOk ? 'Menyambung ulang…' : 'Menghubungkan…'}
+        {data && <em>{data.health.query_ms} ms</em>}
+      </span>
       <span className="live-monitor-refresh"><Icon name="refresh" />{lastOk ? 'Diperbarui ' + idleLabel(now - lastOk) : 'Memuat data…'}</span>
     </div>
 

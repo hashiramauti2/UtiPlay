@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { fetchActivityMonitor, type ActivityMonitor, type ActivitySession, type ArcadeActivityProgress, type ActivityStatus } from '../services/presence-api'
+import { useEffect, useId, useState, useSyncExternalStore } from 'react'
+import { fetchActivityMonitor, type ActivityFailureKind, type ActivityMonitor, type ActivitySession, type ArcadeActivityProgress, type ActivityStatus } from '../services/presence-api'
 import { FLOW_LABELS, QUESTION_LABELS } from '../games/arcade/content'
 import { Icon } from '../ui/Icon'
 import { ConnectionBadge } from '../games/live-arena/LiveDiagnostics'
@@ -19,15 +19,35 @@ const KIND_LABEL: Record<string, string> = {
   server: 'Server error',
   rate_limit: 'Rate limit',
   auth: 'Sesi/login',
-  client: 'Error lain',
   offline: 'Browser offline',
+  client: 'Error lain',
 }
+
+const PAGE_SIZES = [10, 25, 50]
+const SCORE_COLUMNS = [
+  { field: 'score', label: 'Nilai', className: 'is-score' },
+  { field: 'correct', label: 'Benar', className: 'is-correct' },
+  { field: 'incorrect', label: 'Salah', className: 'is-incorrect' },
+  { field: 'timed_out', label: 'Waktu habis', className: 'is-timeout' },
+] as const
 
 const FILTERS: Array<{ id: 'active' | 'recent' | 'all'; label: string }> = [
   { id: 'active', label: 'Aktif sekarang' },
-  { id: 'recent', label: '1 jam terakhir' },
+  { id: 'recent', label: '1 jam' },
   { id: 'all', label: '24 jam' },
 ]
+
+const compactTableQuery = '(max-width: 1000px)'
+
+function subscribeTableWidth(onChange: () => void) {
+  const media = window.matchMedia(compactTableQuery)
+  media.addEventListener('change', onChange)
+  return () => media.removeEventListener('change', onChange)
+}
+
+function isCompactTable() {
+  return window.matchMedia(compactTableQuery).matches
+}
 
 type StatusFilter = 'all' | ActivityStatus
 const studentOrder = new Intl.Collator('id', { sensitivity: 'base', numeric: true })
@@ -91,63 +111,128 @@ function latencyClass(latency: number | null) {
   return ' is-good'
 }
 
-function SessionProgress({ person }: { person: ActivitySession }) {
+function QuestionProgress({ person }: { person: ActivitySession }) {
+  const { progress } = person
+  if (!progress || progress.question_total <= 0) return <span className="live-monitor-muted">—</span>
+  const count = `${progress.settled}/${progress.question_total}`
+  const percent = Math.round(progress.settled / progress.question_total * 100)
+  return <div className="live-monitor-question-progress">
+    <span aria-hidden="true">{count}</span>
+    <progress aria-label={'Progres soal ' + nameOf(person)} aria-valuetext={count + ' soal diproses'} max={progress.question_total} value={progress.settled} />
+    <span className="live-monitor-progress-percent" aria-hidden="true">{percent}%</span>
+  </div>
+}
+
+function SessionProgress({ person, detailed = false }: { person: ActivitySession; detailed?: boolean }) {
   const { progress } = person
   if (!progress) return <div className="live-monitor-session-where">
     <span>{GAME_LABEL[person.game] ?? person.game}{person.context ? ' · ' + person.context : ''}</span>
-    {person.mode === 'run' && <small>Progres soal belum tersedia</small>}
+    {detailed && person.mode === 'run' && <small>Progres soal belum tersedia</small>}
   </div>
 
-  const progressLabel = `${progress.settled}/${progress.question_total} soal diproses`
   return <div className="live-monitor-session-where">
-    <span>{progress.pack_title}</span>
+    <span title={detailed ? undefined : progress.pack_title}>{progress.pack_title}</span>
     <div className="live-monitor-session-progress">
       <strong>{PHASE_LABEL[progress.phase]}</strong>
       {progress.question_number != null && <span>Soal {progress.question_number}/{progress.question_total}</span>}
     </div>
-    {progress.question_number != null && progress.question_title && <small className="live-monitor-question-title">{progress.question_title}</small>}
-    <small>{[
+    {detailed && progress.question_number != null && progress.question_title && <small className="live-monitor-question-title">{progress.question_title}</small>}
+    {detailed && <small>{[
       person.mode === 'practice' ? 'Latihan mandiri' : progress.flow && FLOW_LABELS[progress.flow],
       progress.question_type && QUESTION_LABELS[progress.question_type],
       person.progress_source === 'server' && 'Progres terakhir di server',
-    ].filter(Boolean).join(' · ')}</small>
-    {progress.question_total > 0 && <div className="live-monitor-question-progress">
-      <progress aria-label={'Progres soal ' + nameOf(person)} aria-valuetext={progressLabel} max={progress.question_total} value={progress.settled} />
-      <small aria-hidden="true">{progressLabel}</small>
-    </div>}
-    {progress.score != null && <div className="live-monitor-session-score">
-      <span className="is-score">Nilai <strong>{progress.score}</strong></span>
-      <span className="is-correct">{progress.correct ?? 0} benar</span>
-      <span className="is-incorrect">{progress.incorrect ?? 0} salah</span>
-      {(progress.timed_out ?? 0) > 0 && <span className="is-timeout">{progress.timed_out} waktu habis</span>}
-    </div>}
+    ].filter(Boolean).join(' · ')}</small>}
   </div>
 }
 
+function SessionLatency({ person, detailed = false }: { person: ActivitySession; detailed?: boolean }) {
+  const roundTrip = person.rtt_ms == null ? 'RTT —' : 'RTT ' + person.rtt_ms + ' ms'
+  return <div className={'live-monitor-session-latency' + latencyClass(person.latency_ms)}>
+    <strong>{person.latency_ms == null ? '—' : person.latency_ms + ' ms'}</strong>
+    <small>{detailed ? networkLabel(person) : roundTrip}</small>
+  </div>
+}
+
+function SessionConnection({ person }: { person: ActivitySession }) {
+  return person.status === 'ended'
+    ? <span className="live-monitor-ended">Sesi selesai</span>
+    : <ConnectionBadge connection={person.status} idleMs={person.idle_ms} />
+}
+
 function SessionTelemetry({ person }: { person: ActivitySession }) {
-  return <>
-    <SessionProgress person={person} />
-    <div className={'live-monitor-session-latency' + latencyClass(person.latency_ms)}>
-      <strong>{person.latency_ms == null ? '—' : person.latency_ms + ' ms'}</strong>
-      <small>latensi API · {networkLabel(person)}</small>
+  const { progress } = person
+  return <div className="live-monitor-session-detail">
+    <div>
+      <SessionProgress person={person} detailed />
+      {progress && <div className="live-monitor-detail-scores">
+        <small>{progress.settled}/{progress.question_total} soal diproses</small>
+        {SCORE_COLUMNS.map(({ field, label, className }) => {
+          const value = progress[field]
+          return value == null ? null : <span key={field} className={'live-monitor-score ' + className}>{label} {value}</span>
+        })}
+      </div>}
     </div>
+    <div><small>Latensi API</small><SessionLatency person={person} detailed /></div>
     <div className="live-monitor-session-state">
-      {person.status === 'ended'
-        ? <span className="live-monitor-ended">Sesi selesai</span>
-        : <ConnectionBadge connection={person.status} idleMs={person.idle_ms} />}
+      <SessionConnection person={person} />
       <small>Sinyal terakhir {idleLabel(person.idle_ms)}</small>
       {person.online === false && <small>Browser offline</small>}
       {person.visibility === 'hidden' && <small>Tab tidak terlihat</small>}
       {person.error_count > 0 && <small>{person.error_count} gangguan</small>}
     </div>
+  </div>
+}
+
+function StudentActivityRow({ person, otherSessions, columnCount }: { person: ActivitySession; otherSessions: ActivitySession[]; columnCount: number }) {
+  const [expanded, setExpanded] = useState(false)
+  const detailsId = useId()
+  return <>
+    <tr className="live-monitor-student-row">
+      <th scope="row" className="live-monitor-session-person">
+        <strong>{nameOf(person)}</strong>
+        <small>{person.class_name ?? 'Tanpa kelas'}</small>
+      </th>
+      <td className="is-wide"><SessionProgress person={person} /></td>
+      <td><QuestionProgress person={person} /></td>
+      {SCORE_COLUMNS.map(({ field, className }) => {
+        const value = person.progress?.[field]
+        return <td key={field} className="is-wide live-monitor-score-cell">
+          {value == null || (field === 'timed_out' && value === 0)
+            ? <span className="live-monitor-muted">—</span>
+            : <span className={'live-monitor-score ' + className}>{value}</span>}
+        </td>
+      })}
+      <td className="is-wide"><SessionLatency person={person} /></td>
+      <td><SessionConnection person={person} /></td>
+      <td className="is-wide live-monitor-signal">{idleLabel(person.idle_ms)}</td>
+      <td className="live-monitor-detail-cell">
+        <button type="button" className="live-monitor-table-button" aria-label={'Detail ' + nameOf(person)} aria-expanded={expanded} aria-controls={detailsId} onClick={() => setExpanded(current => !current)}>
+          <Icon name="chevronDown" />
+        </button>
+      </td>
+    </tr>
+    <tr id={detailsId} className="live-monitor-detail-row" hidden={!expanded}>
+      <td colSpan={columnCount}>
+        {expanded && <>
+          <SessionTelemetry person={person} />
+          {otherSessions.length > 0 && <details className="live-monitor-other-sessions">
+            <summary>{otherSessions.length} sesi lain</summary>
+            {otherSessions.map(session => <SessionTelemetry key={session.id} person={session} />)}
+          </details>}
+        </>}
+      </td>
+    </tr>
   </>
 }
 
 export function SoloActivityMonitor({ now }: { now: number }) {
+  const compactTable = useSyncExternalStore(subscribeTableWidth, isCompactTable)
   const [filter, setFilter] = useState<'active' | 'recent' | 'all'>('active')
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
   const [phaseFilter, setPhaseFilter] = useState('all')
   const [search, setSearch] = useState('')
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(PAGE_SIZES[0])
   const [data, setData] = useState<ActivityMonitor | null>(null)
   const [error, setError] = useState('')
   const [lastOk, setLastOk] = useState<number | null>(null)
@@ -194,6 +279,7 @@ export function SoloActivityMonitor({ now }: { now: number }) {
   const summary = { online: 0, idle: 0, disconnected: 0, ended: 0 }
   for (const { primary } of students) summary[primary.status]++
   const diagnosis = data?.diagnosis
+  const incidentCount = Object.values(diagnosis ?? {}).reduce((total, count) => total + count, 0)
   const searchTerm = search.trim().toLowerCase()
   // Keep roster order independent of the API's newest-heartbeat-first order.
   const visibleStudents = students.filter(({ primary: person }) =>
@@ -206,6 +292,15 @@ export function SoloActivityMonitor({ now }: { now: number }) {
     || studentOrder.compare(left.primary.class_name ?? '', right.primary.class_name ?? '')
     || left.key.localeCompare(right.key),
   )
+  const pageCount = Math.max(1, Math.ceil(visibleStudents.length / pageSize))
+  const currentPage = Math.min(page, pageCount)
+  if (page !== currentPage) setPage(currentPage)
+  const offset = (currentPage - 1) * pageSize
+  const pageStudents = visibleStudents.slice(offset, offset + pageSize)
+  const accountCountLabel = pageCount > 1
+    ? `${offset + 1}–${offset + pageStudents.length} dari ${visibleStudents.length} akun`
+    : `${visibleStudents.length} dari ${students.length} akun`
+  const firstPageButton = Math.max(1, Math.min(currentPage - 2, pageCount - 4))
   const hasFilters = statusFilter !== 'all' || phaseFilter !== 'all' || search !== ''
   const stat = (id: StatusFilter, className: string, label: string, value: number | undefined) =>
     <button
@@ -213,17 +308,17 @@ export function SoloActivityMonitor({ now }: { now: number }) {
       className={'live-monitor-stat ' + className + (statusFilter === id ? ' is-selected' : '')}
       aria-pressed={statusFilter === id}
       aria-label={'Tampilkan ' + label.toLowerCase() + (statusFilter === id ? ' (klik lagi untuk semua)' : '')}
-      onClick={() => setStatusFilter(current => current === id ? 'all' : id)}
+      onClick={() => { setStatusFilter(current => current === id ? 'all' : id); setPage(1) }}
     >
       <span>{label}</span><strong>{value ?? '—'}</strong>
     </button>
   return <section className="live-monitor-activity" aria-label="Monitor siswa yang bermain mandiri">
     <div className="live-monitor-toolbar">
       <nav className="live-monitor-filters" aria-label="Rentang aktivitas">
-        {FILTERS.map(item => <button key={item.id} type="button" className={filter === item.id ? 'is-active' : ''} aria-pressed={filter === item.id} onClick={() => setFilter(item.id)}>{item.label}</button>)}
+        {FILTERS.map(item => <button key={item.id} type="button" className={filter === item.id ? 'is-active' : ''} aria-pressed={filter === item.id} onClick={() => { setFilter(item.id); setPage(1) }}>{item.label}</button>)}
       </nav>
       <span className={'live-monitor-api ' + (healthy ? 'is-ok' : 'is-bad')} role="status">
-        <i aria-hidden="true" />{healthy ? 'Telemetri terhubung' : lastOk ? 'Menyambung ulang…' : 'Menghubungkan…'}
+        <i aria-hidden="true" />{healthy ? 'Telemetri aktif' : lastOk ? 'Menyambung ulang…' : 'Menghubungkan…'}
         {data && <em>{data.health.query_ms} ms</em>}
       </span>
     </div>
@@ -241,17 +336,25 @@ export function SoloActivityMonitor({ now }: { now: number }) {
       {stat('ended', '', 'Sesi berakhir', data ? summary.ended : undefined)}
     </div>
 
-    <div className="live-monitor-diagnosis" role="list" aria-label="Penyebab gangguan 30 menit terakhir">
-      {(['network', 'timeout', 'server', 'rate_limit', 'auth', 'offline', 'client'] as const).map(kind =>
-        <span key={kind} role="listitem" className={'live-monitor-diagnosis-chip is-' + kind + ((diagnosis?.[kind] ?? 0) > 0 ? ' has-events' : '')}>
-          <strong>{diagnosis?.[kind] ?? 0}</strong>{KIND_LABEL[kind]}
-        </span>,
-      )}
-    </div>
-    <p className="live-monitor-hint">
-      <Icon name="help" />
-      <span>Angka gangguan menghitung kejadian selama 30 menit terakhir. <strong>Timeout</strong> berarti browser tidak menerima respons tepat waktu. <strong>Server error</strong> berarti API mengembalikan HTTP 5xx.</span>
-    </p>
+    <details className="live-monitor-diagnosis-panel">
+      <summary>
+        <Icon name="alert" /><span>Gangguan 30 menit terakhir</span>
+        <strong className={incidentCount > 0 ? 'has-events' : undefined}>{data ? incidentCount : '—'}</strong>
+        <Icon name="chevronDown" />
+      </summary>
+      <div className="live-monitor-diagnosis" role="list" aria-label="Penyebab gangguan 30 menit terakhir">
+        {Object.entries(KIND_LABEL).map(([kind, label]) => {
+          const count = diagnosis?.[kind as ActivityFailureKind] ?? 0
+          return <span key={kind} role="listitem" className={'live-monitor-diagnosis-chip is-' + kind + (count > 0 ? ' has-events' : '')}>
+            <strong>{count}</strong>{label}
+          </span>
+        })}
+      </div>
+      <p className="live-monitor-hint">
+        <Icon name="help" />
+        <span><strong>Timeout</strong> berarti browser tidak menerima respons tepat waktu. <strong>Server error</strong> berarti API mengembalikan HTTP 5xx.</span>
+      </p>
+    </details>
 
     {!data && !error && <p className="live-monitor-state" role="status">Memuat aktivitas siswa…</p>}
 
@@ -262,36 +365,61 @@ export function SoloActivityMonitor({ now }: { now: number }) {
       <a className="ui-button ui-button-primary" href="/?game=arcade"><Icon name="game" />Buka Arcade</a>
     </section>}
 
-    {data && data.sessions.length > 0 && <div className="live-monitor-session-list">
-      <div className="live-monitor-session-heading">
-        <strong>Aktivitas siswa</strong>
-        <span>{visibleStudents.length} dari {students.length} akun</span>
-      </div>
-      <div className="live-monitor-session-filters">
-        <input type="search" aria-label="Cari nama, kelas, atau paket" placeholder="Cari nama, kelas, atau paket" value={search} onChange={event => setSearch(event.target.value)} />
-        <select aria-label="Tahap permainan" value={phaseFilter} onChange={event => setPhaseFilter(event.target.value)}>
-          <option value="all">Semua tahap permainan</option>
-          {Object.entries(PHASE_LABEL).map(([phase, label]) => <option key={phase} value={phase}>{label}</option>)}
-        </select>
-        {hasFilters && <button type="button" className="live-monitor-reset" onClick={() => { setStatusFilter('all'); setPhaseFilter('all'); setSearch('') }}>Tampilkan semua</button>}
-      </div>
+    {data && data.sessions.length > 0 && <section className="live-monitor-session-list" aria-labelledby="activity-monitor-heading">
+      <header className="live-monitor-session-header">
+        <div className="live-monitor-session-heading">
+          <Icon name="users" />
+          <h2 id="activity-monitor-heading">Aktivitas siswa</h2>
+          <span>{accountCountLabel}</span>
+        </div>
+        <div className="live-monitor-session-filters">
+          <div className="live-monitor-search">
+            <Icon name="search" />
+            <input type="search" aria-label="Cari nama, kelas, atau paket" placeholder="Cari siswa…" value={search} onChange={event => { setSearch(event.target.value); setPage(1) }} />
+          </div>
+          <select aria-label="Tahap permainan" value={phaseFilter} onChange={event => { setPhaseFilter(event.target.value); setPage(1) }}>
+            <option value="all">Semua tahap</option>
+            {Object.entries(PHASE_LABEL).map(([phase, label]) => <option key={phase} value={phase}>{label}</option>)}
+          </select>
+          {hasFilters && <button type="button" className="live-monitor-reset" onClick={() => { setStatusFilter('all'); setPhaseFilter('all'); setSearch(''); setPage(1) }}>Tampilkan semua</button>}
+        </div>
+      </header>
       {visibleStudents.length === 0
         ? <p className="live-monitor-state" role="status">Tidak ada akun yang cocok dengan filter.</p>
-        : visibleStudents.map(({ key, primary: person, otherSessions }) => <article key={key} className={'live-monitor-session is-' + person.status}>
-          <div className="live-monitor-session-person">
-            <strong>{nameOf(person)}</strong>
-            <small>{person.class_name ?? 'Tanpa kelas'}</small>
-          </div>
-          <SessionTelemetry person={person} />
-          {otherSessions.length > 0 && <details className="live-monitor-other-sessions">
-            <summary>{otherSessions.length} sesi lain</summary>
-            {otherSessions.map(session => <div key={session.id} className="live-monitor-other-session">
-              <SessionTelemetry person={session} />
-            </div>)}
-          </details>}
-        </article>)}
-      <p className="live-monitor-refresh"><Icon name="refresh" />{lastOk ? 'Diperbarui ' + idleLabel(now - lastOk) : 'Memuat data…'}</p>
-    </div>}
+        : <div className="live-monitor-table-wrap">
+          <table className="live-monitor-table" data-compact={compactTable ? '' : undefined} aria-labelledby="activity-monitor-heading">
+            <thead><tr>
+              <th scope="col" className="live-monitor-name-column">Nama siswa</th>
+              <th scope="col" className="is-wide">Paket / Aktivitas</th>
+              <th scope="col" className="live-monitor-progress-column">Progres</th>
+              {SCORE_COLUMNS.map(({ field, label, className }) => <th key={field} scope="col" className={'is-wide live-monitor-score-column ' + className}>{label}</th>)}
+              <th scope="col" className="is-wide live-monitor-latency-column">API / RTT</th>
+              <th scope="col" className="live-monitor-connection-column">Koneksi</th>
+              <th scope="col" className="is-wide live-monitor-signal-column">Sinyal terakhir</th>
+              <th scope="col" className="live-monitor-detail-cell" aria-label="Detail" />
+            </tr></thead>
+            <tbody>{pageStudents.map(({ key, primary, otherSessions }) =>
+              <StudentActivityRow key={key} person={primary} otherSessions={otherSessions} columnCount={compactTable ? 4 : 7 + SCORE_COLUMNS.length} />,
+            )}</tbody>
+          </table>
+        </div>}
+      <footer className="live-monitor-session-footer">
+        <span className="live-monitor-refresh"><Icon name="refresh" />{lastOk ? 'Diperbarui ' + idleLabel(now - lastOk) : 'Memuat data…'}</span>
+        {visibleStudents.length > 0 && <div className="live-monitor-page-controls">
+          <select aria-label="Jumlah akun per halaman" value={pageSize} onChange={event => { setPageSize(Number(event.target.value)); setPage(1) }}>
+            {PAGE_SIZES.map(size => <option key={size} value={size}>{size} per halaman</option>)}
+          </select>
+          {pageCount > 1 && <nav className="live-monitor-pagination" aria-label="Halaman aktivitas siswa">
+            <button type="button" className="live-monitor-table-button" aria-label="Halaman sebelumnya" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}><Icon name="chevronLeft" /></button>
+            {Array.from({ length: Math.min(5, pageCount) }, (_, index) => {
+              const number = firstPageButton + index
+              return <button key={number} type="button" className="live-monitor-table-button" aria-label={'Halaman ' + number} aria-current={number === currentPage ? 'page' : undefined} onClick={() => setPage(number)}>{number}</button>
+            })}
+            <button type="button" className="live-monitor-table-button" aria-label="Halaman berikutnya" disabled={currentPage === pageCount} onClick={() => setPage(currentPage + 1)}><Icon name="chevronRight" /></button>
+          </nav>}
+        </div>}
+      </footer>
+    </section>}
 
     {data && data.events.length > 0 && <section className="live-monitor-activity-events" aria-label="Log error terbaru">
       <h2><Icon name="alert" />Log gangguan terbaru <small>30 menit terakhir</small></h2>
