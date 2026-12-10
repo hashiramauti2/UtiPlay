@@ -20,6 +20,11 @@ async function mockLobby(page: Page, mode: 'guest' | 'teacher' = 'guest') {
     await route.fulfill({ json: { data: catalogPack } })
   })
 }
+// A learn pack gates the first question behind the readiness dialog and its 3–2–1 countdown.
+async function confirmLearnStart(page: Page) {
+  await page.getByRole('button', { name: 'Yes, aku siap!', exact: true }).click()
+  await expect(page.locator('.arcade-play')).toBeVisible()
+}
 test('lobby exposes published challenges and their leaderboard before login', async ({ page }) => {
   await mockLobby(page)
   await page.goto(lobby)
@@ -120,6 +125,7 @@ test.describe('Arcade with real local API and isolated test accounts', () => {
       await connect(player, role)
       await player.goto(url)
       await player.getByRole('button', { name: 'Mainkan', exact: true }).click()
+      await confirmLearnStart(player)
       await expect(player.getByRole('group', { name: 'Pilihan jawaban' })).toBeVisible()
       const activeUrl = player.url()
       await player.reload()
@@ -160,6 +166,7 @@ test.describe('Arcade with real local API and isolated test accounts', () => {
       await connect(player, 'first')
       await player.goto(url)
       await player.getByRole('button', { name: 'Mainkan', exact: true }).click()
+      await confirmLearnStart(player)
       await player.getByRole('button', { name: 'Menu dan cara main', exact: true }).click()
       await expect(player.getByRole('dialog')).toContainText('Waktu tetap berjalan')
       await expect(player.getByRole('heading', { name: 'Waktu habis. Terus berjuang!' })).toBeVisible({ timeout: 20_000 })
@@ -228,6 +235,7 @@ test.describe('Arcade with real local API and isolated test accounts', () => {
     }
     await player.goto(url)
     await player.getByRole('button', { name: 'Mainkan', exact: true }).click()
+    await confirmLearnStart(player)
     await expect(player.locator('.ws-board')).toBeVisible()
     for (const word of ['HUTAN', 'LAUT', 'BUMI']) {
       const candidates = await player.locator('.ws-board').evaluate((board, target) => {

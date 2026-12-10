@@ -150,6 +150,8 @@ test('real API publishes an uploaded recording, serves it to the player and save
     await connect(player, 'first')
     await player.goto(url)
     await player.getByRole('button', { name: 'Mainkan', exact: true }).click()
+    await player.getByRole('button', { name: 'Yes, aku siap!', exact: true }).click()
+    await expect(player.locator('.arcade-play')).toBeVisible()
     const clip = player.getByLabel('Audio soal', { exact: true })
     await expect(clip).toHaveAttribute('src', /^blob:/, { timeout: 15_000 })
     await expect.poll(() => clip.evaluate((node: HTMLAudioElement) => node.readyState), { timeout: 15_000 }).toBeGreaterThan(0)
