@@ -3,7 +3,7 @@ import type { TournamentHostReport, TournamentResults } from '../services/tourna
 export type ReportParticipant = TournamentResults['records'][number]
 export type ReportQuestion = TournamentResults['questions'][number]
 export const reportDate = (date: string) => new Date(date).toLocaleString('id-ID', { timeZone: 'Asia/Makassar', dateStyle: 'medium', timeStyle: 'short' }) + ' WITA'
-export const reportStatus: Record<string, string> = { lobby: 'Lobby', active: 'Berlangsung', paused: 'Dijeda', finished: 'Selesai', expired: 'Berakhir' }
+export const reportStatus: Record<string, string> = { lobby: 'Lobby', active: 'Berlangsung', paused: 'Dijeda', finished: 'Selesai', expired: 'Berakhir', cancelled: 'Dibatalkan' }
 
 export function reportAnswer(participant: ReportParticipant, question: ReportQuestion) {
   const response = participant.answers[question.id]

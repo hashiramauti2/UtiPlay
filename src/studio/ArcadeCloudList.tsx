@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { arcadeApi, arcadeChallengePath, arcadeReportPath, type ArcadeCloudSummary } from '../services/arcade-api'
 import { useUi } from '../ui/UiContext'
 import { Icon } from '../ui/Icon'
+import { StudioArchiveActions } from './StudioArchiveActions'
 import { ArcadeLibraryCard } from './ArcadeLibraryCard'
 import { ArcadePackAccessDialog } from './ArcadePackAccessDialog'
 
@@ -70,7 +71,15 @@ export function ArcadeCloudList({ onOpen }: { onOpen: (id: string) => void }) {
     {loaded && !error && !packs.length && <p>Belum ada paket di akun. Buka draf atau contoh, lalu pilih “Simpan ke akun”.</p>}
     {loaded && packs.length > 0 && <><div className="al-bulk-bar"><label className="al-select-all"><input ref={selectAll} type="checkbox" aria-label="Pilih semua paket yang ditampilkan" checked={selectable.length > 0 && selectedCount === selectable.length} disabled={busy || selectable.length === 0} onChange={event => setSelected(new Set(event.target.checked ? selectable.map(pack => pack.id) : []))} /><span>Pilih semua <small>({selectable.length})</small></span></label><strong>{selectedCount} dipilih</strong>{selectedCount > 0 && <button className="studio-button" disabled={busy} onClick={() => setSelected(new Set())}>Batal pilih</button>}<button className="studio-button al-archive-selected" disabled={busy || selectedCount === 0} onClick={() => { void archive(selectable.filter(pack => selected.has(pack.id))) }}>Arsipkan yang dipilih{selectedCount > 0 ? ` (${selectedCount})` : ''}</button></div>{operation === 'archive' && <p role="status">Mengarsipkan paket…</p>}{packs.length === 100 && <p className="al-library-note">Menampilkan hingga 100 paket terbaru di akun.</p>}</>}
     <ul className="al-card-grid" aria-label="Daftar paket akun">{filtered.map(pack => {
-      const baseBadge = pack.status === 'published' ? 'Terbit · v' + pack.published_version : pack.status === 'archived' ? 'Arsip' : 'Draf akun'
+      if (pack.status === 'archived') return <ArcadeLibraryCard key={pack.id}
+        id={pack.id} title={pack.title} count={pack.questions_count} subject={pack.subject} cover={pack.cover}
+        status="archived" badge="Arsip" editLabel="Edit paket akun" disabled={busy || !loaded}
+        menu={<>
+          {pack.published_version !== null && <a href={arcadeReportPath(pack.id)}>Laporan &amp; riwayat siswa</a>}
+          <StudioArchiveActions title={pack.title} archived deleteMessage="beserta soal, riwayat putaran, dan hasil siswa akan dihapus permanen."
+            onArchive={() => arcadeApi.restore(pack.id)} onDelete={() => arcadeApi.deletePack(pack.id)} onChanged={reload} />
+        </>} />
+      const baseBadge = pack.status === 'published' ? 'Terbit · v' + pack.published_version : 'Draf akun'
       const limitLabel = pack.attempt_limit != null ? ` · Maks ${pack.attempt_limit}×` : ''
       const scheduleLabel = pack.schedule_status === 'scheduled' ? ' · Terjadwal' : pack.schedule_status === 'closed' ? ' · Tutup' : pack.schedule_status === 'open' ? ' · Jadwal aktif' : ''
       const lockLabel = pack.is_locked ? ' · Dikunci' : pack.visibility === 'private' ? ' · Pribadi' : ''
@@ -87,7 +96,7 @@ export function ArcadeCloudList({ onOpen }: { onOpen: (id: string) => void }) {
           <Icon name={pack.is_locked ? 'lock' : 'unlock'} />
         </button>
       ) : undefined
-      return <ArcadeLibraryCard key={pack.id} id={pack.id} title={pack.title} count={pack.questions_count} subject={pack.subject} cover={pack.cover} status={pack.status} locked={!!pack.is_locked} badge={baseBadge + limitLabel + scheduleLabel + lockLabel} editLabel="Edit paket akun" selected={selected.has(pack.id)} disabled={busy || !loaded} onOpen={() => onOpen('cloud:' + pack.id)} quickAction={quickAction} selection={<label><input type="checkbox" aria-label={'Pilih paket ' + pack.title} checked={selected.has(pack.id)} disabled={busy || !loaded || pack.status === 'archived'} onChange={event => setSelected(current => { const next = new Set(current); if (event.target.checked) next.add(pack.id); else next.delete(pack.id); return next })} /></label>} menu={pack.published_version !== null || pack.status !== 'archived' ? <>{pack.status === 'published' && <button type="button" disabled={busy} onClick={() => { void toggleLock(pack) }}>{pack.is_locked ? 'Buka akses tantangan' : 'Kunci akses tantangan'}</button>}{pack.published_version !== null && <a href={arcadeReportPath(pack.id)}>Laporan &amp; riwayat siswa</a>}{pack.status !== 'archived' && <button type="button" disabled={busy} onClick={() => setAccessPack(pack)}>Jadwal, kuota &amp; umum</button>}{pack.status === 'published' && <a href={arcadeChallengePath(pack.id, pack.short_code)}>Buka tantangan &amp; peringkat</a>}{pack.status !== 'archived' && <button type="button" disabled={busy} onClick={() => { void archive([pack]) }}>Arsipkan</button>}</> : undefined} />
+      return <ArcadeLibraryCard key={pack.id} id={pack.id} title={pack.title} count={pack.questions_count} subject={pack.subject} cover={pack.cover} status={pack.status} locked={!!pack.is_locked} badge={baseBadge + limitLabel + scheduleLabel + lockLabel} editLabel="Edit paket akun" selected={selected.has(pack.id)} disabled={busy || !loaded} onOpen={() => onOpen('cloud:' + pack.id)} quickAction={quickAction} selection={<label><input type="checkbox" aria-label={'Pilih paket ' + pack.title} checked={selected.has(pack.id)} disabled={busy || !loaded} onChange={event => setSelected(current => { const next = new Set(current); if (event.target.checked) next.add(pack.id); else next.delete(pack.id); return next })} /></label>} menu={<>{pack.status === 'published' && <button type="button" disabled={busy} onClick={() => { void toggleLock(pack) }}>{pack.is_locked ? 'Buka akses tantangan' : 'Kunci akses tantangan'}</button>}{pack.published_version !== null && <a href={arcadeReportPath(pack.id)}>Laporan &amp; riwayat siswa</a>}<button type="button" disabled={busy} onClick={() => setAccessPack(pack)}>Jadwal, kuota &amp; umum</button>{pack.status === 'published' && <a href={arcadeChallengePath(pack.id, pack.short_code)}>Buka tantangan &amp; peringkat</a>}<button type="button" disabled={busy} onClick={() => { void archive([pack]) }}>Arsipkan</button></>} />
     })}</ul>
     {loaded && packs.length > 0 && filtered.length === 0 && <p className="studio-notice">Tidak ada paket yang cocok. Coba nama atau status lain.</p>}
     <ArcadePackAccessDialog

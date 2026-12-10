@@ -13,7 +13,7 @@ type Props = {
   draft: ArcadeDraft; onChange: (draft: ArcadeDraft) => void
   selectedId: string; onSelect: (id: string) => void
   update: (id: string, values: Partial<ArcadeQuestionDraft>) => void
-  move: (index: number, delta: number) => void; remove: (id: string) => Promise<void>
+  move: (index: number, delta: number) => void; archiveQuestion: (id: string) => void
   busy: boolean; onAudioBusy: (busy: boolean) => void; onPreview: (id: string) => void; onPhonePreview?: (id: string) => void
 }
 
@@ -35,7 +35,7 @@ function questionProblem(question: ArcadeQuestionDraft) {
   try { packOf({ id: 'editor-check', revision: 1, title: 'Periksa soal', description: '', questions: [question] }); return '' }
   catch (error) { return error instanceof Error ? error.message.replace(/^Periksa soal 1:\s*/, '') : 'Periksa isian soal.' }
 }
-export function ArcadeQuestionWorkspace({ draft, onChange, selectedId, onSelect, update, move, remove, busy, onAudioBusy, onPreview, onPhonePreview }: Props) {
+export function ArcadeQuestionWorkspace({ draft, onChange, selectedId, onSelect, update, move, archiveQuestion, busy, onAudioBusy, onPreview, onPhonePreview }: Props) {
   const [adding, setAdding] = useState(false)
   const [propertiesOpen, setPropertiesOpen] = useState(false)
   const viewport = useSyncExternalStore(subscribeViewport, viewportMode)
@@ -99,7 +99,7 @@ export function ArcadeQuestionWorkspace({ draft, onChange, selectedId, onSelect,
   const properties = <fieldset className="arcade-properties-fields" disabled={busy}>
     <legend className="arcade-editor-sr-only">Pengaturan soal {selectedIndex + 1}</legend>
     <ArcadeQuestionProperties q={q} index={selectedIndex} flow={draft.flow} update={change} />
-    <div className="arcade-question-tools"><button type="button" className="studio-button" disabled={draft.questions.length >= 50} aria-label={`Gandakan soal ${selectedIndex + 1}`} onClick={duplicate}><Icon name="layers" />Gandakan soal</button><div><button type="button" className="studio-button" disabled={selectedIndex === 0} aria-label={`Naikkan soal ${selectedIndex + 1}`} onClick={() => move(selectedIndex, -1)}><Icon name="arrowLeft" />Naik</button><button type="button" className="studio-button" disabled={selectedIndex === draft.questions.length - 1} aria-label={`Turunkan soal ${selectedIndex + 1}`} onClick={() => move(selectedIndex, 1)}><Icon name="arrowRight" />Turun</button></div><button type="button" className="studio-button arcade-delete-question" aria-label={`Hapus soal ${selectedIndex + 1}`} onClick={() => { setPropertiesOpen(false); void remove(q.id) }}><Icon name="close" />Hapus soal</button></div>
+    <div className="arcade-question-tools"><button type="button" className="studio-button" disabled={draft.questions.length >= 50} aria-label={`Gandakan soal ${selectedIndex + 1}`} onClick={duplicate}><Icon name="layers" />Gandakan soal</button><div><button type="button" className="studio-button" disabled={selectedIndex === 0} aria-label={`Naikkan soal ${selectedIndex + 1}`} onClick={() => move(selectedIndex, -1)}><Icon name="arrowLeft" />Naik</button><button type="button" className="studio-button" disabled={selectedIndex === draft.questions.length - 1} aria-label={`Turunkan soal ${selectedIndex + 1}`} onClick={() => move(selectedIndex, 1)}><Icon name="arrowRight" />Turun</button></div><button type="button" className="studio-button arcade-delete-question" aria-label={`Arsipkan soal ${selectedIndex + 1}`} onClick={() => { setPropertiesOpen(false); archiveQuestion(q.id) }}><Icon name="close" />Arsipkan soal</button></div>
   </fieldset>
   const numbers = <nav className="arcade-question-numbers" aria-label="Daftar soal Arcade">
         <ol>{draft.questions.map((item, index) => {

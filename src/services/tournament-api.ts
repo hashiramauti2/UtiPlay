@@ -8,7 +8,7 @@ export const QUESTION_TEMPLATE_URL = '/templates/template-impor-soal-utiplay-v1.
 
 export type BankQuestion = { id: string; type: 'multiple-choice' | 'true-false'; prompt: string; options: string[]; answer: number; seconds: number; topic: string; difficulty: 'easy' | 'medium' | 'hard'; image_id?: string | null; image_alt?: string; explanation?: string }
 export type QuestionBankVisibility = 'private' | 'public'
-export type QuestionBankSummary = { id: string; title: string; subject: string; revision: number; published_version: number | null; questions_count: number; requires_login?: boolean; published_requires_login?: boolean; visibility?: QuestionBankVisibility; published_visibility?: QuestionBankVisibility }
+export type QuestionBankSummary = { id: string; archived_at?: string | null; title: string; subject: string; revision: number; published_version: number | null; questions_count: number; requires_login?: boolean; published_requires_login?: boolean; visibility?: QuestionBankVisibility; published_visibility?: QuestionBankVisibility }
 export type QuestionBank = QuestionBankSummary & { questions: BankQuestion[] }
 export type TournamentRoster = { name: string; class_name: string; code: string }
 export type BankCycleStatus = { version: number; number: number; total: number; remaining: number }
@@ -28,7 +28,7 @@ export type TournamentCommand = { command_id: string; sequence: number; action: 
 export type TournamentInfo = { id: string; title: string; identity_mode: 'guest' | 'roster' | 'account'; status: string; characters?: boolean }
 export type TournamentResults = { records: { id: string; name: string; class_name: string; character_id?: string | null; score: number; tie_score: number; revoked: boolean; rank?: number | null; correct?: number; wrong?: number; blank?: number; void?: number; round_scores: Record<string, number>; answers: Record<string, { choice: number; round: number; kind: string; received_at: number }> }[]; questions: (BankQuestion & { round?: number; kind?: 'main' | 'tie'; correction?: { void: boolean; answer: number; reason: string } })[]; result_state: string; result_revision: number; role?: 'host' | 'participant'; event?: TournamentReportEvent }
 export type TournamentReportEvent = { id: string; title: string; status: string; created_at: string; bank: { id: string; title: string; version: number } }
-export type TournamentReportSummary = TournamentReportEvent & { result_state: string; result_revision: number; participants_count: number; questions_count: number }
+export type TournamentReportSummary = TournamentReportEvent & { archived_at?: string | null; result_state: string; result_revision: number; participants_count: number; questions_count: number }
 export type TournamentHostReport = TournamentResults & { role: 'host'; event: TournamentReportEvent }
 export type TournamentHistoryEvent = { id: string; title: string; pin: string; status: string; result_state: string; result_revision: number; created_at: string; version: number; participants_count: number }
 
@@ -38,7 +38,11 @@ export const competitionApi = {
   realtime: (id: string, projection = false) => playApi.readCompetition<Data<LiveRealtimeCredentials>>('/tournaments/' + segment(id) + '/realtime' + (projection ? '?projection=1' : '')).then(v => v.data),
   capabilities: () => playApi.readCompetition<Data<{ enabled: boolean; capacity: number; bank_limit: number; account_join?: boolean; presentation?: boolean; bank_cycles?: boolean; question_intro?: boolean }>>('/tournaments/capabilities').then(v => v.data),
   cycle: (id: string) => playApi.readCompetition<Data<BankCycleStatus>>('/question-banks/' + segment(id) + '/cycle').then(v => v.data),
-  banks: () => playApi.readCompetition<Data<QuestionBankSummary[]>>('/question-banks').then(v => v.data),
+  banks: (archived = false) => playApi.readCompetition<Data<QuestionBankSummary[]>>('/question-banks' + (archived ? '?archived=1' : '')).then(v => v.data),
+  setBankArchive: (id: string, archived: boolean) => playApi.writeCompetition<Data<QuestionBank>>('/question-banks/' + segment(id) + '/archive', { archived }, 'PATCH').then(v => v.data),
+  deleteBank: (id: string) => playApi.writeCompetition<Data<null>>('/question-banks/' + segment(id), {}, 'DELETE'),
+  setReportArchive: (id: string, archived: boolean) => playApi.writeCompetition<Data<null>>('/tournaments/reports/' + segment(id) + '/archive', { archived }, 'PATCH'),
+  deleteReport: (id: string) => playApi.writeCompetition<Data<null>>('/tournaments/reports/' + segment(id), {}, 'DELETE'),
   history: (id: string, before?: number) => playApi.readCompetition<Data<{ events: TournamentHistoryEvent[]; next_before: number | null }>>('/question-banks/' + segment(id) + '/history' + (before ? '?before=' + before : '')).then(v => v.data),
   reports: (filters: { q?: string; bank?: string; status?: string; before?: number }) => {
     const params = new URLSearchParams(Object.entries(filters).filter(([, value]) => value !== undefined && value !== '').map(([key, value]) => [key, String(value)]))

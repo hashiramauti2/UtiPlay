@@ -248,7 +248,7 @@ function ArcadePractice({ previewPack, previewAttemptLimit = null, onExit, onBac
     void playApi.session().then((session) => {
       if (!active) return
       if (!canAccessStudio(session)) { setSource({ pack: null, error: 'Masuk dengan akun pembuat yang memiliki akses Studio untuk membuka draf ini.', login: !session }); return }
-      const pack = loadArcadeDrafts(session!.id).find((item) => item.id === draftId)
+      const pack = loadArcadeDrafts(session!.id).find((item) => item.id === draftId && !item.archived_at && item.questions.length > 0)
       setSource({ pack: pack ?? null, error: pack ? null : 'Draf tidak ditemukan pada akun dan browser ini. Buka dari Studio tempat draf dibuat.', login: false })
     }).catch(() => { if (active) setSource({ pack: null, error: 'Draf belum dapat dibuka. Periksa layanan akun dan penyimpanan browser, lalu coba lagi.', login: false }) })
     return () => { active = false }

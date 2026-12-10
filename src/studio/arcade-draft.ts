@@ -13,7 +13,7 @@ export type ArcadeQuestionDraft = {
   pairRefs: Pair[]; groupRefs: { id: string; title: string }[]
   speechText?: string; speechVoice?: string
 }
-export type ArcadeDraft = { id: string; revision: number; title: string; description: string; cover?: ArcadeCover; flow?: ArcadeFlow | null; assessment?: ArcadeAssessmentConfig | null; question_banks?: ArcadeBankQuota[] | null; questions: ArcadeQuestionDraft[] }
+export type ArcadeDraft = { id: string; revision: number; title: string; description: string; cover?: ArcadeCover; flow?: ArcadeFlow | null; assessment?: ArcadeAssessmentConfig | null; question_banks?: ArcadeBankQuota[] | null; questions: ArcadeQuestionDraft[]; archived_questions?: ArcadeQuestionDraft[] }
 export const lines = (value: string) => value.split(/\r?\n/).map((entry) => entry.trim()).filter(Boolean)
 export const arcadeChoiceRows = (value: string) => value.split(/\r?\n/)
 export function removeArcadeChoice(question: ArcadeQuestionDraft, index: number): Pick<ArcadeQuestionDraft, 'options' | 'answer'> {
@@ -44,23 +44,36 @@ export function questionDraftOf(question: ArcadeQuestion): ArcadeQuestionDraft {
     case 'grouping': return { ...draft, groups: question.groups.map((g) => `${g.title}|${g.items.join(', ')}`).join('\n'), groupRefs: question.groups.map((g) => ({ id: g.id, title: g.title })) }
   }
 }
-export function draftOf(pack: ArcadePackSave): ArcadeDraft { return { ...pack, questions: pack.questions.map(questionDraftOf) } }
+export function draftOf(pack: ArcadePackSave): ArcadeDraft {
+  return {
+    ...pack,
+    questions: pack.questions.map(questionDraftOf),
+    archived_questions: (pack.archived_questions ?? []).map(question => {
+      const defaults = newArcadeQuestion(question.type)
+      const fields = Object.entries(question).map(([key, value]) => [
+        key, value ?? (typeof defaults[key as keyof ArcadeQuestionDraft] === 'string' ? '' : undefined),
+      ]).filter(([, value]) => value !== undefined)
+      return { ...defaults, ...Object.fromEntries(fields) }
+    }),
+  }
+}
 export function arcadeBankTotal(quotas: ArcadeBankQuota[]): number {
   return quotas.reduce((total, quota) => total + quota.count, 0)
 }
 
-export function studioPackOf(draft: ArcadeDraft): ArcadePackSave {
+export function studioPackOf(draft: ArcadeDraft, allowEmpty = false): ArcadePackSave {
+  const archive = { archived_questions: draft.archived_questions ?? [] }
   const quotas = draft.question_banks
-  if (!quotas) return packOf(draft)
+  if (!quotas) return { ...packOf(draft, allowEmpty), ...archive }
 
   if (!quotas.length) throw new Error('Tambahkan minimal satu Bank Soal.')
   if (quotas.some(quota => !Number.isInteger(quota.count) || quota.count < 1)) throw new Error('Isi jumlah soal yang diambil dari setiap bank.')
   if (arcadeBankTotal(quotas) > 50) throw new Error('Jumlah soal dari Bank Soal maksimal 50 per putaran.')
 
-  return { ...validateArcadePack({ ...draft, questions: [] }, true), question_banks: quotas }
+  return { ...validateArcadePack({ ...draft, questions: [] }, true), question_banks: quotas, ...archive }
 }
 
-export function packOf(draft: ArcadeDraft): ArcadePack {
+export function packOf(draft: ArcadeDraft, allowEmpty = false): ArcadePack {
   for (const [index, question] of draft.questions.entries()) {
     const promptLimit = question.type === 'image-quiz' || question.type === 'audio-quiz' ? 240 : 500
     if (['multiple-choice', 'image-quiz', 'audio-quiz', 'true-false'].includes(question.type) && question.prompt.trim().length > promptLimit) {
@@ -77,7 +90,7 @@ export function packOf(draft: ArcadeDraft): ArcadePack {
       throw new Error(`Soal ${index + 1}: ${pairs.length} pasangan maksimal ${limit} karakter per sisi. Ringkas kalimat atau kurangi jumlah pasangan.`)
     }
   }
-  if (!draft.questions.length) throw new Error('Tambahkan minimal satu soal sebelum menyimpan atau mencoba paket.')
+  if (!allowEmpty && !draft.questions.length) throw new Error('Tambahkan minimal satu soal sebelum menyimpan atau mencoba paket.')
   return validateArcadePack({ ...draft, questions: draft.questions.map((q) => {
     const base = { id: q.id, type: q.type, title: q.title, seconds: q.seconds, stageStart: q.stageStart, stageSeconds: q.stageSeconds, explanation: q.explanation }
     const reserved = new Set([...q.pairRefs, ...q.groupRefs].map((item) => item.id))
@@ -97,5 +110,5 @@ export function packOf(draft: ArcadeDraft): ArcadePack {
       case 'fill': return { ...base, sentence: q.sentence, distractors: words(q.distractors) }
       case 'grouping': return { ...base, groups: lines(q.groups).map((line, index) => { const [rawTitle, ...items] = line.split('|'); const title = rawTitle.trim(); return { id: q.groupRefs.find((group) => group.title === title)?.id ?? nextId(`group-${index + 1}`), title, items: words(items.join('|')) } }) }
     }
-  }) })
+  }) }, allowEmpty)
 }

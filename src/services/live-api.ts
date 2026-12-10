@@ -59,7 +59,7 @@ export function liveReportPath(id?: string): string {
 export type LiveReportStatus = 'lobby' | 'countdown' | 'active' | 'paused' | 'finished' | 'cancelled' | 'expired'
 export type LiveReportRoom = {
   id: string; title: string; mode: LiveSnapshot['mode']; ruleset: string; status: LiveReportStatus
-  is_live: boolean; is_host: boolean; host_name: string
+  is_live: boolean; is_host: boolean; host_name: string; archived_at?: string | null
   participant_count: number; student_count: number; question_count: number; top_score: number
   winner_names: string[]; class_names: string[]
   outcome: { reason: string; winners: string[]; team_won?: boolean } | null
@@ -109,6 +109,8 @@ export const liveApi = {
   results: (id: string) => playApi.readLive<Data<LiveResults>>('/' + encodeURIComponent(id) + '/results').then(v => v.data),
   rematch: (id: string, commandId: string) => playApi.writeLive<Data<LiveSnapshot>>('/' + encodeURIComponent(id) + '/rematch', { command_id: commandId }).then(v => v.data),
   raceCommand: (id: string, body: RaceMutation) => playApi.writeLive<Data<LiveSnapshot>>('/' + encodeURIComponent(id) + '/race', body).then(v => v.data),
+  setReportArchive: (id: string, archived: boolean) => playApi.writeLive<Data<null>>('/reports/' + encodeURIComponent(id) + '/archive', { archived }, 'PATCH'),
+  deleteReport: (id: string) => playApi.writeLive<Data<null>>('/reports/' + encodeURIComponent(id), {}, 'DELETE'),
   reports: (filters: LiveReportFilters = {}) => {
     const query = new URLSearchParams()
     if (filters.page && filters.page > 1) query.set('page', String(filters.page))

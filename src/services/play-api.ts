@@ -591,7 +591,7 @@ export class PlayApiClient {
     return this.request<T>('/api/v1/utiplay' + path)
   }
 
-  async writeCompetition<T>(path: string, body: unknown, method: 'POST' | 'PUT' = 'POST'): Promise<T> {
+  async writeCompetition<T>(path: string, body: unknown, method: 'POST' | 'PUT' | 'PATCH' | 'DELETE' = 'POST'): Promise<T> {
     return body instanceof FormData ? this.mutateForm<T>('/api/v1/utiplay' + path, body, 'POST') : this.mutate<T>('/api/v1/utiplay' + path, body, method)
   }
 
@@ -628,11 +628,11 @@ export class PlayApiClient {
     return this.request<T>('/api/v1/utiplay/activity' + path)
   }
 
-  async writeLive<T>(path: string, body: unknown): Promise<T> {
-    return this.mutate<T>('/api/v1/utiplay/rooms' + path, body, 'POST')
+  async writeLive<T>(path: string, body: unknown, method: 'POST' | 'PATCH' | 'DELETE' = 'POST'): Promise<T> {
+    return this.mutate<T>('/api/v1/utiplay/rooms' + path, body, method)
   }
 
-  async writeArcade<T>(path: string, body: unknown, method: 'POST' | 'PUT' = 'POST', timeoutMs = DEFAULT_TIMEOUT_MS, retries = 2): Promise<T> {
+  async writeArcade<T>(path: string, body: unknown, method: 'POST' | 'PUT' | 'DELETE' = 'POST', timeoutMs = DEFAULT_TIMEOUT_MS, retries = 2): Promise<T> {
     // Chromium bypasses the CORS preflight cache when fetch disables caching.
     // Commands use POST, so each action still reaches the server for validation.
     const cache = method === 'POST' && /^\/runs\/[^/]+\/commands$/.test(path) ? 'default' : 'no-store'

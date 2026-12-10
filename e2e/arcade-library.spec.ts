@@ -81,7 +81,10 @@ test('bulk archive confirms the count, preserves a cancelled selection, locks co
   await expect(page.getByRole('list', { name: 'Daftar paket akun', exact: true }).locator('.al-card')).toHaveCount(9)
   await page.getByLabel('Status paket', { exact: true }).selectOption('archived')
   await expect(page.getByRole('list', { name: 'Daftar paket akun', exact: true }).locator('.al-card')).toHaveCount(3)
-  await expect(page.getByRole('checkbox', { name: 'Pilih paket ' + packs[0].title, exact: true })).toBeDisabled()
+  await expect(page.getByRole('checkbox', { name: 'Pilih paket ' + packs[0].title, exact: true })).toHaveCount(0)
+  await page.getByLabel('Tindakan untuk ' + packs[0].title, { exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Pulihkan', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Hapus permanen', exact: true })).toBeVisible()
 })
 
 test('select all follows the visible search, shows partial selection and clears when the filter changes', async ({ page }) => {

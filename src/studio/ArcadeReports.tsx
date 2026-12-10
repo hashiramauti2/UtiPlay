@@ -15,6 +15,7 @@ import {
 import { ASSESSMENT_REVIEW_LABELS, ASSESSMENT_STATUS_LABELS, FLOW_LABELS, QUESTION_LABELS } from '../games/arcade/content'
 import { describePackSchedule, formatScheduleDate, fromLocalDateTimeInput, toLocalDateTimeInput } from '../games/arcade/access-schedule'
 import { ACCURACY_RULESET, formatActiveTime } from '../games/arcade/ranking-time'
+import { StudioArchiveActions } from './StudioArchiveActions'
 import { Icon } from '../ui/Icon'
 import { useUi } from '../ui/UiContext'
 import { GameDialog } from '../games/shared/GameDialog'
@@ -82,6 +83,7 @@ function ArcadeReportList() {
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
   const [query, setQuery] = useState('')
+  const [archived, setArchived] = useState(false)
   const [scope, setScope] = useState<'all' | 'mine' | 'public'>('all')
   const [onlyWithRuns, setOnlyWithRuns] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -92,7 +94,7 @@ function ArcadeReportList() {
   useEffect(() => {
     const version = ++requestVersion.current
     void arcadeApi
-      .reports({ page, q: query, scope, onlyWithRuns })
+      .reports({ page, q: query, scope, onlyWithRuns: !archived && onlyWithRuns, archived })
       .then((result) => {
         if (version !== requestVersion.current) return
         setPacks(result.data)
@@ -110,7 +112,7 @@ function ArcadeReportList() {
     return () => {
       requestVersion.current = version + 1
     }
-  }, [page, query, scope, onlyWithRuns, attempt])
+  }, [page, query, scope, onlyWithRuns, archived, attempt])
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
@@ -135,6 +137,10 @@ function ArcadeReportList() {
           </a>
         </div>
 
+        <div className="studio-archive-tabs" role="group" aria-label="Daftar laporan Arcade">
+          <button type="button" className="studio-button" aria-pressed={!archived} onClick={() => { if (archived) { setLoading(true); setPage(1); setArchived(false) } }}>Paket aktif</button>
+          <button type="button" className="studio-button" aria-pressed={archived} onClick={() => { if (!archived) { setLoading(true); setPage(1); setArchived(true) } }}>Arsip</button>
+        </div>
         <form className="ar-list-filters" onSubmit={submit}>
           <label>
             <span>Cari paket atau mata pelajaran</span>
@@ -150,7 +156,8 @@ function ArcadeReportList() {
             <span id="ar-scope-label">Sumber paket</span>
             <select
               aria-labelledby="ar-scope-label"
-              value={scope}
+              value={archived ? 'mine' : scope}
+              disabled={archived}
               onChange={(event) => {
                 setLoading(true)
                 setPage(1)
@@ -165,7 +172,8 @@ function ArcadeReportList() {
           <label className="ar-checkbox">
             <input
               type="checkbox"
-              checked={onlyWithRuns}
+              checked={!archived && onlyWithRuns}
+              disabled={archived}
               onChange={(event) => {
                 setLoading(true)
                 setPage(1)
@@ -254,10 +262,15 @@ function ArcadeReportList() {
                   <small>selesai</small>
                 </strong>
               </div>
-              <a className="studio-button" href={arcadeReportPath(pack.id)}>
-                Buka laporan
-                <Icon name="arrowRight" />
-              </a>
+              <div className="studio-archive-actions">
+                <a className="studio-button" href={arcadeReportPath(pack.id)}>Buka laporan<Icon name="arrowRight" /></a>
+                {pack.is_mine && <StudioArchiveActions title={pack.title} archived={pack.status === 'archived'} disabled={loading}
+                  archiveMessage="akan diarsipkan juga dari daftar paket Arcade dan berhenti menerima putaran baru."
+                  deleteMessage="beserta soal, riwayat putaran, dan hasil siswa akan dihapus permanen."
+                  onArchive={value => value ? arcadeApi.archive(pack.id) : arcadeApi.restore(pack.id)}
+                  onDelete={() => arcadeApi.deletePack(pack.id)}
+                  onChanged={() => { setPage(1); setLoading(true); setAttempt(value => value + 1) }} />}
+              </div>
             </article>
           ))}
         </div>

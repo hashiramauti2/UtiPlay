@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { competitionApi, competitionError, tournamentReportPath, type TournamentHostReport, type TournamentReportSummary } from '../services/tournament-api'
+import { StudioArchiveActions } from './StudioArchiveActions'
 import { Icon } from '../ui/Icon'
 import { reportAnswer, reportDate, reportStatus, tournamentReportModel, type ReportParticipant } from './tournament-report-model'
 import './tournament-reports.css'
@@ -45,18 +46,27 @@ function ReportList({ bankId }: { bankId?: string }) {
       {bankId && <p className="studio-notice">Menampilkan permainan dari bank soal yang dipilih.</p>}
       <form className="tr-filters" onSubmit={submit}>
         <label><span>Cari permainan atau bank soal</span><input type="search" maxLength={120} value={search} onChange={event => setSearch(event.target.value)} placeholder="Misalnya: COC sesi 1" /></label>
-        <label><span id="tr-status-label">Status permainan</span><select aria-labelledby="tr-status-label" value={status} onChange={event => { setLoading(true); setStatus(event.target.value) }}><option value="all">Semua status</option><option value="completed">Selesai / berakhir</option><option value="ongoing">Lobby / sedang berlangsung</option></select></label>
+        <label><span id="tr-status-label">Status permainan</span><select aria-labelledby="tr-status-label" value={status} onChange={event => { setLoading(true); setStatus(event.target.value) }}><option value="all">Semua status</option><option value="completed">Selesai / berakhir</option><option value="ongoing">Lobby / sedang berlangsung</option><option value="archived">Arsip</option></select></label>
         <button className="studio-button" type="submit"><Icon name="search" />Cari</button>
       </form>
       {error && <p className="studio-error" role="alert">{error} <button className="studio-button" onClick={() => { setLoading(true); setAttempt(value => value + 1) }}>Coba lagi</button></p>}
       {!loading && !error && events.length === 0 && <div className="tr-empty"><Icon name="layers" /><h3>Belum ada permainan yang cocok</h3><p>Hasil Live Tournament akan tersimpan di sini setelah kamu membuka permainan.</p><a className="studio-button" href="/?view=studio&game=question-bank">Buka Bank Soal</a></div>}
       <div className="tr-sessions">{events.map(event => {
         const complete = ['finished', 'expired'].includes(event.status)
+        const canDelete = complete || event.status === 'cancelled'
         return <article className="tr-session" key={event.id}>
           <span className="tr-session-icon"><Icon name={complete ? 'trophy' : 'play'} /></span>
-          <div><div className="tr-badges"><span className={'tr-badge' + (complete ? ' is-complete' : '')}>{reportStatus[event.status] ?? event.status}</span>{complete && <span className="tr-badge">{event.result_state === 'final' ? 'Hasil final' : 'Hasil sementara'} · r{event.result_revision}</span>}</div><h3><a href={complete ? tournamentReportPath(event.id, bankId) : '/?game=live-tournament&room=' + event.id}>{event.title}</a></h3><p>{event.bank.title} · versi {event.bank.version}</p><small>Dibuat {reportDate(event.created_at)}</small></div>
+          <div><div className="tr-badges"><span className={'tr-badge' + (complete ? ' is-complete' : '')}>{reportStatus[event.status] ?? event.status}</span>{complete && <span className="tr-badge">{event.result_state === 'final' ? 'Hasil final' : 'Hasil sementara'} · r{event.result_revision}</span>}</div><h3>{event.status === 'cancelled' ? event.title : <a href={complete ? tournamentReportPath(event.id, bankId) : '/?game=live-tournament&room=' + event.id}>{event.title}</a>}</h3><p>{event.bank.title} · versi {event.bank.version}</p><small>Dibuat {reportDate(event.created_at)}</small></div>
           <div className="tr-session-numbers"><strong>{event.participants_count}<small>peserta</small></strong><strong>{event.questions_count}<small>soal dibuka</small></strong></div>
-          <a className="studio-button" href={complete ? tournamentReportPath(event.id, bankId) : '/?game=live-tournament&room=' + event.id}>{complete ? 'Buka laporan' : 'Lanjutkan live'}<Icon name="arrowRight" /></a>
+          <div className="studio-archive-actions">
+            {event.status !== 'cancelled' && <a className="studio-button" href={complete ? tournamentReportPath(event.id, bankId) : '/?game=live-tournament&room=' + event.id}>{complete ? 'Buka laporan' : 'Lanjutkan live'}<Icon name="arrowRight" /></a>}
+            <StudioArchiveActions title={event.title} archived={!!event.archived_at} disabled={loading} canDelete={canDelete}
+              archiveMessage={canDelete ? undefined : 'akan dipindahkan ke Arsip Laporan. Sesi tetap berjalan dan bisa dihapus setelah berakhir.'}
+              deleteMessage="beserta peserta, jawaban, dan hasil sesi akan dihapus permanen."
+              onArchive={value => competitionApi.setReportArchive(event.id, value)}
+              onDelete={() => competitionApi.deleteReport(event.id)}
+              onChanged={() => { setLoading(true); setAttempt(value => value + 1) }} />
+          </div>
         </article>
       })}</div>
       {loading && <p role="status">Memuat laporan…</p>}

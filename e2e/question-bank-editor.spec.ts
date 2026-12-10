@@ -327,3 +327,49 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 1920, height: 880
     await page.screenshot({ path: test.info().outputPath(`viewport-${viewport.width}-${viewport.height}.png`) })
   })
 }
+
+test('teacher can archive and restore a bank, then permanently delete it from the archive', async ({ page }) => {
+  await mockUi(page)
+  const bank = { id: 'archive-test-bank', title: 'Bank Soal Latihan', subject: 'Umum', published_version: 1, revision: 1, questions_count: 3 }
+  let archived = false
+  let deleted = false
+  await page.route(API + '/api/v1/utiplay/tournaments/capabilities', route =>
+    route.fulfill({ json: { data: { enabled: true } } }))
+  await page.route(API + '/api/v1/utiplay/question-banks**', async route => {
+    const request = route.request()
+    const url = new URL(request.url())
+    if (request.method() === 'PATCH' && url.pathname.endsWith('/archive')) {
+      archived = request.postDataJSON().archived
+      return route.fulfill({ json: { data: { ...bank, archived_at: archived ? '2026-12-10T12:00:00Z' : null } } })
+    }
+    if (request.method() === 'DELETE') {
+      expect(archived).toBe(true)
+      deleted = true
+      return route.fulfill({ json: { data: null } })
+    }
+    return route.fulfill({ json: { data: !deleted && (url.searchParams.get('archived') === '1') === archived ? [bank] : [] } })
+  })
+  await page.goto('/?view=studio&game=question-bank')
+  await expect(page.getByRole('heading', { name: bank.title })).toBeVisible({ timeout: 20000 })
+  const archive = async () => {
+    await page.getByRole('button', { name: 'Arsipkan', exact: true }).click()
+    await page.getByRole('dialog', { name: 'Arsipkan?' }).getByRole('button', { name: 'Arsipkan', exact: true }).click()
+    await expect(page.getByRole('heading', { name: bank.title })).toHaveCount(0)
+    await page.getByRole('button', { name: 'Arsip', exact: true }).click()
+    await expect(page.getByRole('heading', { name: bank.title })).toBeVisible()
+  }
+  await archive()
+  await expect(page.getByRole('button', { name: 'Edit bank', exact: true })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Pulihkan', exact: true }).click()
+  await page.getByRole('button', { name: 'Bank aktif', exact: true }).click()
+  await expect(page.getByRole('heading', { name: bank.title })).toBeVisible()
+  await archive()
+  await page.getByRole('button', { name: 'Hapus permanen', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: 'Hapus permanen?' })
+  await dialog.getByRole('button', { name: 'Batal', exact: true }).click()
+  expect(deleted).toBe(false)
+  await page.getByRole('button', { name: 'Hapus permanen', exact: true }).click()
+  await dialog.getByRole('button', { name: 'Hapus permanen', exact: true }).click()
+  await expect(page.getByText('Belum ada bank soal di arsip.')).toBeVisible()
+  expect(deleted).toBe(true)
+})

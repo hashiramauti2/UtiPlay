@@ -23,7 +23,7 @@
 .al-card-cover { flex:0 0 auto; overflow:hidden; border-radius:13px 13px 0 0; background:radial-gradient(ellipse at 70% 0%,#3266a0,#1a284b); }
 .al-tone-pink { background:radial-gradient(ellipse at 70% 0%,#6b375e,#242946); }.al-tone-amber { background:radial-gradient(ellipse at 70% 0%,#86633b,#3a2c39); }.al-tone-mint { background:radial-gradient(ellipse at 70% 0%,#326e67,#162e46); }
 .al-cover-open { position:absolute; inset:0; width:100%; height:100%; padding:0; border:0; background:none; cursor:pointer; }
-.al-cover-open:disabled { cursor:default; }
+.al-cover-open:disabled, div.al-cover-open { cursor:default; }
 .al-card-selection { position:absolute; top:8px; left:8px; z-index:1; }
 .al-card-selection label { display:grid; place-items:center; width:36px; height:36px; background:#07172ddd; border:1px solid #9dc5d977; border-radius:9px; cursor:pointer; }
 .al-card-count { position:absolute; right:9px; bottom:9px; padding:4px 8px; border-radius:6px; background:#06131bdb; color:#f3fbff; font-size:11px; font-weight:700; pointer-events:none; }
@@ -35,6 +35,8 @@
 .al-card h3 button:disabled { cursor:default; }
 .al-card-copy p { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin:0; color:#a5bed4; font-size:12px; line-height:1.5; }
 .al-card-actions { display:flex; align-items:center; gap:8px; padding:0 13px 13px; }
+.al-card[data-status=archived] .al-card-actions { justify-content:flex-end; }
+.al-card-menu .studio-button-danger { color:#ffd0cf; }
 .al-card-actions>.studio-button { flex:1; min-width:0; min-height:38px; padding:9px 8px; font-size:12px; }
 .al-card-quick-action { display:grid; place-items:center; flex-shrink:0; width:38px; height:38px; padding:0; border:1px solid #32526b; border-radius:9px; background:#102c44; color:#8de8de; cursor:pointer; }
 .al-card-quick-action:hover:not(:disabled) { border-color:#58e0ec; background:#163b5a; }

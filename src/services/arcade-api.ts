@@ -1,3 +1,4 @@
+import type { ArcadeQuestionDraft } from '../studio/arcade-draft'
 import { playApi } from './play-api'
 import type { ArcadePack, ArcadeQuestion, ArcadeRun, ChallengeCommand, QuestionType, RoundResult } from '../games/arcade/engine'
 import type { Puzzle } from '../games/word-search/engine'
@@ -193,7 +194,7 @@ export type ArcadeAssessmentReport = {
   }
 }
 export type ArcadeReportResponse = ArcadePackReport | ArcadeAssessmentReport
-export type ArcadePackSave = ArcadePack & { question_banks?: ArcadeBankQuota[] | null }
+export type ArcadePackSave = ArcadePack & { archived_questions?: ArcadeQuestionDraft[]; question_banks?: ArcadeBankQuota[] | null }
 
 export type ArcadeCloudPack = ArcadePackSave & {
   short_code?: string | null
@@ -482,8 +483,9 @@ export const arcadeApi = {
   speech: (text: string, voice: string) => playApi.writeArcade<Data<ArcadeSpeechAudio>>('/tts', { text, voice }, 'POST', 35_000).then(value => value.data),
   speechDetails: (id: string) => playApi.readArcade<Data<ArcadeSpeechAudio>>('/audio/' + pathId(id) + '/details').then(value => value.data),
   history: (page = 1, mode = '', status = '', search = '') => playApi.readArcade<ArcadeHistoryResponse>('/runs?' + new URLSearchParams({ page: String(page), mode, status, search })),
-  reports: (filters: { page?: number; q?: string; scope?: 'all' | 'mine' | 'public'; onlyWithRuns?: boolean } = {}) => {
+  reports: (filters: { page?: number; q?: string; scope?: 'all' | 'mine' | 'public'; onlyWithRuns?: boolean; archived?: boolean } = {}) => {
     const params = new URLSearchParams()
+    if (filters.archived !== undefined) params.set('archived', filters.archived ? '1' : '0')
     if (filters.page && filters.page > 1) params.set('page', String(filters.page))
     if (filters.q) params.set('q', filters.q)
     if (filters.scope && filters.scope !== 'all') params.set('scope', filters.scope)
@@ -550,6 +552,7 @@ export const arcadeApi = {
         flow: pack.flow ?? null,
         assessment: pack.assessment ? { ...pack.assessment, source: pack.question_banks ? 'bank' : 'manual' } : null,
         questions: pack.questions,
+        ...(pack.archived_questions ? { archived_questions: pack.archived_questions } : {}),
         ...(pack.question_banks ? { question_banks: pack.question_banks } : {}),
         subject,
         visibility,
@@ -573,6 +576,8 @@ export const arcadeApi = {
     playApi.writeArcade<Data<ArcadeCloudPack>>('/packs/' + pathId(id) + '/duplicate', input).then((v) => v.data),
   publish: (id: string, revision: number) => playApi.writeArcade<Data<ArcadeCloudPack>>('/packs/' + pathId(id) + '/publish', { revision }).then((v) => v.data),
   archive: (id: string) => playApi.writeArcade<Data<ArcadeCloudPack>>('/packs/' + pathId(id) + '/archive', {}).then((v) => v.data),
+  restore: (id: string) => playApi.writeArcade<Data<ArcadeCloudPack>>('/packs/' + pathId(id) + '/restore', {}).then(value => value.data),
+  deletePack: (id: string) => playApi.writeArcade<Data<null>>('/packs/' + pathId(id), {}, 'DELETE'),
   archiveMany: (ids: string[]) => playApi.writeArcade<Data<{ archived_ids: string[]; changed_count: number }>>('/packs/archive', { ids }).then(value => value.data),
   createRun: (id: string, requestId: string, version?: number, action: 'start' | 'resume' | 'abandon_and_start' = 'start') =>
     playApi.writeArcade<Data<ArcadeSnapshot>>('/catalog/' + pathId(id) + '/runs', {

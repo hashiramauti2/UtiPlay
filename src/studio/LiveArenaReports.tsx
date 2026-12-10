@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { liveApi, liveReportPath, type LiveReportDetail, type LiveReportFilters, type LiveReportParticipant, type LiveReportRoom } from '../services/live-api'
+import { StudioArchiveActions } from './StudioArchiveActions'
 import { Icon } from '../ui/Icon'
 import { reportDate } from './tournament-report-model'
 import './tournament-reports.css'
@@ -30,6 +31,7 @@ const STATUS_OPTIONS = [
   { value: 'finished', label: 'Selesai' },
   { value: 'cancelled', label: 'Dibatalkan' },
   { value: 'expired', label: 'Berakhir' },
+  { value: 'archived', label: 'Arsip' },
 ]
 
 const MODE_OPTIONS = [
@@ -328,10 +330,15 @@ function LiveReportList() {
                   <small>skor tertinggi</small>
                 </strong>
               </div>
-              <a className="studio-button" href={liveReportPath(room.id)}>
-                Lihat laporan
-                <Icon name="arrowRight" />
-              </a>
+              <div className="studio-archive-actions">
+                <a className="studio-button" href={liveReportPath(room.id)}>Lihat laporan<Icon name="arrowRight" /></a>
+                {room.is_host && <StudioArchiveActions title={room.title} archived={!!room.archived_at} disabled={loading} canDelete={!room.is_live}
+                  archiveMessage={room.is_live ? 'akan dipindahkan ke Arsip Laporan. Sesi tetap berjalan dan bisa dihapus setelah berakhir.' : undefined}
+                  deleteMessage="beserta peserta, jawaban, dan hasil sesi akan dihapus permanen."
+                  onArchive={value => liveApi.setReportArchive(room.id, value)}
+                  onDelete={() => liveApi.deleteReport(room.id)}
+                  onChanged={() => { setPage(1); setLoading(true); setAttempt(value => value + 1) }} />}
+              </div>
             </article>
           ))}
         </div>

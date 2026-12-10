@@ -8,6 +8,7 @@ import { QuestionBankWorkspace } from './QuestionBankWorkspace'
 import { BANK_LIMIT, bankPayloadQuestion, normalizeBankQuestion as normalized, parseQuestionRows, readQuestionFile, bankQuestionIssues, type ImportDefaults } from './question-bank-import'
 import './question-bank.css'
 import { bankDraftKey, useBankRecovery } from './bank-draft'
+import { StudioArchiveActions } from './StudioArchiveActions'
 import { BankBulkEdit } from './BankBulkEdit'
 
 type Props = { owner: string; packId: string | null; canAuthor: boolean; onOpen: (id: string) => void; onExit: () => void }
@@ -15,6 +16,7 @@ const templateButton = <a className="studio-button" href={QUESTION_TEMPLATE_URL}
 const freshQuestion = (): BankQuestion => ({ id: crypto.randomUUID(), type: 'multiple-choice', prompt: '', options: ['', '', '', ''], answer: -1, seconds: 20, topic: 'Umum', difficulty: 'easy', image_id: null, image_alt: '', explanation: '' })
 
 export function QuestionBankStudio(props: Props) {
+  const [archived, setArchived] = useState(false)
   const [banks, setBanks] = useState<QuestionBankSummary[]>([])
   const [initial, setInitial] = useState<QuestionBank | null>(null)
   const [error, setError] = useState('')
@@ -28,22 +30,40 @@ export function QuestionBankStudio(props: Props) {
         const caps = await competitionApi.capabilities()
         if (!caps.enabled) throw new Error('Bank Soal belum tersedia di layanan ini. Template tetap dapat diunduh untuk menyiapkan soal.')
         if (props.packId && props.packId !== 'new') { const value = await competitionApi.bank(props.packId); if (alive) setInitial(value) }
-        else if (!props.packId) { const value = await competitionApi.banks(); if (alive) setBanks(value) }
+        else if (!props.packId) { const value = await competitionApi.banks(archived); if (alive) setBanks(value) }
         if (alive) setError('')
       } catch (problem) { if (alive) setError(competitionError(problem)) }
       finally { if (alive) setLoading(false) }
     }
     void load()
     return () => { alive = false }
-  }, [props.packId, props.canAuthor, attempt])
+  }, [props.packId, props.canAuthor, archived, attempt])
   if (!props.canAuthor) return <section className="studio-panel"><h2>Bank Soal</h2><p>Pembuatan bank soal tersedia untuk akun dengan akses Studio.</p></section>
   if (loading || error) return <section className="studio-panel"><h2>Bank Soal</h2>{templateButton}<p role={error ? 'alert' : 'status'}>{error || 'Memuat bank soal…'}</p>{error && <button className="studio-button" onClick={() => { setLoading(true); setAttempt(v => v + 1) }}>Coba lagi</button>}</section>
+  if (props.packId && initial?.archived_at) return <section className="studio-panel"><h2>{initial.title}</h2><p>Pulihkan bank dari Arsip untuk mengeditnya.</p><button type="button" className="studio-button" onClick={props.onExit}>Daftar bank</button></section>
   if (props.packId) return <BankEditor {...props} initial={initial} />
   return <section className="studio-panel qb-panel">
     <div className="studio-panel-heading"><div><h2>Bank Soal Lomba</h2></div><div className="am-actions">{templateButton}<button className="studio-button studio-button-primary" onClick={() => props.onOpen('new')}>Impor Excel / buat bank</button></div></div>
+    <div className="studio-archive-tabs" role="group" aria-label="Daftar bank soal">
+      <button type="button" className="studio-button" aria-pressed={!archived} onClick={() => { if (archived) { setLoading(true); setArchived(false) } }}>Bank aktif</button>
+      <button type="button" className="studio-button" aria-pressed={archived} onClick={() => { if (!archived) { setLoading(true); setArchived(true) } }}>Arsip</button>
+    </div>
     <details className="studio-inline-help"><summary>Format impor</summary><p>Gunakan template Excel untuk hingga 500 soal. Konversi soal Word/PDF ke template, lalu periksa kunci sebelum mengimpor.</p></details>
-    <ul className="studio-pack-list">{banks.map(bank => <li className="studio-pack-card" key={bank.id}><div><span className="studio-status">{bank.published_version ? `Versi ${bank.published_version} terbit` : 'Draf'}</span><h3>{bank.title}</h3><p>{bank.questions_count} soal · {bank.subject}</p></div><div className="am-actions"><button className="studio-button" onClick={() => props.onOpen(bank.id)}>Edit bank</button><a className="studio-button" href={tournamentReportPath(undefined, bank.id)}>Riwayat & laporan</a>{bank.published_version && <a className="studio-button" href={`/?game=live-tournament&host=1&bank=${bank.id}`}>Mainkan live</a>}</div></li>)}</ul>
-    {!banks.length && <p>Belum ada bank soal. Unduh template dan mulai dari file Excel.</p>}
+    <ul className="studio-pack-list">{banks.map(bank => <li className="studio-pack-card" key={bank.id}>
+      <div><span className="studio-status">{archived ? 'Arsip' : bank.published_version ? `Versi ${bank.published_version} terbit` : 'Draf'}</span><h3>{bank.title}</h3><p>{bank.questions_count} soal · {bank.subject}</p></div>
+      <div className="am-actions">
+        {!archived && <button className="studio-button" onClick={() => props.onOpen(bank.id)}>Edit bank</button>}
+        <a className="studio-button" href={tournamentReportPath(undefined, bank.id)}>Riwayat & laporan</a>
+        {!archived && bank.published_version && <a className="studio-button" href={`/?game=live-tournament&host=1&bank=${bank.id}`}>Mainkan live</a>}
+        <StudioArchiveActions title={bank.title} archived={archived}
+          archiveMessage="akan disembunyikan dari daftar bank aktif. Riwayat sesi yang sudah dibuat tetap tersedia."
+          deleteMessage="beserta soal dan versi banknya akan dihapus permanen."
+          onArchive={value => competitionApi.setBankArchive(bank.id, value)}
+          onDelete={() => competitionApi.deleteBank(bank.id)}
+          onChanged={() => setBanks(current => current.filter(item => item.id !== bank.id))} />
+      </div>
+    </li>)}</ul>
+    {!banks.length && <p>{archived ? 'Belum ada bank soal di arsip.' : 'Belum ada bank soal. Unduh template dan mulai dari file Excel.'}</p>}
   </section>
 }
 

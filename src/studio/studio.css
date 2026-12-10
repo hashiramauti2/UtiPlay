@@ -909,3 +909,26 @@
   .studio-sticky-actions > .studio-button-primary { flex-basis: 100%; }
   .studio-builder-row { padding: 9px; }
 }
+
+.studio-archive-actions,
+.studio-archive-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  align-items: center;
+}
+
+.studio-archive-tabs {
+  margin-block: .75rem;
+}
+
+.studio-archive-actions .studio-error {
+  flex-basis: 100%;
+  max-width: 24rem;
+  margin: 0;
+}
+
+.studio-archive-tabs [aria-pressed="true"] {
+  color: #8cecf2;
+  border-color: #4c9ba9;
+}

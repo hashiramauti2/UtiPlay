@@ -11,6 +11,7 @@ import { ArcadeCoverArt } from '../games/arcade/ArcadeCoverArt'
 import { ArcadeBankFields } from './ArcadeBankFields'
 import { ArcadeAccessFields, ArcadeVisibilityField } from './ArcadeAccessFields'
 import { ArcadeCoverEditor } from './ArcadeCoverEditor'
+import { StudioArchiveActions } from './StudioArchiveActions'
 import { ArcadeFlowFields } from './ArcadeFlowFields'
 import { ArcadeQuestionWorkspace } from './ArcadeQuestionWorkspace'
 import { arcadeBankTotal, studioPackOf, type ArcadeDraft, type ArcadeQuestionDraft } from './arcade-draft'
@@ -29,7 +30,7 @@ type Props = {
   step: ArcadeEditorStep; onStep: (step: ArcadeEditorStep) => void
   selectedId: string; onSelect: (id: string) => void
   update: (id: string, values: Partial<ArcadeQuestionDraft>) => void
-  move: (index: number, delta: number) => void; remove: (id: string) => Promise<void>
+  move: (index: number, delta: number) => void; archiveQuestion: (id: string) => void
   subject: string; onSubject: (subject: string) => void
   visibility: ArcadeVisibility; onVisibility: (visibility: ArcadeVisibility) => void
   attemptLimit: number | null; onAttemptLimit: (value: number | null) => void
@@ -47,6 +48,8 @@ type Props = {
 
 export function ArcadeEditorWorkspace(props: Props) {
   const { draft, onChange, step, onStep, onSelect } = props
+  const [showQuestionArchive, setShowQuestionArchive] = useState(false)
+  const archivedQuestions = draft.archived_questions ?? []
   const [unlockHint, setUnlockHint] = useState(false)
   const [infoDialog, setInfoDialog] = useState<'flow' | 'access' | 'cover' | null>(null)
   const bankQuotas = draft.question_banks
@@ -157,12 +160,32 @@ export function ArcadeEditorWorkspace(props: Props) {
         </div>
         <p className="arcade-info-footnote"><Icon name="help" />Perubahan tersimpan saat kamu menekan <strong>Simpan</strong>.</p>
       </div>}
+      {step === 'questions' && <div className="studio-archive-tabs">
+        <button type="button" className="studio-button" aria-haspopup="dialog" disabled={props.busy} onClick={() => setShowQuestionArchive(true)}>Arsip soal ({archivedQuestions.length})</button>
+      </div>}
+      {step === 'questions' && showQuestionArchive && <GameDialog title="Arsip soal Arcade" onClose={() => setShowQuestionArchive(false)}>
+        <p>Simpan paket setelah memulihkan atau menghapus soal.</p>
+        {!archivedQuestions.length && <p>Belum ada soal di arsip.</p>}
+        <ul className="studio-pack-list">{archivedQuestions.map(question => <li className="studio-pack-card" key={question.id}>
+          <div><h3>{question.title || 'Soal tanpa judul'}</h3><p>{question.prompt || QUESTION_LABELS[question.type]}</p></div>
+          <StudioArchiveActions title={question.title || 'Soal tanpa judul'} archived disabled={props.busy}
+            deleteMessage="akan dihapus dari arsip setelah paket disimpan."
+            onArchive={async () => {
+              if (bankQuotas) throw new Error('Pilih sumber soal manual sebelum memulihkan soal ini.')
+              if (isAssessment && question.type !== 'multiple-choice' && question.type !== 'true-false') throw new Error('Jenis soal ini tidak didukung dalam mode Asesmen.')
+              if (draft.questions.length >= 50) throw new Error('Maksimal 50 soal aktif dalam satu paket.')
+              onChange({ ...draft, questions: [...draft.questions, question], archived_questions: archivedQuestions.filter(item => item.id !== question.id) })
+              onSelect(question.id)
+            }}
+            onDelete={async () => onChange({ ...draft, archived_questions: archivedQuestions.filter(item => item.id !== question.id) })} />
+        </li>)}</ul>
+      </GameDialog>}
       {step === 'questions' && (bankQuotas
         ? <section className="arcade-editor-card">
             <h3>Soal dari Bank Soal</h3>
             <ArcadeBankFields quotas={bankQuotas} onChange={question_banks => onChange({ ...draft, question_banks })} />
           </section>
-        : <ArcadeQuestionWorkspace draft={draft} onChange={onChange} selectedId={props.selectedId} onSelect={onSelect} update={props.update} move={props.move} remove={props.remove} busy={props.busy} onAudioBusy={props.onAudioBusy} onPreview={props.onPreview} onPhonePreview={props.onPhonePreview} />
+        : <ArcadeQuestionWorkspace draft={draft} onChange={onChange} selectedId={props.selectedId} onSelect={onSelect} update={props.update} move={props.move} archiveQuestion={props.archiveQuestion} busy={props.busy} onAudioBusy={props.onAudioBusy} onPreview={props.onPreview} onPhonePreview={props.onPhonePreview} />
       )}
       {step === 'review' && <div className="arcade-review-layout">
         <section className="arcade-editor-card arcade-review-summary"><div className="arcade-review-cover"><ArcadeCoverArt cover={draft.cover ?? { preset: 'controller' }} /></div><h3>{draft.title || 'Paket tanpa nama'}</h3><p>{draft.description || 'Belum ada deskripsi.'}</p><dl><div><dt>Mata pelajaran</dt><dd>{props.subject || 'Belum diisi'}</dd></div><div><dt>Isi tantangan</dt><dd>{questionCount} soal · {bankQuotas ? bankQuotas.length + ' Bank Soal' : new Set(draft.questions.map(item => item.type)).size + ' jenis game'}</dd></div><div><dt>Mode permainan</dt><dd>{FLOW_LABELS[draft.flow?.mode ?? 'learn']}{draft.flow?.shuffleQuestions ? ' · Urutan soal acak' : ''}</dd></div><div><dt>Akses tantangan</dt><dd>{isAssessment ? 'Khusus kelas peserta Asesmen' : ARCADE_VISIBILITY_LABELS[props.visibility]}{props.isLocked ? ' · Dikunci sementara' : ''}</dd></div>{isAssessment && <><div><dt>Kelas peserta</dt><dd>{assessment ? assessment.classrooms.map(classroom => classroom.name).join(', ') || 'Belum dipilih' : 'Belum diatur'}</dd></div><div><dt>Nilai ketuntasan</dt><dd>{assessment ? assessment.passing_score : '—'}</dd></div><div><dt>Pembahasan</dt><dd>{assessment ? (assessment.review === 'after_attempt' ? 'Setelah setiap percobaan' : 'Setelah semua jendela tutup') : '—'}</dd></div></>}<div><dt>Batas percobaan</dt><dd>{props.attemptLimit != null ? `Maksimal ${props.attemptLimit}× per ${isAssessment ? 'siswa' : 'akun'}` : 'Tidak dibatasi'}</dd></div><div><dt>Jadwal pengerjaan</dt><dd>{scheduleSummary}</dd></div></dl><button type="button" className="studio-button" onClick={() => changeStep('information')}>Edit informasi game</button></section>
