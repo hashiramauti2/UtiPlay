@@ -38,6 +38,7 @@ export function ArcadeOnline({ runId, onLobby, onStart, onHistory, onPlayingChan
   const session = snapshot?.assessment_session
   const sessionBlocked = !!session && session.status !== 'owned'
   const fullscreen = useGameFullscreen(true)
+  const assessmentFullscreen = fullscreen.supported ? fullscreen : undefined
   const { confirm } = useUi()
   useReportArcadeProgress(sessionBlocked ? undefined : onProgressChange, snapshot && {
     phase: snapshot.phase, title: snapshot.title, mode: snapshot.flow?.mode, index: snapshot.index,
@@ -176,15 +177,16 @@ export function ArcadeOnline({ runId, onLobby, onStart, onHistory, onPlayingChan
     if (previous && current.charges > previous.charges) { audio.controls.playStreak(); fireArcadeConfetti('streak') }
     else if (previous && current.used > previous.used) audio.controls.playPowerUp()
   }, [snapshot, audio.controls])
+  const canSendAssessmentCommand = () => !document.hidden && (!assessmentFullscreen || Boolean(document.fullscreenElement))
   const send = async (input: Pending) => {
     if (inFlight.current) return
     const assessmentCommand = input.run.flow?.mode === 'assessment'
-    if (assessmentCommand && (!document.fullscreenElement || document.hidden)) return
+    if (assessmentCommand && !canSendAssessmentCommand()) return
     inFlight.current = true; setBusy(true); setPending(input); pendingRef.current = input; setError('')
     setOtherAssessment(null)
     try {
       const key = assessmentCommand ? await assessmentTabKey() : undefined
-      if (!active.current || (assessmentCommand && (!document.fullscreenElement || document.hidden))) return
+      if (!active.current || (assessmentCommand && !canSendAssessmentCommand())) return
       const next = await arcadeApi.command(input.run, input.action, input.id, input.command, key)
       if (!active.current) return
       apply(next); setPending(null); pendingRef.current = null
@@ -238,7 +240,7 @@ export function ArcadeOnline({ runId, onLobby, onStart, onHistory, onPlayingChan
       confirmLabel: 'Lepaskan sesi',
     })) return
     if (inFlight.current || pendingRef.current) return
-    if (action === 'claim' && !await fullscreen.enter()) return
+    if (action === 'claim' && assessmentFullscreen && !await assessmentFullscreen.enter()) return
     if (inFlight.current || pendingRef.current) return
     inFlight.current = true; setBusy(true); setError('')
     try {
@@ -318,7 +320,7 @@ export function ArcadeOnline({ runId, onLobby, onStart, onHistory, onPlayingChan
     : pending
       ? 'Pastikan internet atau tethering aktif, lalu ketuk tombol di bawah. Tindakan akan dikirim ulang otomatis saat koneksi kembali.'
       : 'Pastikan internet atau tethering aktif, lalu ketuk tombol di bawah untuk menyambungkan ulang.'
-  if (isAssessment && snapshot && (snapshot.phase === 'playing' || snapshot.phase === 'round-result') && (sessionBlocked || !fullscreen.active)) {
+  if (isAssessment && snapshot && (snapshot.phase === 'playing' || snapshot.phase === 'round-result') && (sessionBlocked || (assessmentFullscreen && !assessmentFullscreen.active))) {
     const waiting = session?.status === 'locked'
     const retrySeconds = waiting ? Math.max(0, Math.ceil((session.retry_after_ms - elapsed) / 1000)) : 0
     return <ArcadeStage onBack={onLobby} hideFullscreen backLabel="Kembali ke lobby" label="Akses pengerjaan Asesmen">
@@ -478,7 +480,7 @@ export function ArcadeOnline({ runId, onLobby, onStart, onHistory, onPlayingChan
       {stageError}
     </section>}
     {snapshot?.phase === 'ready' && snapshot.flow?.mode === 'sprint' && sprintReady && !busy && !pending && <ArcadeSprintReady seconds={snapshot.flow.seconds} accuracyScoring={snapshot.ruleset === ACCURACY_RULESET} onCancel={() => setSprintReady(false)} onStart={() => { setSprintReady(false); command('start') }} />}
-    {assessmentCover && canStartAssessment && assessmentReadyOpen && <ArcadeAssessmentReady snapshot={assessmentCover} busy={busy || !!pending} fullscreen={fullscreen} onCancel={() => { setAssessmentReadyOpen(false); if (fullscreen.active) void fullscreen.exit() }} onStart={() => { setAssessmentReadyOpen(false); command('start') }} />}
+    {assessmentCover && canStartAssessment && assessmentReadyOpen && <ArcadeAssessmentReady snapshot={assessmentCover} busy={busy || !!pending} fullscreen={assessmentFullscreen} onCancel={() => { setAssessmentReadyOpen(false); if (fullscreen.active) void fullscreen.exit() }} onStart={() => { setAssessmentReadyOpen(false); command('start') }} />}
     {popup === 'ranking' && rankingPack && <GameDialog title={isAssessment ? 'Papan Rekor' : 'Leaderboard'} onClose={() => setPopup(null)}><ArcadeLeaderboard state={ranking} title={rankingPack.title} /></GameDialog>}
     {popup === 'details' && snapshot && run && (snapshot.phase === 'finished' || snapshot.phase === 'expired' || snapshot.phase === 'abandoned') && (!isAssessment || assessment?.review_available) && <GameDialog title="Pembahasan putaran" onClose={() => setPopup(null)}>{snapshot.review?.length ? <ArcadeReview questions={snapshot.review} results={snapshot.results} /> : null}{powerUpsEnabled && <p className="am-result-power">{run.powerUpsUsed} power-up dipakai · {run.charges} charge tersisa</p>}{!snapshot.review?.length && <ol className="am-round-list" aria-label="Hasil setiap soal">{snapshot.results.map((result, index) => <li key={result.questionId}><span className="am-number">{index + 1}</span><div><strong>{result.title}</strong><p>{QUESTION_LABELS[result.questionType]} · {result.found}/{result.total} tuntas{result.powerUpsUsed ? ` · ${result.powerUpsUsed} bantuan` : ''}</p></div><strong>+{result.score}</strong></li>)}</ol>}</GameDialog>}
     {popup === 'info' && q && <GameDialog title="Cara main" onClose={() => setPopup(null)}><p>{instructions(q, snapshot?.flow, snapshot?.ruleset === ACCURACY_RULESET)}</p><p>Waktu tetap berjalan saat meninggalkan tab. Kamu bisa melanjutkan putaran tersimpan setelah memuat ulang.</p>{isAssessment && <p>Nilai percobaan adalah 100 × jumlah benar ÷ jumlah soal terbit. Nilai akhir adalah rata-rata semua percobaan sah.</p>}</GameDialog>}

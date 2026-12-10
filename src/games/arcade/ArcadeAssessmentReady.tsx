@@ -80,7 +80,9 @@ export function ArcadeAssessmentReady({ snapshot, busy, onStart, onCancel, previ
           </>
         )}
         <p className="am-assessment-note"><Icon name="clock" />Waktu hanya menentukan posisi di Papan Rekor. Bonus waktu, petunjuk, dan power-up tidak aktif.</p>
-        {fullscreen && <p className="am-assessment-note"><Icon name="fullscreen" />Soal dibuka dalam layar penuh. Jika keluar, aktifkan kembali untuk melanjutkan. Timer tetap berjalan selama pengerjaan.</p>}
+        {!preview && <p className="am-assessment-note"><Icon name="fullscreen" />{fullscreen
+          ? 'Soal dibuka dalam layar penuh. Jika keluar, aktifkan kembali untuk melanjutkan. Timer tetap berjalan selama pengerjaan.'
+          : 'Browser ini belum mendukung layar penuh. Kamu tetap bisa mengerjakan di tab ini. Timer tetap berjalan jika kamu meninggalkan tab.'}</p>}
       </div>
       {fullscreen?.error && <p role="alert">{fullscreen.error}</p>}
       {count !== null && <p className="am-assessment-countdown" role="status" aria-live="assertive">Mulai dalam <strong>{count}</strong>…</p>}

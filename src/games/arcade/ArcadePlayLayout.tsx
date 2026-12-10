@@ -37,6 +37,7 @@ export function ArcadePlayLayout({ run, now, remaining, score, index, count, com
   const inline = usePhoneLayout()
   const audio = useArcadeAudio()
   const fullscreen = useGameFullscreen()
+  const showFullscreen = !assessment || fullscreen.supported
   const { confirm } = useUi()
   const q = run.pack.questions[run.index]
   const paused = run.phase === 'paused'
@@ -58,7 +59,7 @@ export function ArcadePlayLayout({ run, now, remaining, score, index, count, com
       <Brand variant={multipleChoice ? 'landscape' : 'mark'} className="ap-brand" linked={false} />
       <div className="ap-heading"><span>{modeLabel ?? (run.pack.flow ? FLOW_LABELS[run.pack.flow.mode] : competitive ? 'Kejar Rekor' : 'Latihan Arcade')}{!multipleChoice && ` · ${index + 1}/${count}`}</span><h1 ref={heading} tabIndex={-1} className={multipleChoice ? 'ws-sr-only' : undefined}>{q.title}</h1></div>
       {multipleChoice && <><span className="mc-round">{index + 1} / {count}</span><strong className="ap-score mc-score"><Icon name="trophy" />{score.toLocaleString('id-ID')}<span>{assessment ? '/100' : ' poin'}</span></strong></>}
-      <button type="button" className="ws-icon-button ap-fullscreen" aria-label={fullscreen.active ? 'Keluar layar penuh' : 'Layar penuh'} aria-pressed={fullscreen.active} disabled={fullscreen.pending} onClick={() => { void fullscreen.toggle() }}><Icon name={fullscreen.active ? 'minimize' : 'fullscreen'} /></button>
+      {showFullscreen && <button type="button" className="ws-icon-button ap-fullscreen" aria-label={fullscreen.active ? 'Keluar layar penuh' : 'Layar penuh'} aria-pressed={fullscreen.active} disabled={fullscreen.pending} onClick={() => { void fullscreen.toggle() }}><Icon name={fullscreen.active ? 'minimize' : 'fullscreen'} /></button>}
       <button type="button" className="ws-icon-button" aria-label="Menu dan cara main" onClick={() => { if (!competitive && !paused && !result) onPause?.(); setMenuAt({ question: q.id, result: isResult }) }}><Icon name="help" /></button>
     </header>
     <div className="ap-hud">
@@ -89,7 +90,7 @@ export function ArcadePlayLayout({ run, now, remaining, score, index, count, com
       <p>{feedback}</p>
       <p>{result && run.autoAdvanceAt != null ? 'Soal berikutnya berjalan otomatis. Waktu tetap berjalan.' : result && run.pack.flow && run.pack.flow.mode !== 'learn' ? run.deadline != null ? 'Timer tetap berjalan. Lanjut otomatis.' : 'Babak selesai. Mulai babak berikutnya saat siap.' : result ? 'Soal selesai. Waktu soal berikutnya dimulai setelah menekan lanjut.' : competitive ? `Waktu tetap berjalan · ${formatTime(Math.ceil(remaining / 1000) * 1000)} tersisa.` : 'Latihan dijeda saat membuka menu. Tutup menu, lalu lanjut bermain.'}</p>
       {assessment ? <p>Waktu hanya menentukan posisi di Papan Rekor. Bonus waktu, petunjuk, dan power-up tidak aktif. Pembahasan mengikuti kebijakan guru.</p> : <>{run.pack.flow && run.pack.flow.mode !== 'learn' && <p>Setiap 3 soal tuntas beruntun memberi +{run.pack.flow.bonusSeconds} detik, maksimal +{run.pack.flow.bonusCapSeconds} detik satu putaran. Pembahasan dibuka setelah putaran selesai.</p>}{powerEnabled ? <p>3 soal tuntas berturut-turut = 1 charge. Maksimal 3. Bantuan menghabiskan 1 charge. Petunjuk Cari Kata menandai huruf awal; intip Memory membuka kartu sebentar; Matching menghubungkan satu pasangan; 50:50 menyisakan dua pilihan.</p> : <p>Aturan versi ini belum memakai power-up.</p>}</>}
-      <div className="am-actions"><button type="button" className="ui-button" disabled={audio.unavailable} aria-pressed={!audio.muted} onClick={audio.toggle}><Icon name={audio.muted ? 'volumeOff' : 'volume'} />{audio.unavailable ? 'Suara tidak tersedia' : audio.muted ? 'Suara mati' : 'Suara aktif'}</button><button type="button" className="ui-button" disabled={fullscreen.pending} onClick={() => { void fullscreen.toggle() }}><Icon name="fullscreen" />{fullscreen.active ? 'Keluar layar penuh' : 'Layar penuh'}</button></div>
+      <div className="am-actions"><button type="button" className="ui-button" disabled={audio.unavailable} aria-pressed={!audio.muted} onClick={audio.toggle}><Icon name={audio.muted ? 'volumeOff' : 'volume'} />{audio.unavailable ? 'Suara tidak tersedia' : audio.muted ? 'Suara mati' : 'Suara aktif'}</button>{showFullscreen && <button type="button" className="ui-button" disabled={fullscreen.pending} onClick={() => { void fullscreen.toggle() }}><Icon name="fullscreen" />{fullscreen.active ? 'Keluar layar penuh' : 'Layar penuh'}</button>}</div>
       {onReleaseAssessment && <button type="button" className="ui-button" disabled={blocked} onClick={onReleaseAssessment}>Lepaskan sesi perangkat ini</button>}
     </GameDialog>}
   </GameViewport>

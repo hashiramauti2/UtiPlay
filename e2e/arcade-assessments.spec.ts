@@ -410,6 +410,28 @@ test('Assessment pre-start dialog explains the average and only starts after the
   expect(actions).toEqual(['start'])
 })
 
+test('Assessment starts and sends answers when the browser has no fullscreen API', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.addInitScript(() => {
+    Object.defineProperty(document, 'fullscreenEnabled', { value: false })
+    Object.defineProperty(Element.prototype, 'requestFullscreen', { value: undefined })
+  })
+  const actions = await setupRun(page)
+  await page.clock.install()
+  await page.goto('/?game=arcade&run=assessment-ready-run')
+  await page.getByRole('button', { name: 'Mainkan', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: 'Siap mulai Asesmen?' })
+  await expect(dialog).toContainText('Browser ini belum mendukung layar penuh. Kamu tetap bisa mengerjakan di tab ini.')
+  await dialog.getByRole('button', { name: 'Mulai percobaan 1', exact: true }).click()
+  await expect(dialog.getByRole('status')).toContainText('Mulai dalam')
+  await page.clock.runFor(3000)
+  await page.getByRole('button', { name: 'A: 28 Oktober', exact: true }).click()
+  await expect.poll(() => actions).toEqual(['start', 'challenge'])
+  await page.getByRole('button', { name: 'Menu dan cara main' }).click()
+  await expect(page.getByRole('dialog', { name: 'Menu dan cara main' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Layar penuh', exact: true })).toHaveCount(0)
+})
+
 test('Assessment cover opens the package record board before starting', async ({ page }) => {
   const actions = await setupRun(page)
   await page.route(`**/catalog/${packId}`, route => route.fulfill({ json: { data: summary } }))
@@ -442,7 +464,7 @@ test('Assessment cover opens the package record board before starting', async ({
   expect(actions).toEqual([])
 })
 
-test('Assessment retains its session on refresh, hides questions out of fullscreen, and isolates duplicate tabs', async ({ page, context }) => {
+test('Assessment retains its session on refresh, hides questions out of fullscreen, and allows transfer to a browser without fullscreen', async ({ page, context }) => {
   test.setTimeout(60_000)
   const url = '/?game=arcade&run=assessment-ready-run'
   const path = API + '/api/v1/utiplay/arcade/runs/assessment-ready-run'
@@ -485,7 +507,10 @@ test('Assessment retains its session on refresh, hides questions out of fullscre
   expect(await page.evaluate(() => sessionStorage.getItem('utiplay:assessment-tab'))).toBe(keyBeforeReload)
 
   const duplicate = await context.newPage()
-  await duplicate.addInitScript(key => sessionStorage.setItem('utiplay:assessment-tab', key), keyBeforeReload)
+  await duplicate.addInitScript(key => {
+    sessionStorage.setItem('utiplay:assessment-tab', key)
+    Object.defineProperty(document, 'fullscreenEnabled', { value: false })
+  }, keyBeforeReload)
   await setupSession(duplicate)
   await duplicate.goto(url)
   await expect(duplicate.getByRole('heading', { name: 'Asesmen sedang dikerjakan di sesi lain' })).toBeVisible()
