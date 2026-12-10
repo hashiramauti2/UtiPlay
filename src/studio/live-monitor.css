@@ -179,6 +179,13 @@ button.live-monitor-stat.is-selected { border-color: #63f6ff; box-shadow: 0 0 0 
 .live-monitor-question-progress progress::-webkit-progress-value { background: linear-gradient(90deg, #17bbda, #5af9d4); border-radius: 999px; }
 .live-monitor-question-progress progress::-moz-progress-bar { background: linear-gradient(90deg, #17bbda, #5af9d4); border-radius: 999px; }
 .live-monitor-question-progress small { color: #d8ecff; font-variant-numeric: tabular-nums; }
+.live-monitor-session-score { display: flex; align-items: baseline; flex-wrap: wrap; gap: 3px 8px; margin-top: 6px; font-size: .74rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.live-monitor-session-score > span { padding: 1px 8px; border: 1px solid #234a6c; border-radius: 999px; background: #08182b; color: #a9c2dd; }
+.live-monitor-session-score .is-score { color: #ffe9a6; border-color: #ffdd8c44; background: #3a2f1444; }
+.live-monitor-session-score .is-score strong { color: #ffefa8; font-size: .86rem; }
+.live-monitor-session-score .is-correct { color: #7fffc8; border-color: #7fffc844; background: #0d332844; }
+.live-monitor-session-score .is-incorrect { color: #ff9a9a; border-color: #ff9a9a44; background: #3c161644; }
+.live-monitor-session-score .is-timeout { color: #ffdd8c; border-color: #ffdd8c44; background: #3a2f1444; }
 .live-monitor-session-latency strong { display: block; font-size: 1rem; font-variant-numeric: tabular-nums; }
 .live-monitor-session-latency.is-good strong { color: #7fffc8; }
 .live-monitor-session-latency.is-slow strong { color: #ffdd8c; }

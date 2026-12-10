@@ -75,6 +75,7 @@ test('Solo Arcade groups browser sessions by account and keeps their connection 
       { ...base, id: 'playing', mode: 'run', context: 'Sesi permainan', idle_ms: 4000, progress: {
         phase: 'playing', pack_title: 'Remedial Informatika', question_number: 8, question_total: 30, settled: 7,
         question_title: 'Jaringan komputer', question_type: 'multiple-choice',
+        score: 640, correct: 6, incorrect: 1, timed_out: 0,
       } },
       { ...base, id: 'stale', mode: 'history', context: 'Riwayat', status: 'disconnected', idle_ms: 70000 },
       { ...base, id: 'namesake', user_public_id: 'student-2', status: 'disconnected', idle_ms: 75000 },
@@ -89,6 +90,9 @@ test('Solo Arcade groups browser sessions by account and keeps their connection 
   await expect(page.getByText('2 dari 2 akun')).toBeVisible()
   const player = rows.filter({ hasText: 'Remedial Informatika' })
   await expect(player.getByRole('progressbar')).toHaveAttribute('value', '7')
+  await expect(player.getByText('Nilai 640')).toBeVisible()
+  await expect(player.getByText('6 benar')).toBeVisible()
+  await expect(player.getByText('1 salah')).toBeVisible()
   await expect(player.getByText('Arcade · Riwayat')).toBeHidden()
   await player.getByText('2 sesi lain').click()
   await expect(player.getByText('Arcade · Riwayat')).toBeVisible()

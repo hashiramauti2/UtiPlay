@@ -13,6 +13,10 @@ export type ArcadeActivityProgress = {
   question_title: string | null
   question_type: QuestionType | null
   settled: number
+  score?: number | null
+  correct?: number | null
+  incorrect?: number | null
+  timed_out?: number | null
 }
 
 export type ActivityFailure = {

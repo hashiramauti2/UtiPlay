@@ -166,9 +166,13 @@ export function useReportArcadeProgress(report: ArcadeProgressReporter | undefin
   index: number
   count: number
   settled: number
+  score: number
+  correct: number
+  incorrect: number
+  timedOut: number
   question: ArcadeQuestion | undefined
 } | null) {
-  const { phase, title: packTitle, mode, index = 0, count = 0, settled = 0, question } = run ?? {}
+  const { phase, title: packTitle, mode, index = 0, count = 0, settled = 0, score = 0, correct = 0, incorrect = 0, timedOut = 0, question } = run ?? {}
   const inRound = phase === 'playing' || phase === 'paused' || phase === 'round-result'
   const title = inRound ? question?.title : undefined
   const type = inRound ? question?.type : undefined
@@ -184,8 +188,12 @@ export function useReportArcadeProgress(report: ArcadeProgressReporter | undefin
       question_title: title ? [...title].slice(0, 160).join('') : null,
       question_type: type ?? null,
       settled,
+      score,
+      correct,
+      incorrect,
+      timed_out: timedOut,
     })
-  }, [report, phase, packTitle, mode, inRound, index, count, title, type, settled])
+  }, [report, phase, packTitle, mode, inRound, index, count, title, type, settled, score, correct, incorrect, timedOut])
 
   useEffect(() => () => report?.(null), [report])
 }

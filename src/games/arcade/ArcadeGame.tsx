@@ -266,15 +266,19 @@ function ArcadeSession({ pack: inputPack, onExit, onBack, onBackGuard, onReplay,
   const resume = useCallback(() => dispatch({ type: 'resume', now: Date.now() }), [])
   const approveNavigation = usePracticeNavigation(!onExit && (active || run.phase === 'round-result'), run.phase === 'playing', pause, resume)
   const question = run.pack.questions[run.index]
-  useReportArcadeProgress(onProgressChange, {
-    phase: run.phase, title: pack.title, mode: pack.flow?.mode, index: run.index,
-    count: pack.questions.length, settled: run.results.length, question,
-  })
   const remainingMs = remainingTime(run, now)
   const totalScore = run.results.reduce((total, result) => total + result.score, 0)
+  const correctCount = run.results.filter((item) => item.status === 'complete').length
+  const incorrectCount = run.results.filter((item) => item.status === 'incorrect').length
+  const timedOutCount = run.results.filter((item) => item.status === 'timeout').length
+  useReportArcadeProgress(onProgressChange, {
+    phase: run.phase, title: pack.title, mode: pack.flow?.mode, index: run.index,
+    count: pack.questions.length, settled: run.results.length, score: totalScore,
+    correct: correctCount, incorrect: incorrectCount, timedOut: timedOutCount, question,
+  })
   const [assessmentAttemptNumber] = useState(() => previewAttempts.length + 1)
   const assessmentTotal = pack.questions.length
-  const assessmentCorrect = run.results.filter((item) => item.status === 'complete').length
+  const assessmentCorrect = correctCount
   const assessmentScore = assessmentTotal > 0 ? Math.round((100 * assessmentCorrect) / assessmentTotal) : 0
   const reportedAssessmentAttempt = useRef(false)
   const exitLabel = onExit ? 'Kembali ke editor' : 'Kembali ke Arcade'

@@ -115,6 +115,12 @@ function SessionProgress({ person }: { person: ActivitySession }) {
       <progress aria-label={'Progres soal ' + nameOf(person)} aria-valuetext={progressLabel} max={progress.question_total} value={progress.settled} />
       <small aria-hidden="true">{progressLabel}</small>
     </div>}
+    {progress.score != null && <div className="live-monitor-session-score">
+      <span className="is-score">Nilai <strong>{progress.score}</strong></span>
+      <span className="is-correct">{progress.correct ?? 0} benar</span>
+      <span className="is-incorrect">{progress.incorrect ?? 0} salah</span>
+      {(progress.timed_out ?? 0) > 0 && <span className="is-timeout">{progress.timed_out} waktu habis</span>}
+    </div>}
   </div>
 }
 

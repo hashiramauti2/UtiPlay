@@ -43,6 +43,10 @@ export function ArcadeOnline({ runId, onLobby, onStart, onHistory, onPlayingChan
   useReportArcadeProgress(sessionBlocked ? undefined : onProgressChange, snapshot && {
     phase: snapshot.phase, title: snapshot.title, mode: snapshot.flow?.mode, index: snapshot.index,
     count: snapshot.count, settled: snapshot.results.length, question: snapshot.question,
+    score: snapshot.score ?? 0,
+    correct: snapshot.results.filter((result) => result.status === 'complete').length,
+    incorrect: snapshot.results.filter((result) => result.status === 'incorrect').length,
+    timedOut: snapshot.results.filter((result) => result.status === 'timeout').length,
   })
   const playing = snapshot?.phase === 'playing' && !sessionBlocked
   useLayoutEffect(() => {
