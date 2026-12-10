@@ -14,7 +14,7 @@ import { previewAverage, type AssessmentPreviewAttempt } from './assessment-prev
 import { AnswerReview, ArcadeReview } from './ArcadeReview'
 import { GameDialog } from '../shared/GameDialog'
 import { sharedArcadeTime, FLOW_LABELS } from './engine'
-import { ArcadeOnline } from './ArcadeOnline'
+import { ArcadeOnline, type ArcadeReadyLaunch } from './ArcadeOnline'
 import { ArcadeHistory } from './ArcadeHistory'
 import { ArcadeTrainingTarget } from './ArcadeTrainingTarget'
 import { ArcadePlayLayout } from './ArcadePlayLayout'
@@ -96,7 +96,7 @@ function ArcadeFramePreview() {
   />
 }
 
-type ArcadePageRoute = { run: string | null; pack: string | null; practice: boolean; history?: boolean; review?: boolean; assessments?: boolean }
+type ArcadePageRoute = { run: string | null; pack: string | null; practice: boolean; history?: boolean; review?: boolean; assessments?: boolean; launch?: ArcadeReadyLaunch }
 type ArcadeBackGuard = () => Promise<boolean>
 
 const ARCADE_SHORT_PATH = /^\/a\/([a-z0-9]+)\/?$/i
@@ -192,14 +192,17 @@ function ArcadePage() {
     ) : route.history ? (
       <ArcadeHistory onBack={() => { void goBack() }} onOpen={(id, review) => navigate({ run: id, pack: null, practice: false, review })} />
     ) : route.run ? (
-      <ArcadeOnline key={route.run} runId={route.run} reviewRequested={route.review} onHistory={showHistory}
+      <ArcadeOnline key={route.run} runId={route.run} launch={route.launch} reviewRequested={route.review} onHistory={showHistory}
         onPlayingChange={setPlaying} onProgressChange={setProgress} onLobby={() => { void goBack(route.pack) }}
-        onStart={(id) => navigate({ ...route, run: id, review: false }, 'replace')} />
+        onStart={(id) => navigate({ ...route, run: id, launch: undefined, review: false }, 'replace')} />
     ) : (
       <ArcadeLobby selectedId={route.pack} onSelect={(id) => navigate({ run: null, pack: id, practice: false })}
         onBack={() => { void goBack() }} onHistory={showHistory}
         onAssessments={() => navigate({ run: null, pack: null, practice: false, assessments: true })}
-        onStart={(id) => navigate({ run: id, pack: route.pack, practice: false })}
+        onStart={(run, pack, ranking) => navigate({
+          run: run.id, pack: route.pack, practice: false,
+          launch: run.phase === 'ready' && run.flow?.mode !== 'assessment' ? { run, pack, ranking } : undefined,
+        })}
         onPractice={(sample) => navigate({ run: null, pack: null, practice: true }, 'push', sample)} />
     )}
   </main></div>

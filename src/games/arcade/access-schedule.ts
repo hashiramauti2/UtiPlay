@@ -1,4 +1,4 @@
-import type { ArcadePlayerAccess, ArcadeScheduleStatus } from '../../services/arcade-api'
+import type { ArcadeCatalogPack, ArcadePlayerAccess, ArcadeScheduleStatus } from '../../services/arcade-api'
 
 const scheduleFormatter = new Intl.DateTimeFormat('id-ID', {
   dateStyle: 'medium',
@@ -71,4 +71,28 @@ export function describeAccessQuota(access: Pick<ArcadePlayerAccess, 'max_attemp
   const extra = access.extra_attempts > 0 ? ` (+${access.extra_attempts} ekstra guru)` : ''
   const remaining = access.remaining_attempts ?? 0
   return `Sisa ${remaining} dari ${access.max_attempts}× kesempatan${extra}`
+}
+
+export function packIsLocked(pack: ArcadeCatalogPack): boolean {
+  const access = pack.my_access
+  return !!(access?.is_locked ?? pack.is_locked) ||
+    access?.student_blocked_reason === 'pack_locked' || access?.blocked_reason === 'pack_locked'
+}
+
+export function openingDate(pack: ArcadeCatalogPack): string | null {
+  return (pack.my_access?.schedule_status ?? pack.schedule_status) === 'scheduled'
+    ? pack.my_access?.opens_at ?? pack.opens_at ?? null
+    : null
+}
+
+export function blockedPackLabel(pack: ArcadeCatalogPack): string {
+  const access = pack.my_access
+  if (access?.is_owner_preview) return ''
+  if (packIsLocked(pack)) return 'Terkunci'
+  const scheduleStatus = access?.schedule_status ?? pack.schedule_status
+  if (scheduleStatus === 'scheduled') return 'Belum dibuka'
+  if (scheduleStatus === 'closed') return 'Waktu pengerjaan ditutup'
+  return access?.blocked_reason === 'attempt_limit_reached'
+    ? `Kesempatan habis (${access.used_attempts}/${access.max_attempts}×)`
+    : ''
 }

@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 import { arcadeApi, type ArcadeLeaderboard } from '../../services/arcade-api'
 
-export function useArcadeRanking(packId?: string, version?: number) {
-  const [state, setState] = useState<{ key: string; ranking: ArcadeLeaderboard | null; error: string }>({ key: '', ranking: null, error: '' })
-  const [attempt, setAttempt] = useState(0)
+export function useArcadeRanking(packId?: string, version?: number, initialRanking?: ArcadeLeaderboard | null) {
   const key = `${packId ?? ''}:${version ?? ''}`
+  const [state, setState] = useState<{ key: string; ranking: ArcadeLeaderboard | null; error: string }>(() => ({
+    key, ranking: initialRanking && initialRanking.version === version ? initialRanking : null, error: '',
+  }))
+  const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     if (!packId) return
     let active = true
