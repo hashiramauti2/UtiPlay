@@ -5,7 +5,7 @@ import { mockUi } from './fixtures/studio'
 
 const API = process.env.E2E_PLAY_API_BASE_URL || 'http://127.0.0.1:8010'
 
-test('Live Arena keeps the summary and room panel compact on mobile', async ({ page }) => {
+test('Live Arena shows a centered empty panel and keeps room details compact on mobile', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 720 })
   await mockUi(page)
 
@@ -20,11 +20,12 @@ test('Live Arena keeps the summary and room panel compact on mobile', async ({ p
     problem_count: 1, problems: [participant], participants: [participant], events: [],
   }
   await page.route(API + '/api/v1/utiplay/rooms/monitor**', async route => {
-    const filter = new URL(route.request().url()).searchParams.get('filter')
+    const requested = new URL(route.request().url()).searchParams.get('filter')
+    const filter = requested === 'recent' || requested === 'all' ? requested : 'active'
     const recent = filter === 'recent'
     const data: LiveRoomMonitor = {
       server_now: Date.now(),
-      filter: recent ? 'recent' : 'active',
+      filter,
       thresholds: { online_ms: 15_000, disconnected_ms: 60_000 },
       summary: { rooms: recent ? 1 : 0, total: recent ? 2 : 0, online: recent ? 1 : 0, idle: 0, disconnected: recent ? 1 : 0, unknown: 0 },
       health: { ok: true, query_ms: 3 },
@@ -36,17 +37,27 @@ test('Live Arena keeps the summary and room panel compact on mobile', async ({ p
 
   const summary = page.getByRole('region', { name: 'Ringkasan kelas' })
   const emptyPanel = page.getByRole('region', { name: 'Belum ada room yang dipantau' })
+  const openArena = emptyPanel.getByRole('link', { name: 'Buka Live Arena' })
   await expect(emptyPanel).toBeVisible()
   expect((await summary.boundingBox())?.height).toBeLessThan(64)
-  expect((await emptyPanel.boundingBox())?.height).toBeLessThan(140)
-  await expect(emptyPanel.getByRole('link', { name: 'Buka Live Arena' })).toHaveAttribute('href', '/?game=live-arena')
-  await page.setViewportSize({ width: 1280, height: 720 })
-  expect((await emptyPanel.boundingBox())?.height).toBeLessThan(96)
+  await expect(openArena).toHaveAttribute('href', '/?game=live-arena')
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 720 })
+    expect((await emptyPanel.boundingBox())?.height).toBeGreaterThan(250)
+    const button = (await openArena.boundingBox())!
+    expect(Math.abs(button.x + button.width / 2 - width / 2)).toBeLessThan(2)
+    await expect(openArena).toBeInViewport()
+  }
   await page.setViewportSize({ width: 390, height: 720 })
+
+  await page.getByRole('button', { name: '24 jam', exact: true }).click()
+  const emptyHistory = page.getByRole('region', { name: 'Belum ada room pada rentang ini' })
+  await expect(emptyHistory.getByText('Pilih rentang lain untuk melihat riwayat room.')).toBeVisible()
 
   await page.getByRole('button', { name: '1 jam', exact: true }).click()
   const card = page.getByRole('article').filter({ has: page.getByRole('heading', { name: room.title }) })
   await expect(card.getByText('1 peserta perlu dicek')).toBeVisible()
+  await expect(emptyHistory).toBeHidden()
   await expect(card.getByText('Siswa Uji')).toBeInViewport()
   await expect(card.getByRole('link', { name: 'Buka room' })).toHaveAttribute('href', '/?game=live-arena&room=arena-uji')
   const monitor = page.locator('.live-monitor')

@@ -229,12 +229,10 @@ export function LiveMonitorPage({ session }: { session: PlaySession }) {
       {error && <p className="live-monitor-banner is-error" role="alert">{error}</p>}
 
       {!data && !error && <p className="live-monitor-state" role="status">Memuat monitor kelas…</p>}
-      {data && data.rooms.length === 0 && <section className="live-monitor-arena-empty" aria-labelledby="live-monitor-arena-empty-title">
+      {data && data.rooms.length === 0 && <section className="live-monitor-empty" aria-labelledby="live-monitor-arena-empty-title">
         <Icon name="monitor" />
-        <div>
-          <h2 id="live-monitor-arena-empty-title">{filter === 'active' ? 'Belum ada room yang dipantau' : 'Belum ada room pada rentang ini'}</h2>
-          {filter === 'active' && <p>Mulai sesi dari layar guru. Room aktif akan muncul otomatis.</p>}
-        </div>
+        <h2 id="live-monitor-arena-empty-title">{filter === 'active' ? 'Belum ada room yang dipantau' : 'Belum ada room pada rentang ini'}</h2>
+        <p>{filter === 'active' ? 'Mulai sesi dari layar guru. Room aktif akan muncul otomatis di sini.' : 'Pilih rentang lain untuk melihat riwayat room.'}</p>
         <a className="ui-button ui-button-primary" href="/?game=live-arena"><Icon name="game" />Buka Live Arena</a>
       </section>}
 

@@ -77,15 +77,6 @@ button.live-monitor-stat.is-selected { border-color: #63f6ff; box-shadow: 0 0 0 
 .live-monitor-empty h2 { margin: 4px 0 0; font-size: clamp(1.2rem, 2vw, 1.6rem); }
 .live-monitor-empty p { max-width: 620px; margin: 0; color: #a9c2dd; line-height: 1.6; }
 
-.live-monitor-arena-empty {
-  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 6px 10px;
-  padding: 10px 12px; border: 1px dashed #2b5578; border-radius: 10px; background: #0a1a2ccc;
-}
-.live-monitor-arena-empty > .ui-icon { width: 24px; height: 24px; color: var(--monitor-cyan); }
-.live-monitor-arena-empty h2 { margin: 0; font-size: .95rem; font-weight: 900; }
-.live-monitor-arena-empty p { margin: 2px 0 0; color: #a9c2dd; font-size: .8rem; }
-.live-monitor-arena-empty .ui-button { min-height: 36px; padding: 5px 9px; border-radius: 7px; font-size: .8rem; }
-
 .live-monitor-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 8px; }
 
 .live-monitor-room {
@@ -290,8 +281,6 @@ button.live-monitor-stat.is-selected { border-color: #63f6ff; box-shadow: 0 0 0 
   .live-monitor-stat strong { font-size: 1.05rem; }
   .live-monitor-stat span { font-size: .65rem; }
   .live-monitor-arena-health { margin-left: 0; }
-  .live-monitor-arena-empty { grid-template-columns: auto minmax(0, 1fr); }
-  .live-monitor-arena-empty .ui-button { grid-column: 2; justify-self: start; }
   .live-monitor-grid { grid-template-columns: minmax(0, 1fr); }
   .live-monitor-tabs button { flex: 1; justify-content: center; }
   .live-monitor-filters { gap: 4px; }
