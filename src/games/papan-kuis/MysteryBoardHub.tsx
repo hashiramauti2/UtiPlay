@@ -471,7 +471,7 @@ export function MysteryBoardHub({
   }
 
   return (
-    <div className="pk-intro">
+    <div className={formMode !== 'closed' ? 'pk-intro pk-intro-session-setup' : 'pk-intro'}>
       {topTools}
 
       {formMode !== 'closed' ? (

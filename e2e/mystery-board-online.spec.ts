@@ -458,7 +458,27 @@ test('guru UtiClass memilih Bank Soal, menyusun kelompok bersih tanpa tercampur 
   await page.getByLabel('Nama sesi permainan').fill('8B · Latihan Aljabar Online')
   await expect(page.getByLabel('Pilih Bank Soal (khusus Pilihan Ganda)')).toContainText('Bank Privat Guru 8A')
 
+  const saveSession = page.getByRole('button', { name: 'Simpan Sesi' })
+  await page.getByLabel('Filter topik (opsional)').selectOption('Aljabar')
+  await expect(page.getByText('Stok Sulit per topik belum diketahui', { exact: false })).toBeVisible()
+  await expect(saveSession).toBeDisabled()
+  await page.getByLabel('Filter topik (opsional)').selectOption('')
+  await page.getByRole('button', { name: 'Papan', exact: true }).click()
+  await page.getByLabel('Bom/tim (Babak 1)').selectOption('2')
+  await expect(page.getByText('12 petak bom · 8 soal Sulit tersedia. Jika kurang, bom memakai soal Sedang, lalu Mudah.')).toBeVisible()
+  await expect(saveSession).toBeEnabled()
+  await page.getByLabel('Bom/tim (Babak 1)').selectOption('1')
+
+  const points = page.getByLabel('Poin dasar benar')
+  await points.fill('600')
+  await page.getByRole('button', { name: 'Tim', exact: true }).click()
+  await saveSession.click()
+  await expect(page.getByRole('alert')).toContainText('Poin dasar benar')
+  await expect(points).toBeFocused()
+  await points.fill('100')
+
   // Pilih kelas VIII A dulu lalu bagi acak siswa
+  await page.getByRole('button', { name: 'Tim', exact: true }).click()
   await page.getByLabel('Anggota dari Direktori Sekolah (Utiverse)').selectOption('cls-8a')
   await expect(page.getByText('6 siswa · 6 belum berkelompok')).toBeVisible()
   await page.getByRole('button', { name: 'Bagi acak sisa siswa' }).click()
@@ -472,7 +492,7 @@ test('guru UtiClass memilih Bank Soal, menyusun kelompok bersih tanpa tercampur 
   await page.getByRole('button', { name: 'Bagi acak sisa siswa' }).click()
   await expect(page.getByText('Gita Kelas 8B')).toBeVisible()
 
-  await page.getByRole('button', { name: 'Simpan Sesi' }).click()
+  await saveSession.click()
   await expect(page.locator('.pk-intro-hero h1')).toContainText('8B · Latihan Aljabar Online')
   await expect(page.locator('.pk-intro-brand')).toContainText('VIII B')
   await expect(page.locator('.pk-session-card h3', { hasText: '8B · Latihan Aljabar Online' })).toBeVisible()
@@ -535,13 +555,14 @@ test('member publik hanya melihat Bank Soal publik dan mengisi kelompok manual t
   const bankSelect = page.getByLabel('Pilih Bank Soal (khusus Pilihan Ganda)')
   await expect(bankSelect).toContainText('Kuis Sains Terbuka')
   await expect(bankSelect).not.toContainText('Bank Privat Guru 8A')
+  await page.getByLabel('Nama sesi permainan').fill('Sesi Komunitas Sains')
+  await page.getByRole('button', { name: 'Tim', exact: true }).click()
   await expect(page.getByLabel('Anggota dari Direktori Sekolah (Utiverse)')).toHaveCount(0)
 
   await page.getByLabel('Tambah anggota manual ke Tim Merah').fill('Raka Manual')
   await page.getByLabel('Tambah anggota manual ke Tim Merah').press('Enter')
   await expect(page.getByText('Raka Manual')).toBeVisible()
 
-  await page.getByLabel('Nama sesi permainan').fill('Sesi Komunitas Sains')
   await page.getByRole('button', { name: 'Simpan Sesi' }).click()
   await expect(page.locator('.pk-intro-hero h1')).toContainText('Sesi Komunitas Sains')
   await expect(page.locator('.pk-session-card h3', { hasText: 'Sesi Komunitas Sains' })).toBeVisible()
@@ -1010,7 +1031,9 @@ test('formulir sesi Mystery Board menjaga nama anggota panjang, dropdown kelas, 
   await page.goto('/?game=mystery-board')
   await page.getByRole('button', { name: '+ Buat Permainan', exact: true }).click()
 
+  await page.getByRole('button', { name: 'Papan', exact: true }).click()
   await page.getByLabel('Jumlah tim').selectOption('4')
+  await page.getByRole('button', { name: 'Tim', exact: true }).click()
   await page.getByLabel('Anggota dari Direktori Sekolah (Utiverse)').selectOption('cls-8a')
   await page.getByRole('button', { name: 'Bagi acak sisa siswa' }).click()
 
@@ -1033,7 +1056,7 @@ test('formulir sesi Mystery Board menjaga nama anggota panjang, dropdown kelas, 
       const clippedPlaceholders: string[] = []
       const canvas = document.createElement('canvas')
       const ctx = canvas.getContext('2d')
-      document.querySelectorAll('.pk-form-shell input[placeholder]').forEach((el) => {
+      document.querySelectorAll('.pk-form-card:not([hidden]) input[placeholder]').forEach((el) => {
         if (!(el instanceof HTMLInputElement) || !ctx) return
         const cs = getComputedStyle(el)
         ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`
@@ -1055,13 +1078,21 @@ test('formulir sesi Mystery Board menjaga nama anggota panjang, dropdown kelas, 
       })
       return {
         stageOverflow: stage ? stage.scrollWidth - stage.clientWidth : -1,
+        stageVerticalOverflow: stage ? stage.scrollHeight - stage.clientHeight : Infinity,
+        footerBottom: document.querySelector('.pk-form-footer')?.getBoundingClientRect().bottom ?? Infinity,
         overflows,
         clippedPlaceholders,
       }
     })
 
     expect(audit.stageOverflow).toBeLessThanOrEqual(0)
+    expect(audit.stageVerticalOverflow).toBeLessThanOrEqual(0)
+    expect(audit.footerBottom).toBeLessThanOrEqual(vp.height)
     expect(audit.overflows).toEqual([])
     expect(audit.clippedPlaceholders).toEqual([])
   }
+
+  await page.getByRole('button', { name: 'Materi', exact: true }).click()
+  await expect(page.getByRole('link', { name: 'Kelola Bank Soal di Studio' })).toBeInViewport({ ratio: 1 })
+  expect(await page.locator('#mb-panel-source').evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1)
 })

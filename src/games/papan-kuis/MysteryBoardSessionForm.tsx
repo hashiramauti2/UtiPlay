@@ -12,6 +12,13 @@ import {
 import { TEAM_THEMES } from './QuizBoard'
 
 const DEFAULT_TEAM_NAMES = ['Tim Merah', 'Tim Biru', 'Tim Hijau', 'Tim Ungu', 'Tim Oranye', 'Tim Teal']
+const SETUP_STEPS = [
+  { id: 'source', label: 'Materi' },
+  { id: 'board', label: 'Papan' },
+  { id: 'teams', label: 'Tim' },
+] as const
+
+type SetupStep = (typeof SETUP_STEPS)[number]['id']
 
 function emptyTeams(count: number): MysteryBoardTeamInput[] {
   return Array.from({ length: count }, (_, idx) => ({
@@ -110,6 +117,7 @@ export function MysteryBoardSessionForm({
 
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [activeStep, setActiveStep] = useState<SetupStep>('source')
   const requestIdRef = useRef(crypto.randomUUID())
 
   useEffect(() => {
@@ -218,17 +226,21 @@ export function MysteryBoardSessionForm({
     const topicCount = topicFilter
       ? (selectedBank.topics.find((t) => t.name === topicFilter)?.count ?? 0)
       : selectedBank.pg_count
-    const estimatedHard = topicFilter
-      ? Math.min(topicCount, selectedBank.difficulty_counts.hard)
-      : selectedBank.difficulty_counts.hard
     return {
       availablePg: topicCount,
-      hardCount: estimatedHard,
+      hardCount: topicCount < selectedBank.pg_count && selectedBank.difficulty_counts.hard > 0
+        ? null
+        : selectedBank.difficulty_counts.hard,
       reserveCount: Math.max(0, topicCount - mainNeeded),
     }
   }, [sourceType, selectedBank, topicFilter, mainNeeded])
 
   const enoughQuestions = poolStats.availablePg >= mainNeeded
+  const possibleBombFallback = preferHardBombs && bombsNeeded > 0
+    && (poolStats.hardCount === null || poolStats.hardCount < bombsNeeded)
+  const availabilityStyle = enoughQuestions
+    ? (poolStats.reserveCount >= teamCount && !possibleBombFallback ? 'is-ok' : 'is-warn')
+    : 'is-bad'
 
   const assignedStudentIds = useMemo(() => {
     const ids = new Set<string>()
@@ -378,14 +390,17 @@ export function MysteryBoardSessionForm({
     setTeams((prev) => prev.map((t) => ({ ...t, members: [] })))
   }
 
-  const handleSubmit = async (event: React.FormEvent) => {
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    if (saving || loadingBanks) return
     setError('')
     if (title.trim().length < 3) {
+      setActiveStep('source')
       setError('Judul permainan minimal 3 karakter.')
       return
     }
     if (sourceType === 'bank' && !bankId) {
+      setActiveStep('source')
       setError('Pilih Bank Soal yang sudah diterbitkan terlebih dahulu.')
       return
     }
@@ -393,7 +408,15 @@ export function MysteryBoardSessionForm({
       setError(`Soal PG tidak mencukupi (${poolStats.availablePg} tersedia, butuh ${mainNeeded}).`)
       return
     }
+    const invalidRule = event.currentTarget.querySelector<HTMLInputElement>('#mb-panel-board input:invalid')
+    if (invalidRule) {
+      setActiveStep('board')
+      setError(`${invalidRule.labels?.[0]?.textContent ?? 'Aturan papan'}: ${invalidRule.validationMessage}`)
+      requestAnimationFrame(() => invalidRule.focus())
+      return
+    }
     if (teams.some((t) => t.name.trim().length === 0)) {
+      setActiveStep('teams')
       setError('Semua nama kelompok wajib diisi.')
       return
     }
@@ -442,294 +465,280 @@ export function MysteryBoardSessionForm({
   }
 
   return (
-    <form className="pk-form-shell" onSubmit={handleSubmit}>
+    <form className="pk-form-shell" noValidate onChange={() => setError('')} onSubmit={handleSubmit}>
       <header className="pk-form-header">
-        <div>
-          <p className="pk-form-eyebrow">{editingId ? 'Edit Sesi Mystery Board' : 'Buat Sesi Mystery Board Baru'}</p>
-          <h2>{editingId ? initialMatch?.title : 'Atur Sumber Soal, Format Papan & Kelompok'}</h2>
-        </div>
-        <div className="pk-form-head-actions">
-          <button type="button" className="pk-btn pk-btn-outline" disabled={saving} onClick={onCancel}>
-            Batal
-          </button>
-          <button type="submit" className="pk-btn pk-btn-lime" disabled={saving || loadingBanks || !enoughQuestions}>
-            {saving ? 'Menyimpan...' : editingId ? 'Simpan Perubahan' : 'Simpan Sesi'}
-          </button>
-        </div>
+        {editingId && <p className="pk-form-eyebrow">Edit Sesi Mystery Board</p>}
+        <h2>{editingId ? initialMatch?.title : 'Siapkan Mystery Board'}</h2>
       </header>
 
-      {error && (
-        <p className="pk-form-alert" role="alert">
-          {error}
-        </p>
-      )}
+      <nav className="pk-form-steps" aria-label="Langkah pengaturan sesi">
+        {SETUP_STEPS.map(({ id, label }) => (
+          <button
+            key={id}
+            id={`mb-step-${id}`}
+            type="button"
+            className="pk-btn"
+            aria-current={activeStep === id ? 'step' : undefined}
+            aria-controls={`mb-panel-${id}`}
+            onClick={() => setActiveStep(id)}
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
 
-      <div className="pk-form-grid">
-        {/* Card 1: Identitas & Sumber Soal */}
-        <section className="pk-form-card">
-          <h3>1. Materi & Sumber Soal</h3>
+      <section className="pk-form-card arcade-scrollbar" id="mb-panel-source" aria-labelledby="mb-step-source" hidden={activeStep !== 'source'}>
+        <div className="pk-field">
+          <label htmlFor="mb-title">Nama sesi permainan</label>
+          <input
+            id="mb-title"
+            type="text"
+            maxLength={120}
+            required
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="Mis. VIII A · Latihan Soal Bab 3"
+          />
+        </div>
+
+        <div className="pk-field-row">
           <div className="pk-field">
-            <label htmlFor="mb-title">Nama sesi permainan</label>
+            <label htmlFor="mb-class-label">Keterangan kelas / acara (opsional)</label>
             <input
-              id="mb-title"
+              id="mb-class-label"
               type="text"
-              maxLength={120}
-              required
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="Mis. VIII A · Latihan Soal Bab 3"
+              maxLength={80}
+              value={className}
+              onChange={(e) => setClassName(e.target.value)}
+              placeholder="Mis. VIII A / Umum"
             />
           </div>
 
+          <div className="pk-field">
+            <label htmlFor="mb-source-type">Sumber soal</label>
+            <select
+              id="mb-source-type"
+              disabled={loadingBanks}
+              value={sourceType}
+              onChange={(e) => {
+                userTouchedSourceRef.current = true
+                const next = e.target.value === 'bank' ? 'bank' : 'demo'
+                setSourceType(next)
+                setTopicFilter('')
+                if (next === 'bank' && !bankId && banks[0]) setBankId(banks[0].id)
+              }}
+            >
+              <option value="bank" disabled={banks.length === 0}>
+                {loadingBanks ? 'Memuat daftar Bank Soal...' : `Bank Soal Terbit (${banks.length} tersedia)`}
+              </option>
+              <option value="demo">Paket Bawaan Mystery Board (50 PG)</option>
+            </select>
+          </div>
+        </div>
+
+        {sourceType === 'bank' && (
           <div className="pk-field-row">
             <div className="pk-field">
-              <label htmlFor="mb-class-label">Keterangan kelas / acara (opsional)</label>
-              <input
-                id="mb-class-label"
-                type="text"
-                maxLength={80}
-                value={className}
-                onChange={(e) => setClassName(e.target.value)}
-                placeholder="Mis. VIII A / Umum"
-              />
-            </div>
-
-            <div className="pk-field">
-              <label htmlFor="mb-source-type">Sumber soal</label>
+              <label htmlFor="mb-bank-select">Pilih Bank Soal (khusus Pilihan Ganda)</label>
               <select
-                id="mb-source-type"
-                disabled={loadingBanks}
-                value={sourceType}
+                id="mb-bank-select"
+                value={bankId}
                 onChange={(e) => {
                   userTouchedSourceRef.current = true
-                  const next = e.target.value === 'bank' ? 'bank' : 'demo'
-                  setSourceType(next)
+                  setBankId(e.target.value)
                   setTopicFilter('')
-                  if (next === 'bank' && !bankId && banks[0]) setBankId(banks[0].id)
                 }}
               >
-                <option value="bank" disabled={banks.length === 0}>
-                  {loadingBanks ? 'Memuat daftar Bank Soal...' : `Bank Soal Terbit (${banks.length} tersedia)`}
-                </option>
-                <option value="demo">Paket Bawaan Mystery Board (50 PG)</option>
+                {banks.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.title} · {b.subject} ({b.pg_count} PG · Sulit {b.difficulty_counts.hard}) [{b.is_owner ? (b.visibility === 'public' ? 'Milik Anda · Publik' : 'Milik Anda') : 'Publik'}]
+                  </option>
+                ))}
               </select>
+              {!isTeacher && (
+                <small className="pk-field-hint">
+                  Anda masuk sebagai Member Publik. Hanya Bank Soal berstatus Publik dan Paket Bawaan yang dapat dimainkan.
+                </small>
+              )}
             </div>
-          </div>
 
-          {sourceType === 'bank' && (
-            <div className="pk-field-row">
+            {selectedBank && selectedBank.topics.length > 0 && (
               <div className="pk-field">
-                <label htmlFor="mb-bank-select">Pilih Bank Soal (khusus Pilihan Ganda)</label>
-                <select
-                  id="mb-bank-select"
-                  value={bankId}
-                  onChange={(e) => {
-                    userTouchedSourceRef.current = true
-                    setBankId(e.target.value)
-                    setTopicFilter('')
-                  }}
-                >
-                  {banks.map((b) => (
-                    <option key={b.id} value={b.id}>
-                      {b.title} · {b.subject} ({b.pg_count} PG · Sulit {b.difficulty_counts.hard}) [{b.is_owner ? (b.visibility === 'public' ? 'Milik Anda · Publik' : 'Milik Anda') : 'Publik'}]
+                <label htmlFor="mb-topic-filter">Filter topik (opsional)</label>
+                <select id="mb-topic-filter" value={topicFilter} onChange={(e) => setTopicFilter(e.target.value)}>
+                  <option value="">Semua topik ({selectedBank.pg_count} soal)</option>
+                  {selectedBank.topics.map((t) => (
+                    <option key={t.name} value={t.name}>
+                      {t.name} ({t.count} soal)
                     </option>
                   ))}
                 </select>
-                {!isTeacher && (
-                  <small className="pk-field-hint">
-                    Anda masuk sebagai Member Publik. Hanya Bank Soal berstatus Publik dan Paket Bawaan yang dapat dimainkan.
-                  </small>
-                )}
               </div>
+            )}
+          </div>
+        )}
 
-              {selectedBank && selectedBank.topics.length > 0 && (
-                <div className="pk-field">
-                  <label htmlFor="mb-topic-filter">Filter topik (opsional)</label>
-                  <select id="mb-topic-filter" value={topicFilter} onChange={(e) => setTopicFilter(e.target.value)}>
-                    <option value="">Semua topik ({selectedBank.pg_count} soal)</option>
-                    {selectedBank.topics.map((t) => (
-                      <option key={t.name} value={t.name}>
-                        {t.name} ({t.count} soal)
-                      </option>
-                    ))}
-                  </select>
-                </div>
+        {sourceType === 'bank' && selectedBank && (
+          <p className="pk-field-hint">
+            Seluruh bank · {selectedBank.difficulty_counts.easy} Mudah · {selectedBank.difficulty_counts.medium} Sedang · {selectedBank.difficulty_counts.hard} Sulit
+          </p>
+        )}
+        {isTeacher && (
+          <p className="pk-field-hint">
+            <a href="/?view=studio&game=question-bank">Kelola Bank Soal di Studio</a>
+          </p>
+        )}
+      </section>
+
+      <section className="pk-form-card arcade-scrollbar" id="mb-panel-board" aria-labelledby="mb-step-board" hidden={activeStep !== 'board'}>
+        <div className="pk-form-card-head">
+          <h3>Format cepat</h3>
+          <div className="pk-preset-pills">
+            <button type="button" className="pk-chip-btn" onClick={() => applyPreset('quick')}>
+              Uji Cepat (3×3×2)
+            </button>
+            <button type="button" className="pk-chip-btn" onClick={() => applyPreset('standard')}>
+              Standar (4×5×2)
+            </button>
+            <button type="button" className="pk-chip-btn" onClick={() => applyPreset('easy-1round')}>
+              Santai 1 Babak
+            </button>
+          </div>
+        </div>
+
+        <div className="pk-field-grid-4">
+          <div className="pk-field">
+            <label htmlFor="mb-rounds">Format babak</label>
+            <select id="mb-rounds" value={rounds} onChange={(e) => setRounds(Number(e.target.value) === 1 ? 1 : 2)}>
+              <option value={2}>2 Babak (Bawaan)</option>
+              <option value={1}>1 Babak (Singkat)</option>
+            </select>
+          </div>
+          <div className="pk-field">
+            <label htmlFor="mb-risk">Mode risiko</label>
+            <select
+              id="mb-risk"
+              value={risk}
+              onChange={(e) => {
+                const next = e.target.value === 'easy' ? 'easy' : 'medium'
+                setRisk(next)
+                setBombsPerTeam(next === 'easy' ? 0 : 1)
+              }}
+            >
+              <option value="medium">Waspada (Ada Bom)</option>
+              <option value="easy">Santai (Tanpa Bom)</option>
+            </select>
+          </div>
+          <div className="pk-field">
+            <label htmlFor="mb-teams">Jumlah tim</label>
+            <select id="mb-teams" value={teamCount} onChange={(e) => setTeamCount(Number(e.target.value))}>
+              {[2, 3, 4, 5, 6].map((n) => (
+                <option key={n} value={n}>{n} tim</option>
+              ))}
+            </select>
+          </div>
+          <div className="pk-field">
+            <label htmlFor="mb-tiles">Petak/tim/babak</label>
+            <select id="mb-tiles" value={tilesPerTeam} onChange={(e) => setTilesPerTeam(Number(e.target.value))}>
+              {[2, 3, 4, 5, 6].map((n) => (
+                <option key={n} value={n}>{n} petak</option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div className="pk-field-grid-4">
+          <div className="pk-field">
+            <label htmlFor="mb-bombs">Bom/tim (Babak 1)</label>
+            <select
+              id="mb-bombs"
+              disabled={risk === 'easy'}
+              value={risk === 'easy' ? 0 : bombsPerTeam}
+              onChange={(e) => setBombsPerTeam(Number(e.target.value))}
+            >
+              {risk === 'easy' ? (
+                <option value={0}>0 bom (Santai)</option>
+              ) : (
+                Array.from({ length: Math.max(1, tilesPerTeam - 1) }, (_, i) => i + 1).map((n) => (
+                  <option key={n} value={n}>{n} bom</option>
+                ))
               )}
-            </div>
+            </select>
+          </div>
+          <div className="pk-field">
+            <label htmlFor="mb-points">Poin dasar benar</label>
+            <input
+              id="mb-points"
+              type="number"
+              min={10}
+              max={500}
+              step={10}
+              value={pointsPerQuestion}
+              onChange={(e) => setPointsPerQuestion(Number(e.target.value) || 100)}
+            />
+          </div>
+          <div className="pk-field">
+            <label htmlFor="mb-penalty">Penalti salah biasa</label>
+            <input
+              id="mb-penalty"
+              type="number"
+              min={0}
+              max={500}
+              step={10}
+              value={wrongPenalty}
+              onChange={(e) => setWrongPenalty(Math.max(0, Number(e.target.value) || 0))}
+            />
+          </div>
+          <div className="pk-field">
+            <label htmlFor="mb-seconds">Waktu default (dtk)</label>
+            <input
+              id="mb-seconds"
+              type="number"
+              min={10}
+              max={300}
+              value={secondsPerQuestion}
+              onChange={(e) => setSecondsPerQuestion(Math.max(10, Math.min(300, Number(e.target.value) || 20)))}
+            />
+          </div>
+        </div>
+
+        <div className="pk-field-row">
+          <div className="pk-field">
+            <label htmlFor="mb-timing-mode">Pengaturan durasi soal</label>
+            <select
+              id="mb-timing-mode"
+              value={timingMode}
+              onChange={(e) => setTimingMode(e.target.value === 'fixed' ? 'fixed' : 'question')}
+            >
+              <option value="question">Ikuti durasi tiap soal di Bank Soal</option>
+              <option value="fixed">Seragam semua soal ({secondsPerQuestion} detik)</option>
+            </select>
+          </div>
+
+          {risk === 'medium' && (
+            <label className="pk-check-inline">
+              <input
+                type="checkbox"
+                checked={preferHardBombs}
+                onChange={(e) => setPreferHardBombs(e.target.checked)}
+              />
+              <span>Utamakan soal Sulit untuk Petak Bom</span>
+            </label>
           )}
+        </div>
 
-          {isTeacher && (
-            <p className="pk-field-hint">
-              Butuh menambah atau mengunggah gambar soal baru?{' '}
-              <a href="/?view=studio&game=question-bank">Buka Studio Bank Soal</a>.
-            </p>
-          )}
-        </section>
+        {risk === 'medium' && (
+          <p className="pk-field-hint">
+            Bom babak 1 dijawab sendiri (+{bombKeepPoints} / −{Math.abs(bombMissPoints)}).
+            {rounds === 2 && ` Bom babak 2 boleh dilempar sekali (+${pointsPerQuestion} / −${Math.abs(bombMissPoints)}).`}
+          </p>
+        )}
+      </section>
 
-        {/* Card 2: Format Papan, Bom, & Waktu */}
-        <section className="pk-form-card">
-          <div className="pk-form-card-head">
-            <h3>2. Aturan Papan &amp; Waktu</h3>
-            <div className="pk-preset-pills">
-              <button type="button" className="pk-chip-btn" onClick={() => applyPreset('quick')}>
-                Uji Cepat (3×3×2)
-              </button>
-              <button type="button" className="pk-chip-btn" onClick={() => applyPreset('standard')}>
-                Standar (4×5×2)
-              </button>
-              <button type="button" className="pk-chip-btn" onClick={() => applyPreset('easy-1round')}>
-                Santai 1 Babak
-              </button>
-            </div>
-          </div>
-
-          <div className="pk-field-grid-4">
-            <div className="pk-field">
-              <label htmlFor="mb-rounds">Format babak</label>
-              <select id="mb-rounds" value={rounds} onChange={(e) => setRounds(Number(e.target.value) === 1 ? 1 : 2)}>
-                <option value={2}>2 Babak (Bawaan)</option>
-                <option value={1}>1 Babak (Singkat)</option>
-              </select>
-            </div>
-            <div className="pk-field">
-              <label htmlFor="mb-risk">Mode risiko</label>
-              <select
-                id="mb-risk"
-                value={risk}
-                onChange={(e) => {
-                  const next = e.target.value === 'easy' ? 'easy' : 'medium'
-                  setRisk(next)
-                  setBombsPerTeam(next === 'easy' ? 0 : 1)
-                }}
-              >
-                <option value="medium">Waspada (Ada Bom)</option>
-                <option value="easy">Santai (Tanpa Bom)</option>
-              </select>
-            </div>
-            <div className="pk-field">
-              <label htmlFor="mb-teams">Jumlah tim</label>
-              <select id="mb-teams" value={teamCount} onChange={(e) => setTeamCount(Number(e.target.value))}>
-                {[2, 3, 4, 5, 6].map((n) => (
-                  <option key={n} value={n}>{n} tim</option>
-                ))}
-              </select>
-            </div>
-            <div className="pk-field">
-              <label htmlFor="mb-tiles">Petak/tim/babak</label>
-              <select id="mb-tiles" value={tilesPerTeam} onChange={(e) => setTilesPerTeam(Number(e.target.value))}>
-                {[2, 3, 4, 5, 6].map((n) => (
-                  <option key={n} value={n}>{n} petak</option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div className="pk-field-grid-4">
-            <div className="pk-field">
-              <label htmlFor="mb-bombs">Bom/tim (Babak 1)</label>
-              <select
-                id="mb-bombs"
-                disabled={risk === 'easy'}
-                value={risk === 'easy' ? 0 : bombsPerTeam}
-                onChange={(e) => setBombsPerTeam(Number(e.target.value))}
-              >
-                {risk === 'easy' ? (
-                  <option value={0}>0 bom (Santai)</option>
-                ) : (
-                  Array.from({ length: Math.max(1, tilesPerTeam - 1) }, (_, i) => i + 1).map((n) => (
-                    <option key={n} value={n}>{n} bom</option>
-                  ))
-                )}
-              </select>
-            </div>
-            <div className="pk-field">
-              <label htmlFor="mb-points">Poin dasar benar</label>
-              <input
-                id="mb-points"
-                type="number"
-                min={10}
-                max={500}
-                step={10}
-                value={pointsPerQuestion}
-                onChange={(e) => setPointsPerQuestion(Number(e.target.value) || 100)}
-              />
-            </div>
-            <div className="pk-field">
-              <label htmlFor="mb-penalty">Penalti salah biasa</label>
-              <input
-                id="mb-penalty"
-                type="number"
-                min={0}
-                max={500}
-                step={10}
-                value={wrongPenalty}
-                onChange={(e) => setWrongPenalty(Math.max(0, Number(e.target.value) || 0))}
-              />
-            </div>
-            <div className="pk-field">
-              <label htmlFor="mb-seconds">Waktu default (dtk)</label>
-              <input
-                id="mb-seconds"
-                type="number"
-                min={10}
-                max={300}
-                value={secondsPerQuestion}
-                onChange={(e) => setSecondsPerQuestion(Math.max(10, Math.min(300, Number(e.target.value) || 20)))}
-              />
-            </div>
-          </div>
-
-          <div className="pk-field-row">
-            <div className="pk-field">
-              <label htmlFor="mb-timing-mode">Pengaturan durasi soal</label>
-              <select
-                id="mb-timing-mode"
-                value={timingMode}
-                onChange={(e) => setTimingMode(e.target.value === 'fixed' ? 'fixed' : 'question')}
-              >
-                <option value="question">Ikuti durasi tiap soal di Bank Soal</option>
-                <option value="fixed">Seragam semua soal ({secondsPerQuestion} detik)</option>
-              </select>
-            </div>
-
-            {risk === 'medium' && (
-              <label className="pk-check-inline">
-                <input
-                  type="checkbox"
-                  checked={preferHardBombs}
-                  onChange={(e) => setPreferHardBombs(e.target.checked)}
-                />
-                <span>Utamakan soal Sulit untuk Petak Bom</span>
-              </label>
-            )}
-          </div>
-
-          <div className={`pk-stock-banner ${enoughQuestions ? (poolStats.reserveCount >= teamCount ? 'is-ok' : 'is-warn') : 'is-bad'}`}>
-            <p>
-              <strong>Kebutuhan soal:</strong> {mainNeeded} soal utama ({teamCount} tim × {tilesPerTeam} petak × {rounds} babak). Tersedia{' '}
-              <strong>{poolStats.availablePg} PG</strong> · Sisa cadangan Sudden Death:{' '}
-              <strong>{poolStats.reserveCount}</strong> {poolStats.reserveCount >= teamCount ? '(cukup ≥ 1 putaran SD)' : `(butuh minimal ${teamCount} cadangan untuk SD)`}.
-            </p>
-            {risk === 'medium' ? (
-              <p>
-                <strong>Aturan Bom PRD:</strong> Babak 1 dijawab sendiri (+{bombKeepPoints} / −{Math.abs(bombMissPoints)}).
-                {rounds === 2 && ` Babak 2 dapat melempar 1× ke tim berikutnya (+${pointsPerQuestion} / −${Math.abs(bombMissPoints)}).`}
-                {preferHardBombs && ` Kebutuhan soal bom sulit: ${bombsNeeded}, tersedia ${poolStats.hardCount} Sulit.`}
-              </p>
-            ) : (
-              <p>
-                <strong>Mode Santai:</strong> Seluruh petak berisi soal biasa tanpa bom (+{pointsPerQuestion} / −{wrongPenalty}).
-              </p>
-            )}
-          </div>
-        </section>
-      </div>
-
-      {/* Card 3: Kelompok Pemain (Sibiti style) */}
-      <section className="pk-form-card pk-teams-card">
+      <section className="pk-form-card pk-teams-card arcade-scrollbar" id="mb-panel-teams" aria-labelledby="mb-step-teams" hidden={activeStep !== 'teams'}>
         <div className="pk-teams-head">
           <div>
-            <h3>3. Kelompok Pemain ({teamCount})</h3>
+            <h3>{teamCount} kelompok pemain</h3>
             <p className="pk-field-hint">
               Tiap kelompok punya satu urutan giliran. Jika daftar anggota diisi, perwakilan dipanggil bergantian otomatis dan nilainya terekap di laporan.
             </p>
@@ -874,6 +883,28 @@ export function MysteryBoardSessionForm({
           })}
         </div>
       </section>
+
+      <footer className="pk-form-footer">
+        <div className={`pk-stock-banner ${availabilityStyle}`} aria-live="polite">
+          <p>
+            <strong>{poolStats.availablePg} PG tersedia</strong> · {mainNeeded} dibutuhkan · {poolStats.reserveCount} cadangan
+            {enoughQuestions && poolStats.reserveCount < teamCount && ` (Sudden Death perlu ${teamCount})`}
+          </p>
+          {preferHardBombs && bombsNeeded > 0 && (
+            <p>
+              {bombsNeeded} petak bom · {poolStats.hardCount === null ? 'Stok Sulit per topik belum diketahui' : `${poolStats.hardCount} soal Sulit tersedia`}
+              {possibleBombFallback && '. Jika kurang, bom memakai soal Sedang, lalu Mudah.'}
+            </p>
+          )}
+        </div>
+        <div className="pk-form-footer-actions">
+          <button type="button" className="pk-btn pk-btn-outline" disabled={saving} onClick={onCancel}>Batal</button>
+          <button type="submit" className="pk-btn pk-btn-lime" disabled={saving || loadingBanks || !enoughQuestions}>
+            {saving ? 'Menyimpan...' : editingId ? 'Simpan Perubahan' : 'Simpan Sesi'}
+          </button>
+        </div>
+        {error && <p className="pk-form-alert" role="alert">{error}</p>}
+      </footer>
     </form>
   )
 }

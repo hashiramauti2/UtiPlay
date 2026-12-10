@@ -319,6 +319,7 @@ test('bermain 2 babak adil, lempar bom, sudden death, hingga podium', async ({ p
 })
 
 test('panggung 20 petak muat satu layar di laptop 1366x768 dan cover serta soal rapi di HP 390x844', async ({ page }, testInfo) => {
+  await mockUi(page, 'guest')
   await page.setViewportSize({ width: 390, height: 844 })
   await page.addInitScript(() => { Math.random = () => 0.9999 })
   await page.clock.install()
@@ -381,6 +382,7 @@ test('panggung 20 petak muat satu layar di laptop 1366x768 dan cover serta soal 
 })
 
 test('Web Audio synth aktif saat Mulai, memutar musik bom tegang, dan berhenti saat dibisukan', async ({ page }) => {
+  await mockUi(page, 'guest')
   await page.addInitScript(() => {
     Math.random = () => 0.9999
     let contexts = 0
