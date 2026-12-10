@@ -226,6 +226,7 @@ export type ArcadeCatalogPack = {
   closes_at?: string | null
   is_locked?: boolean
   schedule_status?: ArcadeScheduleStatus
+  requires_school_login?: boolean
   my_access?: ArcadePlayerAccess | null
 }
 export type ArcadePresentation = {

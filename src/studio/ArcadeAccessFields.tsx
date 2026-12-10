@@ -21,7 +21,7 @@ export function ArcadeVisibilityField({ id, mode, value, onChange, disabled }: {
     note = 'Paket Asesmen hanya dapat dibuka peserta dari kelas terpilih.'
   } else if (value === 'school_students') {
     note = supportsStudentAccess
-      ? 'Setelah disimpan, siswa yang masuk lewat NISN dapat melihat paket di lobby dan membukanya lewat tautan.'
+      ? 'Setelah disimpan, semua orang bisa melihat cover di lobby atau lewat tautan. Hanya siswa yang masuk lewat NISN bisa bermain.'
       : 'Pilih akses lain untuk mode ini sebelum menyimpan. Akses khusus siswa tersedia di Belajar dan Sprint.'
   } else if (value === 'private') {
     note = 'Paket hanya dapat dibuka pemiliknya setelah disimpan.'

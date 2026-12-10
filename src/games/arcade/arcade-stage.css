@@ -45,13 +45,19 @@
 .am-launch-actions:has(.am-launch-history) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
 .am-launch-actions:has(.am-launch-history) .am-stage-secondary { min-width: 0; padding-inline: 10px; gap: 6px; }
 .am-launch-actions:has(.am-launch-history) .am-stage-secondary svg { width: 17px; height: 17px; flex-shrink: 0; }
+.am-launch-actions.am-school-actions { grid-template-columns: minmax(0, 1fr) auto; }
+.am-launch-actions.am-school-actions > .am-launch-play { grid-column: 1 / -1; }
 .am-launch-play, .am-stage-secondary { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 54px; padding: 12px 22px; border: 1px solid #fff59c; border-bottom: 5px solid #ad7900; border-radius: 17px; color: #3a2800; background: linear-gradient(#ffe766, #ffc928); font: inherit; font-size: 17px; font-weight: 900; text-decoration: none; cursor: pointer; transition: transform .15s, filter .15s; box-shadow: 0 6px 26px #ffbe1326; }
 .am-launch-actions > .am-launch-play, .am-launch-actions > .am-account-state { grid-column: 1 / -1; }
 .am-launch-play svg { width: 23px; height: 23px; fill: currentColor; }
+.am-launch-status.is-school-gate { background: #152748; border-color: #6289ba; color: #c7e3ff; }
+.am-launch-play.is-school-gate { background: linear-gradient(#274e7c, #1b3a61); border-color: #709ac8; border-bottom-color: #0d203b; color: #eef6ff; box-shadow: none; }
 .am-stage-secondary { min-height: 46px; padding: 10px 16px; border: 1px solid #687fc75c; border-bottom: 3px solid #101a3d; color: #dceaff; background: #1a294f; font-size: 14px; box-shadow: none; }
 .am-stage-help { min-height: 46px; width: 46px; border: 1px solid #687fc75c; border-radius: 14px; color: #a9c6ef; background: #15213e; }
 .am-launch-play:hover:not(:disabled), .am-stage-secondary:hover { filter: brightness(1.1); transform: translateY(-2px); }.am-launch-play:active:not(:disabled) { transform: translateY(3px); }.am-launch-play:disabled { opacity: .65; cursor: wait; }.am-launch-play.is-blocked:disabled { cursor: not-allowed; background: #1e2d4a; border-color: #55709e; border-bottom-color: #10192d; color: #b7cae6; box-shadow: none; }
 .am-access-panel { display: grid; gap: 10px; padding: 12px 14px; border: 1px solid #486fa366; border-radius: 16px; background: #0b1b39b8; }
+.am-school-access { color: #cfe4fa; font-size: 14px; line-height: 1.5; }
+.am-school-access p:last-child { font-weight: 800; }
 .am-access-badges { display: flex; flex-wrap: wrap; gap: 8px; }
 @media (max-width: 640px) {
   .am-access-panel { text-align: center; }

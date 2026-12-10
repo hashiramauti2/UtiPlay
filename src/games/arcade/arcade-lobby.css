@@ -72,6 +72,7 @@
 .am-opening-countdown[role="timer"] { font-weight: 900; }
 .am-play-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; margin-top: auto; position: relative; top: 0; border: 1px solid #ffffff3d; border-radius: 15px; padding: 12px 10px; color: #fff; background: linear-gradient(160deg, color-mix(in srgb, var(--cover-bright), white 10%), var(--cover-bright)); font: inherit; font-size: .9rem; font-weight: 900; text-shadow: 0 1px 3px #0004; box-shadow: inset 0 1px 0 #fff4, 0 5px 16px #0002; cursor: pointer; }
 .am-play-button.is-blocked { background: #48515f; border-color: #a0a9b57a; color: #f5f7fb; }
+.am-play-button.is-school-gate { background: #1a355a; border-color: #6289ba; color: #e7f2ff; }
 .am-card-actions { display: flex; align-items: stretch; gap: 8px; width: 100%; padding-top: 14px; margin-top: auto; }
 .am-card-actions .am-play-button { flex: 1; min-width: 0; margin: 0; }
 .am-card-info { display: grid; place-items: center; flex: 0 0 44px; min-height: 44px; padding: 0; border: 1px solid #ffffff66; border-radius: 12px; color: #fff; background: #03152e66; cursor: pointer; }

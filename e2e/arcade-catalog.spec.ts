@@ -8,7 +8,7 @@ const lobby = '/?game=arcade&view=play'
 const titles = ['Kenali Dunia Sekitarmu', 'English Quest', 'Misi Berhitung', 'Jelajah Kosakata']
 const packs = titles.map((title, index) => ({ id: `pack-${index}`, title, description: ['Kenali gambar, temukan jawaban, dan taklukkan tantangannya.', 'Satu paket seru untuk mengasah kemampuan Bahasa Inggrismu.', 'Ayo uji ketelitian dan kemampuan berhitungmu!', 'Temukan kata, ingat pasangannya, dan rebut rekormu.'][index], subject: ['Pengetahuan Umum', 'Bahasa Inggris', 'Matematika', 'Bahasa Indonesia'][index], version: 1, questions_count: [12, 8, 15, 10][index], types: ['memory', 'multiple-choice'], ruleset: 'arcade.competitive.v2' }))
 
-async function catalog(page: Page, packList = packs) {
+async function catalog(page: Page, packList: (typeof packs[number] & { short_code?: string })[] = packs) {
   await mockUi(page, 'guest')
   await page.route(API + '/api/v1/utiplay/arcade/**', async (route) => {
     const url = new URL(route.request().url())
@@ -19,9 +19,50 @@ async function catalog(page: Page, packList = packs) {
       const data = packList.filter((pack) => (!subject || pack.subject === subject) && pack.title.toLowerCase().includes(search))
       await route.fulfill({ json: { data, meta: { page: 1, last_page: 1, total: data.length, subjects: packList.map((pack) => pack.subject) } } }); return
     }
-    await route.fulfill({ json: { data: packList.find((pack) => url.pathname.endsWith('/' + pack.id)) } })
+    const requested = url.pathname.split('/').at(-1)
+    await route.fulfill({ json: { data: packList.find(pack => pack.id === requested || pack.short_code === requested) } })
   })
 }
+
+for (const viewer of ['guest', 'google'] as const) test(`${viewer} can see the student-only cover and is sent to NISN login to play`, async ({ page }) => {
+  const pack = { ...packs[0], short_code: 'nisn123', requires_school_login: true }
+  await catalog(page, [pack])
+  const schoolEntry = '/?view=login&return_to=%2Fa%2Fnisn123&school=1'
+  const requests: string[] = []
+  page.on('request', request => {
+    if (/\/catalog\/[^/]+\/(runs|leaderboard)$/.test(new URL(request.url()).pathname)) requests.push(request.url())
+  })
+  if (viewer === 'google') {
+    await page.route(API + '/api/v1/auth/session**', async route => {
+      if (route.request().method() === 'OPTIONS') { await route.fallback(); return }
+      if (route.request().method() === 'DELETE') {
+        expect(new URL(route.request().url()).searchParams.get('return_to')).toBe(schoolEntry)
+        await route.fulfill({ status: 204 })
+        return
+      }
+      await route.fulfill({ json: { data: { id: 'google-member', name: 'Akun Google', status: 'active', profile_provider: 'google', auth_provider: 'google', identities: [], memberships: [] } } })
+    })
+  }
+
+  await page.goto(lobby)
+  await expect(page.getByRole('button', { name: `Lihat cover ${pack.title}`, exact: true })).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('Main dengan NISN', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: `Lihat cover ${pack.title}`, exact: true }).click()
+  await expect(page.getByRole('heading', { name: pack.title, exact: true, level: 1 })).toBeVisible()
+
+  await page.goto('/a/' + pack.short_code)
+  await expect(page.getByRole('heading', { name: pack.title, exact: true, level: 1 })).toBeVisible()
+  await expect(page.getByText(pack.description, { exact: true })).toBeVisible()
+  await expect(page.getByText('Tantangan ini hanya bisa dimainkan dengan login NISN.', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Mainkan', exact: true })).toHaveCount(0)
+  if (viewer === 'guest') {
+    await expect(page.getByRole('link', { name: 'Masuk dengan NISN', exact: true })).toHaveAttribute('href', schoolEntry)
+  } else {
+    await page.getByRole('button', { name: 'Ganti akun ke NISN', exact: true }).click()
+    await expect(page).toHaveURL(url => url.searchParams.get('school') === '1' && url.searchParams.get('return_to') === '/a/nisn123')
+  }
+  expect(requests).toEqual([])
+})
 
 for (const width of [320, 360, 390, 1440]) test(`compact cards keep full details in a focus-restoring popup at ${width}px`, async ({ page }) => {
   const pack = { ...packs[0], title: 'Evaluasi Informatika: Microsoft Excel - Kelas IX', subject: 'Informatika', questions_count: 30,

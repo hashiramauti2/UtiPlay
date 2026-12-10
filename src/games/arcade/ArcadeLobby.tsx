@@ -1,7 +1,7 @@
 import { FLOW_LABELS, type ArcadePracticeSample } from './content'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { arcadeApi, arcadeChallengePath, type ArcadeCatalogPack, type ArcadePlayerAccess } from '../../services/arcade-api'
-import { playApi, PlayApiError, playLoginUrl, type PlaySession } from '../../services/play-api'
+import { playApi, PlayApiError, playLoginUrl, schoolLoginUrl, type PlaySession } from '../../services/play-api'
 import { describeAccessQuota, describePackSchedule, formatScheduleDate } from './access-schedule'
 import { StudioLink } from '../../auth/StudioLink'
 import { Icon } from '../../ui/Icon'
@@ -103,7 +103,8 @@ export function ArcadeLobby({ selectedId, onSelect, onBack, onStart, onPractice,
   const [abandonOpen, setAbandonOpen] = useState(false)
   const [popup, setPopup] = useState<'ranking' | 'info' | null>(null)
   const selectedPackId = selected?.id
-  const ranking = useArcadeRanking(selectedPackId, selected?.version)
+  const needsSchoolLogin = selected?.requires_school_login === true
+  const ranking = useArcadeRanking(needsSchoolLogin ? undefined : selectedPackId, selected?.version)
   const requestId = useRef<string>(crypto.randomUUID())
   const startId = useRef(crypto.randomUUID())
   const audio = useArcadeAudio()
@@ -211,7 +212,7 @@ export function ArcadeLobby({ selectedId, onSelect, onBack, onStart, onPractice,
     onSelect(pack.id)
   }
   const start = async (action: 'start' | 'resume' | 'abandon_and_start' = 'start') => {
-    if (!selected || busy) return
+    if (!selected || busy || needsSchoolLogin) return
     if (action !== 'start') {
       requestId.current = crypto.randomUUID()
       startId.current = crypto.randomUUID()
@@ -246,9 +247,24 @@ export function ArcadeLobby({ selectedId, onSelect, onBack, onStart, onPractice,
     }
     finally { if (stillSelected()) setBusy(false) }
   }
+
+  async function switchToSchool(destination: string) {
+    setBusy(true)
+    setDetailError('')
+    try {
+      const currentSession = session === undefined ? await playApi.session() : session
+      const logoutUrl = currentSession ? await playApi.logout(destination) : null
+      window.location.assign(logoutUrl ?? destination)
+    } catch {
+      setBusy(false)
+      setDetailError('Belum bisa beralih ke akun sekolah. Coba lagi.')
+    }
+  }
+
   const filtered = !!query || subject !== 'Semua' || mode !== 'all'
   if (selected) {
     const access = selected.my_access ?? null
+    const schoolEntry = schoolLoginUrl(arcadeChallengePath(selected.id, selected.short_code))
     const scheduleStatus = access?.schedule_status ?? selected.schedule_status ?? 'always'
     const scheduleLabel = describePackSchedule({
       opens_at: selected.opens_at,
@@ -284,7 +300,9 @@ export function ArcadeLobby({ selectedId, onSelect, onBack, onStart, onPractice,
     return <ArcadeStage onBack={onBack}>
     <ArcadeLaunchCover packId={selected.id} cover={selected.cover} title={selected.title} headingRef={detailHeading}
       eyebrow={<>{selected.subject} <span>·</span> {selected.questions_count} soal{selected.flow ? ' · ' + FLOW_LABELS[selected.flow.mode] : ''}</>}
-      status={opensAt ? (
+      status={needsSchoolLogin ? (
+          <div className="am-launch-status is-school-gate"><Icon name="lock" /><span>Khusus siswa</span></div>
+        ) : opensAt ? (
           <div className={`am-launch-countdown${isPackLockedForStudents ? ' is-locked' : ''}`}>
             <span className="am-launch-countdown-label">{isPackLockedForStudents ? 'Jadwal mulai dalam' : 'Dibuka dalam'}</span>
             <ArcadeOpeningCountdown key={opensAt} opensAt={opensAt} />
@@ -303,8 +321,12 @@ export function ArcadeLobby({ selectedId, onSelect, onBack, onStart, onPractice,
           ) : null
          ) : null}>
         <ArcadeTargetHint total={selected.questions_count} />
-        <ArcadeRecordBadge state={ranking} onClick={() => setPopup('ranking')} />
+        {!needsSchoolLogin && <ArcadeRecordBadge state={ranking} onClick={() => setPopup('ranking')} />}
         {selected.ruleset === ACCURACY_RULESET && <p className="am-stage-caption">Ketepatan menentukan poin. Jika skor sama, waktu aktif tercepat hingga milidetik menentukan peringkat.</p>}
+        {needsSchoolLogin && <div className="am-access-panel am-school-access">
+          {selected.description && <p>{selected.description}</p>}
+          <p id="arcade-school-access-note">Tantangan ini hanya bisa dimainkan dengan login NISN.</p>
+        </div>}
         {showAccessBox && (
           <div className="am-access-panel">
             <div className="am-access-badges">
@@ -360,8 +382,12 @@ export function ArcadeLobby({ selectedId, onSelect, onBack, onStart, onPractice,
             )}
           </div>
         )}
-        <div className="am-launch-actions">
-          {session?.status === 'active' || (session === null && blockedText) ? (
+        <div className={needsSchoolLogin ? 'am-launch-actions am-school-actions' : 'am-launch-actions'}>
+          {needsSchoolLogin ? (
+            session === null
+              ? <a className="am-launch-play is-school-gate" aria-describedby="arcade-school-access-note" href={schoolEntry}><Icon name="lock" />Masuk dengan NISN</a>
+              : <button type="button" className="am-launch-play is-school-gate" aria-describedby="arcade-school-access-note" disabled={busy} onClick={() => { void switchToSchool(schoolEntry) }}><Icon name="lock" />{busy ? 'Membuka login sekolah…' : 'Ganti akun ke NISN'}</button>
+          ) : session?.status === 'active' || (session === null && blockedText) ? (
             ongoing ? (
               <>
                 <button type="button" className="am-launch-play" disabled={busy} onClick={() => { void start('resume') }}>
@@ -387,7 +413,7 @@ export function ArcadeLobby({ selectedId, onSelect, onBack, onStart, onPractice,
               </button>
             )
           ) : session === null ? <a className="am-launch-play" href={playLoginUrl(arcadeChallengePath(selected.id, selected.short_code))}><Icon name="play" />Masuk &amp; mainkan</a> : <div className="am-account-state"><p role="status">{session ? 'Akunmu belum dapat bermain.' : 'Menyiapkan akun…'}</p><button type="button" className="ui-button" onClick={() => { playApi.refreshSession(); setAttempt((v) => v + 1) }}>Cek akun lagi</button></div>}
-          <button type="button" className="am-stage-secondary am-launch-ranking" aria-label="Leaderboard" title="Leaderboard" onClick={() => setPopup('ranking')} aria-haspopup="dialog"><Icon name="trophy" /><span>Leaderboard</span></button>
+          {!needsSchoolLogin && <button type="button" className="am-stage-secondary am-launch-ranking" aria-label="Leaderboard" title="Leaderboard" onClick={() => setPopup('ranking')} aria-haspopup="dialog"><Icon name="trophy" /><span>Leaderboard</span></button>}
           <button type="button" className="am-stage-secondary am-launch-history" aria-label="Riwayat belajar" title="Riwayat belajar" onClick={onHistory}><Icon name="layers" /><span>Riwayat</span></button>
           <button type="button" className="am-stage-help ws-icon-button" aria-label="Info dan cara main" title="Info dan cara main" aria-haspopup="dialog" onClick={() => setPopup('info')}><Icon name="help" /></button>
         </div>
@@ -410,7 +436,7 @@ export function ArcadeLobby({ selectedId, onSelect, onBack, onStart, onPractice,
         )}
         {detailError && <p className="am-stage-error" role="alert">{detailError}</p>}
     </ArcadeLaunchCover>
-    {popup === 'ranking' && <GameDialog title="Leaderboard" onClose={() => setPopup(null)}><ArcadeLeaderboard state={ranking} title={selected.title} /></GameDialog>}
+    {popup === 'ranking' && !needsSchoolLogin && <GameDialog title="Leaderboard" onClose={() => setPopup(null)}><ArcadeLeaderboard state={ranking} title={selected.title} /></GameDialog>}
     {popup === 'info' && <GameDialog title="Info dan cara main" onClose={() => setPopup(null)}><ArcadePackInfo pack={selected} /></GameDialog>}
     {abandonOpen && ongoing && (
       <GameDialog title="Akhiri sesi lama & mulai baru?" onClose={() => setAbandonOpen(false)}>
@@ -472,6 +498,7 @@ export function ArcadeLobby({ selectedId, onSelect, onBack, onStart, onPractice,
           <ul key={[mode, subject, query, page].join(':')} className="am-catalog am-arena-catalog" aria-label="Paket tantangan Arcade">{packs.map(pack => {
             const cover = pack.cover ?? defaultArcadeCover(pack.id)
             const access = pack.my_access ?? null
+            const requiresSchool = pack.requires_school_login === true
             const scheduleStatus = access?.schedule_status ?? pack.schedule_status ?? 'always'
             const hasOngoing = !!access?.ongoing_run
             const isOwnerPreview = !!access?.is_owner_preview
@@ -479,6 +506,7 @@ export function ArcadeLobby({ selectedId, onSelect, onBack, onStart, onPractice,
             const opensAt = openingDate(pack)
             const showBlockedButton = !hasOngoing && !isOwnerPreview && (isPackLocked || scheduleStatus === 'scheduled' || scheduleStatus === 'closed' || !!access?.blocked_reason)
             const cardAccessNotes: string[] = []
+            if (requiresSchool) cardAccessNotes.push('Main dengan NISN')
             if (isPackLocked && (isOwnerPreview || hasOngoing)) cardAccessNotes.push(isOwnerPreview ? 'Dikunci untuk siswa' : 'Percobaan baru dikunci')
             if (hasOngoing) cardAccessNotes.push('Sesi belum selesai')
             else if (access && access.max_attempts != null) cardAccessNotes.push(`Sisa ${access.remaining_attempts ?? 0}/${access.max_attempts}×`)
@@ -491,7 +519,9 @@ export function ArcadeLobby({ selectedId, onSelect, onBack, onStart, onPractice,
                 extended_until: access?.extended_until,
               }))
             }
-            const playLabel = hasOngoing
+            const playLabel = requiresSchool
+              ? <>Lihat cover</>
+              : hasOngoing
               ? <>Lanjutkan</>
               : isOwnerPreview
                 ? <>Uji coba</>
@@ -508,7 +538,7 @@ export function ArcadeLobby({ selectedId, onSelect, onBack, onStart, onPractice,
             <div className="am-challenge-art am-pack-cover">
               <ArcadeCoverArt cover={cover} />
               <button type="button" className="am-card-share" aria-label={`Bagikan ${pack.title}`} title="Bagikan tantangan" aria-haspopup="dialog" onClick={() => { audio.controls.playClick(); setSharePack(pack) }}><Icon name="share" /></button>
-              <button type="button" className="am-card-ranking" aria-label={`Lihat leaderboard ${pack.title}`} title={`Papan peringkat ${pack.title}`} onClick={() => choose(pack, true)}><Icon name="trophy" /></button>
+              {!requiresSchool && <button type="button" className="am-card-ranking" aria-label={`Lihat leaderboard ${pack.title}`} title={`Papan peringkat ${pack.title}`} onClick={() => choose(pack, true)}><Icon name="trophy" /></button>}
             </div>
             <div className="am-challenge-body">
               <span className="am-card-subject">{pack.subject}</span><h3>{pack.title}</h3>
@@ -518,7 +548,7 @@ export function ArcadeLobby({ selectedId, onSelect, onBack, onStart, onPractice,
               {cardAccessNotes.length > 0 && <p className="am-card-access-note">{cardAccessNotes.join(' · ')}</p>}
               {opensAt && <p className="am-card-access-note am-opening-schedule"><ArcadeOpeningSchedule opensAt={opensAt} manuallyLocked={isPackLocked} /></p>}
               <div className="am-card-actions">
-                <button type="button" className={`am-play-button${showBlockedButton ? ' is-blocked' : ''}`} aria-label={hasOngoing ? `Lanjutkan ${pack.title}` : isOwnerPreview ? `Uji coba ${pack.title}` : showBlockedButton ? `Terkunci: ${pack.title}` : 'Main Sekarang'} onClick={() => choose(pack)}><Icon name={showBlockedButton ? 'lock' : 'play'} /><span>{playLabel}</span></button>
+                <button type="button" className={`am-play-button${requiresSchool ? ' is-school-gate' : showBlockedButton ? ' is-blocked' : ''}`} aria-label={requiresSchool ? `Lihat cover ${pack.title}` : hasOngoing ? `Lanjutkan ${pack.title}` : isOwnerPreview ? `Uji coba ${pack.title}` : showBlockedButton ? `Terkunci: ${pack.title}` : 'Main Sekarang'} onClick={() => choose(pack)}><Icon name={requiresSchool || showBlockedButton ? 'lock' : 'play'} /><span>{playLabel}</span></button>
                 <button type="button" className="am-card-info" aria-label={`Info tantangan ${pack.title}`} title="Info dan cara main" aria-haspopup="dialog" onClick={() => { audio.controls.playClick(); setInfoPack(pack) }}><Icon name="help" /></button>
               </div>
             </div>
@@ -546,7 +576,7 @@ function ArcadePackInfo({ pack }: { pack: ArcadeCatalogPack }) {
     {pack.description && <p>{pack.description}</p>}
     <ArcadeTargetHint total={pack.questions_count} />
     <div className="am-tags"><span>{pack.subject}</span><span>{pack.questions_count} soal · {FLOW_LABELS[pack.flow?.mode ?? 'learn']}</span>{pack.types.map((type) => <span key={type}>{QUESTION_LABELS[type]}</span>)}</div>
-    <p>{pack.flow?.mode === 'sprint' ? 'Tekan Mainkan, konfirmasi kesiapan, lalu ikuti hitung mundur 3–2–1.' : 'Tekan Mainkan untuk memulai.'} Waktu berjalan selama soal aktif, termasuk saat pindah tab atau koneksi terputus. Progres putaran tersimpan dan bisa dilanjutkan setelah memuat ulang.</p>
+    <p>{pack.requires_school_login ? 'Masuk dengan NISN untuk bermain.' : pack.flow?.mode === 'sprint' ? 'Tekan Mainkan, konfirmasi kesiapan, lalu ikuti hitung mundur 3–2–1.' : 'Tekan Mainkan untuk memulai.'} Waktu berjalan selama soal aktif, termasuk saat pindah tab atau koneksi terputus. Progres putaran tersimpan dan bisa dilanjutkan setelah memuat ulang.</p>
     <p>{timedFlow ? <>{FLOW_LABELS[timedFlow.mode]}: {arenaDuration(timedFlow)}. {timedFlow.bonusSeconds > 0 && timedFlow.bonusCapSeconds > 0 ? `Setiap 3 soal tuntas memberi +${timedFlow.bonusSeconds} detik, maksimal +${timedFlow.bonusCapSeconds} detik.` : 'Tanpa bonus waktu.'} Pembahasan dibuka setelah selesai.</> : 'Jawaban dan pembahasan tampil setiap selesai soal.'}</p>
     {pack.ruleset === ACCURACY_RULESET && <p>Ketepatan didahulukan: soal tuntas bernilai 100 poin; progres parsial pada tipe yang mendukung tetap dinilai. Skor sama diurutkan berdasarkan total waktu soal aktif hingga milidetik. Waktu persiapan dan pembahasan tidak dihitung. Jika skor dan waktu identik, rekor yang tercatat lebih dulu unggul.</p>}
     {(pack.attempt_limit != null || scheduleStatus !== 'always' || isLocked) && (
