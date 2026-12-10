@@ -2,7 +2,8 @@ import { expect, test, type Page } from '@playwright/test'
 import { mockUi } from './fixtures/studio'
 
 const API = process.env.E2E_PLAY_API_BASE_URL || 'http://127.0.0.1:8010'
-const url = '/?game=arcade&view=play&pack=learn-ready'
+const catalogUrl = '/?game=arcade&view=play'
+const url = catalogUrl + '&pack=learn-ready'
 const flow = { mode: 'learn' as const, seconds: 60, bonusSeconds: 0, bonusCapSeconds: 0 }
 const coverImage = '/assets/brand/utiplay-icon.png'
 const pack = { id: 'learn-ready', title: 'Kisi-Kisi ASAS Bahasa Inggris Kelas IX', subject: 'Bahasa Inggris', description: '', version: 1, questions_count: 40, types: ['multiple-choice'], ruleset: 'arcade.competitive.v6', flow, cover: { preset: 'controller', image: coverImage } }
@@ -113,6 +114,35 @@ test('the teacher readiness dialog closes in place over the same PNG and leaderb
   await expect(launch).toBeFocused()
   await page.getByRole('button', { name: 'Leaderboard', exact: true }).click()
   await expect(page.getByRole('dialog', { name: 'Leaderboard' })).toContainText(entry.name)
+  expect(actions).toEqual([])
+})
+
+for (const owner of [true, false]) test(`cancelling preparation returns to the catalog with one ${owner ? 'cover arrow' : 'browser Back'}`, async ({ page }) => {
+  const actions = await setup(page, { owner })
+  await page.goto(catalogUrl + '&search=Bahasa+Inggris')
+  const card = page.getByRole('button', { name: owner ? `Uji coba ${pack.title}` : 'Main Sekarang', exact: true })
+  await card.click()
+  await page.getByRole('button', { name: owner ? 'Uji coba paket' : 'Mainkan', exact: true }).click()
+  await page.getByRole('dialog', { name: 'Persiapan Belajar' }).getByRole('button', { name: 'Belum siap' }).click()
+  await expect(page.locator('.am-launch img')).toHaveAttribute('src', coverImage)
+
+  if (owner) await page.getByRole('button', { name: 'Kembali ke lobby', exact: true }).click()
+  else await page.goBack()
+  await expect(page.locator('.am-launch')).toHaveCount(0)
+  await expect(card).toBeVisible()
+  await expect(page.getByRole('searchbox', { name: 'Cari tantangan' })).toHaveValue('Bahasa Inggris')
+  expect(actions).toEqual([])
+})
+
+test('the cover arrow returns to the catalog after cancelling a directly opened package', async ({ page }) => {
+  const actions = await setup(page, { owner: true })
+  await page.goto(url)
+  await page.getByRole('button', { name: 'Uji coba paket', exact: true }).click()
+  await page.getByRole('dialog', { name: 'Persiapan Belajar' }).getByRole('button', { name: 'Belum siap' }).click()
+  await page.getByRole('button', { name: 'Kembali ke lobby', exact: true }).click()
+  await expect(page).toHaveURL(catalogUrl)
+  await expect(page.locator('.am-launch')).toHaveCount(0)
+  await expect(page.getByRole('searchbox', { name: 'Cari tantangan' })).toBeVisible()
   expect(actions).toEqual([])
 })
 

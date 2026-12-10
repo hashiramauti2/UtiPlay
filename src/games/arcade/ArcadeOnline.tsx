@@ -36,7 +36,18 @@ const assessmentResultHeadings = {
   timeout: 'Waktu habis.',
 }
 
-export function ArcadeOnline({ runId, launch, onLobby, onStart, onHistory, onPlayingChange, onProgressChange, reviewRequested = false }: { runId: string; launch?: ArcadeReadyLaunch; onLobby: () => void; onStart: (id: string) => void; onHistory: () => void; onPlayingChange: (playing: boolean) => void; onProgressChange: ArcadeProgressReporter; reviewRequested?: boolean }) {
+export function ArcadeOnline({ runId, launch, onLobby, onCoverBack, onStart, onStarted, onHistory, onPlayingChange, onProgressChange, reviewRequested = false }: {
+  runId: string
+  launch?: ArcadeReadyLaunch
+  onLobby: () => void
+  onCoverBack: () => void
+  onStart: (id: string) => void
+  onStarted: () => void
+  onHistory: () => void
+  onPlayingChange: (playing: boolean) => void
+  onProgressChange: ArcadeProgressReporter
+  reviewRequested?: boolean
+}) {
   const [snapshot, setSnapshot] = useState<ArcadeSnapshot | null>(launch?.run ?? null)
   const session = snapshot?.assessment_session
   const sessionBlocked = !!session && session.status !== 'owned'
@@ -56,6 +67,10 @@ export function ArcadeOnline({ runId, launch, onLobby, onStart, onHistory, onPla
     onPlayingChange(playing)
     return () => onPlayingChange(false)
   }, [onPlayingChange, playing])
+  const started = snapshot?.phase === 'playing' || snapshot?.phase === 'round-result' || snapshot?.phase === 'finished'
+  useLayoutEffect(() => {
+    if (started) onStarted()
+  }, [onStarted, started])
   const [error, setError] = useState('')
   const [login, setLogin] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -408,7 +423,7 @@ export function ArcadeOnline({ runId, launch, onLobby, onStart, onHistory, onPla
   </div>
   const leaderboardDialog = popup === 'ranking' && rankingPack && <GameDialog title={isAssessment ? 'Papan Rekor' : 'Leaderboard'} onClose={() => setPopup(null)}><ArcadeLeaderboard state={ranking} title={rankingPack.title} /></GameDialog>
   if (readyRun) {
-    if (loadingCover) return <ArcadeStage onBack={onLobby}><p role="status">Memuat cover paket…</p>{stageError}</ArcadeStage>
+    if (loadingCover) return <ArcadeStage onBack={onCoverBack}><p role="status">Memuat cover paket…</p>{stageError}</ArcadeStage>
 
     const detail = readyDetail?.pack
     const pack: ArcadeCatalogPack = {
@@ -422,7 +437,7 @@ export function ArcadeOnline({ runId, launch, onLobby, onStart, onHistory, onPla
     const canStart = !login && !blocked && (pack.my_access?.can_start_new ?? true)
     const mode = readyRun.flow?.mode
     const variant: ArcadeReadyVariant = mode === 'sprint' || mode === 'learn' || mode === 'staged' ? mode : 'classic'
-    return <ArcadeStage onBack={onLobby} backLabel="Kembali ke lobby">
+    return <ArcadeStage onBack={onCoverBack} backLabel="Kembali ke lobby">
       <ArcadePackCover pack={pack} headingRef={heading} ranking={ranking} signedIn={!login} animateEntrance={!launch}
         onRanking={() => setPopup('ranking')} onInfo={() => setPopup('info')} onHistory={onHistory}
         actions={<button ref={readyButton} type="button" className={`am-launch-play${canStart ? '' : ' is-blocked'}`}

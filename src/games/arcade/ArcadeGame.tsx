@@ -98,6 +98,7 @@ function ArcadeFramePreview() {
 
 type ArcadePageRoute = { run: string | null; pack: string | null; practice: boolean; history?: boolean; review?: boolean; assessments?: boolean; launch?: ArcadeReadyLaunch }
 type ArcadeBackGuard = () => Promise<boolean>
+type ArcadeHistoryMode = 'push' | 'replace' | 'ready'
 
 const ARCADE_SHORT_PATH = /^\/a\/([a-z0-9]+)\/?$/i
 
@@ -120,6 +121,18 @@ function ArcadePage() {
   const practiceBackGuard = useRef<ArcadeBackGuard | null>(null)
   const approvedBack = useRef(false)
   const setPlaying = useCallback((value: boolean) => { playing.current = value }, [])
+  const keepCoverInHistory = useCallback(() => {
+    const state = { ...window.history.state }
+    const coverUrl = state.arcadeReadyOrigin
+    if (!coverUrl) return
+
+    // Readiness shares the cover entry. Once a run starts, Back can return to the cover.
+    const runUrl = window.location.href
+    delete state.arcadeReadyOrigin
+    window.history.replaceState(state, '', coverUrl)
+    window.history.pushState({ ...state, arcadePrevious: coverUrl }, '', runUrl)
+    setRoute(current => ({ ...current }))
+  }, [])
   const setPracticeBackGuard = useCallback((guard: ArcadeBackGuard | null) => { practiceBackGuard.current = guard }, [])
   useArcadePresence(
     route.assessments ? 'Daftar asesmen' : route.history ? 'Riwayat' : route.practice ? 'Latihan mandiri' : route.run ? 'Memuat permainan' : route.pack ? 'Detail paket' : 'Lobby',
@@ -155,7 +168,7 @@ function ArcadePage() {
     return () => window.removeEventListener('popstate', onPopState)
   }, [route, confirmBack])
 
-  const navigate = (values: ArcadePageRoute, mode: 'push' | 'replace' = 'push', demo?: string) => {
+  const navigate = (values: ArcadePageRoute, mode: ArcadeHistoryMode = 'push', demo?: string) => {
     const url = new URL(window.location.href)
     if (readArcadeShortCode(url.pathname)) {
       url.pathname = '/'
@@ -170,8 +183,13 @@ function ArcadePage() {
     if (demo) url.searchParams.set('demo', demo)
     if (values.history) url.searchParams.set('history', '1')
     if (values.review) url.searchParams.set('review', '1')
-    if (mode === 'push') window.history.pushState({ ...window.history.state, arcadePrevious: window.location.href }, '', url)
-    else window.history.replaceState(window.history.state, '', url)
+    const state = { ...window.history.state }
+    delete state.arcadeReadyOrigin
+    if (mode === 'push') window.history.pushState({ ...state, arcadePrevious: window.location.href }, '', url)
+    else {
+      if (mode === 'ready') state.arcadeReadyOrigin = window.location.href
+      window.history.replaceState(state, '', url)
+    }
     setRoute(values)
   }
   const goBack = async (pack: string | null = null) => {
@@ -193,16 +211,17 @@ function ArcadePage() {
       <ArcadeHistory onBack={() => { void goBack() }} onOpen={(id, review) => navigate({ run: id, pack: null, practice: false, review })} />
     ) : route.run ? (
       <ArcadeOnline key={route.run} runId={route.run} launch={route.launch} reviewRequested={route.review} onHistory={showHistory}
-        onPlayingChange={setPlaying} onProgressChange={setProgress} onLobby={() => { void goBack(route.pack) }}
+        onPlayingChange={setPlaying} onStarted={keepCoverInHistory} onProgressChange={setProgress}
+        onLobby={() => { void goBack(route.pack) }} onCoverBack={() => { void goBack() }}
         onStart={(id) => navigate({ ...route, run: id, launch: undefined, review: false }, 'replace')} />
     ) : (
       <ArcadeLobby selectedId={route.pack} onSelect={(id) => navigate({ run: null, pack: id, practice: false })}
         onBack={() => { void goBack() }} onHistory={showHistory}
         onAssessments={() => navigate({ run: null, pack: null, practice: false, assessments: true })}
-        onStart={(run, pack, ranking) => navigate({
-          run: run.id, pack: route.pack, practice: false,
-          launch: run.phase === 'ready' && run.flow?.mode !== 'assessment' ? { run, pack, ranking } : undefined,
-        })}
+        onStart={(run, pack, ranking) => {
+          const launch = run.phase === 'ready' && run.flow?.mode !== 'assessment' ? { run, pack, ranking } : undefined
+          navigate({ run: run.id, pack: route.pack, practice: false, launch }, launch ? 'ready' : 'push')
+        }}
         onPractice={(sample) => navigate({ run: null, pack: null, practice: true }, 'push', sample)} />
     )}
   </main></div>
