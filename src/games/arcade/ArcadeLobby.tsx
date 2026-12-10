@@ -104,7 +104,7 @@ export function ArcadeLobby({ selectedId, onSelect, onBack, onStart, onPractice,
   const [popup, setPopup] = useState<'ranking' | 'info' | null>(null)
   const selectedPackId = selected?.id
   const needsSchoolLogin = selected?.requires_school_login === true
-  const ranking = useArcadeRanking(needsSchoolLogin ? undefined : selectedPackId, selected?.version)
+  const ranking = useArcadeRanking(selectedPackId, selected?.version)
   const requestId = useRef<string>(crypto.randomUUID())
   const startId = useRef(crypto.randomUUID())
   const audio = useArcadeAudio()
@@ -321,7 +321,7 @@ export function ArcadeLobby({ selectedId, onSelect, onBack, onStart, onPractice,
           ) : null
          ) : null}>
         <ArcadeTargetHint total={selected.questions_count} />
-        {!needsSchoolLogin && <ArcadeRecordBadge state={ranking} onClick={() => setPopup('ranking')} />}
+        <ArcadeRecordBadge state={ranking} onClick={() => setPopup('ranking')} />
         {selected.ruleset === ACCURACY_RULESET && <p className="am-stage-caption">Ketepatan menentukan poin. Jika skor sama, waktu aktif tercepat hingga milidetik menentukan peringkat.</p>}
         {needsSchoolLogin && <div className="am-access-panel am-school-access">
           {selected.description && <p>{selected.description}</p>}
@@ -382,7 +382,7 @@ export function ArcadeLobby({ selectedId, onSelect, onBack, onStart, onPractice,
             )}
           </div>
         )}
-        <div className={needsSchoolLogin ? 'am-launch-actions am-school-actions' : 'am-launch-actions'}>
+        <div className="am-launch-actions">
           {needsSchoolLogin ? (
             session === null
               ? <a className="am-launch-play is-school-gate" aria-describedby="arcade-school-access-note" href={schoolEntry}><Icon name="lock" />Masuk dengan NISN</a>
@@ -413,7 +413,7 @@ export function ArcadeLobby({ selectedId, onSelect, onBack, onStart, onPractice,
               </button>
             )
           ) : session === null ? <a className="am-launch-play" href={playLoginUrl(arcadeChallengePath(selected.id, selected.short_code))}><Icon name="play" />Masuk &amp; mainkan</a> : <div className="am-account-state"><p role="status">{session ? 'Akunmu belum dapat bermain.' : 'Menyiapkan akun…'}</p><button type="button" className="ui-button" onClick={() => { playApi.refreshSession(); setAttempt((v) => v + 1) }}>Cek akun lagi</button></div>}
-          {!needsSchoolLogin && <button type="button" className="am-stage-secondary am-launch-ranking" aria-label="Leaderboard" title="Leaderboard" onClick={() => setPopup('ranking')} aria-haspopup="dialog"><Icon name="trophy" /><span>Leaderboard</span></button>}
+          <button type="button" className="am-stage-secondary am-launch-ranking" aria-label="Leaderboard" title="Leaderboard" onClick={() => setPopup('ranking')} aria-haspopup="dialog"><Icon name="trophy" /><span>Leaderboard</span></button>
           <button type="button" className="am-stage-secondary am-launch-history" aria-label="Riwayat belajar" title="Riwayat belajar" onClick={onHistory}><Icon name="layers" /><span>Riwayat</span></button>
           <button type="button" className="am-stage-help ws-icon-button" aria-label="Info dan cara main" title="Info dan cara main" aria-haspopup="dialog" onClick={() => setPopup('info')}><Icon name="help" /></button>
         </div>
@@ -436,7 +436,7 @@ export function ArcadeLobby({ selectedId, onSelect, onBack, onStart, onPractice,
         )}
         {detailError && <p className="am-stage-error" role="alert">{detailError}</p>}
     </ArcadeLaunchCover>
-    {popup === 'ranking' && !needsSchoolLogin && <GameDialog title="Leaderboard" onClose={() => setPopup(null)}><ArcadeLeaderboard state={ranking} title={selected.title} /></GameDialog>}
+    {popup === 'ranking' && <GameDialog title="Leaderboard" onClose={() => setPopup(null)}><ArcadeLeaderboard state={ranking} title={selected.title} /></GameDialog>}
     {popup === 'info' && <GameDialog title="Info dan cara main" onClose={() => setPopup(null)}><ArcadePackInfo pack={selected} /></GameDialog>}
     {abandonOpen && ongoing && (
       <GameDialog title="Akhiri sesi lama & mulai baru?" onClose={() => setAbandonOpen(false)}>
@@ -538,7 +538,7 @@ export function ArcadeLobby({ selectedId, onSelect, onBack, onStart, onPractice,
             <div className="am-challenge-art am-pack-cover">
               <ArcadeCoverArt cover={cover} />
               <button type="button" className="am-card-share" aria-label={`Bagikan ${pack.title}`} title="Bagikan tantangan" aria-haspopup="dialog" onClick={() => { audio.controls.playClick(); setSharePack(pack) }}><Icon name="share" /></button>
-              {!requiresSchool && <button type="button" className="am-card-ranking" aria-label={`Lihat leaderboard ${pack.title}`} title={`Papan peringkat ${pack.title}`} onClick={() => choose(pack, true)}><Icon name="trophy" /></button>}
+              <button type="button" className="am-card-ranking" aria-label={`Lihat leaderboard ${pack.title}`} title={`Papan peringkat ${pack.title}`} onClick={() => choose(pack, true)}><Icon name="trophy" /></button>
             </div>
             <div className="am-challenge-body">
               <span className="am-card-subject">{pack.subject}</span><h3>{pack.title}</h3>

@@ -45,8 +45,6 @@
 .am-launch-actions:has(.am-launch-history) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
 .am-launch-actions:has(.am-launch-history) .am-stage-secondary { min-width: 0; padding-inline: 10px; gap: 6px; }
 .am-launch-actions:has(.am-launch-history) .am-stage-secondary svg { width: 17px; height: 17px; flex-shrink: 0; }
-.am-launch-actions.am-school-actions { grid-template-columns: minmax(0, 1fr) auto; }
-.am-launch-actions.am-school-actions > .am-launch-play { grid-column: 1 / -1; }
 .am-launch-play, .am-stage-secondary { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 54px; padding: 12px 22px; border: 1px solid #fff59c; border-bottom: 5px solid #ad7900; border-radius: 17px; color: #3a2800; background: linear-gradient(#ffe766, #ffc928); font: inherit; font-size: 17px; font-weight: 900; text-decoration: none; cursor: pointer; transition: transform .15s, filter .15s; box-shadow: 0 6px 26px #ffbe1326; }
 .am-launch-actions > .am-launch-play, .am-launch-actions > .am-account-state { grid-column: 1 / -1; }
 .am-launch-play svg { width: 23px; height: 23px; fill: currentColor; }

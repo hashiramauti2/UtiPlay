@@ -2,17 +2,18 @@ import { expect, test, type Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import { mockUi } from './fixtures/studio'
 import { closeArcadeCover, openArcadeCover } from './fixtures/arcade-editor'
+import type { ArcadeLeaderboard } from '../src/services/arcade-api'
 
 const API = process.env.E2E_PLAY_API_BASE_URL || 'http://127.0.0.1:8010'
 const lobby = '/?game=arcade&view=play'
 const titles = ['Kenali Dunia Sekitarmu', 'English Quest', 'Misi Berhitung', 'Jelajah Kosakata']
 const packs = titles.map((title, index) => ({ id: `pack-${index}`, title, description: ['Kenali gambar, temukan jawaban, dan taklukkan tantangannya.', 'Satu paket seru untuk mengasah kemampuan Bahasa Inggrismu.', 'Ayo uji ketelitian dan kemampuan berhitungmu!', 'Temukan kata, ingat pasangannya, dan rebut rekormu.'][index], subject: ['Pengetahuan Umum', 'Bahasa Inggris', 'Matematika', 'Bahasa Indonesia'][index], version: 1, questions_count: [12, 8, 15, 10][index], types: ['memory', 'multiple-choice'], ruleset: 'arcade.competitive.v2' }))
 
-async function catalog(page: Page, packList: (typeof packs[number] & { short_code?: string })[] = packs) {
+async function catalog(page: Page, packList: (typeof packs[number] & { short_code?: string })[] = packs, entries: ArcadeLeaderboard['entries'] = []) {
   await mockUi(page, 'guest')
   await page.route(API + '/api/v1/utiplay/arcade/**', async (route) => {
     const url = new URL(route.request().url())
-    if (url.pathname.endsWith('/leaderboard')) { await route.fulfill({ json: { data: { version: 1, ruleset: 'arcade.competitive.v2', entries: [], me: null } } }); return }
+    if (url.pathname.endsWith('/leaderboard')) { await route.fulfill({ json: { data: { version: 1, ruleset: 'arcade.competitive.v2', entries, me: null } } }); return }
     if (url.pathname.endsWith('/catalog')) {
       const search = url.searchParams.get('search')?.toLowerCase() ?? ''
       const subject = url.searchParams.get('subject')
@@ -26,11 +27,11 @@ async function catalog(page: Page, packList: (typeof packs[number] & { short_cod
 
 for (const viewer of ['guest', 'google'] as const) test(`${viewer} can see the student-only cover and is sent to NISN login to play`, async ({ page }) => {
   const pack = { ...packs[0], short_code: 'nisn123', requires_school_login: true }
-  await catalog(page, [pack])
+  await catalog(page, [pack], [{ rank: 1, name: 'Siswa Juara', score: 250, is_me: false }])
   const schoolEntry = '/?view=login&return_to=%2Fa%2Fnisn123&school=1'
   const requests: string[] = []
   page.on('request', request => {
-    if (/\/catalog\/[^/]+\/(runs|leaderboard)$/.test(new URL(request.url()).pathname)) requests.push(request.url())
+    if (/\/catalog\/[^/]+\/runs$/.test(new URL(request.url()).pathname)) requests.push(request.url())
   })
   if (viewer === 'google') {
     await page.route(API + '/api/v1/auth/session**', async route => {
@@ -55,6 +56,13 @@ for (const viewer of ['guest', 'google'] as const) test(`${viewer} can see the s
   await expect(page.getByText(pack.description, { exact: true })).toBeVisible()
   await expect(page.getByText('Tantangan ini hanya bisa dimainkan dengan login NISN.', { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Mainkan', exact: true })).toHaveCount(0)
+  const record = page.getByRole('button', { name: 'Lihat rekor tertinggi dan leaderboard', exact: true })
+  await expect(record.getByText('Siswa Juara', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Leaderboard', exact: true }).click()
+  const ranking = page.getByRole('dialog', { name: 'Leaderboard', exact: true })
+  await expect(ranking.getByRole('list', { name: 'Peringkat pemain' })).toContainText('Siswa Juara')
+  await page.keyboard.press('Escape')
+  await expect(ranking).toBeHidden()
   if (viewer === 'guest') {
     await expect(page.getByRole('link', { name: 'Masuk dengan NISN', exact: true })).toHaveAttribute('href', schoolEntry)
   } else {
