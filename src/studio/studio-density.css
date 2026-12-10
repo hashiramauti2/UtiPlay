@@ -16,7 +16,8 @@
 .studio-shell .app-header .brand-image-landscape { width: 116px; }
 .studio-shell .app-navigation a { min-height: 34px; padding: 6px 10px; font-size: 12px; }
 .studio-shell .account-menu summary { min-height: 36px; padding-block: 3px; border-radius: 9px; }
-.studio-shell .account-avatar { width: 30px; height: 30px; }
+/* Capping only the header chip keeps the popover "Kartu Pemain" photo full size. */
+.studio-shell .account-menu summary .account-avatar { width: 30px; height: 30px; }
 .studio-shell .app-navigation a[aria-current]::after { bottom: 3px; }
 .studio-shell .studio-back-games { min-height: 32px; padding: 6px 10px; }
 .studio-inline-help { font-size: 12px; color: var(--ink-muted); }
