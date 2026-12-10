@@ -20,6 +20,7 @@ async function launchDraft(page: import('@playwright/test').Page, questions: Arc
   }, pack)
   await page.goto('/?game=arcade&view=play&draft=clear-image-pack')
   await page.getByRole('button', { name: 'Mulai putaran', exact: true }).click()
+  await page.getByRole('button', { name: 'Yes, aku siap!' }).click()
 }
 
 test('multiple-choice and true-false render clear non-blur images and zoom dialogs on desktop and phone', async ({ page }) => {

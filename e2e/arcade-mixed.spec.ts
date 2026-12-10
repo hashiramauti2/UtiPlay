@@ -14,6 +14,7 @@ async function localPack(page: Page, types: QuestionType[]) {
   await expect(page.getByRole('button', { name: 'Mulai putaran' })).toBeVisible()
   await freeze(page)
   await page.getByRole('button', { name: 'Mulai putaran' }).click()
+  await page.getByRole('button', { name: 'Yes, aku siap!' }).click()
 }
 async function word(page: Page, target: string) {
   const ends = await page.locator('.ws-board').evaluate((board, word) => {
@@ -62,6 +63,7 @@ test('all supported game types play in a single public practice run', async ({ p
   await page.screenshot({ path: 'test-results/arcade-mixed-setup.png', fullPage: true })
   await freeze(page)
   await page.getByRole('button', { name: 'Mulai putaran' }).click()
+  await page.getByRole('button', { name: 'Yes, aku siap!' }).click()
   for (const text of ['HUTAN', 'LAUT', 'BUMI']) await word(page, text)
   await page.getByRole('button', { name: 'Lanjut ke soal 2' }).click()
   await expect(page.getByRole('group', { name: 'Kartu Memory' }).getByRole('button')).toHaveCount(6)
@@ -174,6 +176,7 @@ test('teacher can choose, save and reload all supported kinds and upload an imag
   await page.getByRole('radio', { name: 'Jadikan pilihan B soal 1 sebagai jawaban benar', exact: true }).check()
   await page.getByRole('button', { name: 'Pratinjau putaran' }).click()
   await page.getByRole('button', { name: 'Mulai putaran' }).click()
+  await page.getByRole('button', { name: 'Yes, aku siap!' }).click()
   await page.getByRole('group', { name: 'Pilihan jawaban' }).getByRole('button', { name: /^[A-Z]: 4$/ }).click()
   await expect(page.getByRole('heading', { name: 'Tantangan ditaklukkan!' })).toBeVisible()
 })

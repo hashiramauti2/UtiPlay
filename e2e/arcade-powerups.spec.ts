@@ -48,7 +48,10 @@ async function word(page: Page, target: string, real: boolean) {
   }
 }
 async function playPowers(page: Page, real: boolean) {
-  if (!real) await page.getByRole('button', { name: 'Mulai putaran', exact: true }).click()
+  if (!real) {
+    await page.getByRole('button', { name: 'Mulai putaran', exact: true }).click()
+    await page.getByRole('button', { name: 'Yes, aku siap!' }).click()
+  }
   for (let i = 0; i < 9; i++) { await answer(page); await next(page, i + 2) }
   await expect(hud(page)).toContainText('3 / 3 charge')
   await expect(hud(page)).toContainText('Streak 0/3')

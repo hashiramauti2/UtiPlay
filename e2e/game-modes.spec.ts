@@ -89,6 +89,7 @@ test('Susun Kata launches from Arcade, survives refresh, completes, and replays'
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Susun Kata / Kalimat', exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Mulai putaran', exact: true }).click()
+  await page.getByRole('button', { name: 'Yes, aku siap!' }).click()
   for (const word of ['I', 'love', 'learning', 'English']) await page.getByRole('button', { name: word, exact: true }).click()
   await page.getByRole('button', { name: 'Lihat hasil putaran', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Perjuanganmu bernilai!', exact: true })).toBeVisible()

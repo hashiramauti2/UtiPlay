@@ -36,6 +36,7 @@ for (const [width, height] of [[320, 568], [360, 640], [390, 844], [412, 915], [
       await page.addInitScript(pack => localStorage.setItem('utiplay.arcade.drafts.v1.ui-teacher', JSON.stringify([pack])), pack)
       await page.goto('/?game=arcade&view=play&draft=mobile-audit')
       await page.getByRole('button', { name: 'Mulai putaran', exact: true }).click()
+      await page.getByRole('button', { name: 'Yes, aku siap!' }).click()
       await expect(page.getByRole('region', { name: 'Arena Arcade', exact: true })).toBeVisible()
       if (question.type === 'memory') await page.locator('.am-memory-card').first().click()
       await page.evaluate(async () => { await document.fonts.ready; await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))) })

@@ -19,6 +19,7 @@ test('phone Back lets players stay in an active warmup or return to the catalog'
   await page.getByRole('button', { name: 'Pemanasan', exact: true }).click()
   await page.getByRole('button', { name: 'Soal campuran', exact: true }).click()
   await page.getByRole('button', { name: 'Mulai putaran', exact: true }).click()
+  await page.getByRole('button', { name: 'Yes, aku siap!' }).click()
   await expect(page.locator('.arcade-play')).toBeVisible()
 
   await page.goBack()
@@ -57,6 +58,7 @@ for (const [width, height] of [[320, 568], [390, 844], [568, 320], [1440, 900]])
   await expect(picker.getByRole('button', { name: /Tebak Audio|Benar atau Salah/ })).toHaveCount(0)
   await page.getByRole('button', { name: 'Tutup detail', exact: true }).click()
   await page.getByRole('button', { name: 'Mulai putaran', exact: true }).click()
+  await page.getByRole('button', { name: 'Yes, aku siap!' }).click()
   await expect(page.locator('.ws-board')).toBeVisible()
 })
 

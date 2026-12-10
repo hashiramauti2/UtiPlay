@@ -19,11 +19,9 @@ async function editor(page: Page, mode: 'sprint' | 'staged' | 'learn') {
 async function preview(page: Page, sprint = false) {
   await page.getByRole('button', { name: 'Pratinjau putaran', exact: true }).click()
   await page.getByRole('button', { name: 'Mulai putaran', exact: true }).click()
-  if (sprint) {
-    await expect(page.getByRole('heading', { name: 'Are you ready?' })).toBeVisible()
-    await page.getByRole('button', { name: 'Yes, aku siap!' }).click()
-    await expect(page.locator('.arcade-play')).toBeVisible()
-  }
+  if (sprint) await expect(page.getByRole('heading', { name: 'Are you ready?' })).toBeVisible()
+  await page.getByRole('button', { name: 'Yes, aku siap!' }).click()
+  if (sprint) await expect(page.locator('.arcade-play')).toBeVisible()
 }
 
 test('Sprint skips per-question pauses and opens the wrong-answer discussion after finishing', async ({ page }) => {

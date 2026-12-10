@@ -65,6 +65,7 @@ for (const width of [1280, 390]) test(`teacher generates once, restores transcri
   await page.screenshot({ path: `test-results/tts-editor-${width}.png` })
   await page.getByRole('button', { name: 'Pratinjau putaran', exact: true }).click()
   await page.getByRole('button', { name: 'Mulai putaran', exact: true }).click()
+  await page.getByRole('button', { name: 'Yes, aku siap!' }).click()
   const arena = page.getByRole('region', { name: 'Arena Arcade', exact: true })
   await expect(arena.getByText(recording.text, { exact: true })).toHaveCount(0)
   const audio = page.getByLabel('Audio soal', { exact: true })

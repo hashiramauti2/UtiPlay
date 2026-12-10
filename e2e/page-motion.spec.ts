@@ -107,6 +107,7 @@ test('async catalog cards reveal while dialogs and gameplay keep their own motio
   await expect(dialog.locator('[data-page-reveal]')).toHaveCount(0)
   await page.getByRole('button', { name: 'Soal campuran', exact: true }).click()
   await page.getByRole('button', { name: 'Mulai putaran', exact: true }).click()
+  await page.getByRole('button', { name: 'Yes, aku siap!' }).click()
   await expect(page.locator('.arcade-play')).toBeVisible()
   await expect(page.locator('.arcade-play [data-page-reveal]')).toHaveCount(0)
 })

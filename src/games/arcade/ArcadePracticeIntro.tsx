@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Icon } from '../../ui/Icon'
 import { GameDialog } from '../shared/GameDialog'
 import { ArcadeStage } from './ArcadeStage'
-import { ArcadeSprintReady } from './ArcadeSprintReady'
+import { ArcadeSprintReady, type ArcadeReadyVariant } from './ArcadeSprintReady'
 import { ArcadeCoverArt } from './ArcadeCoverArt'
 import { coverStyle, defaultArcadeCover } from './covers'
 import { ARCADE_PRACTICE_PACKS, FLOW_LABELS, QUESTION_LABELS, practicePackLabel, totalUnits, unitLabel, type ArcadePack } from './content'
@@ -13,9 +13,10 @@ export function ArcadePracticeIntro({ pack, onStart, onBack, backLabel, onChoose
   pack: ArcadePack; onStart: () => void; onBack: () => void; backLabel: string; onChooseSample?: (pack: ArcadePack) => void
 }) {
   const [dialog, setDialog] = useState<'packs' | 'contents' | null>(null)
-  const [sprintReady, setSprintReady] = useState(false)
+  const [readyOpen, setReadyOpen] = useState(false)
   const cover = pack.cover ?? defaultArcadeCover(pack.id)
   const kinds = new Set(pack.questions.map((question) => question.type)).size
+  const readyVariant: ArcadeReadyVariant = pack.flow?.mode === 'sprint' ? 'sprint' : pack.flow?.mode === 'learn' ? 'learn' : pack.flow?.mode === 'staged' ? 'staged' : 'classic'
   return <ArcadeStage label="Latihan Arcade" onBack={onBack} backLabel={backLabel}>
     <section className={`am-launch am-practice-launch${pack.title.length > 70 ? ' am-launch-long-title' : ''}`} aria-label="Siap latihan">
       <div className="am-launch-hero">
@@ -33,14 +34,14 @@ export function ArcadePracticeIntro({ pack, onStart, onBack, backLabel, onChoose
         <ArcadeTargetHint total={pack.questions.length} />
         {pack.description && <p className="am-practice-description">{pack.description}</p>}
         <div className="am-launch-actions">
-          <button type="button" className="am-launch-play" onClick={() => pack.flow?.mode === 'sprint' ? setSprintReady(true) : onStart()}><Icon name="play" />Mulai putaran</button>
+          <button type="button" className="am-launch-play" onClick={() => setReadyOpen(true)}><Icon name="play" />Mulai putaran</button>
           <button type="button" className="am-stage-secondary" onClick={() => setDialog('contents')}><Icon name="layers" />Isi latihan</button>
           {onChooseSample && <button type="button" className="am-stage-secondary" onClick={() => setDialog('packs')}><Icon name="refresh" />Ganti paket</button>}
         </div>
         <p className="am-practice-note">{onChooseSample ? 'Main tanpa akun. ' : ''}Skor latihan tidak masuk peringkat.</p>
       </div>
     </section>
-    {sprintReady && pack.flow?.mode === 'sprint' && <ArcadeSprintReady seconds={pack.flow.seconds} onCancel={() => setSprintReady(false)} onStart={onStart} />}
+    {readyOpen && <ArcadeSprintReady variant={readyVariant} countdown={pack.flow?.mode === 'sprint'} seconds={pack.flow?.seconds ?? 0} questions={pack.questions.length} onCancel={() => setReadyOpen(false)} onStart={onStart} />}
     {dialog === 'packs' && <GameDialog title="Pilih paket latihan" onClose={() => setDialog(null)}>
       <div className="am-practice-packs">{ARCADE_PRACTICE_PACKS.map((sample) => <button key={sample.key} type="button" aria-pressed={sample.pack.id === pack.id} onClick={() => { setDialog(null); onChooseSample?.(sample.pack) }}>
         <ArcadeCoverArt cover={sample.pack.cover} /><span><strong>{practicePackLabel(sample.pack)}</strong><small>{sample.caption}</small></span><Icon name={sample.pack.id === pack.id ? 'check' : 'chevronRight'} />

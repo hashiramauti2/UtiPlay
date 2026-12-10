@@ -27,6 +27,7 @@ for (const [width, height] of [[320, 568], [568, 320], [390, 844]]) test(`groupi
   await page.addInitScript(draft => localStorage.setItem('utiplay.arcade.drafts.v1.ui-teacher', JSON.stringify([draft])), draft)
   await page.goto('/?game=arcade&view=play&draft=' + pack.id)
   await page.getByRole('button', { name: 'Mulai putaran', exact: true }).click()
+  await page.getByRole('button', { name: 'Yes, aku siap!' }).click()
   await expectArcadeViewport(page)
   await expect(page.locator('.ap-inspect')).toHaveCount(0)
   await expect(page.locator('.am-sort-table .ap-read-button svg')).toHaveCount(0)
@@ -65,6 +66,7 @@ for (const mode of ['practice', 'online'] as const) for (const [width, height] o
       await page.addInitScript(pack => localStorage.setItem('utiplay.arcade.drafts.v1.ui-teacher', JSON.stringify([pack])), pack)
       await page.goto('/?game=arcade&view=play&draft=' + pack.id)
       await page.getByRole('button', { name: 'Mulai putaran', exact: true }).click()
+      await page.getByRole('button', { name: 'Yes, aku siap!' }).click()
     } else {
       const run = createArcadeRun(pack)
       let snapshot: ArcadeSnapshot = {
@@ -133,6 +135,7 @@ test('existing matching questions keep all pairs accessible in pages of at most 
   await page.addInitScript(pack => localStorage.setItem('utiplay.arcade.drafts.v1.ui-teacher', JSON.stringify([pack])), draft)
   await page.goto('/?game=arcade&view=play&draft=' + draft.id)
   await page.getByRole('button', { name: 'Mulai putaran', exact: true }).click()
+  await page.getByRole('button', { name: 'Yes, aku siap!' }).click()
   const left = page.getByRole('group', { name: 'Sisi kiri', exact: true })
   await expect(left.locator('.ap-tile')).toHaveCount(5)
   await expect(left.getByRole('navigation', { name: 'Halaman sisi kiri' })).toContainText('1/2')
@@ -164,6 +167,7 @@ for (const mode of ['practice', 'online'] as const) for (const count of [4, 5]) 
       await page.addInitScript(pack => localStorage.setItem('utiplay.arcade.drafts.v1.ui-teacher', JSON.stringify([pack])), draft)
       await page.goto('/?game=arcade&view=play&draft=' + draft.id)
       await page.getByRole('button', { name: 'Mulai putaran', exact: true }).click()
+      await page.getByRole('button', { name: 'Yes, aku siap!' }).click()
     } else {
       let snapshot: ArcadeSnapshot = {
         id: 'commands-online', pack_id: draft.id, title: draft.title, version: 1, ruleset: 'arcade.competitive.v2', sequence: 1,

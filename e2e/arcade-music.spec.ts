@@ -41,7 +41,10 @@ for (const online of [false, true]) {
     }
     if (!online) await page.addInitScript((pack) => localStorage.setItem('utiplay.arcade.drafts.v1.ui-teacher', JSON.stringify([pack])), SAMPLE_TRUE_FALSE_PACK)
     await page.goto('/?game=arcade&view=play&' + (online ? 'run=music' : 'draft=' + SAMPLE_TRUE_FALSE_PACK.id))
-    if (!online) await page.getByRole('button', { name: 'Mulai putaran', exact: true }).click()
+    if (!online) {
+      await page.getByRole('button', { name: 'Mulai putaran', exact: true }).click()
+      await page.getByRole('button', { name: 'Yes, aku siap!' }).click()
+    }
     // A non-answer gesture unlocks browser audio before measuring continuity.
     await page.getByRole('button', { name: 'Benar (True)', exact: true }).focus()
     await page.keyboard.press('Shift')

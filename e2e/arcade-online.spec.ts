@@ -54,6 +54,7 @@ test('legacy lobby music plays after a gesture, changes for play, mutes and stop
   await page.getByRole('button', { name: 'Pemanasan', exact: true }).click()
   await page.getByRole('button', { name: 'Soal campuran', exact: true }).click()
   await page.getByRole('button', { name: 'Mulai putaran' }).click()
+  await page.getByRole('button', { name: 'Yes, aku siap!' }).click()
   await expect.poll(() => page.evaluate(() => (window as unknown as { arcadeAudioProbe: HTMLAudioElement[] }).arcadeAudioProbe.some((track) => track.src.endsWith('bgm-play.mp3') && !track.paused))).toBe(true)
   await expect.poll(() => page.evaluate(() => (window as unknown as { arcadeAudioProbe: HTMLAudioElement[] }).arcadeAudioProbe.filter((track) => track.loop && !track.paused).length)).toBe(1)
   await page.getByRole('button', { name: 'Menu dan cara main', exact: true }).click()

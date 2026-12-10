@@ -13,6 +13,7 @@ async function local(page: Page, pack: ArcadePack = SAMPLE_AUDIO_PACK) {
   await page.addInitScript((pack) => localStorage.setItem('utiplay.arcade.drafts.v1.ui-teacher', JSON.stringify([pack])), pack)
   await page.goto('/?game=arcade&view=play&draft=' + pack.id)
   await page.getByRole('button', { name: 'Mulai putaran', exact: true }).click()
+  await page.getByRole('button', { name: 'Yes, aku siap!' }).click()
 }
 
 test('practice plays a recording explicitly, background music ducks, pause stops it, and results allow listening again', async ({ page }) => {
@@ -60,6 +61,7 @@ test('Studio rejects an invalid recording, saves an upload across reload and pre
   await expect(page.getByLabel('Pratinjau audio soal 1', { exact: true })).toHaveAttribute('src', /^blob:/)
   await page.getByRole('button', { name: 'Pratinjau putaran', exact: true }).click()
   await page.getByRole('button', { name: 'Mulai putaran', exact: true }).click()
+  await page.getByRole('button', { name: 'Yes, aku siap!' }).click()
   await expect(page.getByLabel('Audio soal', { exact: true })).toHaveAttribute('src', /^blob:/)
   await page.getByRole('group', { name: 'Pilihan jawaban', exact: true }).getByRole('button', { name: /Tiga/ }).click()
   await expect(page.locator('.am-answer-review')).toContainText('Jawaban benar: Tiga')

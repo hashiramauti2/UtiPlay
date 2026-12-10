@@ -14,6 +14,7 @@ async function practice(page: Page, question: ArcadeQuestion) {
   await page.addInitScript(pack => localStorage.setItem('utiplay.arcade.drafts.v1.ui-teacher', JSON.stringify([pack])), pack)
   await page.goto('/?game=arcade&view=play&draft=font-floor')
   await page.getByRole('button', { name: 'Mulai putaran', exact: true }).click()
+  await page.getByRole('button', { name: 'Yes, aku siap!' }).click()
 }
 
 for (const [width, height] of [[320, 568], [390, 844], [568, 320]]) for (const type of ['multiple-choice', 'image-quiz', 'audio-quiz'] as const) {

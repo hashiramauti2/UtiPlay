@@ -36,6 +36,7 @@ async function load(page: Page, question: ArcadeQuestion) {
   await page.addInitScript((pack) => localStorage.setItem('utiplay.arcade.drafts.v1.ui-teacher', JSON.stringify([pack])), pack)
   await page.goto('/?game=arcade&view=play&draft=viewport-fixture')
   await page.getByRole('button', { name: 'Mulai putaran' }).click()
+  await page.getByRole('button', { name: 'Yes, aku siap!' }).click()
   await expect(page.getByRole('region', { name: 'Arena Arcade', exact: true })).toBeVisible()
 }
 
@@ -245,6 +246,7 @@ test('unsaved Studio preview fills viewport and restores draft, editor position 
   const scroll = await page.locator('.studio-body').evaluate((node) => node.scrollTop)
   await preview.click()
   await page.getByRole('button', { name: 'Mulai putaran', exact: true }).click()
+  await page.getByRole('button', { name: 'Yes, aku siap!' }).click()
   await fit(page)
   await expect(page.locator('#root')).toHaveAttribute('inert', '')
   await expect(page.locator('body')).toHaveCSS('position', 'fixed')

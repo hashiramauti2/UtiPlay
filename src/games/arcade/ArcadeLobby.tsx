@@ -106,7 +106,6 @@ export function ArcadeLobby({ selectedId, onSelect, onBack, onStart, onPractice,
   const needsSchoolLogin = selected?.requires_school_login === true
   const ranking = useArcadeRanking(selectedPackId, selected?.version)
   const requestId = useRef<string>(crypto.randomUUID())
-  const startId = useRef(crypto.randomUUID())
   const audio = useArcadeAudio()
   useEffect(() => { audio.controls.lobby() }, [audio.controls])
   useEffect(() => { let active = true; void playApi.session().then((value) => { if (active) setSession(value) }).catch(() => { if (active) setSession(undefined) }); return () => { active = false } }, [attempt])
@@ -185,7 +184,6 @@ export function ArcadeLobby({ selectedId, onSelect, onBack, onStart, onPractice,
   }, [selectedPackId])
   useLayoutEffect(() => {
     requestId.current = crypto.randomUUID()
-    startId.current = crypto.randomUUID()
     setBusy(false)
     setDetailError('')
     if (!selectedId) {
@@ -213,22 +211,12 @@ export function ArcadeLobby({ selectedId, onSelect, onBack, onStart, onPractice,
   }
   const start = async (action: 'start' | 'resume' | 'abandon_and_start' = 'start') => {
     if (!selected || busy || needsSchoolLogin) return
-    if (action !== 'start') {
-      requestId.current = crypto.randomUUID()
-      startId.current = crypto.randomUUID()
-    }
+    if (action !== 'start') requestId.current = crypto.randomUUID()
     const runRequestId = requestId.current
-    const commandId = startId.current
     const stillSelected = () => requestId.current === runRequestId
     setBusy(true); setDetailError('')
     try {
       const run = await arcadeApi.createRun(selected.id, runRequestId, selected.version, action)
-      if (!stillSelected()) return
-      // A failed start can be resumed safely from the saved ready run.
-      if (run.phase === 'ready' && run.flow?.mode !== 'sprint' && run.flow?.mode !== 'assessment' && run.flow?.mode !== 'learn') {
-        try { await arcadeApi.command(run, 'start', commandId) }
-        catch { if (stillSelected()) onStart(run.id); return }
-      }
       if (!stillSelected()) return
       setAbandonOpen(false)
       audio.controls.playStart(); onStart(run.id)
@@ -576,7 +564,7 @@ function ArcadePackInfo({ pack }: { pack: ArcadeCatalogPack }) {
     {pack.description && <p>{pack.description}</p>}
     <ArcadeTargetHint total={pack.questions_count} />
     <div className="am-tags"><span>{pack.subject}</span><span>{pack.questions_count} soal · {FLOW_LABELS[pack.flow?.mode ?? 'learn']}</span>{pack.types.map((type) => <span key={type}>{QUESTION_LABELS[type]}</span>)}</div>
-    <p>{pack.requires_school_login ? 'Masuk dengan NISN untuk bermain.' : pack.flow?.mode === 'sprint' || pack.flow?.mode === 'learn' ? 'Tekan Mainkan, konfirmasi kesiapan, lalu ikuti hitung mundur 3–2–1.' : 'Tekan Mainkan untuk memulai.'} Waktu berjalan selama soal aktif, termasuk saat pindah tab atau koneksi terputus. Progres putaran tersimpan dan bisa dilanjutkan setelah memuat ulang.</p>
+    <p>{pack.requires_school_login ? 'Masuk dengan NISN untuk bermain.' : pack.flow?.mode === 'sprint' || pack.flow?.mode === 'learn' ? 'Tekan Mainkan, konfirmasi kesiapan, lalu ikuti hitung mundur 3–2–1.' : 'Tekan Mainkan dan konfirmasi kesiapan untuk memulai.'} Waktu berjalan selama soal aktif, termasuk saat pindah tab atau koneksi terputus. Progres putaran tersimpan dan bisa dilanjutkan setelah memuat ulang.</p>
     <p>{timedFlow ? <>{FLOW_LABELS[timedFlow.mode]}: {arenaDuration(timedFlow)}. {timedFlow.bonusSeconds > 0 && timedFlow.bonusCapSeconds > 0 ? `Setiap 3 soal tuntas memberi +${timedFlow.bonusSeconds} detik, maksimal +${timedFlow.bonusCapSeconds} detik.` : 'Tanpa bonus waktu.'} Pembahasan dibuka setelah selesai.</> : 'Jawaban dan pembahasan tampil setiap selesai soal.'}</p>
     {pack.ruleset === ACCURACY_RULESET && <p>Ketepatan didahulukan: soal tuntas bernilai 100 poin; progres parsial pada tipe yang mendukung tetap dinilai. Skor sama diurutkan berdasarkan total waktu soal aktif hingga milidetik. Waktu persiapan dan pembahasan tidak dihitung. Jika skor dan waktu identik, rekor yang tercatat lebih dulu unggul.</p>}
     {(pack.attempt_limit != null || scheduleStatus !== 'always' || isLocked) && (

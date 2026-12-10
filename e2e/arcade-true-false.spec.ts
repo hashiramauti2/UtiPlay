@@ -16,6 +16,7 @@ async function local(page: Page, prompt: string) {
   await expect(page.getByRole('button', { name: 'Mulai putaran', exact: true })).toBeVisible()
   await freeze(page)
   await page.getByRole('button', { name: 'Mulai putaran', exact: true }).click()
+  await page.getByRole('button', { name: 'Yes, aku siap!' }).click()
 }
 
 test('true-false practice answers both values, finishes and replays', async ({ page }) => {
@@ -24,6 +25,7 @@ test('true-false practice answers both values, finishes and replays', async ({ p
   await page.goto('/?game=arcade&view=play&draft=' + SAMPLE_TRUE_FALSE_PACK.id)
   await freeze(page)
   await page.getByRole('button', { name: 'Mulai putaran', exact: true }).click()
+  await page.getByRole('button', { name: 'Yes, aku siap!' }).click()
   for (const [index, answer] of [true, false, true].entries()) {
     await page.getByRole('button', { name: answer ? 'Benar (True)' : 'Salah (False)', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Tantangan ditaklukkan!' })).toBeVisible()
@@ -35,6 +37,7 @@ test('true-false practice answers both values, finishes and replays', async ({ p
   await expect(page.getByText('0 power-up dipakai · 1 charge tersisa', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Main lagi', exact: true }).click()
   await page.getByRole('button', { name: 'Mulai putaran', exact: true }).click()
+  await page.getByRole('button', { name: 'Yes, aku siap!' }).click()
   await page.getByRole('button', { name: 'Salah (False)', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Belum tepat. Terus berjuang!' })).toBeVisible()
   await expect(page.locator('.am-final-score')).toContainText('+0')
@@ -57,6 +60,7 @@ test('Studio saves a false key, reloads it and previews it inside a mixed pack',
   await page.getByRole('button', { name: 'Pratinjau putaran', exact: true }).click()
   await freeze(page)
   await page.getByRole('button', { name: 'Mulai putaran', exact: true }).click()
+  await page.getByRole('button', { name: 'Yes, aku siap!' }).click()
   await page.getByRole('button', { name: 'Salah (False)', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Tantangan ditaklukkan!' })).toBeVisible()
   await page.getByRole('button', { name: 'Lanjut ke soal 2', exact: true }).click()
