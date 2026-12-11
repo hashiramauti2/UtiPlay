@@ -148,7 +148,7 @@ export function ArcadeAssessments({ onBack, onHistory, onOpenRun }: { onBack: ()
           <p>{identity.message || 'Asesmen hanya dapat dibuka lewat login UtiClass. Masuk kembali dengan akun UtiClass sekolahmu.'}</p>
           <button type="button" className="am-launch-play" onClick={() => void switchToSchool()}>Ganti ke akun sekolah<Icon name="arrowRight" /></button>
         </section>
-      ) : identity && identity.status !== 'verified' ? (
+      ) : identity && identity.status !== 'verified' && !identity.is_teacher ? (
         <section className="am-assess-gate">
           <Icon name="alert" />
           <h2>Identitas belum terpetakan</h2>

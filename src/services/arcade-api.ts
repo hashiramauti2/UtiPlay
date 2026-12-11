@@ -52,6 +52,7 @@ export type ArcadePlayerAccess = {
 export type ArcadeBankQuota = { bank_id: string; count: number }
 export type ArcadeBankSource = { id: string; title: string; subject: string; version: number; questions_count: number }
 export type ArcadeAssessmentIdentity = {
+  is_teacher?: boolean
   status: 'verified' | 'unmapped' | 'ambiguous' | 'not_in_directory' | 'not_uticlass' | 'not_student' | 'inactive'
   message: string
   school_id: string | null

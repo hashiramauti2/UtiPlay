@@ -12,6 +12,7 @@ type ReadyAssessment = {
   max_attempts: number | null
   standalone_remedial?: boolean
   latest_score?: number | null
+  is_teacher?: boolean
 }
 export type ArcadeAssessmentReadyInfo = {
   title: string
@@ -45,6 +46,7 @@ export function ArcadeAssessmentReady({ snapshot, busy, onStart, onCancel, previ
   const maxAttempts = access?.max_attempts ?? null
   const example = averageExample(snapshot)
   const canStart = fullscreen?.active ?? true
+  const teacherPreview = access?.is_teacher === true
 
   useEffect(() => { start.current = onStart }, [onStart])
   useEffect(() => {
@@ -65,8 +67,8 @@ export function ArcadeAssessmentReady({ snapshot, busy, onStart, onCancel, previ
 
   return <GameDialog title={standalone ? 'Siap mulai Remedial?' : 'Siap mulai Asesmen?'} onClose={onCancel} autoFocusClose={false}>
     <div className="am-assessment-ready">
-      <span className="am-assessment-chip"><Icon name={remedial ? 'refresh' : 'shield'} />{preview ? 'Pratinjau guru' : remedial ? 'Kesempatan remedial' : `Percobaan ${attemptNumber}${maxAttempts != null ? ` dari ${maxAttempts}` : ''}`}</span>
-      {preview && <p className="am-assessment-note"><Icon name="user" />Tampilan ini meniru pengalaman siswa. Nilai pratinjau tidak disimpan ke laporan atau Papan Rekor.</p>}
+      <span className="am-assessment-chip"><Icon name={remedial ? 'refresh' : 'shield'} />{preview || teacherPreview ? 'Uji coba guru' : remedial ? 'Kesempatan remedial' : `Percobaan ${attemptNumber}${maxAttempts != null ? ` dari ${maxAttempts}` : ''}`}</span>
+      {(preview || teacherPreview) && <p className="am-assessment-note"><Icon name="user" />Tampilan ini meniru pengalaman siswa. Nilai uji coba tidak disimpan ke laporan, Papan Rekor, atau riwayat.</p>}
       <h3>{snapshot.title}</h3>
       <p className="am-assessment-count"><strong>{snapshot.count} soal</strong> · satu timer {Math.round((snapshot.flow?.seconds ?? 0) / 60)} menit</p>
       <div className="am-assessment-rules">
@@ -102,7 +104,7 @@ export function ArcadeAssessmentReady({ snapshot, busy, onStart, onCancel, previ
           <Icon name="play" />{busy ? 'Menyiapkan…' : remedial ? 'Mulai remedial' : `Mulai percobaan ${attemptNumber}`}
         </button>
       </div>
-      <p className="am-assessment-footnote">{preview ? 'Tutup dialog ini untuk kembali mengedit. Soal pertama dibuka setelah hitung mundur selesai.' : 'Menutup dialog ini tidak memakai kuota. Soal pertama baru dibuka setelah server mengonfirmasi mulai.'}</p>
+      <p className="am-assessment-footnote">{preview ? 'Tutup dialog ini untuk kembali mengedit. Soal pertama dibuka setelah hitung mundur selesai.' : teacherPreview ? 'Uji coba guru tidak memakai kuota asesmen.' : 'Menutup dialog ini tidak memakai kuota. Soal pertama baru dibuka setelah server mengonfirmasi mulai.'}</p>
     </div>
   </GameDialog>
 }
