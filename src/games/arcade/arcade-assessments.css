@@ -16,31 +16,36 @@
 .am-assess-gate p { margin: 0; color: #b9c9e4; line-height: 1.65; max-width: 52ch; }
 .am-assess-gate-note { font-size: 13px; color: #91a8c8 !important; }
 .am-assess-list { align-items: stretch; }
-.am-assess-card-status { position: absolute; top: 10px; right: 10px; z-index: 1; box-shadow: 0 4px 12px #030b1d66; }
-.am-assess-status { flex: none; padding: 5px 10px; border-radius: 999px; border: 1px solid #7ea6ff55; background: #08152ee0; color: #dbe7ff; font-size: 11px; font-weight: 800; white-space: nowrap; }
+.am-assess-card-status { position: absolute; top: 10px; right: 10px; z-index: 1; max-width: calc(100% - 20px); box-sizing: border-box; box-shadow: 0 4px 12px #030b1d66; }
+.am-assess-status { flex: none; max-width: 100%; padding: 5px 10px; border-radius: 999px; border: 1px solid #7ea6ff55; background: #08152ee0; color: #dbe7ff; font-size: 11px; font-weight: 800; line-height: 1.2; text-align: center; white-space: normal; overflow-wrap: anywhere; }
 .am-assess-status.is-passed { border-color: #4ce3a288; background: #0d3627eb; color: #9cf5cb; }
 .am-assess-status.is-failed { border-color: #ff8d8d88; background: #3b141deb; color: #ffc2c2; }
 .am-assess-status.is-remedial { border-color: #ffd16688; background: #3b2c0eeb; color: #ffe699; }
 .am-assess-status.is-progress { border-color: #65e3ff88; background: #0d2f44eb; color: #9ef0ff; }
-.am-assess-body h2 { color: #fff; font-size: 1.2rem; font-weight: 900; line-height: 1.25; margin: 4px 0 6px; overflow-wrap: anywhere; text-shadow: 0 2px 8px #0003; }
+.am-assess-body { width: 100%; min-width: 0; }
+.am-assess-body h2 { max-width: 100%; color: #fff; font-size: 1.2rem; font-weight: 900; line-height: 1.25; margin: 4px 0 6px; overflow-wrap: anywhere; text-shadow: 0 2px 8px #0003; }
 .am-arena-assessment { --arena-color: #8deaff; --arena-rgb: 56 189 248; }
-.am-assess-body .am-card-meta { margin: 4px 0 0; font-size: .82rem; color: #fff; font-weight: 800; line-height: 1.5; }
+.am-assess-body .am-card-meta { max-width: 100%; margin: 4px 0 0; font-size: .82rem; color: #fff; font-weight: 800; line-height: 1.5; overflow-wrap: anywhere; }
 .am-assess-meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; width: 100%; margin: 8px 0 2px; }
-.am-assess-meta div { padding: 7px 8px; border-radius: 11px; background: #03152e88; border: 1px solid #ffffff24; min-width: 0; }
+.am-assess-meta div { min-width: 0; padding: 7px 8px; border-radius: 11px; background: #03152e88; border: 1px solid #ffffff24; }
+.am-assess-meta dt, .am-assess-meta dd { min-width: 0; overflow-wrap: anywhere; word-break: break-word; }
 .am-assess-meta dt { color: #b7d2f0; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .07em; }
 .am-assess-meta dd { margin: 2px 0 0; color: #fff; font-size: 15px; font-weight: 900; }
-.am-assess-body .am-card-access-note { width: 100%; box-sizing: border-box; }
+.am-assess-body .am-mode-badge { max-width: 100%; overflow-wrap: anywhere; }
+.am-assess-body .am-card-access-note { width: 100%; box-sizing: border-box; overflow-wrap: anywhere; }
 .am-assess-attempts { list-style: none; width: 100%; margin: 6px 0 0; padding: 0; display: grid; gap: 5px; }
-.am-assess-attempts li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 6px 10px; border-radius: 10px; background: #03152ea0; border: 1px solid #ffffff1c; color: #dceaff; font-size: 12px; }
+.am-assess-attempts li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; padding: 6px 10px; border-radius: 10px; background: #03152ea0; border: 1px solid #ffffff1c; color: #dceaff; font-size: 12px; }
+.am-assess-attempts li > * { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
 .am-assess-attempts strong { color: #ffe28a; }
 .am-assess-attempts small { color: #9db6d8; }
-.am-assess-review { margin-left: auto; border: 0; background: transparent; color: #8deaff; font: inherit; font-weight: 800; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; padding: 2px 0; }
+.am-assess-review { flex: 1 1 auto; justify-content: flex-end; min-width: 0; margin-left: auto; border: 0; background: transparent; color: #8deaff; font: inherit; font-weight: 800; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; padding: 2px 0; text-align: right; }
 .am-assess-review svg { width: 14px; height: 14px; }
 .am-assess-card-footer { width: 100%; margin-top: auto; padding-top: 12px; display: grid; gap: 8px; }
 .am-assess-actions { padding-top: 0; margin-top: 0; }
-.am-assess-actions .am-play-button { font-size: .86rem; padding-inline: 10px; }
+.am-assess-actions .am-play-button { min-width: 0; font-size: .86rem; padding-inline: 10px; overflow-wrap: anywhere; }
+.am-assess-actions .am-play-button span { min-width: 0; overflow-wrap: anywhere; }
 .am-assess-actions .am-play-button:disabled { cursor: not-allowed; opacity: .9; }
-.am-assess-review-latest { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 38px; padding: 7px 12px; border: 1px solid #ffffff44; border-radius: 12px; background: #03152e77; color: #dff5ff; font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; }
+.am-assess-review-latest { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-width: 0; min-height: 38px; padding: 7px 12px; border: 1px solid #ffffff44; border-radius: 12px; background: #03152e77; color: #dff5ff; font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; overflow-wrap: anywhere; }
 .am-assess-review-latest:hover { background: #03152eb3; }
 .am-assess-review-latest svg { width: 15px; height: 15px; }
 .am-assess-info-dialog .am-assess-attempts { margin-top: 12px; }

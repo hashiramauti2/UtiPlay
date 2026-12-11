@@ -231,6 +231,40 @@ test('Asesmen Saya lists the verified class assessment and explains the fixed ru
   await expect(infoDialog).toContainText('Asesmen kelas IX tentang Sumpah Pemuda.')
 })
 
+test('assessment card keeps enlarged text inside its bounds on a narrow phone', async ({ page }) => {
+  await setupRun(page)
+  await page.setViewportSize({ width: 320, height: 844 })
+  await page.goto('/?game=arcade&view=assessments')
+  const card = page.locator('.am-assess-card')
+  await expect(card).toHaveCount(1, { timeout: 20000 })
+
+  await page.addStyleTag({ content: `
+    .am-assess-card-status { font-size: 28px !important; }
+    .am-assess-body h2 { font-size: 32px !important; }
+    .am-assess-body .am-mode-badge,
+    .am-assess-body .am-card-meta,
+    .am-assess-body .am-card-access-note { font-size: 24px !important; }
+    .am-assess-meta dt { font-size: 18px !important; }
+    .am-assess-meta dd { font-size: 28px !important; }
+    .am-assess-actions .am-play-button,
+    .am-assess-review-latest { font-size: 24px !important; }
+  ` })
+  await page.evaluate(async () => { await document.fonts.ready })
+
+  const overflow = await card.evaluate((node) => {
+    const bounds = node.getBoundingClientRect()
+    return Array.from(node.querySelectorAll<HTMLElement>('*')).flatMap((element) => {
+      const style = getComputedStyle(element)
+      if (style.display === 'none' || style.visibility === 'hidden' || !element.textContent?.trim()) return []
+      const box = element.getBoundingClientRect()
+      const outside = box.left < bounds.left - 1 || box.right > bounds.right + 1 || box.top < bounds.top - 1 || box.bottom > bounds.bottom + 1
+      const contentOverflow = element.scrollWidth > element.clientWidth + 1
+      return outside || contentOverflow ? [{ name: element.className, text: element.textContent?.trim().slice(0, 60), outside, contentOverflow }] : []
+    })
+  })
+  expect(overflow).toEqual([])
+})
+
 async function setupBlockedAssessment(page: Page, myAccess: unknown) {
   await mockUi(page)
   const blockedSummary = { ...summary, my_access: myAccess }
