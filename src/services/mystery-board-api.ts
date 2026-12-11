@@ -68,6 +68,7 @@ export type MysteryBoardConfigInput = {
   timing_mode: 'question' | 'fixed'
   prefer_hard_bombs: boolean
   topic_filter: string | null
+  prize_name?: string | null
 }
 
 export type MysteryBoardStakes = {
@@ -129,6 +130,7 @@ export type MysteryBoardTileSnapshot = {
   thrown_to_team: number | null
   kind: 'normal' | 'bomb' | null
   points_delta: number | null
+  prize_name?: string
 }
 
 export type MysteryBoardActiveQuestion = {
@@ -155,6 +157,7 @@ export type MysteryBoardTurnRecord = {
   tile_number: number | null
   kind: 'normal' | 'bomb' | 'sudden-death'
   was_bomb: boolean
+  prize?: { name: string; awarded: boolean }
   points_delta: number
   is_correct: boolean
   timed_out: boolean

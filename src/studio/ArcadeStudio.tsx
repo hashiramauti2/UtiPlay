@@ -4,6 +4,7 @@ import { Icon } from '../ui/Icon'
 import { useUi } from '../ui/UiContext'
 import { useUnsavedChanges } from '../ui/use-unsaved-changes'
 import { ArcadeGame } from '../games/arcade/ArcadeGame'
+import { ArcadeFridayPrizeCard } from '../games/arcade/ArcadeFridayPrize'
 import { deleteArcadeDraft, loadArcadeDrafts, saveArcadeDraft, setArcadeDraftArchive } from '../games/arcade/drafts'
 import { SAMPLE_MIXED_PACK, type ArcadePack } from '../games/arcade/engine'
 import { draftOf, studioPackOf, type ArcadeDraft, type ArcadeQuestionDraft } from './arcade-draft'
@@ -92,7 +93,8 @@ function ArcadeEditor({ owner, packId, onOpen, onExit, initialPack, navigation }
   const [opensAtLocal, setOpensAtLocal] = useState(() => toLocalDateTimeInput(initialPack?.opens_at))
   const [closesAtLocal, setClosesAtLocal] = useState(() => toLocalDateTimeInput(initialPack?.closes_at))
   const [isLocked, setIsLocked] = useState(!!initialPack?.is_locked)
-  const [metaBaseline, setMetaBaseline] = useState(JSON.stringify([subject, visibility, attemptLimit, opensAtLocal, closesAtLocal, isLocked]))
+  const [fridayPrizeDate, setFridayPrizeDate] = useState(initialPack?.friday_prize_date ?? null)
+  const [metaBaseline, setMetaBaseline] = useState(JSON.stringify([subject, visibility, attemptLimit, opensAtLocal, closesAtLocal, isLocked, fridayPrizeDate]))
   const [busy, setBusy] = useState(false)
   const [bankPreviewBusy, setBankPreviewBusy] = useState(false)
   const [coverBusy, setCoverBusy] = useState(false)
@@ -134,7 +136,7 @@ function ArcadeEditor({ owner, packId, onOpen, onExit, initialPack, navigation }
         if (mounted.current) setBankPreviewBusy(false)
       })
   }, [step, draft])
-  const dirty = !!draft && (isNew || audioBusy || coverBusy || JSON.stringify(draft) !== baseline || JSON.stringify([subject, visibility, attemptLimit, opensAtLocal, closesAtLocal, isLocked]) !== metaBaseline)
+  const dirty = !!draft && (isNew || audioBusy || coverBusy || JSON.stringify(draft) !== baseline || JSON.stringify([subject, visibility, attemptLimit, opensAtLocal, closesAtLocal, isLocked, fridayPrizeDate]) !== metaBaseline)
   const { requestNavigation, confirm } = useUi()
   useUnsavedChanges(dirty)
   const selectQuestion = (id: string) => {
@@ -155,7 +157,7 @@ function ArcadeEditor({ owner, packId, onOpen, onExit, initialPack, navigation }
     if (draft?.questions[questionIndex]) selectQuestion(draft.questions[questionIndex].id)
     else if (/Tambahkan minimal satu soal|Bank Soal|jumlah soal yang diambil/i.test(message) || Object.keys(details ?? {}).some(key => key.startsWith('question_banks'))) setStep('questions')
     else if (/Asesmen|Nilai ketuntasan|kelas peserta|Pembahasan/i.test(message) || details && Object.keys(details).some(key => key.startsWith('assessment'))) setStep('information')
-    else if (/Paket harus|Periksa mode|mata pelajaran|cover|deskripsi|batas|jadwal|jam berakhir|jam mulai/i.test(message) || details && Object.keys(details).some(key => /^(title|subject|description|visibility|flow|cover|attempt_limit|opens_at|closes_at)(\.|$)/.test(key))) setStep('information')
+    else if (/Paket harus|Periksa mode|mata pelajaran|cover|deskripsi|batas|jadwal|jam berakhir|jam mulai/i.test(message) || details && Object.keys(details).some(key => /^(title|subject|description|visibility|flow|cover|attempt_limit|opens_at|closes_at|friday_prize_date)(\.|$)/.test(key))) setStep('information')
     setError(message)
     requestAnimationFrame(() => document.getElementById('arcade-editor-form')?.scrollIntoView({ block: 'start', behavior: 'instant' }))
   }
@@ -164,12 +166,13 @@ function ArcadeEditor({ owner, packId, onOpen, onExit, initialPack, navigation }
     setBusy(true); setError('')
     try {
       if (!subject.trim() || subject.length > 64) throw new Error('Isi mata pelajaran, maksimal 64 karakter.')
-      const opensIso = fromLocalDateTimeInput(opensAtLocal)
-      const closesIso = fromLocalDateTimeInput(closesAtLocal)
+      const prizeDate = draft.flow?.mode === 'sprint' ? fridayPrizeDate : null
+      const opensIso = prizeDate ? null : fromLocalDateTimeInput(opensAtLocal)
+      const closesIso = prizeDate ? null : fromLocalDateTimeInput(closesAtLocal)
       if (opensIso && closesIso && new Date(closesIso).getTime() <= new Date(opensIso).getTime()) throw new Error('Jam berakhir harus lebih lambat daripada jam mulai.')
       const isAssessment = draft.flow?.mode === 'assessment'
-      const savedVisibility = isAssessment ? 'private' : visibility
-      const saved = await arcadeApi.save(remote?.id ?? null, studioPackOf(draft, !!initialPack || !!draft.archived_questions?.length), subject, savedVisibility, remote?.revision, { attempt_limit: attemptLimit, opens_at: opensIso, closes_at: closesIso, is_locked: isLocked })
+      const savedVisibility = isAssessment ? 'private' : prizeDate ? 'school_students' : visibility
+      const saved = await arcadeApi.save(remote?.id ?? null, studioPackOf(draft, !!initialPack || !!draft.archived_questions?.length), subject, savedVisibility, remote?.revision, { attempt_limit: attemptLimit, opens_at: opensIso, closes_at: closesIso, is_locked: isLocked, friday_prize_date: prizeDate })
       if (!mounted.current) return
       const next = draftOf(saved)
       const nextOpens = toLocalDateTimeInput(saved.opens_at)
@@ -180,7 +183,8 @@ function ArcadeEditor({ owner, packId, onOpen, onExit, initialPack, navigation }
       bankDrawKey.current = next.assessment?.bank_draw?.length ? JSON.stringify(next.question_banks ?? []) : ''
       setVisibility(saved.visibility)
       setAttemptLimit(nextLimit); setOpensAtLocal(nextOpens); setClosesAtLocal(nextCloses); setIsLocked(nextLocked)
-      setMetaBaseline(JSON.stringify([subject, saved.visibility, nextLimit, nextOpens, nextCloses, nextLocked]))
+      setFridayPrizeDate(saved.friday_prize_date ?? null)
+      setMetaBaseline(JSON.stringify([subject, saved.visibility, nextLimit, nextOpens, nextCloses, nextLocked, saved.friday_prize_date ?? null]))
       setNotice('Paket tersimpan di akun. Terbitkan ketika siap dimainkan siswa.')
       if (!initialPack) onOpen('cloud:' + saved.id)
     } catch (problem) { if (mounted.current) showProblem(problem, 'Paket belum dapat disimpan ke akun. Perubahan tetap ada di formulir.') }
@@ -226,7 +230,7 @@ function ArcadeEditor({ owner, packId, onOpen, onExit, initialPack, navigation }
   const save = (event: FormEvent) => {
     event.preventDefault()
     if (busy || audioBusy || coverBusy) return
-    if (initialPack || draft?.question_banks) { void saveAccount(); return }
+    if (initialPack || draft?.question_banks || fridayPrizeDate) { void saveAccount(); return }
     if (!draft) return
     try {
       const saved = saveArcadeDraft(owner, studioPackOf(draft, !isNew || !!draft.archived_questions?.length))
@@ -310,18 +314,19 @@ function ArcadeEditor({ owner, packId, onOpen, onExit, initialPack, navigation }
   }} />
   const locked = busy || audioBusy || coverBusy || bankPreviewBusy
   const publishDisabled = dirty || locked || (!draft?.questions.length && !draft?.question_banks)
-  const saveLabel = busy ? 'Menyimpan…' : initialPack ? 'Simpan perubahan ke akun' : draft?.question_banks ? 'Simpan ke akun' : 'Simpan draf latihan'
+  const saveLabel = busy ? 'Menyimpan…' : initialPack ? 'Simpan perubahan ke akun' : draft?.question_banks || fridayPrizeDate ? 'Simpan ke akun' : 'Simpan draf latihan'
   return <ArcadeAudioProvider silent><section className="studio-panel arcade-editor" data-step={step}>
     <header className="arcade-commandbar">
       <div className="arcade-commandbar-identity">{navigation}<button type="button" className="studio-button arcade-exit-editor" aria-label="Daftar paket" title="Daftar paket" disabled={busy} onClick={() => { void requestNavigation(onExit) }}><Icon name="arrowLeft" /></button><div><span className="arcade-editor-eyebrow">UTIPLAY / ARCADE</span><h2 title={draft?.title}>{draft?.title || 'Paket Arcade'}</h2></div></div>
-      <div className="arcade-editor-actions"><button id="arcade-preview-button" type="button" aria-label={draft?.flow?.mode === 'assessment' ? 'Pratinjau asesmen' : 'Pratinjau putaran'} disabled={locked || !draft} className="studio-button" onClick={() => { void openPreview() }}><Icon name="play" /><span>{draft?.flow?.mode === 'assessment' ? 'Pratinjau Asesmen' : 'Pratinjau'}</span></button>{!initialPack && !draft?.question_banks && <button type="button" className="studio-button" aria-label="Simpan ke akun" disabled={locked || !draft} onClick={() => { void saveAccount() }}><Icon name="user" /><span>Ke akun</span></button>}<button type="submit" form="arcade-editor-form" aria-label={saveLabel} className="studio-button studio-button-primary" disabled={!dirty || locked}>{busy ? 'Menyimpan…' : 'Simpan'}</button>{initialPack && step === 'review' && <button type="button" className="studio-button arcade-publish-button" disabled={publishDisabled} onClick={() => { void publish() }}>{dirty ? 'Simpan sebelum menerbitkan' : remote?.can_publish_correction ? 'Terbitkan versi baru' : 'Terbitkan tantangan'}</button>}</div>
+      <div className="arcade-editor-actions"><button id="arcade-preview-button" type="button" aria-label={draft?.flow?.mode === 'assessment' ? 'Pratinjau asesmen' : 'Pratinjau putaran'} disabled={locked || !draft} className="studio-button" onClick={() => { void openPreview() }}><Icon name="play" /><span>{draft?.flow?.mode === 'assessment' ? 'Pratinjau Asesmen' : 'Pratinjau'}</span></button>{!initialPack && !draft?.question_banks && !fridayPrizeDate && <button type="button" className="studio-button" aria-label="Simpan ke akun" disabled={locked || !draft} onClick={() => { void saveAccount() }}><Icon name="user" /><span>Ke akun</span></button>}<button type="submit" form="arcade-editor-form" aria-label={saveLabel} className="studio-button studio-button-primary" disabled={!dirty || locked}>{busy ? 'Menyimpan…' : 'Simpan'}</button>{initialPack && step === 'review' && !(remote?.friday_prize_date && remote.published_version) && <button type="button" className="studio-button arcade-publish-button" disabled={publishDisabled} onClick={() => { void publish() }}>{dirty ? 'Simpan sebelum menerbitkan' : remote?.can_publish_correction ? 'Terbitkan versi baru' : 'Terbitkan tantangan'}</button>}</div>
       <p className="studio-save-state arcade-save-state" role="status">{busy ? 'Menyimpan paket…' : bankPreviewBusy ? 'Menyiapkan soal pratinjau…' : audioBusy || coverBusy ? 'Menyiapkan media…' : dirty ? 'Ada perubahan belum disimpan.' : initialPack ? 'Semua perubahan tersimpan di akun.' : 'Draf tersimpan di browser ini.'}</p>
     </header>
     {draft && <form id="arcade-editor-form" noValidate onSubmit={save} onChange={() => { setNotice(''); setError('') }} className="studio-editor-form" aria-busy={locked}>
       <fieldset disabled={locked} className="am-editor-fields">
-      <ArcadeEditorWorkspace draft={draft} onChange={setDraft} step={step} onStep={setStep} selectedId={selectedId} onSelect={selectQuestion} update={update} move={move} archiveQuestion={archiveQuestion} subject={subject} onSubject={setSubject} visibility={visibility} onVisibility={setVisibility} attemptLimit={attemptLimit} onAttemptLimit={setAttemptLimit} opensAtLocal={opensAtLocal} onOpensAtLocal={setOpensAtLocal} closesAtLocal={closesAtLocal} onClosesAtLocal={setClosesAtLocal} isLocked={isLocked} onIsLocked={setIsLocked} onDuplicatePublic={remote ? () => { void duplicateForPublic() } : undefined} remote={remote} busy={locked} publishDisabled={publishDisabled} onPublish={(action) => { void publish(action) }} onCoverBusy={setCoverBusy} onAudioBusy={setAudioBusy} onProblem={showProblem} onPreview={(id) => { void openPreview(id, 'fullscreen') }} onPhonePreview={(id) => { void openPreview(id, 'phone') }} feedback={<>{audioBusy && <p className="studio-notice" role="status">Menyiapkan media soal…</p>}{error && <p className="studio-error" role="alert">{error}</p>}{notice && <p className="studio-notice" role="status">{notice}</p>}</>} />
+      <ArcadeEditorWorkspace draft={draft} onChange={setDraft} step={step} onStep={setStep} selectedId={selectedId} onSelect={selectQuestion} update={update} move={move} archiveQuestion={archiveQuestion} subject={subject} onSubject={setSubject} visibility={visibility} onVisibility={setVisibility} attemptLimit={attemptLimit} onAttemptLimit={setAttemptLimit} opensAtLocal={opensAtLocal} onOpensAtLocal={setOpensAtLocal} closesAtLocal={closesAtLocal} onClosesAtLocal={setClosesAtLocal} isLocked={isLocked} onIsLocked={setIsLocked} fridayPrizeDate={fridayPrizeDate} onFridayPrizeDate={setFridayPrizeDate} onDuplicatePublic={remote ? () => { void duplicateForPublic() } : undefined} remote={remote} busy={locked} publishDisabled={publishDisabled} onPublish={(action) => { void publish(action) }} onCoverBusy={setCoverBusy} onAudioBusy={setAudioBusy} onProblem={showProblem} onPreview={(id) => { void openPreview(id, 'fullscreen') }} onPhonePreview={(id) => { void openPreview(id, 'phone') }} feedback={<>{audioBusy && <p className="studio-notice" role="status">Menyiapkan media soal…</p>}{error && <p className="studio-error" role="alert">{error}</p>}{notice && <p className="studio-notice" role="status">{notice}</p>}</>} />
       </fieldset>
     </form>}
+    {step === 'review' && remote?.status === 'published' && remote.friday_prize_date && <ArcadeFridayPrizeCard key={remote.id} packId={remote.id} date={remote.friday_prize_date} manage />}
     {!draft && error && <p className="studio-error" role="alert">{error}</p>}
     {phonePreview && <ArcadePhonePreviewDialog pack={phonePreview.pack} title={phonePreview.label} onClose={() => { setPhonePreview(null); restorePreviewFocus() }} />}
   </section></ArcadeAudioProvider>

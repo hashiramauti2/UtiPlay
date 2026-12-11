@@ -194,6 +194,7 @@ export function adaptServerSnapshot(
     return {
       question,
       kind: isBomb ? 'bomb' : 'normal',
+      prizeName: t.prize_name,
       outcome,
     }
   })

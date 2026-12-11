@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { mysteryBoardApi, mysteryBoardError, type MysteryBoardBank, type MysteryBoardConfigInput, type MysteryBoardPreset } from '../services/mystery-board-api'
 import { MYSTERY_BOARD_DEFAULT_CONFIG, mysteryBoardQuestionNeeds, mysteryBoardTopic } from '../games/papan-kuis/mystery-board-setup'
+import { MysteryPrizeFields } from '../games/papan-kuis/MysteryPrizeFields'
 import { Icon } from '../ui/Icon'
 import { useUi } from '../ui/UiContext'
 import { useUnsavedChanges } from '../ui/use-unsaved-changes'
@@ -191,6 +192,7 @@ export function MysteryBoardStudio() {
             <input type="checkbox" checked={config.prefer_hard_bombs} onChange={(event) => editConfig({ prefer_hard_bombs: event.target.checked })} />
             Utamakan soal Sulit untuk petak bom
           </label>}
+          <MysteryPrizeFields name={config.prize_name ?? null} onChange={(prize_name) => editConfig({ prize_name })} />
           <details className="mb-studio-details">
             <summary>Poin dan durasi</summary>
             <div className="mb-studio-field-grid">

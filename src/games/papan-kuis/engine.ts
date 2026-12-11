@@ -64,6 +64,7 @@ export type Outcome = {
 export type Tile = {
   question: DemoQuestion
   kind: 'normal' | 'bomb'
+  prizeName?: string
   outcome?: Outcome
 }
 

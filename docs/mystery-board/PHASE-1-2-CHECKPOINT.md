@@ -53,3 +53,9 @@ Status: **Implementasi & Hardening Terverifikasi Secara Lokal** (disiapkan untuk
 - Guru UtiClass login via sesi Sanctum → buka pintasan Studio `?bank=...` → ganti kelas `VIII A` ke `VIII B` bersih tanpa campur roster → bagi acak `3` siswa → main `9` giliran sampai podium (`Tim Merah — 350 poin`, `Tim Biru -50`, `Tim Hijau -50`, `3` bom di Babak 1) → gambar aset terstream `naturalWidth > 0` → unduh CSV nyata `406 bytes` berisi peringkat tim dan seluruh perwakilan siswa `VIII B` tanpa error `5xx`.
 
 *Catatan baseline tak terkait:* `e2e/game-modes.spec.ts:11` dan modifikasi pra-sesi (`README.md`, `src/games/arcade/arcade-audio.ts`) tetap di luar cakupan Mystery Board.
+
+## Petak Hadiah
+
+- Opsi **Aktifkan satu petak hadiah** tersedia saat menyiapkan Sesi Kelas dan preset Studio. Nama hadiah bisa diubah dari nilai awal **Snack**.
+- Server mengundi satu tim dengan peluang yang sama, lalu satu giliran normal tim itu di babak pertama. Skor tim tidak memengaruhi undian. Selebrasi tampil saat tim menjawab benar. Jawaban salah atau kehabisan waktu menutup kesempatan hadiah untuk sesi itu, termasuk setelah reset sesi yang sama.
+- Tampilan hadiah memakai animasi kado dan konfeti, dengan versi statis saat pengurangan gerakan aktif. Chrome diuji pada 1280×720 dengan fixture API. PHPUnit menguji satu petak per sesi, jawaban benar dan salah, serta reset. Status rilis masih lokal.

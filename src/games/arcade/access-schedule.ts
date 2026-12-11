@@ -12,6 +12,22 @@ const shortDateFormatter = new Intl.DateTimeFormat('id-ID', {
   minute: '2-digit',
 })
 
+export function fridayPrizeHours(date: string): string {
+  const midnight = new Date(date + 'T00:00:00+08:00')
+  if (Number.isNaN(midnight.getTime())) return 'Tanggal Jumat perlu diperiksa.'
+  const day = new Intl.DateTimeFormat('id-ID', { dateStyle: 'full', timeZone: 'Asia/Makassar' })
+    .format(midnight)
+  return `${day} · 13.00–22.00 WITA`
+}
+
+export function nextFridayPrizeDate(): string {
+  const todayWita = new Intl.DateTimeFormat('sv-SE', { dateStyle: 'short', timeZone: 'Asia/Makassar' }).format(new Date())
+  const friday = new Date(todayWita + 'T00:00:00Z')
+  friday.setUTCDate(friday.getUTCDate() + (5 - friday.getUTCDay() + 7) % 7)
+  if (Date.now() >= Date.parse(friday.toISOString().slice(0, 10) + 'T22:00:00+08:00')) friday.setUTCDate(friday.getUTCDate() + 7)
+  return friday.toISOString().slice(0, 10)
+}
+
 export function localTimeZoneLabel(): string {
   try {
     const parts = new Intl.DateTimeFormat('id-ID', { timeZoneName: 'short' }).formatToParts(new Date())

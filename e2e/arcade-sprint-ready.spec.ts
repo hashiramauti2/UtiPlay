@@ -30,6 +30,32 @@ async function setup(page: Page, failStart = false) {
   return actions
 }
 
+test('Sprint Jumat shows final standings but only renders a claim button for a winner', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await setup(page)
+  const date = '2026-12-11'
+  const claim = 'https://link.dana.id/kaget?c=fixture'
+  let myRank: number | null = null
+  await page.route(`${API}/api/v1/utiplay/arcade/catalog/${pack.id}`, route => route.fulfill({
+    json: { data: { ...pack, friday_prize_date: date } },
+  }))
+  await page.route(`${API}/api/v1/utiplay/arcade/catalog/${pack.id}/friday-prize`, route => route.fulfill({
+    json: { data: { date, closed: true, winners: entries.slice(0, 3), my_rank: myRank, link_ready: true, claim_url: myRank ? claim : null } },
+  }))
+
+  await page.goto(url)
+  const prize = page.getByRole('region', { name: 'Hadiah Sprint Jumat' })
+  await expect(prize).toBeVisible({ timeout: 20_000 })
+  await expect(prize.getByText('Jumat, 11 Desember 2026 · 13.00–22.00 WITA')).toBeVisible()
+  await expect(prize.getByRole('listitem')).toHaveCount(3)
+  await expect(prize.getByRole('link', { name: 'Klaim DANA Kaget' })).toHaveCount(0)
+
+  myRank = 2
+  await page.reload()
+  await expect(prize.getByText('Selamat, kamu juara 2!')).toBeVisible()
+  await expect(prize.getByRole('link', { name: 'Klaim DANA Kaget' })).toHaveAttribute('href', claim)
+})
+
 for (const [width, height] of [[320, 568], [390, 844], [1440, 900], [568, 320]]) test(`Sprint robot preparation and millisecond podium fit ${width}x${height}`, async ({ page }) => {
   await page.setViewportSize({ width, height })
   await page.emulateMedia({ reducedMotion: 'reduce' })

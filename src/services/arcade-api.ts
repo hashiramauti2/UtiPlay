@@ -198,6 +198,7 @@ export type ArcadePackSave = ArcadePack & { archived_questions?: ArcadeQuestionD
 export type ArcadePublishAction = 'publish' | 'correction' | 'merge_previous'
 
 export type ArcadeCloudPack = ArcadePackSave & {
+  friday_prize_date?: string | null
   short_code?: string | null
   subject: string
   visibility: ArcadeVisibility
@@ -231,6 +232,7 @@ export type ArcadeCatalogPack = {
   is_locked?: boolean
   schedule_status?: ArcadeScheduleStatus
   requires_school_login?: boolean
+  friday_prize_date?: string | null
   my_access?: ArcadePlayerAccess | null
 }
 export type ArcadePresentation = {
@@ -255,6 +257,16 @@ export type ArcadeSnapshot = {
   run_kind?: 'main' | 'remedial' | null
   assessment?: ArcadeAssessmentAccess | null
   assessment_session?: { status: 'available' | 'owned' | 'locked' | 'transferable'; revision: string | null; retry_after_ms: number } | null
+  friday_prize_date?: string | null
+  review_available?: boolean
+}
+export type ArcadeFridayPrize = {
+  date: string
+  closed: boolean
+  winners: { rank: number; name: string; score: number }[]
+  my_rank: number | null
+  link_ready: boolean
+  claim_url: string | null
 }
 export type ArcadeLeaderboard = { version: number; ruleset: string; entries: { rank: number; name: string; class_name?: string | null; score: number; active_ms?: number | null; is_me: boolean }[]; me: { rank: number; score: number; active_ms?: number | null; gap: number | null } | null }
 
@@ -284,6 +296,7 @@ export type ArcadeReportPackSummary = {
   attempt_limit?: number | null
   opens_at?: string | null
   closes_at?: string | null
+  friday_prize_date?: string | null
   is_locked?: boolean
   schedule_status?: ArcadeScheduleStatus
   questions_count: number
@@ -371,6 +384,7 @@ export type ArcadePackReport = {
     is_mine: boolean
     can_manage_access?: boolean
     draft_mode?: ArcadeFlow['mode']
+    friday_prize_date?: string | null
     owner_name: string
     ruleset: string
     mode: ArcadeFlow['mode']
@@ -534,6 +548,8 @@ export const arcadeApi = {
   catalog: (page = 1, subject = '', search = '', mode = '') => playApi.readArcade<Data<ArcadeCatalogPack[]> & { meta: { page: number; last_page: number; total: number; subjects: string[] } }>('/catalog?' + new URLSearchParams({ page: String(page), subject, search, mode })),
   catalogPack: (id: string) => playApi.readArcade<Data<ArcadeCatalogPack>>('/catalog/' + pathId(id)).then((v) => v.data),
   leaderboard: (id: string, version?: number) => playApi.readArcade<Data<ArcadeLeaderboard>>('/catalog/' + pathId(id) + '/leaderboard' + (version ? '?version=' + version : '')).then((v) => v.data),
+  fridayPrize: (id: string) => playApi.readArcade<Data<ArcadeFridayPrize>>('/catalog/' + pathId(id) + '/friday-prize').then((v) => v.data),
+  saveFridayPrizeLink: (id: string, claim_url: string) => playApi.writeArcade<Data<ArcadeFridayPrize>>('/packs/' + pathId(id) + '/friday-prize', { claim_url }, 'PUT', 15000, 0).then((v) => v.data),
   bankSources: () => playApi.readArcade<Data<ArcadeBankSource[]>>('/bank-sources').then(v => v.data),
   previewBankDraw: (quotas: ArcadeBankQuota[]) => playApi.writeArcade<Data<ArcadeQuestion[]>>('/bank-sources/preview', { question_banks: quotas }).then(v => v.data),
   packs: () => playApi.readArcade<Data<ArcadeCloudSummary[]>>('/packs').then((v) => v.data),
@@ -544,7 +560,7 @@ export const arcadeApi = {
     subject: string,
     visibility: ArcadeVisibility,
     revision?: number,
-    access?: { attempt_limit?: number | null; opens_at?: string | null; closes_at?: string | null; is_locked?: boolean },
+    access?: { attempt_limit?: number | null; opens_at?: string | null; closes_at?: string | null; is_locked?: boolean; friday_prize_date?: string | null },
   ) =>
     playApi.writeArcade<Data<ArcadeCloudPack>>(
       '/packs' + (id ? '/' + pathId(id) : ''),

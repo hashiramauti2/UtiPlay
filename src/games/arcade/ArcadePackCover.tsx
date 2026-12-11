@@ -6,6 +6,7 @@ import { arenaDuration } from './arena'
 import { FLOW_LABELS, QUESTION_LABELS } from './content'
 import { ArcadeLaunchCover } from './ArcadeLaunchCover'
 import { ArcadeRecordBadge } from './ArcadeLeaderboard'
+import { ArcadeFridayPrizeCard } from './ArcadeFridayPrize'
 import { ArcadeTargetHint } from './ArcadeTrainingTarget'
 import { ACCURACY_RULESET } from './ranking-time'
 import type { useArcadeRanking } from './use-arcade-ranking'
@@ -107,6 +108,7 @@ export function ArcadePackCover({ pack, headingRef, ranking, signedIn, actions, 
        ) : null}>
       <ArcadeTargetHint total={pack.questions_count} />
       <ArcadeRecordBadge state={ranking} onClick={onRanking} />
+      {pack.friday_prize_date && <ArcadeFridayPrizeCard key={`${pack.id}-${signedIn}`} packId={pack.id} date={pack.friday_prize_date} />}
       {pack.ruleset === ACCURACY_RULESET && <p className="am-stage-caption">Ketepatan menentukan poin. Jika skor sama, waktu aktif tercepat hingga milidetik menentukan peringkat.</p>}
       {needsSchoolLogin && <div className="am-access-panel am-school-access">
         {pack.description && <p>{pack.description}</p>}

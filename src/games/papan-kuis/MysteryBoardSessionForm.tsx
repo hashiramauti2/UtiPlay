@@ -12,6 +12,7 @@ import {
 } from '../../services/mystery-board-api'
 import { useUi } from '../../ui/UiContext'
 import { TEAM_THEMES } from './QuizBoard'
+import { MysteryPrizeFields } from './MysteryPrizeFields'
 import { MYSTERY_BOARD_DEFAULT_CONFIG, mysteryBoardQuestionNeeds, mysteryBoardTopic } from './mystery-board-setup'
 
 const DEFAULT_TEAM_NAMES = ['Tim Merah', 'Tim Biru', 'Tim Hijau', 'Tim Ungu', 'Tim Oranye', 'Tim Teal']
@@ -116,6 +117,7 @@ export function MysteryBoardSessionForm({
   const [secondsPerQuestion, setSecondsPerQuestion] = useState(config.seconds_per_question)
   const [timingMode, setTimingMode] = useState(config.timing_mode)
   const [preferHardBombs, setPreferHardBombs] = useState(config.prefer_hard_bombs)
+  const [prizeName, setPrizeName] = useState(config.prize_name ?? null)
   const [topicFilter, setTopicFilter] = useState(config.topic_filter ?? '')
 
   const [teams, setTeams] = useState<MysteryBoardTeamInput[]>(() => {
@@ -374,6 +376,7 @@ export function MysteryBoardSessionForm({
     setSecondsPerQuestion(next.seconds_per_question)
     setTimingMode(next.timing_mode)
     setPreferHardBombs(next.prefer_hard_bombs)
+    setPrizeName(next.prize_name ?? null)
     setError('')
   }
 
@@ -492,6 +495,7 @@ export function MysteryBoardSessionForm({
         seconds_per_question: secondsPerQuestion,
         timing_mode: timingMode,
         prefer_hard_bombs: preferHardBombs,
+        prize_name: prizeName?.trim() ?? null,
         topic_filter: sourceType === 'bank' && topicFilter ? topicFilter : null,
       },
       teams: teams.map((t) => ({
@@ -807,6 +811,7 @@ export function MysteryBoardSessionForm({
           )}
         </div>
 
+        <MysteryPrizeFields name={prizeName} onChange={setPrizeName} />
         {risk === 'medium' && (
           <p className="pk-field-hint">
             Bom babak 1 dijawab sendiri (+{bombKeepPoints} / −{Math.abs(bombMissPoints)}).

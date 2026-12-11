@@ -168,7 +168,7 @@ export function MysteryBoardServerStage({ initialSnapshot, startWithCountdown = 
             if (next.last_result.is_correct && !reducedMotion) fireArcadeConfetti('streak')
           } else {
             controls.cue(next.last_result.is_correct ? 'correct' : next.last_result.timed_out ? 'timeout' : 'wrong')
-            if (next.last_result.is_correct && !reducedMotion) fireArcadeConfetti('round')
+            if (next.last_result.is_correct && !reducedMotion) fireArcadeConfetti(next.last_result.prize?.awarded ? 'finish' : 'round')
           }
         }
         if (action === 'start' || action === 'open_sudden_death') {
@@ -664,6 +664,7 @@ export function MysteryBoardServerStage({ initialSnapshot, startWithCountdown = 
                       imageAlt={adapted.activeQuestionMeta.imageAlt}
                       topic={adapted.activeQuestionMeta.topic}
                       difficulty={adapted.activeQuestionMeta.difficulty}
+                      prizeName={match.tiles.find(tile => tile.id === match.active_tile_id)?.prize_name}
                       paused={isPaused}
                       disabled={busy}
                       controlledChoice={selectedChoice}
@@ -688,6 +689,7 @@ export function MysteryBoardServerStage({ initialSnapshot, startWithCountdown = 
                       outcome={resultTile.outcome}
                       explanation={adapted.lastResultMeta?.explanation}
                       playerName={adapted.lastResultMeta?.playerName}
+                      prize={match.last_result?.prize}
                       showRemainingTime
                       continueLabel="Lanjut"
                       continueDisabled={busy}

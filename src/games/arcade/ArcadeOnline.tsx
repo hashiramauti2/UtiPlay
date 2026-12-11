@@ -17,6 +17,7 @@ import { ArcadeTrainingTarget } from './ArcadeTrainingTarget'
 import { FLOW_LABELS, ASSESSMENT_STATUS_LABELS } from './content'
 import { ArcadeStage } from './ArcadeStage'
 import { ArcadePackCover, ArcadePackInfo } from './ArcadePackCover'
+import { ArcadeFridayPrizeCard } from './ArcadeFridayPrize'
 import { ArcadeSprintReady, type ArcadeReadyVariant } from './ArcadeSprintReady'
 import { ArcadeAssessmentReady } from './ArcadeAssessmentReady'
 import { ArcadeAssessmentCover } from './ArcadeAssessmentCover'
@@ -80,6 +81,8 @@ export function ArcadeOnline({ runId, launch, onLobby, onCoverBack, onStart, onS
   const [otherAssessment, setOtherAssessment] = useState<string | null>(null)
   const isAssessment = snapshot?.flow?.mode === 'assessment'
   const assessment = snapshot?.assessment ?? null
+  const canViewReview = snapshot?.review_available ?? (!isAssessment || !!assessment?.review_available)
+  const prizeDate = snapshot?.friday_prize_date
   const assessmentCover = isAssessment && snapshot?.phase === 'ready' ? snapshot : null
   const canStartAssessment = !assessment || (snapshot?.run_kind === 'remedial' ? assessment.can_start_remedial : assessment.can_start_new)
   const readyRun = !isAssessment && snapshot?.phase === 'ready' ? snapshot : null
@@ -153,6 +156,13 @@ export function ArcadeOnline({ runId, launch, onLobby, onCoverBack, onStart, onS
     } finally { snapshotInFlight.current = false }
   }, [runId, apply])
   useEffect(() => {
+    if (!prizeDate || canViewReview) return
+    const remaining = Date.parse(prizeDate + 'T22:00:00+08:00') - Date.now()
+    if (remaining < 0 || remaining > 2_147_000_000) return
+    const timer = window.setTimeout(() => { void refresh() }, remaining + 200)
+    return () => window.clearTimeout(timer)
+  }, [prizeDate, canViewReview, refresh])
+  useEffect(() => {
     active.current = true
     void refresh()
     const visibility = () => {
@@ -161,7 +171,8 @@ export function ArcadeOnline({ runId, launch, onLobby, onCoverBack, onStart, onS
         if (!inFlight.current) void sendRef.current(pendingRef.current)
         return
       }
-      if (latest.current?.phase !== 'finished' && latest.current?.phase !== 'expired' && latest.current?.phase !== 'abandoned') void refresh()
+      const current = latest.current
+      if ((current?.friday_prize_date && !current.review_available) || !current || !['finished', 'expired', 'abandoned'].includes(current.phase)) void refresh()
     }
     document.addEventListener('visibilitychange', visibility)
     window.addEventListener('online', visibility)
@@ -423,6 +434,7 @@ export function ArcadeOnline({ runId, launch, onLobby, onCoverBack, onStart, onS
       id: readyRun.pack_id, title: readyRun.title, version: readyRun.version,
       subject: detail?.subject ?? '', description: detail?.description ?? '', types: detail?.types ?? [],
       questions_count: readyRun.count, ruleset: readyRun.ruleset, flow: readyRun.flow,
+      friday_prize_date: readyRun.friday_prize_date,
       my_access: readyRun.access ?? detail?.my_access,
     }
     const blocked = blockedPackLabel(pack)
@@ -538,15 +550,17 @@ export function ArcadeOnline({ runId, launch, onLobby, onCoverBack, onStart, onS
             </button>
           )}
           {snapshot.phase === 'finished' && <button type="button" className="am-stage-secondary" onClick={() => setPopup('ranking')} aria-haspopup="dialog"><Icon name="trophy" />{isAssessment ? 'Papan Rekor' : 'Leaderboard'}</button>}
-          {(!isAssessment || assessment?.review_available) && <button type="button" className="am-stage-secondary am-review-button" onClick={() => setPopup('details')} aria-label="Lihat pembahasan" title="Lihat pembahasan" aria-haspopup="dialog"><Icon name="grid" />Lihat pembahasan</button>}
+          {canViewReview && <button type="button" className="am-stage-secondary am-review-button" onClick={() => setPopup('details')} aria-label="Lihat pembahasan" title="Lihat pembahasan" aria-haspopup="dialog"><Icon name="grid" />Lihat pembahasan</button>}
         </div>
+        {prizeDate && <ArcadeFridayPrizeCard key={snapshot.pack_id} packId={snapshot.pack_id} date={prizeDate} />}
+        {prizeDate && !canViewReview && <p className="am-stage-caption">Pembahasan dibuka pukul 22.00 WITA.</p>}
       </>}
       <ArcadeHistoryButton onClick={onHistory} />
       {stageError}
     </section>}
     {assessmentCover && canStartAssessment && assessmentReadyOpen && <ArcadeAssessmentReady snapshot={assessmentCover} busy={busy || !!pending} fullscreen={assessmentFullscreen} onCancel={() => { setAssessmentReadyOpen(false); if (fullscreen.active) void fullscreen.exit() }} onStart={() => { setAssessmentReadyOpen(false); command('start') }} />}
     {leaderboardDialog}
-    {popup === 'details' && snapshot && run && (snapshot.phase === 'finished' || snapshot.phase === 'expired' || snapshot.phase === 'abandoned') && (!isAssessment || assessment?.review_available) && <GameDialog title="Pembahasan putaran" onClose={() => setPopup(null)}>{snapshot.review?.length ? <ArcadeReview questions={snapshot.review} results={snapshot.results} /> : null}{powerUpsEnabled && <p className="am-result-power">{run.powerUpsUsed} power-up dipakai · {run.charges} charge tersisa</p>}{!snapshot.review?.length && <ol className="am-round-list" aria-label="Hasil setiap soal">{snapshot.results.map((result, index) => <li key={result.questionId}><span className="am-number">{index + 1}</span><div><strong>{result.title}</strong><p>{QUESTION_LABELS[result.questionType]} · {result.found}/{result.total} tuntas{result.powerUpsUsed ? ` · ${result.powerUpsUsed} bantuan` : ''}</p></div><strong>+{result.score}</strong></li>)}</ol>}</GameDialog>}
+    {popup === 'details' && snapshot && run && (snapshot.phase === 'finished' || snapshot.phase === 'expired' || snapshot.phase === 'abandoned') && canViewReview && <GameDialog title="Pembahasan putaran" onClose={() => setPopup(null)}>{snapshot.review?.length ? <ArcadeReview questions={snapshot.review} results={snapshot.results} /> : null}{powerUpsEnabled && <p className="am-result-power">{run.powerUpsUsed} power-up dipakai · {run.charges} charge tersisa</p>}{!snapshot.review?.length && <ol className="am-round-list" aria-label="Hasil setiap soal">{snapshot.results.map((result, index) => <li key={result.questionId}><span className="am-number">{index + 1}</span><div><strong>{result.title}</strong><p>{QUESTION_LABELS[result.questionType]} · {result.found}/{result.total} tuntas{result.powerUpsUsed ? ` · ${result.powerUpsUsed} bantuan` : ''}</p></div><strong>+{result.score}</strong></li>)}</ol>}</GameDialog>}
     {popup === 'info' && q && <GameDialog title="Cara main" onClose={() => setPopup(null)}><p>{instructions(q, snapshot?.flow, snapshot?.ruleset === ACCURACY_RULESET)}</p><p>Waktu tetap berjalan saat meninggalkan tab. Kamu bisa melanjutkan putaran tersimpan setelah memuat ulang.</p>{isAssessment && <p>Nilai percobaan adalah 100 × jumlah benar ÷ jumlah soal terbit. Nilai akhir adalah rata-rata semua percobaan sah.</p>}</GameDialog>}
   </ArcadeStage>
 }

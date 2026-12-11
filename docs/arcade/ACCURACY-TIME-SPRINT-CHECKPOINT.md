@@ -34,3 +34,10 @@
 - Chrome lokal: 23 skenario Sprint/podium/peluncuran/flow/soal campuran lulus. Pemeriksaan akhir badge HP 390×844 juga lulus setelah ukuran huruf dan penempatan badge dirapikan. Viewport 320×568, 390×844, 1440×900, dan 568×320; screenshot robot dan podium diperiksa. Suite browser memakai respons API fixture; verifikasi logika server terpisah melalui PHPUnit.
 
 Screenshot lokal di `test-results/arcade-sprint-ready-*.png` dan `test-results/arcade-time-podium-*.png` dapat dibuat ulang melalui `e2e/arcade-sprint-ready.spec.ts`.
+
+## Sprint Jumat Berhadiah
+
+- Guru mengaktifkan hadiah di **Akses & jadwal** pada draf Sprint dan memilih tanggal Jumat. Setelah terbit, satu versi lomba berjalan pada 13.00–22.00 WITA dengan satu percobaan resmi per akun siswa NISN. Buat atau duplikasi draf untuk lomba Jumat berikutnya.
+- API memfinalkan hingga tiga pemenang dari putaran yang selesai sebelum tenggat. Peringkat memakai skor, waktu aktif, lalu urutan finis. Pembahasan dibuka saat jadwal tutup.
+- Dari **Tinjau**, pemilik paket menyimpan tautan DANA Kaget setelah lomba ditutup. Tautan disimpan terenkripsi dan hanya dikirim ke akun pemenang dengan sesi login sekolah. Klaim diproses di DANA.
+- Implementasi lokal memerlukan migrasi API `2026_12_11_080000_add_friday_prize_to_arcade_packs.php` saat rilis. Uji API mencakup tenggat hingga milidetik, peringkat, dan hak akses tautan. Uji Chrome memakai fixture API. Klaim dengan tautan nyata belum diuji.

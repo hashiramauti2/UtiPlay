@@ -25,14 +25,14 @@ function buildBankQuestions(count = 20) {
 }
 
 type MockTeamInput = { name: string; color_key?: string | null; members?: { id?: string | null; name: string }[] }
-type MockTile = { id: number; number: number; round: number; opened: boolean; owner_team: number | null; thrown_to_team: number | null; kind: string | null; points_delta: number | null }
-type MockHistoryItem = { seq: number; round: number; picker_team: number; answering_team: number; player_name: string | null; player_id: string | null; tile_id: number | null; tile_number: number | null; kind: string; was_bomb: boolean; points_delta: number; is_correct: boolean; timed_out: boolean; remaining_ms: number; question_id: string; prompt: string; options: string[]; chosen_index: number | null; answer: number; explanation: string; image_id: string | null }
+type MockTile = { id: number; number: number; round: number; opened: boolean; owner_team: number | null; thrown_to_team: number | null; kind: string | null; points_delta: number | null; prize_name?: string }
+type MockHistoryItem = { seq: number; round: number; picker_team: number; answering_team: number; player_name: string | null; player_id: string | null; tile_id: number | null; tile_number: number | null; kind: string; was_bomb: boolean; points_delta: number; is_correct: boolean; timed_out: boolean; remaining_ms: number; question_id: string; prompt: string; options: string[]; chosen_index: number | null; answer: number; explanation: string; image_id: string | null; prize?: { name: string; awarded: boolean } }
 type MockMatch = {
   id: string; title: string; class_name: string | null; classroom_id: string | null; source_type: string
   bank: { id: string; title: string; subject: string; version: number } | null
   status: string; phase: string; sequence: number; server_now: number; deadline_ms: number | null; remaining_ms: number | null
   round: number
-  config: { team_count: number; tiles_per_team: number; rounds: number; risk: string; bombs_per_team: number; points_per_question: number; wrong_penalty: number; seconds_per_question: number; timing_mode: string; prefer_hard_bombs: boolean; topic_filter: string | null }
+  config: { team_count: number; tiles_per_team: number; rounds: number; risk: string; bombs_per_team: number; points_per_question: number; wrong_penalty: number; seconds_per_question: number; timing_mode: string; prefer_hard_bombs: boolean; topic_filter: string | null; prize_name?: string }
   stakes: { normal_correct: number; normal_miss: number; bomb_keep_correct: number; bomb_thrown_correct: number; bomb_miss: number }
   teams: (MockTeamInput & { index: number })[]; scores: number[]; throws_left: number[]; correct_time_ms: number[]; sd_correct_time_ms: number[]; sd_cycle_time_ms: number[]
   current_turn_index: number; active_tile_id: number | null; active_answering_team: number | null; active_was_bomb: boolean; active_bomb_thrown: boolean; active_player_name: string | null
@@ -318,12 +318,13 @@ async function setupMysteryBoardMock(
       } else if (cmd.action === 'draw') {
         const q = questions[0]
         const tileId = cmd.tile_id ?? 1
+        const prizeName = m.history.length === 0 ? m.config.prize_name : undefined
         m.active_tile_id = tileId
         m.active_answering_team = m.current_turn_index
         m.active_was_bomb = false
         m.active_bomb_thrown = false
         m.active_player_name = m.teams[m.current_turn_index]?.members?.[0]?.name ?? null
-        m.tiles = m.tiles.map((t) => (t.id === tileId ? { ...t, opened: true, owner_team: m.current_turn_index, kind: 'normal' } : t))
+        m.tiles = m.tiles.map((t) => (t.id === tileId ? { ...t, opened: true, owner_team: m.current_turn_index, kind: 'normal', prize_name: prizeName } : t))
         m.phase = 'question'
         m.remaining_ms = q.seconds * 1000
         m.active_question = {
@@ -343,10 +344,12 @@ async function setupMysteryBoardMock(
         const delta = ok ? m.config.points_per_question : -m.config.wrong_penalty
         const rem = ok ? 18500 : 0
         const ansTeam = m.active_answering_team ?? 0
+        const prizeName = m.tiles.find(t => t.id === m.active_tile_id)?.prize_name
         m.scores[ansTeam] += delta
         if (ok) m.correct_time_ms[ansTeam] += rem
         m.tiles = m.tiles.map((t) => (t.id === m.active_tile_id ? { ...t, points_delta: delta } : t))
         m.last_result = {
+          ...(prizeName && { prize: { name: prizeName, awarded: ok } }),
           seq: m.history.length + 1,
           round: m.round,
           picker_team: m.current_turn_index,
@@ -895,8 +898,8 @@ test('sampul dan daftar sesi Mystery Board satu pintu berada dalam .pk-stage den
   expect(inputColor).toBe('rgb(44, 36, 73)')
 })
 
-test('papan Sesi Kelas mengikuti konfigurasi 24 petak dan mendukung Acak Petak, Jeda/Lanjutkan, serta tombol Lanjut', async ({ page }) => {
-  await page.setViewportSize({ width: 1366, height: 768 })
+test('papan 24 petak menampilkan selebrasi hadiah di proyektor dan melanjutkan giliran biasa', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
   const teams = ['Merah', 'Biru', 'Amber', 'Ungu'].map((name, index) => ({
     index,
     name: `Tim ${name}`,
@@ -928,6 +931,7 @@ test('papan Sesi Kelas mengikuti konfigurasi 24 petak dan mendukung Acak Petak, 
       timing_mode: 'question',
       prefer_hard_bombs: true,
       topic_filter: null,
+      prize_name: 'Beng-Beng',
     },
     stakes: {
       normal_correct: 150,
@@ -993,6 +997,7 @@ test('papan Sesi Kelas mengikuti konfigurasi 24 petak dan mendukung Acak Petak, 
   await expect(page.getByRole('img', { name: 'Papan 24 petak, 24 belum dijawab' })).toBeVisible()
   await expect(page.locator('.pk-tile')).toHaveCount(24)
   await expect(page.getByText('Soal biasa +150')).toBeVisible()
+  await expect(page.getByText('Beng-Beng')).toHaveCount(0)
 
   await page.getByRole('button', { name: 'Jeda' }).click()
   await expect(page.getByRole('heading', { name: 'Timer berhenti sementara' })).toBeVisible()
@@ -1001,11 +1006,15 @@ test('papan Sesi Kelas mengikuti konfigurasi 24 petak dan mendukung Acak Petak, 
 
   await page.getByRole('button', { name: 'Acak Petak', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Pertanyaan online 1?' })).toBeVisible()
+  await expect(page.getByText('Jawab benar untuk mendapat Beng-Beng.')).toBeVisible()
   await page.getByRole('button', { name: /Opsi A 1/ }).click()
   await page.getByRole('button', { name: 'Kirim jawaban' }).click()
 
   const resultCard = page.getByRole('status').filter({ hasText: 'Jawaban benar!' })
   await expect(resultCard).toContainText('+150')
+  await expect(resultCard.getByRole('heading', { name: 'Beng-Beng' })).toBeInViewport()
+  await expect(resultCard.getByText('Selamat, Tim Merah!')).toBeInViewport()
+  await page.screenshot({ path: 'test-results/mystery-board-proyektor-hadiah.png' })
   await resultCard.getByRole('button', { name: 'Lanjut' }).click()
   await expect(page.getByRole('img', { name: 'Papan 24 petak, 23 belum dijawab' })).toBeVisible()
 })

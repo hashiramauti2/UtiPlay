@@ -1,10 +1,57 @@
 import { expect, test } from '@playwright/test'
 import { SAMPLE_MIXED_PACK } from '../src/games/arcade/engine'
 import { mockUi } from './fixtures/studio'
-import { closeArcadeProperties, openArcadeProperties, openArcadeQuestion, setArcadeFlowMode } from './fixtures/arcade-editor'
+import { closeArcadeAccess, closeArcadeProperties, openArcadeAccess, openArcadeProperties, openArcadeQuestion, setArcadeFlowMode } from './fixtures/arcade-editor'
 
 const API = process.env.E2E_PLAY_API_BASE_URL || 'http://127.0.0.1:8010'
 const pack = { ...SAMPLE_MIXED_PACK, id: 'workspace-pack', subject: 'Bahasa Inggris', visibility: 'public', status: 'published', published_version: 1, questions_count: 30, questions: Array.from({ length: 30 }, (_, index) => ({ ...SAMPLE_MIXED_PACK.questions[2], id: 'question-' + index, title: `Percakapan sehari-hari ${index + 1}` })) }
+
+test('Studio schedules a prize Sprint and lets the teacher post the claim link after closing', async ({ page }) => {
+  await mockUi(page)
+  const date = '2026-12-11'
+  const claim = 'https://link.dana.id/kaget?c=fixture'
+  const base = API + '/api/v1/utiplay/arcade'
+  let current = { ...pack, status: 'draft', published_version: null as number | null, revision: 1 }
+  await page.route(`${base}/packs/${pack.id}`, async route => {
+    if (route.request().method() === 'PUT') {
+      const body = route.request().postDataJSON()
+      expect(body.friday_prize_date).toBe(date)
+      expect(body.visibility).toBe('school_students')
+      expect(body.flow.mode).toBe('sprint')
+      current = { ...current, ...body, attempt_limit: 1, revision: 2 }
+    }
+    await route.fulfill({ json: { data: current } })
+  })
+  await page.route(`${base}/packs/${pack.id}/publish`, async route => {
+    current = { ...current, status: 'published', published_version: 1 }
+    await route.fulfill({ json: { data: current } })
+  })
+  const result = { date, closed: true, winners: [{ rank: 1, name: 'Siswa Juara', score: 300 }], my_rank: null, claim_url: null }
+  await page.route(`${base}/catalog/${pack.id}/friday-prize`, route => route.fulfill({ json: { data: { ...result, link_ready: false } } }))
+  await page.route(`${base}/packs/${pack.id}/friday-prize`, async route => {
+    expect(route.request().postDataJSON()).toEqual({ claim_url: claim })
+    await route.fulfill({ json: { data: { ...result, link_ready: true } } })
+  })
+
+  await page.goto('/?view=studio&game=arcade&pack=cloud:workspace-pack')
+  await setArcadeFlowMode(page, 'sprint')
+  await openArcadeAccess(page)
+  await page.getByLabel('Sprint Jumat berhadiah DANA Kaget').check()
+  await page.getByLabel('Tanggal Jumat').fill(date)
+  await closeArcadeAccess(page)
+  const save = page.getByRole('button', { name: 'Simpan perubahan ke akun' })
+  await save.click()
+  await expect(save).toBeDisabled()
+  await page.getByRole('tab', { name: /^3 Tinjau/ }).click()
+  await page.getByRole('button', { name: 'Terbitkan tantangan' }).click()
+
+  const prize = page.getByRole('region', { name: 'Hadiah Sprint Jumat' })
+  await prize.getByLabel('Tautan DANA Kaget').fill(claim)
+  await prize.getByRole('button', { name: 'Simpan tautan' }).click()
+  await expect(prize.getByRole('status')).toHaveText('Tautan klaim sudah tersedia.')
+  await expect(prize.getByLabel('Tautan DANA Kaget')).toHaveValue('')
+  await expect(prize.getByRole('link', { name: 'Klaim DANA Kaget' })).toHaveCount(0)
+})
 
 test('Studio saves student-only access for Learn and Sprint', async ({ page }) => {
   await mockUi(page)

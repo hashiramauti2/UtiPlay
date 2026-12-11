@@ -282,6 +282,7 @@ export function QuestionPanel({
   imageAlt,
   topic,
   difficulty,
+  prizeName,
   remainingMsOverride,
   durationMsOverride,
   paused = false,
@@ -304,6 +305,7 @@ export function QuestionPanel({
   imageAlt?: string
   topic?: string
   difficulty?: 'easy' | 'medium' | 'hard'
+  prizeName?: string
   remainingMsOverride?: number | null
   durationMsOverride?: number
   paused?: boolean
@@ -397,6 +399,7 @@ export function QuestionPanel({
           </div>
           {metaBadge && <span className="pk-question-meta-pill">{metaBadge}</span>}
         </div>
+        {prizeName && <p className="pk-prize-brief"><strong>Petak hadiah</strong> · Jawab benar untuk mendapat {prizeName}.</p>}
         {thrownFromName && <span className="pk-thrown-pill">💣 Lemparan dari {thrownFromName}!</span>}
         {imageUrl && (
           <figure className="pk-question-media pk-question-media-inline">
@@ -500,12 +503,13 @@ export function DrawWidget({
   if ('tile' in phase && phase.tile >= 0) {
     const tile = match.tiles[phase.tile]
     const bomb = tile?.kind === 'bomb'
-    return <div className={`pk-capsule ${bomb ? 'pk-capsule-bomb' : 'pk-capsule-open'}`}>
+    const prize = tile?.prizeName
+    return <div className={`pk-capsule ${prize ? 'pk-capsule-prize' : bomb ? 'pk-capsule-bomb' : 'pk-capsule-open'}`}>
       <div className="pk-capsule-die">
         <span>{String(phase.tile + 1).padStart(2, '0')}</span>
       </div>
       <div className="pk-capsule-meta">
-        <b>{bomb ? 'Petak Bom!' : 'Petak Biasa'}</b>
+        <b>{prize ? 'Petak Hadiah!' : bomb ? 'Petak Bom!' : 'Petak Biasa'}</b>
         <span>
           {bomb
             ? `Kerjakan ${scoreDelta(stakes.bomb_keep_correct)}/${scoreDelta(stakes.bomb_miss)} · Lempar ${scoreDelta(stakes.bomb_thrown_correct)}/${scoreDelta(stakes.bomb_miss)}`
@@ -683,6 +687,7 @@ export function TurnResult({
   outcome,
   explanation,
   playerName,
+  prize,
   showRemainingTime = false,
   onContinue,
   continueLabel = 'Lanjut',
@@ -693,6 +698,7 @@ export function TurnResult({
   outcome: Outcome
   explanation?: string | null
   playerName?: string | null
+  prize?: { name: string; awarded: boolean }
   showRemainingTime?: boolean
   onContinue?: () => void
   continueLabel?: string
@@ -711,10 +717,14 @@ export function TurnResult({
   const teamSummary = answeringTeam
     ? thrownFromTeam
       ? `Lemparan ${thrownFromTeam.name} ke ${answeringTeam.name}${playerName ? ` · ${playerName}` : ''}`
-      : `Tim ${answeringTeam.name}${playerName && playerName !== answeringTeam.name ? ` · ${playerName}` : ''}`
+      : `${prize ? answeringTeam.name : `Tim ${answeringTeam.name}`}${playerName && playerName !== answeringTeam.name ? ` · ${playerName}` : ''}`
     : null
 
-  return <div className="pk-result" data-outcome={outcome.kind} data-tile={tile.kind} role="status">
+  return <div className="pk-result" data-outcome={outcome.kind} data-tile={tile.kind} data-prize={prize?.awarded ? 'won' : undefined} role="status">
+    {prize?.awarded && <section className="pk-prize-reveal">
+      <div className="pk-prize-gift" aria-hidden="true"><span className="pk-prize-lid" /><span className="pk-prize-box" /></div>
+      <div><p>Selamat, {answeringTeam?.name ?? 'tim pemenang'}!</p><h3>{prize.name}</h3></div>
+    </section>}
     <div className="pk-result-main">
       <div className="pk-result-icon" aria-hidden="true">
         {bomb ? (
@@ -728,6 +738,7 @@ export function TurnResult({
       <div className="pk-result-copy">
         <h3>{title}</h3>
         {teamSummary && <p>{teamSummary}</p>}
+        {prize && !prize.awarded && <p>Petak hadiah terlewat.</p>}
       </div>
     </div>
     <div className="pk-result-points">

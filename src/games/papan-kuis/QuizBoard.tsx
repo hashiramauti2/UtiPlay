@@ -121,17 +121,18 @@ export function QuizBoard({
         const isCurrent = highlight === index || opened || resolving
         const revealed = Boolean(opened || outcome)
         const isBomb = revealed && tile?.kind === 'bomb'
+        const isPrize = revealed && !!tile?.prizeName
         const teamTheme = outcome ? TEAM_THEMES[outcome.team % TEAM_THEMES.length] : null
         const clickable = Boolean(onTileClick && canPickTile && !revealed)
 
         const faceFill = !revealed
           ? isCurrent ? '#ffed91' : palette.face
-          : isBomb && outcome && outcome.kind !== 'correct'
+          : isPrize ? '#ffe7ac' : isBomb && outcome && outcome.kind !== 'correct'
             ? '#fee2e2'
             : outcome?.kind === 'correct'
               ? '#ecfdf5'
               : '#f1f5f9'
-        const edgeFill = !revealed ? palette.edge : teamTheme?.edge ?? '#94a3b8'
+        const edgeFill = !revealed ? palette.edge : isPrize ? '#a45e0c' : teamTheme?.edge ?? '#94a3b8'
         const strokeColor = isCurrent ? '#a82969' : revealed ? (teamTheme?.hex ?? '#cbd5e1') : palette.edge
 
         return <g

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import {
+  fridayPrizeHours,
   fromLocalDateTimeInput,
   toLocalDateTimeInput,
 } from '../games/arcade/access-schedule'
@@ -26,6 +27,7 @@ export type AccessEditablePack = {
   attempt_limit?: number | null
   opens_at?: string | null
   closes_at?: string | null
+  friday_prize_date?: string | null
   is_locked?: boolean
 }
 
@@ -89,6 +91,7 @@ function AccessDialogForm({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const mode = pack.draft_mode ?? pack.flow?.mode ?? pack.mode ?? 'learn'
+  const prizeDate = pack.friday_prize_date
 
   const hasLimits =
     isLocked ||
@@ -111,10 +114,7 @@ function AccessDialogForm({
     try {
       const updated = await arcadeApi.updateAccess(pack.id, {
         ...(pack.revision ? { revision: pack.revision } : {}),
-        visibility,
-        attempt_limit: attemptLimit,
-        opens_at: opensIso,
-        closes_at: closesIso,
+        ...(!prizeDate && { visibility, attempt_limit: attemptLimit, opens_at: opensIso, closes_at: closesIso }),
         is_locked: isLocked,
       })
       onSaved(updated)
@@ -155,7 +155,7 @@ function AccessDialogForm({
         <div>
           <span className="section-kicker">Akses, jadwal &amp; kuota</span>
           <h2 id="arcade-quick-access-title">{pack.title}</h2>
-          <p>Ubah jadwal, batas percobaan, atau buka untuk umum secara langsung tanpa mengubah versi &amp; leaderboard.</p>
+          <p>{prizeDate ? `${fridayPrizeHours(prizeDate)} · Khusus NISN · 1 percobaan` : 'Ubah jadwal, batas percobaan, atau buka untuk umum secara langsung tanpa mengubah versi & leaderboard.'}</p>
         </div>
         <button type="button" className="studio-button" aria-label="Tutup pengaturan akses" onClick={onClose}>
           <Icon name="close" />
@@ -163,7 +163,7 @@ function AccessDialogForm({
       </header>
 
       <form className="ar-access-form" onSubmit={(event) => { void submit(event) }}>
-        {hasLimits && mode !== 'assessment' && (
+        {hasLimits && mode !== 'assessment' && !prizeDate && (
           <div className="ar-access-presets">
             <button type="button" className="studio-button" disabled={busy} onClick={unlockForPublic}>
               <Icon name="users" />
@@ -209,7 +209,7 @@ function AccessDialogForm({
           </p>
         )}
 
-        <ArcadeVisibilityField id="quick-access-visibility" mode={mode} value={visibility} onChange={setVisibility} disabled={busy} />
+        {!prizeDate && <ArcadeVisibilityField id="quick-access-visibility" mode={mode} value={visibility} onChange={setVisibility} disabled={busy} />}
 
         <label className="ar-checkbox">
           <input
@@ -221,7 +221,7 @@ function AccessDialogForm({
           <span>Kunci akses tantangan sementara (tahan percobaan baru siswa tanpa mengubah visibilitas)</span>
         </label>
 
-        <ArcadeAccessFields
+        {!prizeDate && <ArcadeAccessFields
           idPrefix="quick-access"
           attemptLimit={attemptLimit}
           opensAtLocal={opensAtLocal}
@@ -229,7 +229,7 @@ function AccessDialogForm({
           onAttemptLimit={setAttemptLimit}
           onOpensAtLocal={setOpensAtLocal}
           onClosesAtLocal={setClosesAtLocal}
-        />
+        />}
 
         {error && (
           <p className="studio-error" role="alert">
