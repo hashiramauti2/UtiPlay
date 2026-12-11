@@ -168,6 +168,7 @@ export type ArcadeAssessmentReportStudent = {
   remaining_attempts: number | null
   extended_until: string | null
   ongoing_session?: { run_id: string; revision: string } | null
+  results_revision?: string | null
   attempts: ArcadeAssessmentAttempt[]
   remedial: Omit<ArcadeAssessmentRemedial, 'open' | 'used' | 'passed' | 'can_start' | 'ongoing' | 'attempt'> & { attempts: ArcadeAssessmentAttempt[] }
   can_assign_remedial: boolean
@@ -530,6 +531,8 @@ export const arcadeApi = {
     playApi.writeArcade<Data<ArcadeAssessmentReportStudent>>('/reports/' + pathId(packId) + '/participants/' + pathId(participantId) + '/remedial', input).then((v) => v.data),
   extendAssessmentParticipant: (packId: string, participantId: string, input: { extra_attempts_delta?: number; extended_until?: string | null; extend_hours?: number; clear_extension?: boolean }) =>
     playApi.writeArcade<Data<ArcadeAssessmentReportStudent>>('/reports/' + pathId(packId) + '/participants/' + pathId(participantId) + '/extension', input).then((v) => v.data),
+  deleteAssessmentResults: (packId: string, participantId: string, revision: string) =>
+    playApi.writeArcade<Data<{ deleted_count: number }>>('/reports/' + pathId(packId) + '/participants/' + pathId(participantId) + '/results?' + new URLSearchParams({ revision }), {}, 'DELETE').then((v) => v.data),
   runReport: (packId: string, runId: string) =>
     playApi.readArcade<Data<ArcadeRunDetail>>('/reports/' + pathId(packId) + '/runs/' + pathId(runId)).then((v) => v.data),
   overrideStudent: (

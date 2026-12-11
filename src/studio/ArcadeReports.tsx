@@ -1431,6 +1431,31 @@ function ArcadeAssessmentReportDetail({
 
   const attemptsOf = (student: ArcadeAssessmentReportStudent): ArcadeAssessmentAttempt[] => [...student.attempts, ...student.remedial.attempts]
 
+  const deleteResults = async (student: ArcadeAssessmentReportStudent) => {
+    const revision = student.results_revision
+    if (!revision || busy || !await confirm({
+      title: `Hapus hasil ${student.name}?`,
+      message: report.config.standalone_remedial
+        ? `Semua jawaban dan nilai remedial siswa ini di paket “${report.pack.title}” akan dihapus permanen. Kuota percobaan dikembalikan.`
+        : `Semua jawaban dan nilai asesmen siswa ini di paket “${report.pack.title}”, termasuk susulan dan remedial, akan dihapus permanen. Hasilnya hilang dari Papan Rekor dan kuota percobaan dikembalikan.`,
+      confirmLabel: 'Hapus permanen',
+      danger: true,
+    })) return
+
+    setBusy(true)
+    setError('')
+    onNotice('')
+    try {
+      await arcadeApi.deleteAssessmentResults(packId, student.participant_id, revision)
+      onNotice(`Hasil ${student.name} di paket ini sudah dihapus.`)
+      onRefresh()
+    } catch (problem) {
+      setError(errorMessage(problem, 'Hasil siswa belum dapat dihapus.'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const releaseSession = async (student: ArcadeAssessmentReportStudent) => {
     const session = student.ongoing_session
     if (!session || busy || !await confirm({
@@ -1569,6 +1594,7 @@ function ArcadeAssessmentReportDetail({
                         {student.ongoing_session && <button type="button" className="studio-button" disabled={busy} onClick={() => void releaseSession(student)}>Lepaskan sesi</button>}
                         {student.can_assign_remedial && <button type="button" className="studio-button studio-button-primary" onClick={() => openRemedial(student)}>Buka Remedial</button>}
                         {student.can_extend && <button type="button" className="studio-button" onClick={() => { setError(''); setExtraAttempts(student.extra_attempts ?? 0); setExtendHours(24); setClearExtension(false); setExtensionTarget(student) }}>Susulan</button>}
+                        {student.results_revision && <button type="button" className="studio-button studio-button-danger" disabled={busy} onClick={() => void deleteResults(student)}>Hapus hasil</button>}
                       </div>
                     </td>
                   </tr>

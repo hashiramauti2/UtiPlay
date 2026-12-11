@@ -703,6 +703,42 @@ const report = {
   summary: { participants: 2, not_started: 1, in_progress: 0, passed: 0, failed: 1, passed_remedial: 0 },
 }
 
+test('Studio confirms and deletes only the selected assessment result', async ({ page }) => {
+  await mockUi(page)
+  const revision = 'a'.repeat(64)
+  let deleted = false
+  await page.route(API + '/api/v1/utiplay/arcade/reports/' + packId + '**', route => {
+    const request = route.request()
+    if (request.method() === 'DELETE') {
+      const url = new URL(request.url())
+      expect(url.pathname).toMatch(/\/participants\/participant-1\/results$/)
+      expect(url.searchParams.get('revision')).toBe(revision)
+      deleted = true
+      return route.fulfill({ json: { data: { deleted_count: 1 } } })
+    }
+    const student = deleted
+      ? { ...report.students[0], status: 'not_started', average: null, first_score: null, used_attempts: 0, remaining_attempts: 2, attempts: [], results_revision: null }
+      : { ...report.students[0], results_revision: revision }
+    return route.fulfill({ json: { data: { ...report, students: [student, report.students[1]] } } })
+  })
+
+  await page.goto('/?view=studio&section=reports&kind=arcade&pack=' + packId)
+  await expect(page.getByRole('heading', { name: report.pack.title, exact: true })).toBeVisible({ timeout: 25_000 })
+  const student = page.getByRole('row', { name: /Rani Pratiwi/ })
+  const deleteResults = student.getByRole('button', { name: 'Hapus hasil', exact: true })
+  await deleteResults.click()
+  const confirmation = page.getByRole('dialog', { name: 'Hapus hasil Rani Pratiwi?' })
+  await confirmation.getByRole('button', { name: 'Batal', exact: true }).click()
+  expect(deleted).toBe(false)
+
+  await deleteResults.click()
+  await confirmation.getByRole('button', { name: 'Hapus permanen', exact: true }).click()
+  await expect(page.getByText('Hasil Rani Pratiwi di paket ini sudah dihapus.', { exact: true })).toBeVisible()
+  await expect(student.getByText('0/2×', { exact: true })).toBeVisible()
+  await expect(deleteResults).toHaveCount(0)
+  await expect(page.getByRole('row', { name: /Bima Pratama/ })).toBeVisible()
+})
+
 test('Assessment report filters participants and opens remedial and extension actions', async ({ page }) => {
   await mockUi(page)
   const actions: string[] = []
