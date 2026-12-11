@@ -59,7 +59,7 @@ export function ArcadeLobby({ selectedId, onSelect, onBack, onStart, onPractice,
   const [abandonOpen, setAbandonOpen] = useState(false)
   const [popup, setPopup] = useState<'ranking' | 'info' | null>(null)
   const selectedPackId = selected?.id
-  const needsSchoolLogin = selected?.requires_school_login === true
+  const needsSchoolLogin = selected?.requires_school_login === true && !selected.my_access?.is_owner_preview
   const ranking = useArcadeRanking(selectedPackId, selected?.version)
   const requestId = useRef<string>(crypto.randomUUID())
   const audio = useArcadeAudio()
@@ -347,10 +347,10 @@ export function ArcadeLobby({ selectedId, onSelect, onBack, onStart, onPractice,
           <ul key={[mode, subject, query, page].join(':')} className="am-catalog am-arena-catalog" aria-label="Paket tantangan Arcade">{packs.map(pack => {
             const cover = pack.cover ?? defaultArcadeCover(pack.id)
             const access = pack.my_access ?? null
-            const requiresSchool = pack.requires_school_login === true
             const scheduleStatus = access?.schedule_status ?? pack.schedule_status ?? 'always'
             const hasOngoing = !!access?.ongoing_run
             const isOwnerPreview = !!access?.is_owner_preview
+            const requiresSchool = pack.requires_school_login === true && !isOwnerPreview
             const isPackLocked = packIsLocked(pack)
             const opensAt = openingDate(pack)
             const showBlockedButton = !hasOngoing && !isOwnerPreview && (isPackLocked || scheduleStatus === 'scheduled' || scheduleStatus === 'closed' || !!access?.blocked_reason)

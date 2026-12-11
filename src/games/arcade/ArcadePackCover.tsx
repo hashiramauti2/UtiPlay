@@ -58,8 +58,8 @@ export function ArcadePackCover({ pack, headingRef, ranking, signedIn, actions, 
   animateEntrance?: boolean
   children?: ReactNode
 }) {
-  const needsSchoolLogin = pack.requires_school_login === true
   const access = pack.my_access ?? null
+  const needsSchoolLogin = pack.requires_school_login === true && !access?.is_owner_preview
   const scheduleStatus = access?.schedule_status ?? pack.schedule_status ?? 'always'
   const scheduleLabel = describePackSchedule({
     opens_at: pack.opens_at,
