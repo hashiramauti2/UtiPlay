@@ -394,6 +394,80 @@ test('Login after logout opens Utiverse without another selection', async ({ pag
   await expect(page.getByRole('link', { name: 'Masuk langsung lewat UtiClass' })).toBeVisible()
 })
 
+for (const sessionChanged of [false, true]) {
+  test(`Login offers the active Utiverse session ${sessionChanged ? 'after a session conflict' : 'before starting SSO'}`, async ({ page }) => {
+    const { requests, state } = await mockAuth(page, true)
+    state.session = { ...publicSession, auth_provider: 'utiverse' }
+    await page.route(`${API}/api/v1/auth/providers`, (route) => route.fulfill({
+      json: { data: { utiverse: true, uticlass: true, school_login: true } },
+    }))
+    const destination = '/?entry=utiverse'
+    const error = sessionChanged ? '&auth_error=utiverse_session_changed' : ''
+    await page.goto(`/?view=login&return_to=${encodeURIComponent(destination)}${error}`)
+
+    await expect(page.getByText('Kamu sudah masuk sebagai Public Player.')).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Coba lagi lewat Utiverse' })).toHaveCount(0)
+    await page.getByRole('link', { name: 'Lanjut dengan akun ini' }).click()
+    await expect(page).toHaveURL(destination)
+    await expect(page.getByRole('button', { name: 'Menu akun Public Player', exact: true })).toBeVisible()
+    expect(requests).not.toContain('GET /auth/utiverse/redirect')
+    expect(requests).not.toContain('DELETE /api/v1/auth/session')
+  })
+}
+
+test('Changing accounts ends the current session before reopening school login', async ({ page }) => {
+  const { state } = await mockAuth(page, true)
+  const destination = '/?game=arcade&view=assessments'
+  const loginPage = `/?view=login&return_to=${encodeURIComponent(destination)}&school=1`
+  await page.route(`${API}/api/v1/auth/providers`, (route) => route.fulfill({
+    json: { data: { utiverse: true, uticlass: true, school_login: true } },
+  }))
+  await page.route(`${API}/auth/utiverse/redirect**`, (route) => {
+    expect(state.authenticated).toBe(false)
+    return route.fulfill({ contentType: 'text/html', body: '<h1>Login Utiverse</h1>' })
+  })
+  await page.goto(`${loginPage}&auth_error=utiverse_session_changed`)
+
+  await expect(page.getByText('Masuk dengan akun siswa UtiClass untuk membuka halaman ini.')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Lanjut dengan akun ini' })).toHaveCount(0)
+  const logout = page.waitForRequest((request) => request.method() === 'DELETE' && request.url().startsWith(`${API}/api/v1/auth/session?`))
+  await page.getByRole('button', { name: 'Ganti akun' }).click()
+  expect(new URL((await logout).url()).searchParams.get('return_to')).toBe(loginPage)
+  await expect(page.getByRole('heading', { name: 'Login Utiverse' })).toBeVisible()
+  const authorization = new URL(page.url()).searchParams
+  expect(authorization.get('mode')).toBe('school')
+  expect(authorization.get('return_to')).toBe(destination)
+})
+
+test('A verified student signed in through Utiverse can continue to assessments', async ({ page }) => {
+  const { state } = await mockAuth(page, true)
+  state.session = {
+    ...publicSession, auth_provider: 'utiverse', school_session: true,
+    school_student: { id: 'student-1', name: 'Alya', class_id: 'class-1', class_name: 'IX A' },
+  }
+  await page.goto('/siswa')
+
+  await expect(page.getByRole('link', { name: 'Lanjut dengan akun ini' })).toHaveAttribute('href', '/?game=arcade&view=assessments')
+})
+
+test('Changing accounts from MABA keeps its expected Utiverse account and destination', async ({ page }) => {
+  const { state } = await mockAuth(page, true)
+  const subject = 'f1751c41-ea9b-40b1-8edf-1a2cec9ac198'
+  const destination = '/?view=join&pin=T123456'
+  await page.route(`${API}/auth/utiverse/redirect**`, (route) => {
+    expect(state.authenticated).toBe(false)
+    return route.fulfill({ contentType: 'text/html', body: '<h1>Login Utiverse</h1>' })
+  })
+  await page.goto(`/?view=login&auth_error=utiverse_session_changed&sso_subject=${subject}&return_to=${encodeURIComponent(destination)}`)
+
+  await expect(page.getByRole('link', { name: 'Lanjut dengan akun ini' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Keluar dari UtiPlay dan lanjutkan akun MABA' }).click()
+  await expect(page.getByRole('heading', { name: 'Login Utiverse' })).toBeVisible()
+  const authorization = new URL(page.url()).searchParams
+  expect(authorization.get('expected_subject')).toBe(subject)
+  expect(authorization.get('return_to')).toBe(destination)
+})
+
 test('A failed Utiverse health check offers school login and preserves the destination', async ({ page }) => {
   await mockAuth(page)
   await page.route(`${API}/api/v1/auth/providers`, (route) => route.fulfill({

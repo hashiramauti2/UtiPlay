@@ -35,7 +35,10 @@ describe('MABA application launch', () => {
   it('asks before replacing a different UtiPlay account', async () => {
     vi.spyOn(playApi, 'session').mockResolvedValue({ id: 'other-player', identities: [] } as unknown as Awaited<ReturnType<typeof playApi.session>>)
     vi.spyOn(playApi, 'logout')
-    expect(await utiverseLaunchUrl()).toBe(`/?view=login&auth_error=utiverse_session_changed&sso_subject=${subject}`)
+    const recovery = new URL((await utiverseLaunchUrl())!, 'https://play.utiverse.app')
+    expect(recovery.searchParams.get('auth_error')).toBe('utiverse_session_changed')
+    expect(recovery.searchParams.get('sso_subject')).toBe(subject)
+    expect(recovery.searchParams.get('return_to')).toBe('/?pin=T123456')
     expect(playApi.logout).not.toHaveBeenCalled()
   })
 })

@@ -231,6 +231,10 @@ export function utiverseLoginUrl(returnTo: string, mode?: 'silent' | 'school', e
   return `${PLAY_API_BASE_URL}/auth/utiverse/redirect?return_to=${destination}${mode ? '&mode=' + mode : ''}${expectedSubject ? `&expected_subject=${encodeURIComponent(expectedSubject)}` : ''}`
 }
 
+export function parseUtiverseSubjectHint(value: string | null): string | undefined {
+  return value && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value) ? value : undefined
+}
+
 export function utiverseLinkUrl(returnTo: string): string {
   return `${PLAY_API_BASE_URL}/auth/utiverse/link?return_to=${encodeURIComponent(providerLoginReturnTo(returnTo))}`
 }
