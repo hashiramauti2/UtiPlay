@@ -453,7 +453,7 @@ test('a shared assessment asks a signed-out recipient to log in before opening t
 
   await page.goto(path)
   await expect(page.getByRole('heading', { name: summary.title, exact: true })).toHaveCount(0)
-  await page.getByRole('link', { name: 'Masuk dengan akun sekolah', exact: true }).click()
+  await page.getByRole('link', { name: 'Masuk dengan NISN kamu', exact: true }).click()
   await expect(page.getByRole('heading', { name: summary.title, exact: true })).toBeVisible({ timeout: 15000 })
   await expect(page.getByRole('button', { name: 'Mainkan', exact: true })).toBeEnabled()
 })

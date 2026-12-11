@@ -303,8 +303,8 @@ export function ArcadeLobby({ selectedId, onSelect, onBack, onStart, onPractice,
   if (selectedId && detailUnavailable && session === null) return <ArcadeStage onBack={onBack}>
     <section className="am-finish am-ready">
       <h1>Masuk untuk membuka tautan</h1>
-      <p className="am-stage-caption">Masuk dengan akun sekolah untuk memeriksa akses ke paket ini.</p>
-      <div className="am-finish-actions"><a className="am-launch-play" href={schoolLoginUrl()}><Icon name="lock" />Masuk dengan akun sekolah</a></div>
+      <p className="am-stage-caption">Masuk dengan NISN kamu untuk memeriksa akses ke paket ini.</p>
+      <div className="am-finish-actions"><a className="am-launch-play" href={schoolLoginUrl()}><Icon name="lock" />Masuk dengan NISN kamu</a></div>
     </section>
   </ArcadeStage>
   if (selectedId && !detailError) return <ArcadeStage onBack={onBack}>

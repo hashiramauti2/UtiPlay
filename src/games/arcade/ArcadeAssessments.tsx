@@ -180,9 +180,9 @@ export function ArcadeAssessments({ onBack, onHistory, onOpenRun }: { onBack: ()
       <div className="am-assess-page">
         <section className="am-assess-gate">
           <Icon name="shield" />
-          <h1>Masuk lewat UtiClass</h1>
-          <p>Asesmen hanya dapat dibuka oleh siswa yang terdaftar. Masuk dengan akun UtiClass sekolahmu, lalu kembali ke halaman ini.</p>
-          <a className="am-launch-play" href={schoolLoginUrl()}>Masuk dengan akun sekolah<Icon name="arrowRight" /></a>
+          <h1>Masuk dengan NISN kamu</h1>
+          <p>Asesmen hanya dapat dibuka oleh siswa yang terdaftar. Masuk memakai NISN dan kata sandi UtiClass-mu, lalu kembali ke halaman ini.</p>
+          <a className="am-launch-play" href={schoolLoginUrl()}>Masuk dengan NISN kamu<Icon name="arrowRight" /></a>
         </section>
       </div>
     </ArcadeStage>
