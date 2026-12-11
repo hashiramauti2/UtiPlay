@@ -77,7 +77,7 @@ export function ArcadeOnline({ runId, launch, onLobby, onCoverBack, onStart, onS
   const [pending, setPending] = useState<Pending | null>(null)
   const [popup, setPopup] = useState<'ranking' | 'details' | 'info' | null>(reviewRequested ? 'details' : null)
   const [readinessOpen, setReadinessOpen] = useState(true)
-  const [assessmentReadyOpen, setAssessmentReadyOpen] = useState(false)
+  const [assessmentReadyOpen, setAssessmentReadyOpen] = useState(() => launch?.run.flow?.mode === 'assessment')
   const [otherAssessment, setOtherAssessment] = useState<string | null>(null)
   const isAssessment = snapshot?.flow?.mode === 'assessment'
   const assessment = snapshot?.assessment ?? null

@@ -220,7 +220,7 @@ function ArcadePage() {
         onBack={() => { void goBack() }} onHistory={showHistory}
         onAssessments={() => navigate({ run: null, pack: null, practice: false, assessments: true })}
         onStart={(run, pack, ranking) => {
-          const launch = run.phase === 'ready' && run.flow?.mode !== 'assessment' ? { run, pack, ranking } : undefined
+          const launch = run.phase === 'ready' ? { run, pack, ranking } : undefined
           navigate({ run: run.id, pack: route.pack, practice: false, launch }, launch ? 'ready' : 'push')
         }}
         onPractice={(sample) => navigate({ run: null, pack: null, practice: true }, 'push', sample)} />

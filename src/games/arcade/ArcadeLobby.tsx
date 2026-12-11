@@ -1,6 +1,6 @@
 import { FLOW_LABELS, type ArcadePracticeSample } from './content'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { arcadeApi, arcadeChallengePath, type ArcadeCatalogPack, type ArcadeLeaderboard as Ranking, type ArcadePlayerAccess, type ArcadeSnapshot } from '../../services/arcade-api'
+import { arcadeApi, arcadeChallengePath, type ArcadeAssessmentAccess, type ArcadeCatalogPack, type ArcadeLeaderboard as Ranking, type ArcadePlayerAccess, type ArcadeSnapshot } from '../../services/arcade-api'
 import { playApi, PlayApiError, playLoginUrl, schoolLoginUrl, type PlaySession } from '../../services/play-api'
 import { blockedPackLabel, describePackSchedule, openingDate, packIsLocked } from './access-schedule'
 import { StudioLink } from '../../auth/StudioLink'
@@ -14,12 +14,17 @@ import { useArcadeAudio } from './arcade-audio'
 import { HeroAtmosphere } from '../../landing/HeroAtmosphere'
 import { ArcadeCoverArt } from './ArcadeCoverArt'
 import { ArcadeOpeningSchedule, ArcadePackCover, ArcadePackInfo } from './ArcadePackCover'
+import { ArcadeAssessmentCover } from './ArcadeAssessmentCover'
 import { coverStyle, defaultArcadeCover } from './covers'
 import { ArcadeArenaPicker } from './ArcadeArenaPicker'
 import { ArcadeWarmupDialog } from './ArcadeWarmupDialog'
 import { ArcadeShareDialog } from './ArcadeShareDialog'
 import { ArcadeHistoryButton } from './ArcadeHistoryButton'
 import { ARCADE_ARENAS, arenaDuration, readArcadeCatalogFilters, type ArcadeArena } from './arena'
+
+function assessmentAccess(access: ArcadeCatalogPack['my_access'] | ArcadeAssessmentAccess): ArcadeAssessmentAccess | null {
+  return access && 'is_assessment' in access && access.is_assessment ? access : null
+}
 
 export function ArcadeLobby({ selectedId, onSelect, onBack, onStart, onPractice, onHistory, onAssessments }: { selectedId: string | null; onSelect: (id: string) => void; onBack: () => void; onStart: (run: ArcadeSnapshot, pack: ArcadeCatalogPack, ranking: Ranking | null) => void; onPractice: (sample: ArcadePracticeSample) => void; onHistory: () => void; onAssessments: () => void }) {
   const [initialFilters] = useState(() => readArcadeCatalogFilters(window.location.search))
@@ -207,9 +212,31 @@ export function ArcadeLobby({ selectedId, onSelect, onBack, onStart, onPractice,
 
   if (selected) {
     const access = selected.my_access
+    const assessment = selected.flow?.mode === 'assessment' ? assessmentAccess(access as unknown as ArcadeAssessmentAccess) : null
     const schoolEntry = schoolLoginUrl(arcadeChallengePath(selected.id, selected.short_code))
     const ongoing = access?.ongoing_run
     const blockedText = blockedPackLabel(selected)
+    if (assessment) {
+      const canStartAssessment = !!assessment.ongoing_run || !!assessment.ready_run_id || assessment.can_start_new || assessment.can_start_remedial
+      return <ArcadeStage onBack={onBack} sharePack={selected}>
+        <ArcadeAssessmentCover
+          snapshot={{ pack_id: selected.id, title: selected.title, count: selected.questions_count, assessment }}
+          detail={selected}
+          headingRef={detailHeading}
+          ranking={ranking}
+          busy={busy}
+          canStart={canStartAssessment}
+          onStart={() => { void start(assessment.ongoing_run ? 'resume' : 'start') }}
+          onRanking={() => setPopup('ranking')}
+          onHistory={onHistory}
+          onInfo={() => setPopup('info')}
+        >
+          {detailError && <p className="am-stage-error" role="alert">{detailError}</p>}
+        </ArcadeAssessmentCover>
+        {popup === 'ranking' && <GameDialog title="Papan Rekor" onClose={() => setPopup(null)}><ArcadeLeaderboard state={ranking} title={selected.title} /></GameDialog>}
+        {popup === 'info' && <GameDialog title="Info asesmen" onClose={() => setPopup(null)}><ArcadePackInfo pack={selected} /></GameDialog>}
+      </ArcadeStage>
+    }
     return <ArcadeStage onBack={onBack} sharePack={selected}>
     <ArcadePackCover pack={selected} headingRef={detailHeading} ranking={ranking} signedIn={session?.status === 'active'}
       onRanking={() => setPopup('ranking')} onInfo={() => setPopup('info')} onHistory={onHistory} actions={<>
