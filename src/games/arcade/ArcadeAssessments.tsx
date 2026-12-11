@@ -122,7 +122,7 @@ export function ArcadeAssessments({ onBack, onHistory, onOpenRun }: { onBack: ()
   }
 
   if (coverPack) {
-    return <ArcadeStage onBack={() => setCoverPack(null)} onHistory={onHistory} backLabel="Asesmen Saya" label="Asesmen Saya">
+    return <ArcadeStage onBack={() => setCoverPack(null)} onHistory={onHistory} backLabel="Asesmen Saya" label="Asesmen Saya" sharePack={coverPack}>
       <ArcadeAssessmentPackCover pack={coverPack} onHistory={onHistory} onInfo={() => setInfoPack(coverPack)} />
       {infoDialog}
     </ArcadeStage>
@@ -299,6 +299,7 @@ function ArcadeAssessmentPackCover({ pack, onHistory, onInfo }: { pack: ArcadeAs
   return <>
     <ArcadeAssessmentCover
       snapshot={{ pack_id: pack.id, title: pack.title, count: pack.questions_count, assessment: access }}
+      detail={pack}
       ranking={ranking}
       headingRef={heading}
       busy={false}

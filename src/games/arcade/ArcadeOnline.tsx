@@ -91,8 +91,9 @@ export function ArcadeOnline({ runId, launch, onLobby, onCoverBack, onStart, onS
   const [readyDetail, setReadyDetail] = useState<{ id: string; pack: ArcadeCatalogPack | null } | null>(
     launch ? { id: launch.pack.id, pack: launch.pack } : null,
   )
-  const readyPackId = readyRun?.pack_id
+  const readyPackId = (readyRun ?? assessmentCover)?.pack_id
   const loadingCover = !!readyPackId && readyDetail?.id !== readyPackId
+  const coverDetail = readyDetail?.id === readyPackId ? readyDetail?.pack : null
   useEffect(() => {
     if (!readyPackId || !loadingCover) return
     let current = true
@@ -428,7 +429,7 @@ export function ArcadeOnline({ runId, launch, onLobby, onCoverBack, onStart, onS
   if (readyRun) {
     if (loadingCover) return <ArcadeStage onBack={onCoverBack}><p role="status">Memuat cover paket…</p>{stageError}</ArcadeStage>
 
-    const detail = readyDetail?.pack
+    const detail = coverDetail
     const pack: ArcadeCatalogPack = {
       ...detail,
       id: readyRun.pack_id, title: readyRun.title, version: readyRun.version,
@@ -441,7 +442,7 @@ export function ArcadeOnline({ runId, launch, onLobby, onCoverBack, onStart, onS
     const canStart = !login && !blocked && (pack.my_access?.can_start_new ?? true)
     const mode = readyRun.flow?.mode
     const variant: ArcadeReadyVariant = mode === 'sprint' || mode === 'learn' || mode === 'staged' ? mode : 'classic'
-    return <ArcadeStage onBack={onCoverBack} backLabel="Kembali ke lobby">
+    return <ArcadeStage onBack={onCoverBack} backLabel="Kembali ke lobby" sharePack={pack}>
       <ArcadePackCover pack={pack} headingRef={heading} ranking={ranking} signedIn={!login} animateEntrance={!launch}
         onRanking={() => setPopup('ranking')} onInfo={() => setPopup('info')} onHistory={onHistory}
         actions={<button ref={readyButton} type="button" className={`am-launch-play${canStart ? '' : ' is-blocked'}`}
@@ -466,8 +467,11 @@ export function ArcadeOnline({ runId, launch, onLobby, onCoverBack, onStart, onS
     </ArcadeStage>
   }
 
-  return <ArcadeStage onBack={onLobby} onHistory={assessmentCover ? undefined : onHistory} hideFullscreen={isAssessment} backLabel="Kembali ke lobby" label="Hasil dan persiapan Arcade">
-    {assessmentCover ? <ArcadeAssessmentCover snapshot={assessmentCover} headingRef={heading} ranking={ranking} busy={busy || !!pending} canStart={canStartAssessment}
+  const assessmentSharePack = assessmentCover ? {
+    id: assessmentCover.pack_id, title: assessmentCover.title, short_code: coverDetail?.short_code,
+  } : undefined
+  return <ArcadeStage onBack={onLobby} onHistory={assessmentCover ? undefined : onHistory} hideFullscreen={isAssessment} backLabel="Kembali ke lobby" label="Hasil dan persiapan Arcade" sharePack={assessmentSharePack}>
+    {assessmentCover ? <ArcadeAssessmentCover snapshot={assessmentCover} detail={coverDetail} headingRef={heading} ranking={ranking} busy={busy || !!pending} canStart={canStartAssessment}
       onStart={() => setAssessmentReadyOpen(true)} onRanking={() => setPopup('ranking')} onHistory={onHistory} onInfo={() => setPopup('info')}>
       {stageError}
     </ArcadeAssessmentCover> : <section className="am-finish">

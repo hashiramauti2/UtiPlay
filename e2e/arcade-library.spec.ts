@@ -11,6 +11,7 @@ function fixtures(): ArcadeCloudSummary[] {
 async function library(page: Page, options: { delayed?: Promise<void>; fail?: () => boolean } = {}) {
   await mockUi(page)
   const packs = fixtures(), batches: string[][] = [], singles: string[] = []
+  packs[0].short_code = 'guru123'
   await page.route(API + '/api/v1/utiplay/arcade/packs', route => route.fulfill({ json: { data: packs } }))
   await page.route(API + '/api/v1/utiplay/arcade/packs/archive', async route => {
     const ids = route.request().postDataJSON().ids as string[]; batches.push(ids)
@@ -57,6 +58,26 @@ for (const [width, height, columns] of [[1366, 768, 5], [1920, 1080, 7], [390, 8
     expect(bounds.width / (width - 190)).toBeGreaterThan(.9)
   }
   await page.screenshot({ path: test.info().outputPath(`arcade-cards-${width}.png`), fullPage: true })
+})
+
+test('a teacher can copy the published pack link from its Studio card', async ({ page }) => {
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  const { packs } = await library(page)
+  const share = page.getByRole('button', { name: `Bagikan ${packs[0].title}`, exact: true })
+  await share.click()
+  const dialog = page.getByRole('dialog', { name: 'Bagikan tantangan' })
+  const url = new URL('/a/guru123', page.url()).href
+  await expect(dialog.getByRole('textbox', { name: 'Tautan tantangan' })).toHaveValue(url)
+  await dialog.getByRole('button', { name: 'Salin tautan' }).click()
+  await expect(dialog.getByRole('status')).toHaveText('Tautan disalin.')
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(url)
+  await page.keyboard.press('Escape')
+  await expect(share).toBeFocused()
+
+  await page.getByLabel('Status paket', { exact: true }).selectOption('all')
+  for (const pack of packs.filter(item => item.status !== 'published')) {
+    await expect(page.getByRole('button', { name: `Bagikan ${pack.title}`, exact: true })).toHaveCount(0)
+  }
 })
 
 test('bulk archive confirms the count, preserves a cancelled selection, locks controls and sends one request', async ({ page }) => {

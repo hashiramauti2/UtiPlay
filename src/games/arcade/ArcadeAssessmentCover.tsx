@@ -1,5 +1,5 @@
-import { useEffect, useState, type ReactNode, type Ref } from 'react'
-import { arcadeApi, type ArcadeCatalogPack, type ArcadeSnapshot } from '../../services/arcade-api'
+import type { ReactNode, Ref } from 'react'
+import type { ArcadeCatalogPack, ArcadeSnapshot } from '../../services/arcade-api'
 import { Icon } from '../../ui/Icon'
 import { describeAccessQuota, describePackSchedule, formatScheduleDate } from './access-schedule'
 import { ArcadeLaunchCover } from './ArcadeLaunchCover'
@@ -16,8 +16,9 @@ const blockedLabels = {
 
 export type ArcadeAssessmentCoverInfo = Pick<ArcadeSnapshot, 'pack_id' | 'title' | 'count' | 'run_kind' | 'assessment'>
 
-export function ArcadeAssessmentCover({ snapshot, ranking, headingRef, busy, canStart, onStart, onRanking, onHistory, onInfo, children }: {
+export function ArcadeAssessmentCover({ snapshot, detail, ranking, headingRef, busy, canStart, onStart, onRanking, onHistory, onInfo, children }: {
   snapshot: ArcadeAssessmentCoverInfo
+  detail?: Pick<ArcadeCatalogPack, 'cover' | 'subject'> | null
   ranking: ReturnType<typeof useArcadeRanking>
   headingRef: Ref<HTMLHeadingElement>
   busy: boolean
@@ -31,13 +32,6 @@ export function ArcadeAssessmentCover({ snapshot, ranking, headingRef, busy, can
   const { pack_id: packId, title, count, assessment: access } = snapshot
   const remedial = snapshot.run_kind === 'remedial'
   const standalone = access?.standalone_remedial === true
-  const [pack, setPack] = useState<ArcadeCatalogPack | null>(null)
-  useEffect(() => {
-    let active = true
-    void arcadeApi.catalogPack(packId).then(detail => { if (active) setPack(detail) }).catch(() => {})
-    return () => { active = false }
-  }, [packId])
-  const detail = pack?.id === packId ? pack : null
   const reason = access?.blocked_reason
   const buttonLabel = canStart ? 'Mainkan' : reason ? (blockedLabels[reason] ?? 'Asesmen belum bisa dimulai') : 'Asesmen belum bisa dimulai'
   const remedialClose = formatScheduleDate(access?.remedial?.closes_at, true)

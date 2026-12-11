@@ -42,6 +42,7 @@ export function ArcadeLobby({ selectedId, onSelect, onBack, onStart, onPractice,
   const [attempt, setAttempt] = useState(0)
   const [error, setError] = useState('')
   const [detailError, setDetailError] = useState('')
+  const [detailUnavailable, setDetailUnavailable] = useState(false)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const detailHeading = useRef<HTMLHeadingElement>(null)
@@ -80,7 +81,11 @@ export function ArcadeLobby({ selectedId, onSelect, onBack, onStart, onPractice,
       return
     }
     let active = true
-    void arcadeApi.catalogPack(selectedId).then((pack) => { if (active) setSelected(pack) }).catch(() => { if (active) setDetailError('Tantangan tidak tersedia atau belum diterbitkan untuk akunmu.') })
+    void arcadeApi.catalogPack(selectedId).then((pack) => { if (active) setSelected(pack) }).catch(problem => {
+      if (!active) return
+      setDetailError('Tantangan tidak tersedia atau belum diterbitkan untuk akunmu.')
+      setDetailUnavailable(problem instanceof PlayApiError && (problem.status === 404 || problem.status === 401))
+    })
     return () => { active = false }
   }, [selectedId, attempt])
 
@@ -136,6 +141,7 @@ export function ArcadeLobby({ selectedId, onSelect, onBack, onStart, onPractice,
     requestId.current = crypto.randomUUID()
     setBusy(false)
     setDetailError('')
+    setDetailUnavailable(false)
     if (!selectedId) {
       setPopup(null)
       setAbandonOpen(false)
@@ -204,7 +210,7 @@ export function ArcadeLobby({ selectedId, onSelect, onBack, onStart, onPractice,
     const schoolEntry = schoolLoginUrl(arcadeChallengePath(selected.id, selected.short_code))
     const ongoing = access?.ongoing_run
     const blockedText = blockedPackLabel(selected)
-    return <ArcadeStage onBack={onBack}>
+    return <ArcadeStage onBack={onBack} sharePack={selected}>
     <ArcadePackCover pack={selected} headingRef={detailHeading} ranking={ranking} signedIn={session?.status === 'active'}
       onRanking={() => setPopup('ranking')} onInfo={() => setPopup('info')} onHistory={onHistory} actions={<>
           {needsSchoolLogin ? (
@@ -267,6 +273,13 @@ export function ArcadeLobby({ selectedId, onSelect, onBack, onStart, onPractice,
     )}
   </ArcadeStage>
   }
+  if (selectedId && detailUnavailable && session === null) return <ArcadeStage onBack={onBack}>
+    <section className="am-finish am-ready">
+      <h1>Masuk untuk membuka tautan</h1>
+      <p className="am-stage-caption">Masuk dengan akun sekolah untuk memeriksa akses ke paket ini.</p>
+      <div className="am-finish-actions"><a className="am-launch-play" href={schoolLoginUrl()}><Icon name="lock" />Masuk dengan akun sekolah</a></div>
+    </section>
+  </ArcadeStage>
   if (selectedId && !detailError) return <ArcadeStage onBack={onBack}>
     <p role="status">Memuat cover paket…</p>
   </ArcadeStage>

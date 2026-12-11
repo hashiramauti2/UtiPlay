@@ -65,6 +65,7 @@
 .studio-is-compact .al-card-quick-action { width:32px; height:32px; }
 .studio-is-compact .al-card-menu>summary { width:32px; height:32px; }
 .studio-is-compact .al-reload { width:34px; padding:6px; flex-shrink:0; }
+.al-card-cover > .al-card-share { position:absolute; top:8px; right:8px; z-index:1; width:36px; height:36px; background:#07172ddd; border-color:#9dc5d977; color:#d2ecff; }
 @media (max-width:550px) {
   .arcade-library-panel { padding:12px; }
   .al-library-filters label:first-child { flex-basis:100%; }
@@ -77,4 +78,5 @@
   .studio-is-compact .al-reload { width:40px; }
   .studio-is-compact .al-card-actions>.studio-button,.studio-is-compact .al-card-quick-action,.studio-is-compact .al-card-menu>summary { min-height:40px; height:40px; }
   .studio-is-compact .al-card-quick-action { width:40px; }
+  .al-card-cover > .al-card-share { width:44px; height:44px; }
 }

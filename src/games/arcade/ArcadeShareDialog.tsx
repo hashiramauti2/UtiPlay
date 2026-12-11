@@ -2,8 +2,21 @@ import { useRef, useState } from 'react'
 import { arcadeChallengePath, type ArcadeCatalogPack } from '../../services/arcade-api'
 import { Icon } from '../../ui/Icon'
 import { GameDialog } from '../shared/GameDialog'
+import './arcade-share.css'
 
-export function ArcadeShareDialog({ pack, onClose }: { pack: ArcadeCatalogPack; onClose: () => void }) {
+export type ArcadeSharePack = Pick<ArcadeCatalogPack, 'id' | 'title' | 'short_code'>
+
+export function ArcadeShareButton({ pack, className, disabled, showLabel }: { pack: ArcadeSharePack; className: string; disabled?: boolean; showLabel?: boolean }) {
+  const [open, setOpen] = useState(false)
+  return <>
+    <button type="button" className={className} disabled={disabled} aria-label={`Bagikan ${pack.title}`} title="Bagikan tautan" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+      <Icon name="share" />{showLabel && <span>Bagikan</span>}
+    </button>
+    {open && <ArcadeShareDialog pack={pack} onClose={() => setOpen(false)} />}
+  </>
+}
+
+export function ArcadeShareDialog({ pack, onClose }: { pack: ArcadeSharePack; onClose: () => void }) {
   const url = new URL(arcadeChallengePath(pack.id, pack.short_code), window.location.origin).href
   const message = `Ayo main ${pack.title} di UtiPlay Arcade!\n${url}`
   const input = useRef<HTMLInputElement>(null)

@@ -55,6 +55,7 @@ const access = {
 }
 const summary = {
   id: packId,
+  short_code: 'asesmen123',
   title: 'Asesmen Sumpah Pemuda',
   description: 'Asesmen kelas IX tentang Sumpah Pemuda.',
   subject: 'Sejarah',
@@ -383,12 +384,44 @@ test('School link opens Utiverse immediately and keeps the assessment destinatio
   expect(destination.searchParams.get('return_to')).toBe('/?game=arcade&view=assessments')
 })
 
+test('a shared assessment asks a signed-out recipient to log in before opening the cover', async ({ page }) => {
+  await mockUi(page, 'guest')
+  let signedIn = false
+  await page.route(`${API}/api/v1/auth/session`, route => signedIn
+    ? route.fulfill({ json: { data: { id: 'student', name: identity.name, status: 'active', memberships: [], identities: [] } } })
+    : route.fulfill({ status: 401, json: {} }))
+  await page.route(`${API}/api/v1/auth/providers`, route => route.fulfill({ json: { data: { utiverse: true, school_login: true } } }))
+  await page.route(`${API}/api/v1/auth/utiverse/availability`, route => route.fulfill({ json: { data: { available: true } } }))
+  const path = `/a/${summary.short_code}`
+  await page.route(`${API}/api/v1/utiplay/arcade/catalog/${summary.short_code}`, route => signedIn
+    ? route.fulfill({ json: { data: summary } })
+    : route.fulfill({ status: 404, json: {} }))
+  await page.route(`${API}/auth/utiverse/redirect?**`, route => {
+    const params = new URL(route.request().url()).searchParams
+    expect(params.get('mode')).toBe('school')
+    expect(params.get('return_to')).toBe(`/?game=arcade&view=play&pack=${summary.short_code}`)
+    signedIn = true
+    const callback = new URL('/auth/callback', page.url())
+    callback.searchParams.set('return_to', params.get('return_to')!)
+    return route.fulfill({ status: 302, headers: { location: callback.href } })
+  })
+
+  await page.goto(path)
+  await expect(page.getByRole('heading', { name: summary.title, exact: true })).toHaveCount(0)
+  await page.getByRole('link', { name: 'Masuk dengan akun sekolah', exact: true }).click()
+  await expect(page.getByRole('heading', { name: summary.title, exact: true })).toBeVisible({ timeout: 15000 })
+  await expect(page.getByRole('button', { name: 'Mainkan', exact: true })).toBeEnabled()
+})
+
 test('Assessment pre-start dialog explains the average and only starts after the countdown', async ({ page }) => {
   const actions = await setupRun(page)
   await page.goto('/?game=arcade&run=assessment-ready-run')
   const play = page.getByRole('button', { name: 'Mainkan', exact: true })
   const dialog = page.getByRole('dialog', { name: 'Siap mulai Asesmen?' })
   await expect(play).toBeVisible({ timeout: 20000 })
+  await page.getByRole('button', { name: `Bagikan ${summary.title}`, exact: true }).click()
+  await expect(page.getByRole('textbox', { name: 'Tautan tantangan' })).toHaveValue(new URL(`/a/${summary.short_code}`, page.url()).href)
+  await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)
   await play.click()
   await expect(dialog).toBeVisible({ timeout: 20000 })
