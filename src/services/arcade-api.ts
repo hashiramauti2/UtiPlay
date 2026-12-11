@@ -88,6 +88,8 @@ export type ArcadeAssessmentRemedial = {
   ongoing: boolean
 }
 export type ArcadeAssessmentAccess = {
+  standalone_remedial?: boolean
+  latest_score?: number | null
   is_assessment: true
   identity: ArcadeAssessmentIdentity
   participant: { id: string; name: string; class_external_id: string; class_name: string; extra_attempts: number } | null
@@ -136,7 +138,7 @@ export type ArcadeAssessmentSummary = {
   types: QuestionType[]
   cover?: ArcadeCover | null
   flow?: ArcadeFlow | null
-  assessment?: Pick<ArcadeAssessmentConfig, 'passing_score' | 'review' | 'classrooms'> | null
+  assessment?: Pick<ArcadeAssessmentConfig, 'passing_score' | 'review' | 'classrooms' | 'standalone_remedial'> | null
   opens_at?: string | null
   closes_at?: string | null
   is_locked?: boolean
@@ -147,6 +149,8 @@ export type ArcadeAssessmentListResponse = {
   assessments: ArcadeAssessmentSummary[]
 }
 export type ArcadeAssessmentReportStudent = {
+  external_exam_score?: number | null
+  latest_score?: number | null
   participant_id: string
   name: string
   class_name: string
@@ -180,7 +184,7 @@ export type ArcadeAssessmentReport = {
     closes_at: string | null
     versions?: { number: number; questions_count: number }[]
   }
-  config: { passing_score: number; review: ArcadeAssessmentReview; classrooms: ArcadeAssessmentConfig['classrooms'] }
+  config: Pick<ArcadeAssessmentConfig, 'passing_score' | 'review' | 'classrooms' | 'standalone_remedial'>
   remedial_packs?: { id: string; title: string; published_version: number | null }[]
   classes: string[]
   students: ArcadeAssessmentReportStudent[]

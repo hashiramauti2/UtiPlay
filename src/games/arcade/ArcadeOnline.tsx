@@ -86,7 +86,7 @@ export function ArcadeOnline({ runId, launch, onLobby, onCoverBack, onStart, onS
   const assessmentCover = isAssessment && snapshot?.phase === 'ready' ? snapshot : null
   const canStartAssessment = !assessment || (snapshot?.run_kind === 'remedial' ? assessment.can_start_remedial : assessment.can_start_new)
   const readyRun = !isAssessment && snapshot?.phase === 'ready' ? snapshot : null
-  const rankingPack = snapshot?.phase === 'finished' ? snapshot : assessmentCover ?? readyRun
+  const rankingPack = assessment?.standalone_remedial ? null : snapshot?.phase === 'finished' ? snapshot : assessmentCover ?? readyRun
   const ranking = useArcadeRanking(rankingPack?.pack_id, rankingPack?.version, launch?.ranking)
   const [readyDetail, setReadyDetail] = useState<{ id: string; pack: ArcadeCatalogPack | null } | null>(
     launch ? { id: launch.pack.id, pack: launch.pack } : null,
@@ -484,7 +484,7 @@ export function ArcadeOnline({ runId, launch, onLobby, onCoverBack, onStart, onS
         {snapshot.phase === 'finished' && snapshot.record?.new_top_score && snapshot.record?.ranked !== false && !isAssessment && <p className="am-new-record"><Icon name="spark" />Rekor tertinggi baru saat finis!</p>}
         <div className="am-result-metrics">
           <div className="am-finish-score"><strong>{score.toLocaleString('id-ID')}{isAssessment && <small>/100</small>}</strong><span>{snapshot.phase === 'expired' || snapshot.phase === 'abandoned' ? (isAssessment ? 'NILAI SEMENTARA' : 'POIN SEMENTARA · TIDAK DIPERINGKATKAN') : snapshot.record?.ranked === false || snapshot.access?.is_teacher ? 'POIN UJI COBA GURU' : isAssessment ? 'NILAI PERCOBAAN' : 'POIN PUTARAN'}</span></div>
-          {isAssessment && assessment && <div className="am-finish-score"><strong>{assessment.average?.toLocaleString('id-ID') ?? '—'}</strong><span>{assessment.final ? 'NILAI AKHIR' : 'RATA-RATA SEMENTARA'} · {ASSESSMENT_STATUS_LABELS[assessment.status] ?? assessment.status}</span></div>}
+          {isAssessment && assessment && <div className="am-finish-score"><strong>{(assessment.standalone_remedial ? assessment.latest_score : assessment.average)?.toLocaleString('id-ID') ?? '—'}</strong><span>{assessment.standalone_remedial ? 'NILAI REMEDIAL TERAKHIR' : assessment.final ? 'NILAI AKHIR' : 'RATA-RATA SEMENTARA'} · {ASSESSMENT_STATUS_LABELS[assessment.status] ?? assessment.status}</span></div>}
           {!isAssessment && snapshot.phase === 'finished' && snapshot.record?.ranked !== false && !snapshot.access?.is_teacher && <button type="button" className="am-personal-badge" onClick={() => setPopup('ranking')} aria-haspopup="dialog"><Icon name="trophy" /><strong>{ranking.ranking?.me ? '#' + ranking.ranking.me.rank : ranking.error || ranking.ranking ? '—' : '…'}</strong><span>PERINGKAT TERBAIKMU</span>{ranking.ranking?.me && <small>Rekor {ranking.ranking.me.score.toLocaleString('id-ID')} poin</small>}</button>}
         </div>
         {snapshot.active_ms != null && <span className="am-time-badge" title={'Waktu aktif ' + formatActiveTime(snapshot.active_ms, true) + ' (menit:detik,milidetik)'} aria-label={'Waktu aktif ' + formatActiveTime(snapshot.active_ms, true) + ' (menit:detik,milidetik)'} tabIndex={0}><Icon name="clock" />{formatActiveTime(snapshot.active_ms)}</span>}
@@ -549,7 +549,7 @@ export function ArcadeOnline({ runId, launch, onLobby, onCoverBack, onStart, onS
               <Icon name="refresh" />{retrying ? 'Menyiapkan…' : 'Main lagi, kejar rekor'}
             </button>
           )}
-          {snapshot.phase === 'finished' && <button type="button" className="am-stage-secondary" onClick={() => setPopup('ranking')} aria-haspopup="dialog"><Icon name="trophy" />{isAssessment ? 'Papan Rekor' : 'Leaderboard'}</button>}
+          {snapshot.phase === 'finished' && !assessment?.standalone_remedial && <button type="button" className="am-stage-secondary" onClick={() => setPopup('ranking')} aria-haspopup="dialog"><Icon name="trophy" />{isAssessment ? 'Papan Rekor' : 'Leaderboard'}</button>}
           {canViewReview && <button type="button" className="am-stage-secondary am-review-button" onClick={() => setPopup('details')} aria-label="Lihat pembahasan" title="Lihat pembahasan" aria-haspopup="dialog"><Icon name="grid" />Lihat pembahasan</button>}
         </div>
         {prizeDate && <ArcadeFridayPrizeCard key={snapshot.pack_id} packId={snapshot.pack_id} date={prizeDate} />}
@@ -561,6 +561,6 @@ export function ArcadeOnline({ runId, launch, onLobby, onCoverBack, onStart, onS
     {assessmentCover && canStartAssessment && assessmentReadyOpen && <ArcadeAssessmentReady snapshot={assessmentCover} busy={busy || !!pending} fullscreen={assessmentFullscreen} onCancel={() => { setAssessmentReadyOpen(false); if (fullscreen.active) void fullscreen.exit() }} onStart={() => { setAssessmentReadyOpen(false); command('start') }} />}
     {leaderboardDialog}
     {popup === 'details' && snapshot && run && (snapshot.phase === 'finished' || snapshot.phase === 'expired' || snapshot.phase === 'abandoned') && canViewReview && <GameDialog title="Pembahasan putaran" onClose={() => setPopup(null)}>{snapshot.review?.length ? <ArcadeReview questions={snapshot.review} results={snapshot.results} /> : null}{powerUpsEnabled && <p className="am-result-power">{run.powerUpsUsed} power-up dipakai · {run.charges} charge tersisa</p>}{!snapshot.review?.length && <ol className="am-round-list" aria-label="Hasil setiap soal">{snapshot.results.map((result, index) => <li key={result.questionId}><span className="am-number">{index + 1}</span><div><strong>{result.title}</strong><p>{QUESTION_LABELS[result.questionType]} · {result.found}/{result.total} tuntas{result.powerUpsUsed ? ` · ${result.powerUpsUsed} bantuan` : ''}</p></div><strong>+{result.score}</strong></li>)}</ol>}</GameDialog>}
-    {popup === 'info' && q && <GameDialog title="Cara main" onClose={() => setPopup(null)}><p>{instructions(q, snapshot?.flow, snapshot?.ruleset === ACCURACY_RULESET)}</p><p>Waktu tetap berjalan saat meninggalkan tab. Kamu bisa melanjutkan putaran tersimpan setelah memuat ulang.</p>{isAssessment && <p>Nilai percobaan adalah 100 × jumlah benar ÷ jumlah soal terbit. Nilai akhir adalah rata-rata semua percobaan sah.</p>}</GameDialog>}
+    {popup === 'info' && q && <GameDialog title="Cara main" onClose={() => setPopup(null)}><p>{instructions(q, snapshot?.flow, snapshot?.ruleset === ACCURACY_RULESET)}</p><p>Waktu tetap berjalan saat meninggalkan tab. Kamu bisa melanjutkan putaran tersimpan setelah memuat ulang.</p>{isAssessment && <p>Nilai percobaan adalah 100 × jumlah benar ÷ jumlah soal terbit. {assessment?.standalone_remedial ? 'Nilai remedial diambil dari percobaan sah terakhir.' : 'Nilai akhir adalah rata-rata semua percobaan sah.'}</p>}</GameDialog>}
   </ArcadeStage>
 }

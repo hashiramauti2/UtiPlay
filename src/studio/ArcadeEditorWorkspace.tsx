@@ -60,6 +60,7 @@ export function ArcadeEditorWorkspace(props: Props) {
   const flow = draft.flow ?? { ...DEFAULT_ARCADE_FLOW, mode: 'learn' as const }
   const isAssessment = flow.mode === 'assessment'
   const assessment = draft.assessment ?? null
+  const standalone = isAssessment && assessment?.standalone_remedial === true
   const sharePath = isAssessment ? arcadeAssessmentsPath() : arcadeChallengePath(props.remote?.id ?? draft.id, props.remote?.short_code)
   const shareLabel = isAssessment ? 'Buka Asesmen Saya' : 'Buka tantangan & leaderboard'
   const stepIndex = STEPS.findIndex(item => item.id === step)
@@ -109,7 +110,7 @@ export function ArcadeEditorWorkspace(props: Props) {
   const accessSummary = isAssessment
     ? `Khusus kelas · ${assessment ? assessment.classrooms.length : 0} kelas · ${props.attemptLimit != null ? `maksimal ${props.attemptLimit}× per siswa` : 'tanpa batas percobaan'} · ${scheduleSummary}${props.isLocked ? ' · Dikunci sementara' : ''}`
     : `${prizeDate ? 'Sprint berhadiah · 1 percobaan' : props.attemptLimit != null ? `Maksimal ${props.attemptLimit}× per akun` : 'Tanpa batas percobaan'} · ${scheduleSummary}${props.isLocked ? ' · Dikunci sementara' : ''}`
-  const flowSummary = isAssessment
+  const flowSummary = standalone ? `Remedial mandiri · ${assessment?.students?.length ?? 0} siswa · 3 kesempatan` : isAssessment
     ? `${FLOW_LABELS[flow.mode]}${flow.shuffleQuestions ? ' · urutan acak' : ''} · ${assessment ? assessment.classrooms.length : 0} kelas · tuntas ${assessment ? assessment.passing_score : '—'}`
     : `${FLOW_LABELS[flow.mode]}${flow.shuffleQuestions ? ' · urutan acak' : ''} · ${Number.isFinite(flow.seconds) ? arenaDuration(flow) : '—'}`
   return <>
@@ -192,7 +193,7 @@ export function ArcadeEditorWorkspace(props: Props) {
         : <ArcadeQuestionWorkspace draft={draft} onChange={onChange} selectedId={props.selectedId} onSelect={onSelect} update={props.update} move={props.move} archiveQuestion={props.archiveQuestion} busy={props.busy} onAudioBusy={props.onAudioBusy} onPreview={props.onPreview} onPhonePreview={props.onPhonePreview} />
       )}
       {step === 'review' && <div className="arcade-review-layout">
-        <section className="arcade-editor-card arcade-review-summary"><div className="arcade-review-cover"><ArcadeCoverArt cover={draft.cover ?? { preset: 'controller' }} /></div><h3>{draft.title || 'Paket tanpa nama'}</h3><p>{draft.description || 'Belum ada deskripsi.'}</p><dl><div><dt>Mata pelajaran</dt><dd>{props.subject || 'Belum diisi'}</dd></div><div><dt>Isi tantangan</dt><dd>{questionCount} soal · {bankQuotas ? bankQuotas.length + ' Bank Soal' : new Set(draft.questions.map(item => item.type)).size + ' jenis game'}</dd></div><div><dt>Mode permainan</dt><dd>{FLOW_LABELS[draft.flow?.mode ?? 'learn']}{draft.flow?.shuffleQuestions ? ' · Urutan soal acak' : ''}</dd></div><div><dt>Akses tantangan</dt><dd>{isAssessment ? 'Khusus kelas peserta Asesmen' : prizeDate ? 'Khusus siswa (login NISN)' : ARCADE_VISIBILITY_LABELS[props.visibility]}{props.isLocked ? ' · Dikunci sementara' : ''}</dd></div>{isAssessment && <><div><dt>Kelas peserta</dt><dd>{assessment ? assessment.classrooms.map(classroom => classroom.name).join(', ') || 'Belum dipilih' : 'Belum diatur'}</dd></div><div><dt>Nilai ketuntasan</dt><dd>{assessment ? assessment.passing_score : '—'}</dd></div><div><dt>Pembahasan</dt><dd>Setelah jadwal utama dan seluruh susulan ditutup</dd></div></>}<div><dt>Batas percobaan</dt><dd>{prizeDate ? '1× per siswa' : props.attemptLimit != null ? `Maksimal ${props.attemptLimit}× per ${isAssessment ? 'siswa' : 'akun'}` : 'Tidak dibatasi'}</dd></div><div><dt>Jadwal pengerjaan</dt><dd>{scheduleSummary}</dd></div></dl><button type="button" className="studio-button" onClick={() => changeStep('information')}>Edit informasi game</button></section>
+        <section className="arcade-editor-card arcade-review-summary"><div className="arcade-review-cover"><ArcadeCoverArt cover={draft.cover ?? { preset: 'controller' }} /></div><h3>{draft.title || 'Paket tanpa nama'}</h3><p>{draft.description || 'Belum ada deskripsi.'}</p><dl><div><dt>Mata pelajaran</dt><dd>{props.subject || 'Belum diisi'}</dd></div><div><dt>Isi tantangan</dt><dd>{questionCount} soal · {bankQuotas ? bankQuotas.length + ' Bank Soal' : new Set(draft.questions.map(item => item.type)).size + ' jenis game'}</dd></div><div><dt>Mode permainan</dt><dd>{standalone ? 'Remedial mandiri' : FLOW_LABELS[draft.flow?.mode ?? 'learn']}{draft.flow?.shuffleQuestions ? ' · Urutan soal acak' : ''}</dd></div><div><dt>Akses tantangan</dt><dd>{isAssessment ? 'Khusus kelas peserta Asesmen' : prizeDate ? 'Khusus siswa (login NISN)' : ARCADE_VISIBILITY_LABELS[props.visibility]}{props.isLocked ? ' · Dikunci sementara' : ''}</dd></div>{isAssessment && <><div><dt>Kelas peserta</dt><dd>{assessment ? assessment.classrooms.map(classroom => classroom.name).join(', ') || 'Belum dipilih' : 'Belum diatur'}</dd></div><div><dt>Nilai ketuntasan</dt><dd>{assessment ? assessment.passing_score : '—'}</dd></div><div><dt>Pembahasan</dt><dd>Setelah jadwal utama dan seluruh susulan ditutup</dd></div></>}<div><dt>Batas percobaan</dt><dd>{prizeDate ? '1× per siswa' : standalone ? '3× per siswa' : props.attemptLimit != null ? `Maksimal ${props.attemptLimit}× per ${isAssessment ? 'siswa' : 'akun'}` : 'Tidak dibatasi'}</dd></div><div><dt>Jadwal pengerjaan</dt><dd>{scheduleSummary}</dd></div></dl><button type="button" className="studio-button" onClick={() => changeStep('information')}>Edit informasi game</button></section>
         <div className="arcade-review-main">
           <section className="arcade-editor-card"><h3>{problem ? 'Ada isian yang perlu diperiksa' : 'Paket siap ditinjau'}</h3><p className="studio-help">{problem || 'Coba pratinjau untuk memeriksa permainan, lalu simpan perubahanmu.'}</p>{problem && <button type="button" className="studio-button" onClick={() => props.onProblem(new Error(problem), 'Periksa isi paket.')}>Perbaiki isian</button>}{bankQuotas ? <><button type="button" className="studio-button" onClick={() => changeStep('questions')}>Edit sumber soal</button>{isAssessment && (assessment?.bank_draw?.length ? <><h4 className="arcade-assessment-draw-heading">Set soal yang akan dibekukan</h4><ol className="arcade-assessment-draw">{assessment.bank_draw.map((item, index) => <li key={item.id}><span>{index + 1}. {item.title || 'Soal tanpa judul'}</span><small>{QUESTION_LABELS[item.type]}</small></li>)}</ol></> : <p className="studio-help" role="status">Menyiapkan set soal tinjauan…</p>)}</> : <ol className="arcade-review-questions">{draft.questions.map((item, index) => <li key={item.id}><button type="button" onClick={() => onSelect(item.id)}><span>{index + 1}. {item.title || 'Soal tanpa judul'}</span><small>{QUESTION_LABELS[item.type]}<Icon name="chevronRight" /></small></button></li>)}</ol>}</section>
           <section className="arcade-editor-card">
@@ -232,7 +233,7 @@ export function ArcadeEditorWorkspace(props: Props) {
       footer={<div className="arcade-info-dialog-footer is-single"><button type="button" className="studio-button studio-button-primary" onClick={() => setInfoDialog(null)}>Selesai</button></div>}
     >
       <div className="arcade-editor arcade-info-dialog arcade-flow-dialog">
-        <ArcadeFlowFields draft={draft} onChange={onChange} showLegend={false} disabled={props.busy} />
+        <ArcadeFlowFields draft={draft} onChange={onChange} showLegend={false} disabled={props.busy} published={!!props.remote?.published_version} />
       </div>
     </GameDialog>}
     {infoDialog === 'access' && <GameDialog
@@ -262,6 +263,7 @@ export function ArcadeEditorWorkspace(props: Props) {
           {!prizeDate && <ArcadeAccessFields
             idPrefix="editor-access"
             attemptLimit={props.attemptLimit}
+            fixedAttemptLimit={standalone ? 3 : undefined}
             opensAtLocal={props.opensAtLocal}
             closesAtLocal={props.closesAtLocal}
             onAttemptLimit={props.onAttemptLimit}

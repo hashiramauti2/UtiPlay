@@ -169,6 +169,8 @@
 .arcade-assessment-class-toggle strong { color: #eaf7ff; font-size: 13px; }
 .arcade-assessment-class-toggle small { color: #8fb0ca; font-size: 11px; }
 .arcade-assessment-students { display: grid; gap: 8px; padding: 0 12px 12px; }
+.arcade-assessment-student-list .arcade-external-exam-score { display: grid; gap: 6px; margin: 4px 0 8px 24px; }
+.arcade-external-exam-score input { width: min(140px, 100%); }
 .arcade-assessment-students-head { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; padding-top: 8px; border-top: 1px solid #1b3448; }
 .arcade-assessment-students-head > span { color: #9dc0d8; font-size: 11px; font-weight: 700; }
 .arcade-assessment-students-head > div { display: flex; gap: 6px; }

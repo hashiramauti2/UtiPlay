@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import readExcelFile from 'read-excel-file/node'
 import { mockUi } from './fixtures/studio'
 import { closeArcadeFlow, openArcadeFlow } from './fixtures/arcade-editor'
 import type { ActivitySession, PresenceHeartbeat } from '../src/services/presence-api'
@@ -775,6 +776,69 @@ test('Assessment teacher can release a device without cancelling the attempt', a
   await expect(page.getByText('Sesi Rani Pratiwi dilepas.', { exact: false })).toBeVisible()
   await expect(release).toHaveCount(0)
   expect(released).toBe(true)
+})
+
+test('Studio creates a standalone remedial for one selected student and reports the two scores separately', async ({ page }) => {
+  await mockUi(page)
+  await mockDirectoryRoster(page)
+  let draft = {
+    ...report.pack, revision: 1, description: '', subject: 'IPA', visibility: 'private', status: 'draft', published_version: null as number | null,
+    flow, assessment: { ...report.config, classrooms: [], students: [] },
+    questions_count: 1, questions: [{ id: 'q1', type: 'true-false', title: 'Planet Bumi', seconds: 30, prompt: 'Bumi berbentuk bulat.', answer: true }],
+  }
+  const packUrl = `${API}/api/v1/utiplay/arcade/packs/${draft.id}`
+  await page.route(packUrl, async (route) => {
+    if (route.request().method() === 'PUT') {
+      const body = route.request().postDataJSON()
+      expect(body.attempt_limit).toBe(3)
+      expect(body.assessment.standalone_remedial).toBe(true)
+      expect(body.assessment.students).toMatchObject([{ id: 'stu-1', external_exam_score: 61.5 }])
+      draft = { ...draft, ...body, revision: 2 }
+    }
+    await route.fulfill({ json: { data: draft } })
+  })
+  await page.route(`${packUrl}/publish`, async (route) => {
+    draft = { ...draft, status: 'published', published_version: 1 }
+    await route.fulfill({ json: { data: draft } })
+  })
+  await page.route(`${API}/api/v1/utiplay/arcade/reports/${packId}**`, (route) => route.fulfill({ json: { data: {
+    ...report,
+    config: { ...report.config, standalone_remedial: true },
+    students: [{ ...report.students[0], external_exam_score: 61.5, latest_score: 83, average: null, can_extend: false, can_assign_remedial: false }],
+  } } }))
+
+  await page.goto(`/?view=studio&game=arcade&pack=cloud:${draft.id}`)
+  await openArcadeFlow(page)
+  await page.getByLabel('Jenis paket').selectOption('remedial')
+  await page.getByRole('checkbox', { name: /IX A/ }).check()
+  const selected = page.getByRole('checkbox', { name: /Alya Putri/ })
+  await expect(selected).not.toBeChecked()
+  await expect(page.getByRole('checkbox', { name: /Zaki Pratama/ })).not.toBeChecked()
+  await selected.check()
+  await page.getByLabel('Nilai ujian asal Alya Putri').fill('61.5')
+  await closeArcadeFlow(page)
+  const save = page.getByRole('button', { name: 'Simpan perubahan ke akun' })
+  await save.click()
+  await expect(save).toBeDisabled()
+  await page.getByRole('tab', { name: /3 Tinjau/ }).click()
+  await page.getByRole('button', { name: 'Terbitkan tantangan', exact: true }).click()
+  await expect(page.getByRole('link', { name: 'Buka Asesmen Saya' })).toBeVisible()
+
+  await page.goto('/?view=studio&section=reports&kind=arcade&pack=' + packId)
+  const table = page.getByRole('table').filter({ hasText: 'Nilai Ujian Asal' })
+  await expect(table.getByRole('columnheader', { name: 'Nilai Remedial Terakhir' })).toBeVisible({ timeout: 15000 })
+  const row = table.getByRole('row').filter({ hasText: 'Rani Pratiwi' })
+  await expect(row.getByRole('cell', { name: '61,5', exact: true })).toBeVisible()
+  await expect(row.getByRole('cell', { name: '83', exact: true })).toBeVisible()
+
+  const downloadEvent = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Unduh Excel (.xlsx)' }).click()
+  const download = await downloadEvent
+  const sheets = await readExcelFile(await download.path())
+  expect(sheets[1].sheet).toBe('Rekap Peserta')
+  const [headers, firstRow] = sheets[1].data.slice(3)
+  expect(headers.slice(3, 5)).toEqual(['Nilai ujian asal', 'Nilai remedial terakhir'])
+  expect(firstRow.slice(3, 5)).toEqual([61.5, 83])
 })
 
 test('Studio assessment roster shows identity mapping status and warns before publish', async ({ page }) => {

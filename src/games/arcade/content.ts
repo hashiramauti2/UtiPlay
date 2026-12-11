@@ -5,7 +5,7 @@ import { isRuntimeImagePath, isStoredImagePath } from './image-source'
 
 type BaseQuestion = { id: string; title: string; seconds: number; stageStart?: boolean; stageSeconds?: number; explanation?: string }
 export type ArcadeAssessmentClassroom = { id: string; name: string; year_name?: string | null }
-export type ArcadeAssessmentStudent = { id: string; name: string; class_external_id: string; class_name: string }
+export type ArcadeAssessmentStudent = { id: string; name: string; class_external_id: string; class_name: string; external_exam_score?: number }
 export type ArcadeAssessmentReview = 'after_attempt' | 'after_all_windows_close'
 export type ArcadeAssessmentConfig = {
   passing_score: number
@@ -14,6 +14,7 @@ export type ArcadeAssessmentConfig = {
   students?: ArcadeAssessmentStudent[]
   source?: 'manual' | 'bank'
   bank_draw?: ArcadeQuestion[]
+  standalone_remedial?: boolean
 }
 export type ArcadeFlow = { mode: 'sprint' | 'staged' | 'learn' | 'assessment'; seconds: number; bonusSeconds: number; bonusCapSeconds: number; shuffleQuestions?: boolean }
 export const FLOW_LABELS = { sprint: 'Sprint', staged: 'Per Babak', learn: 'Belajar', assessment: 'Asesmen' }
@@ -101,7 +102,7 @@ export function validImageSource(value: unknown): value is string {
   if (/^\/assets\/[a-zA-Z0-9/_ .%-]+\.(png|jpg|jpeg|webp|svg)$/i.test(value)) return true
   try { const url = new URL(value); return url.protocol === 'https:' && !url.username && !url.password } catch { return false }
 }
-export function validateArcadePack(value: unknown, allowEmpty = false): ArcadePack {
+export function validateArcadePack(value: unknown, allowEmpty = false, { preview = false }: { preview?: boolean } = {}): ArcadePack {
   if (!record(value) || !text(value.id, 100) || !Number.isSafeInteger(value.revision) || (value.revision as number) < 1 || !text(value.title, 120) || value.title.trim().length < 3 || typeof value.description !== 'string' || value.description.length > 500 || !Array.isArray(value.questions) || (!allowEmpty && value.questions.length < 1) || value.questions.length > 50) throw new Error('Paket harus memiliki nama (3–120 karakter) dan 1–50 soal.')
   let flow: ArcadeFlow | undefined
   if (value.flow != null) {
@@ -126,10 +127,12 @@ export function validateArcadePack(value: unknown, allowEmpty = false): ArcadePa
       if (!Array.isArray(a.students) || a.students.length > 2000) throw new Error('Daftar siswa Asesmen tidak valid.')
       students = a.students.map((row: unknown, index: number): ArcadeAssessmentStudent => {
         if (!record(row) || !text(row.id, 100) || !text(row.name, 160) || !text(row.class_external_id, 100) || !text(row.class_name, 80)) throw new Error(`Siswa peserta ${index + 1} tidak valid.`)
-        return { id: row.id.trim(), name: row.name.trim(), class_external_id: row.class_external_id.trim(), class_name: row.class_name.trim() }
+        if (!preview && a.standalone_remedial === true && (typeof row.external_exam_score !== 'number' || !Number.isFinite(row.external_exam_score) || row.external_exam_score < 0 || row.external_exam_score >= Number(a.passing_score))) throw new Error(`Isi nilai ujian asal di bawah batas ketuntasan untuk ${row.name}.`)
+        return { id: row.id.trim(), name: row.name.trim(), class_external_id: row.class_external_id.trim(), class_name: row.class_name.trim(), ...(!preview && a.standalone_remedial === true ? { external_exam_score: Number(row.external_exam_score) } : {}) }
       })
     }
-    assessment = { passing_score: Number(a.passing_score), review: a.review as ArcadeAssessmentReview, classrooms, ...(students ? { students } : {}), ...(a.source === 'bank' ? { source: 'bank' as const } : {}), ...(Array.isArray(a.bank_draw) ? { bank_draw: a.bank_draw as ArcadeQuestion[] } : {}) }
+    if (!preview && a.standalone_remedial === true && !students?.length) throw new Error('Pilih siswa yang akan mengikuti Remedial.')
+    assessment = { passing_score: Number(a.passing_score), review: a.review as ArcadeAssessmentReview, classrooms, ...(students ? { students } : {}), ...(a.standalone_remedial === true ? { standalone_remedial: true } : {}), ...(a.source === 'bank' ? { source: 'bank' as const } : {}), ...(Array.isArray(a.bank_draw) ? { bank_draw: a.bank_draw as ArcadeQuestion[] } : {}) }
   }
   const ids = new Set<string>()
   const questions = value.questions.map((q: unknown, index: number): ArcadeQuestion => {

@@ -10,6 +10,8 @@ type ReadyAssessment = {
   average: number | null
   used_attempts: number
   max_attempts: number | null
+  standalone_remedial?: boolean
+  latest_score?: number | null
 }
 export type ArcadeAssessmentReadyInfo = {
   title: string
@@ -38,6 +40,7 @@ export function ArcadeAssessmentReady({ snapshot, busy, onStart, onCancel, previ
   const fired = useRef(false)
   const access = snapshot.assessment
   const remedial = snapshot.run_kind === 'remedial'
+  const standalone = access?.standalone_remedial === true
   const attemptNumber = snapshot.attempt_number ?? ((access?.used_attempts ?? 0) + 1)
   const maxAttempts = access?.max_attempts ?? null
   const example = averageExample(snapshot)
@@ -60,14 +63,20 @@ export function ArcadeAssessmentReady({ snapshot, busy, onStart, onCancel, previ
     return () => window.clearTimeout(timer)
   }, [count, canStart])
 
-  return <GameDialog title="Siap mulai Asesmen?" onClose={onCancel} autoFocusClose={false}>
+  return <GameDialog title={standalone ? 'Siap mulai Remedial?' : 'Siap mulai Asesmen?'} onClose={onCancel} autoFocusClose={false}>
     <div className="am-assessment-ready">
       <span className="am-assessment-chip"><Icon name={remedial ? 'refresh' : 'shield'} />{preview ? 'Pratinjau guru' : remedial ? 'Kesempatan remedial' : `Percobaan ${attemptNumber}${maxAttempts != null ? ` dari ${maxAttempts}` : ''}`}</span>
       {preview && <p className="am-assessment-note"><Icon name="user" />Tampilan ini meniru pengalaman siswa. Nilai pratinjau tidak disimpan ke laporan atau Papan Rekor.</p>}
       <h3>{snapshot.title}</h3>
       <p className="am-assessment-count"><strong>{snapshot.count} soal</strong> · satu timer {Math.round((snapshot.flow?.seconds ?? 0) / 60)} menit</p>
       <div className="am-assessment-rules">
-        {remedial ? (
+        {standalone ? (
+          <>
+            <p><strong>Nilai remedial diambil dari percobaan sah terakhir.</strong> Nilai bisa naik atau turun jika kamu mengulang.</p>
+            {access.latest_score != null && <p>Nilai remedial saat ini <strong>{access.latest_score.toLocaleString('id-ID')}</strong>.</p>}
+            <p>Target ketuntasanmu <strong>{access.passing_score}</strong>. Kamu boleh berhenti kalau sudah tuntas.</p>
+          </>
+        ) : remedial ? (
           <p>Nilai remedial <strong>terpisah</strong> dan tidak masuk rata-rata utama maupun Papan Rekor. Target ketuntasan tetap <strong>{access?.passing_score ?? '—'}</strong>.</p>
         ) : (
           <>
@@ -77,7 +86,7 @@ export function ArcadeAssessmentReady({ snapshot, busy, onStart, onCancel, previ
             <p>Target ketuntasanmu <strong>{access?.passing_score ?? '—'}</strong>. Pembahasan dibuka setelah jadwal utama dan seluruh susulan ditutup.</p>
           </>
         )}
-        <p className="am-assessment-note"><Icon name="clock" />Waktu hanya menentukan posisi di Papan Rekor. Bonus waktu, petunjuk, dan power-up tidak aktif.</p>
+        <p className="am-assessment-note"><Icon name="clock" />{!standalone && 'Waktu hanya menentukan posisi di Papan Rekor. '}Bonus waktu, petunjuk, dan power-up tidak aktif.</p>
         {!preview && <p className="am-assessment-note"><Icon name="fullscreen" />{fullscreen
           ? 'Soal dibuka dalam layar penuh. Jika keluar, aktifkan kembali untuk melanjutkan. Timer tetap berjalan selama pengerjaan.'
           : 'Browser ini belum mendukung layar penuh. Kamu tetap bisa mengerjakan di tab ini. Timer tetap berjalan jika kamu meninggalkan tab.'}</p>}

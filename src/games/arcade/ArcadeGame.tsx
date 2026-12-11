@@ -72,7 +72,7 @@ function ArcadeFramePreview() {
       if (event.origin !== window.location.origin || event.source !== window.parent) return
       if (event.data?.type !== 'utiplay:arcade-preview') return
       try {
-        const pack = validateArcadePack(event.data.pack)
+        const pack = validateArcadePack(event.data.pack, false, { preview: true })
         const startImmediately = Boolean(event.data.startImmediately)
         const nonce = typeof event.data.nonce === 'number' ? event.data.nonce : Date.now()
         setPayload({ pack, startImmediately, nonce })
@@ -90,6 +90,7 @@ function ArcadeFramePreview() {
   return <ArcadePractice
     key={payload.nonce}
     previewPack={payload.pack}
+    previewAttemptLimit={payload.pack.assessment?.standalone_remedial ? 3 : undefined}
     startImmediately={payload.startImmediately}
     skipExitConfirm
     onExit={() => { window.parent.postMessage({ type: 'utiplay:arcade-preview-exit' }, window.location.origin) }}

@@ -49,6 +49,7 @@ type Props = {
   onOpensAtLocal: (value: string) => void
   onClosesAtLocal: (value: string) => void
   idPrefix?: string
+  fixedAttemptLimit?: number
 }
 
 export function ArcadeAccessFields({
@@ -59,6 +60,7 @@ export function ArcadeAccessFields({
   onOpensAtLocal,
   onClosesAtLocal,
   idPrefix = 'arcade-access',
+  fixedAttemptLimit,
 }: Props) {
   const [activeField, setActiveField] = useState<'opens' | 'closes' | null>(null)
   const selectValue = attemptLimit == null ? 'unlimited' : PRESET_LIMITS.has(attemptLimit) ? String(attemptLimit) : 'custom'
@@ -72,7 +74,7 @@ export function ArcadeAccessFields({
 
   return (
     <>
-      <div className="studio-field-row">
+      {fixedAttemptLimit !== undefined ? <p className="studio-help">Maksimal {fixedAttemptLimit} percobaan per siswa.</p> : <div className="studio-field-row">
         <div className="studio-field">
           <label htmlFor={`${idPrefix}-limit-mode`}>Batas percobaan per akun</label>
           <select
@@ -111,7 +113,7 @@ export function ArcadeAccessFields({
             />
           </div>
         )}
-      </div>
+      </div>}
       <p className="studio-help">
         Berlaku per paket (lintas versi terbit). Klik batal sebelum soal ke-1 tidak memakai kuota; sesi yang dihentikan
         paksa atau kedaluwarsa sesudah soal dibuka tetap terhitung.

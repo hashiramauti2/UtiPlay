@@ -2,7 +2,7 @@ import { FLOW_LABELS, DEFAULT_ARCADE_FLOW, DEFAULT_ARCADE_ASSESSMENT, type Arcad
 import { ArcadeAssessmentFields } from './ArcadeAssessmentFields'
 import type { ArcadeDraft, ArcadeQuestionDraft } from './arcade-draft'
 
-export function ArcadeFlowFields({ draft, onChange, showLegend = true, disabled = false }: { draft: ArcadeDraft; onChange: (draft: ArcadeDraft) => void; showLegend?: boolean; disabled?: boolean }) {
+export function ArcadeFlowFields({ draft, onChange, showLegend = true, disabled = false, published = false }: { draft: ArcadeDraft; onChange: (draft: ArcadeDraft) => void; showLegend?: boolean; disabled?: boolean; published?: boolean }) {
   const flow = draft.flow ?? { ...DEFAULT_ARCADE_FLOW, mode: 'learn' }
   const totalTime = flow.mode === 'sprint' || flow.mode === 'assessment'
   const timeValue = totalTime ? flow.seconds / 60 : flow.seconds
@@ -14,7 +14,7 @@ export function ArcadeFlowFields({ draft, onChange, showLegend = true, disabled 
   }
   return <fieldset className="am-editor-question" disabled={disabled}>{showLegend && <legend>Alur permainan</legend>}
     <div className="studio-field"><label htmlFor="arcade-flow-mode">Mode permainan</label><select id="arcade-flow-mode" value={flow.mode} onChange={e => change({ mode: e.target.value as ArcadeFlow['mode'] })}>{Object.entries(FLOW_LABELS).map(([value, label]) => <option value={value} key={value}>{label}</option>)}</select></div>
-    <p className="studio-help">{flow.mode === 'sprint' ? 'Satu timer untuk seluruh paket. Skor tampil singkat, lalu otomatis lanjut. Pembahasan dibuka di akhir.' : flow.mode === 'staged' ? 'Otomatis lanjut dalam babak. Tandai soal yang memulai babak baru untuk memberi jeda. Pembahasan dibuka di akhir putaran.' : flow.mode === 'assessment' ? 'Asesmen khusus kelas dengan satu set soal tetap. Nilai 0–100 adalah rata-rata semua percobaan sah; waktu hanya menentukan Papan Rekor.' : 'Waktu per soal. Jawaban dan pembahasan tampil setiap selesai soal, lalu pemain menekan Lanjut.'}</p>
+    <p className="studio-help">{flow.mode === 'sprint' ? 'Satu timer untuk seluruh paket. Skor tampil singkat, lalu otomatis lanjut. Pembahasan dibuka di akhir.' : flow.mode === 'staged' ? 'Otomatis lanjut dalam babak. Tandai soal yang memulai babak baru untuk memberi jeda. Pembahasan dibuka di akhir putaran.' : flow.mode === 'assessment' ? (draft.assessment?.standalone_remedial ? 'Remedial untuk siswa pilihan setelah ujian berlangsung di aplikasi lain.' : 'Asesmen khusus kelas dengan satu set soal tetap. Nilai 0–100 adalah rata-rata semua percobaan sah; waktu hanya menentukan Papan Rekor.') : 'Waktu per soal. Jawaban dan pembahasan tampil setiap selesai soal, lalu pemain menekan Lanjut.'}</p>
     <div className="studio-field">
       <label><input type="checkbox" checked={flow.shuffleQuestions ?? false} aria-describedby="arcade-shuffle-help" onChange={e => change({ shuffleQuestions: e.target.checked })} />Acak urutan soal</label>
       <p id="arcade-shuffle-help" className="studio-help">{flow.mode === 'staged' ? 'Arcade solo dan Race mengacak soal di dalam tiap babak.' : 'Arcade solo dan Race mengacak urutan soal untuk setiap pemain.'}</p>
@@ -32,7 +32,7 @@ export function ArcadeFlowFields({ draft, onChange, showLegend = true, disabled 
       </>}
       {flow.mode === 'assessment' && <p className="studio-help">Bonus waktu, streak, petunjuk, dan power-up dinonaktifkan pada Asesmen. Timer berjalan sejak soal pertama.</p>}
     </>}
-    {flow.mode === 'assessment' && <ArcadeAssessmentFields assessment={draft.assessment ?? { ...DEFAULT_ARCADE_ASSESSMENT, classrooms: [] }} onChange={assessment => onChange({ ...draft, assessment })} disabled={disabled} />}
+    {flow.mode === 'assessment' && <ArcadeAssessmentFields assessment={draft.assessment ?? { ...DEFAULT_ARCADE_ASSESSMENT, classrooms: [] }} onChange={assessment => onChange({ ...draft, assessment })} disabled={disabled} published={published} />}
   </fieldset>
 }
 export function ArcadeStageFields({ q, index, seconds, update }: { q: ArcadeQuestionDraft; index: number; seconds: number; update: (values: Partial<ArcadeQuestionDraft>) => void }) {

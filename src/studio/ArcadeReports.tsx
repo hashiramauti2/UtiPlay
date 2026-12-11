@@ -1466,7 +1466,7 @@ function ArcadeAssessmentReportDetail({
             <span className="tr-badge is-complete">v{report.pack.published_version ?? '—'}</span>
           </div>
           <h2>{report.pack.title}</h2>
-          <p>Laporan Asesmen · target ketuntasan {report.config.passing_score} · {ASSESSMENT_REVIEW_LABELS[report.config.review]}</p>
+          <p>{report.config.standalone_remedial ? 'Laporan Remedial Mandiri' : 'Laporan Asesmen'} · target ketuntasan {report.config.passing_score} · {ASSESSMENT_REVIEW_LABELS[report.config.review]}</p>
         </div>
         <div className="tr-heading-actions">
           <button type="button" className="studio-button studio-button-primary" disabled={exporting} onClick={onExport}>
@@ -1546,7 +1546,7 @@ function ArcadeAssessmentReportDetail({
         <div className="tr-section-heading">
           <div>
             <h2>Rekap peserta ({students.length}/{report.students.length})</h2>
-            <p>Seluruh roster kelas terpilih, termasuk siswa yang belum mengerjakan. Nilai utama adalah rata-rata semua percobaan sah.</p>
+            <p>{report.config.standalone_remedial ? 'Nilai ujian asal dan nilai remedial terakhir dicatat untuk siswa yang dipilih.' : 'Seluruh roster kelas terpilih, termasuk siswa yang belum mengerjakan. Nilai utama adalah rata-rata semua percobaan sah.'}</p>
           </div>
         </div>
         {students.length === 0 ? (
@@ -1554,15 +1554,15 @@ function ArcadeAssessmentReportDetail({
         ) : (
           <div className="tr-table-scroll" tabIndex={0} role="region" aria-label="Tabel rekap Asesmen">
             <table className="tr-table">
-              <thead><tr><th scope="col">Nama &amp; Kelas</th><th scope="col">Status</th><th scope="col">Nilai Akhir</th><th scope="col">Percobaan</th><th scope="col">Remedial</th><th scope="col">Tindakan</th></tr></thead>
+              <thead><tr><th scope="col">Nama &amp; Kelas</th><th scope="col">Status</th><th scope="col">{report.config.standalone_remedial ? 'Nilai Ujian Asal' : 'Nilai Akhir'}</th><th scope="col">Percobaan</th><th scope="col">{report.config.standalone_remedial ? 'Nilai Remedial Terakhir' : 'Remedial'}</th><th scope="col">Tindakan</th></tr></thead>
               <tbody>
                 {students.map((student) => (
                   <tr key={student.participant_id}>
                     <th scope="row"><strong>{student.name}</strong><small>{student.class_name || 'Tanpa kelas'}</small></th>
                     <td><span className={`am-assess-status ${student.status === 'passed' || student.status === 'passed_remedial' ? 'is-passed' : student.status === 'failed' ? 'is-failed' : student.status === 'remedial_available' ? 'is-remedial' : 'is-progress'}`}>{ASSESSMENT_STATUS_LABELS[student.status] ?? student.status}</span></td>
-                    <td><strong>{student.average?.toLocaleString('id-ID') ?? '—'}</strong><small className="ar-cell-sub">Target {student.passing_score} · awal {student.first_score ?? '—'}</small></td>
+                    <td><strong>{(report.config.standalone_remedial ? student.external_exam_score : student.average)?.toLocaleString('id-ID') ?? '—'}</strong>{!report.config.standalone_remedial && <small className="ar-cell-sub">Target {student.passing_score} · awal {student.first_score ?? '—'}</small>}</td>
                     <td><span className="ar-attempts-pill">{student.used_attempts}{student.max_attempts != null ? `/${student.max_attempts}` : ''}×</span>{student.extended_until && <small className="ar-cell-sub">Susulan s.d. {formatScheduleDate(student.extended_until, true)}</small>}</td>
-                    <td>{student.remedial.assigned ? <><strong>{student.remedial.score ?? '—'}</strong><small className="ar-cell-sub">{student.remedial.attempts.length ? 'Sudah dikerjakan' : 'Ditugaskan'}</small></> : <span className="ar-cell-sub">Belum</span>}</td>
+                    <td>{report.config.standalone_remedial ? <strong>{student.latest_score?.toLocaleString('id-ID') ?? '—'}</strong> : student.remedial.assigned ? <><strong>{student.remedial.score ?? '—'}</strong><small className="ar-cell-sub">{student.remedial.attempts.length ? 'Sudah dikerjakan' : 'Ditugaskan'}</small></> : <span className="ar-cell-sub">Belum</span>}</td>
                     <td>
                       <div className="ar-row-actions">
                         <button type="button" className="studio-button" onClick={() => setSelected(student)}>Rincian</button>
@@ -1581,8 +1581,8 @@ function ArcadeAssessmentReportDetail({
 
       {selected && <GameDialog title={`Rincian ${selected.name}`} onClose={() => setSelected(null)}>
         <div className="am-assess-detail">
-          <p><strong>{selected.class_name || 'Tanpa kelas'}</strong> · {ASSESSMENT_STATUS_LABELS[selected.status] ?? selected.status} · nilai akhir {selected.average?.toLocaleString('id-ID') ?? '—'} / target {selected.passing_score}</p>
-          <p>Percobaan utama {selected.used_attempts}{selected.max_attempts != null ? `/${selected.max_attempts}` : ''} · sisa {selected.remaining_attempts ?? 'tanpa batas'}{selected.extended_until ? ` · susulan sampai ${formatScheduleDate(selected.extended_until, true)}` : ''}</p>
+          <p><strong>{selected.class_name || 'Tanpa kelas'}</strong> · {ASSESSMENT_STATUS_LABELS[selected.status] ?? selected.status} · {report.config.standalone_remedial ? `ujian asal ${selected.external_exam_score?.toLocaleString('id-ID') ?? '—'} · remedial terakhir ${selected.latest_score?.toLocaleString('id-ID') ?? '—'}` : `nilai akhir ${selected.average?.toLocaleString('id-ID') ?? '—'}`} / target {selected.passing_score}</p>
+          <p>{report.config.standalone_remedial ? 'Percobaan remedial' : 'Percobaan utama'} {selected.used_attempts}{selected.max_attempts != null ? `/${selected.max_attempts}` : ''} · sisa {selected.remaining_attempts ?? 'tanpa batas'}{selected.extended_until ? ` · susulan sampai ${formatScheduleDate(selected.extended_until, true)}` : ''}</p>
           {attemptsOf(selected).length === 0 ? <p>Belum ada percobaan.</p> : <ol className="am-round-list">{attemptsOf(selected).map((attempt) => {
             const canExcuse = !attempt.excused && ['finished', 'expired', 'abandoned'].includes(attempt.phase)
             return <li key={attempt.id}>
@@ -1643,7 +1643,7 @@ function ArcadeAssessmentReportDetail({
 
       {excuseTarget && <GameDialog title={`Batalkan percobaan · ${excuseTarget.student.name}`} onClose={() => setExcuseTarget(null)}>
         <div className="am-assess-dialog">
-          <p>Percobaan {excuseTarget.attempt.kind === 'remedial' ? 'remedial' : `utama ${excuseTarget.attempt.number}`} bernilai <strong>{excuseTarget.attempt.score}/100</strong> akan dibatalkan. Satu kuota dikembalikan, kontribusinya dihapus dari rata-rata dan Papan Rekor, dan siswa dapat mencoba lagi.</p>
+          <p>Percobaan {excuseTarget.attempt.kind === 'remedial' ? 'remedial' : `utama ${excuseTarget.attempt.number}`} bernilai <strong>{excuseTarget.attempt.score}/100</strong> akan dibatalkan. Satu kuota dikembalikan, {report.config.standalone_remedial ? 'nilai diambil dari percobaan sah terakhir yang tersisa,' : 'kontribusinya dihapus dari rata-rata dan Papan Rekor,'} dan siswa dapat mencoba lagi.</p>
           <div className="studio-field">
             <label htmlFor="assessment-excuse-note">Alasan pemulihan (wajib)</label>
             <textarea id="assessment-excuse-note" rows={3} maxLength={240} value={excuseNote} onChange={(event) => setExcuseNote(event.target.value)} placeholder="Contoh: koneksi terputus di lab sekolah" />

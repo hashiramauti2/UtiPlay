@@ -133,7 +133,7 @@ export function ArcadeAssessments({ onBack, onHistory, onOpenRun }: { onBack: ()
       <section className="am-assess-head">
         <span className="am-assess-eyebrow"><Icon name="shield" />Asesmen Saya</span>
         <h1>Asesmen kelas</h1>
-        <p>Paket dari guru untuk kelasmu. Nilai akhir adalah rata-rata semua percobaan sah; waktu hanya menentukan Papan Rekor.</p>
+        <p>Paket Asesmen dan Remedial dari guru. Lihat aturan nilai di setiap paket.</p>
       </section>
 
       {loading ? <p className="am-assess-state" role="status">Memuat asesmen…</p> : error ? (
@@ -204,12 +204,12 @@ export function ArcadeAssessments({ onBack, onHistory, onOpenRun }: { onBack: ()
                 <h2>{pack.title}</h2>
                 <span className="am-mode-badge am-arena-assessment">
                   <Icon name="shield" />
-                  {FLOW_LABELS[pack.flow?.mode ?? 'assessment']}
+                  {access.standalone_remedial ? 'Remedial mandiri' : FLOW_LABELS[pack.flow?.mode ?? 'assessment']}
                 </span>
                 {pack.flow && <span className="am-card-duration">{arenaDuration(pack.flow)}</span>}
                 <p className="am-card-meta">{pack.questions_count} soal <span>·</span> {accessSummary(access)}</p>
                 <dl className="am-assess-meta">
-                  <div><dt>Rata-rata</dt><dd>{access.average?.toLocaleString('id-ID') ?? '—'}</dd></div>
+                  <div><dt>{access.standalone_remedial ? 'Nilai remedial terakhir' : 'Rata-rata'}</dt><dd>{(access.standalone_remedial ? access.latest_score : access.average)?.toLocaleString('id-ID') ?? '—'}</dd></div>
                   <div><dt>Ketuntasan</dt><dd>{access.passing_score}</dd></div>
                 </dl>
                 {schedule && (
@@ -256,8 +256,8 @@ export function ArcadeAssessments({ onBack, onHistory, onOpenRun }: { onBack: ()
                       <button
                         type="button"
                         className="am-play-button is-blocked"
-                        title="Buka cover dan Papan Rekor"
-                        aria-label={`${actionLabel}: buka cover dan Papan Rekor ${pack.title}`}
+                        title={access.standalone_remedial ? 'Buka rincian remedial' : 'Buka cover dan Papan Rekor'}
+                        aria-label={`${actionLabel}: ${access.standalone_remedial ? 'buka rincian remedial' : 'buka cover dan Papan Rekor'} ${pack.title}`}
                         onClick={() => setCoverPack(pack)}
                       >
                         <Icon name={access.blocked_reason === 'pack_locked' ? 'lock' : access.blocked_reason === 'not_open_yet' ? 'clock' : 'check'} />
@@ -287,7 +287,7 @@ export function ArcadeAssessments({ onBack, onHistory, onOpenRun }: { onBack: ()
 }
 
 function ArcadeAssessmentPackCover({ pack, onHistory, onInfo }: { pack: ArcadeAssessmentSummary; onHistory: () => void; onInfo: () => void }) {
-  const ranking = useArcadeRanking(pack.id, pack.version)
+  const ranking = useArcadeRanking(pack.my_access.standalone_remedial ? undefined : pack.id, pack.version)
   const heading = useRef<HTMLHeadingElement>(null)
   const [rankingOpen, setRankingOpen] = useState(false)
   const access = pack.my_access
@@ -311,7 +311,7 @@ function ArcadeAssessmentPackCover({ pack, onHistory, onInfo }: { pack: ArcadeAs
       <p className="am-stage-caption">
         {access.used_attempts > 0
           ? `Kamu sudah memakai ${access.used_attempts}${access.max_attempts != null ? `/${access.max_attempts}` : ''} kesempatan. `
-          : ''}Kamu tetap bisa melihat Papan Rekor dan rincian paket ini meski tidak dapat memulai percobaan baru.
+          : ''}{access.standalone_remedial ? 'Rincian percobaan remedial masih bisa dilihat.' : 'Kamu tetap bisa melihat Papan Rekor dan rincian paket ini meski tidak dapat memulai percobaan baru.'}
       </p>
     </ArcadeAssessmentCover>
     {rankingOpen && <GameDialog title="Papan Rekor" onClose={() => setRankingOpen(false)}><ArcadeLeaderboard state={ranking} title={pack.title} /></GameDialog>}
@@ -328,12 +328,12 @@ function ArcadeAssessmentInfo({ pack, onOpenReview }: { pack: ArcadeAssessmentSu
     <p>{pack.description || 'Asesmen kelas dengan satu set soal tetap.'}</p>
     <div className="am-tags">
       <span>{pack.subject || 'Umum'}</span>
-      <span>{pack.questions_count} soal · {FLOW_LABELS[pack.flow?.mode ?? 'assessment']}</span>
+      <span>{pack.questions_count} soal · {access.standalone_remedial ? 'Remedial mandiri' : FLOW_LABELS[pack.flow?.mode ?? 'assessment']}</span>
       {pack.flow && <span>{arenaDuration(pack.flow)}</span>}
       <span>Ketuntasan {access.passing_score}</span>
       <span>{accessSummary(access)}</span>
     </div>
-    <p>Nilai akhir adalah rata-rata dari semua percobaan sah yang dikerjakan. Waktu aktif hanya menentukan posisi di Papan Rekor.</p>
+    <p>{access.standalone_remedial ? 'Nilai remedial diambil dari percobaan sah terakhir. Kamu boleh berhenti kalau sudah tuntas.' : 'Nilai akhir adalah rata-rata dari semua percobaan sah yang dikerjakan. Waktu aktif hanya menentukan posisi di Papan Rekor.'}</p>
     <p>
       {access.review_policy === 'after_all_windows_close'
         ? 'Pembahasan dan kunci jawaban dibuka setelah seluruh jadwal asesmen dan susulan ditutup.'

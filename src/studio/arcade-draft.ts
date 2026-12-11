@@ -61,19 +61,19 @@ export function arcadeBankTotal(quotas: ArcadeBankQuota[]): number {
   return quotas.reduce((total, quota) => total + quota.count, 0)
 }
 
-export function studioPackOf(draft: ArcadeDraft, allowEmpty = false): ArcadePackSave {
+export function studioPackOf(draft: ArcadeDraft, allowEmpty = false, options?: { preview?: boolean }): ArcadePackSave {
   const archive = { archived_questions: draft.archived_questions ?? [] }
   const quotas = draft.question_banks
-  if (!quotas) return { ...packOf(draft, allowEmpty), ...archive }
+  if (!quotas) return { ...packOf(draft, allowEmpty, options), ...archive }
 
   if (!quotas.length) throw new Error('Tambahkan minimal satu Bank Soal.')
   if (quotas.some(quota => !Number.isInteger(quota.count) || quota.count < 1)) throw new Error('Isi jumlah soal yang diambil dari setiap bank.')
   if (arcadeBankTotal(quotas) > 50) throw new Error('Jumlah soal dari Bank Soal maksimal 50 per putaran.')
 
-  return { ...validateArcadePack({ ...draft, questions: [] }, true), question_banks: quotas, ...archive }
+  return { ...validateArcadePack({ ...draft, questions: [] }, true, options), question_banks: quotas, ...archive }
 }
 
-export function packOf(draft: ArcadeDraft, allowEmpty = false): ArcadePack {
+export function packOf(draft: ArcadeDraft, allowEmpty = false, options?: { preview?: boolean }): ArcadePack {
   for (const [index, question] of draft.questions.entries()) {
     const promptLimit = question.type === 'image-quiz' || question.type === 'audio-quiz' ? 240 : 500
     if (['multiple-choice', 'image-quiz', 'audio-quiz', 'true-false'].includes(question.type) && question.prompt.trim().length > promptLimit) {
@@ -110,5 +110,5 @@ export function packOf(draft: ArcadeDraft, allowEmpty = false): ArcadePack {
       case 'fill': return { ...base, sentence: q.sentence, distractors: words(q.distractors) }
       case 'grouping': return { ...base, groups: lines(q.groups).map((line, index) => { const [rawTitle, ...items] = line.split('|'); const title = rawTitle.trim(); return { id: q.groupRefs.find((group) => group.title === title)?.id ?? nextId(`group-${index + 1}`), title, items: words(items.join('|')) } }) }
     }
-  }) }, allowEmpty)
+  }) }, allowEmpty, options)
 }

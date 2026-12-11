@@ -30,6 +30,7 @@ export function ArcadeAssessmentCover({ snapshot, ranking, headingRef, busy, can
 }) {
   const { pack_id: packId, title, count, assessment: access } = snapshot
   const remedial = snapshot.run_kind === 'remedial'
+  const standalone = access?.standalone_remedial === true
   const [pack, setPack] = useState<ArcadeCatalogPack | null>(null)
   useEffect(() => {
     let active = true
@@ -42,9 +43,9 @@ export function ArcadeAssessmentCover({ snapshot, ranking, headingRef, busy, can
   const remedialClose = formatScheduleDate(access?.remedial?.closes_at, true)
 
   return <ArcadeLaunchCover packId={packId} cover={detail?.cover} title={title} headingRef={headingRef}
-    eyebrow={<>{detail?.subject && <>{detail.subject} <span>·</span> </>}{count} soal · {remedial ? 'Remedial' : 'Asesmen'}</>}
+    eyebrow={<>{detail?.subject && <>{detail.subject} <span>·</span> </>}{count} soal · {standalone ? 'Remedial mandiri' : remedial ? 'Remedial' : 'Asesmen'}</>}
     status={canStart && <div className="am-launch-status is-open"><Icon name="spark" /><span>Siap Dimulai</span></div>}>
-    <ArcadeRecordBadge state={ranking} onClick={onRanking} />
+    {!standalone && <ArcadeRecordBadge state={ranking} onClick={onRanking} />}
     {access && <div className="am-access-panel"><div className="am-access-badges">
       {remedial ? (remedialClose && <span className="am-access-pill"><Icon name="clock" />Remedial s/d {remedialClose}</span>) : <>
         <span className={`am-access-pill is-${access.schedule_status}`}><Icon name="clock" />{describePackSchedule(access)}</span>
@@ -54,7 +55,7 @@ export function ArcadeAssessmentCover({ snapshot, ranking, headingRef, busy, can
     </div></div>}
     <div className="am-launch-actions">
       <button type="button" className={`am-launch-play${canStart ? '' : ' is-blocked'}`} disabled={busy || !canStart} onClick={onStart} aria-haspopup={canStart ? 'dialog' : undefined}><Icon name={canStart ? 'play' : 'lock'} />{buttonLabel}</button>
-      <button type="button" className="am-stage-secondary am-launch-ranking" onClick={onRanking} aria-haspopup="dialog"><Icon name="trophy" /><span>Papan Rekor</span></button>
+      {!standalone && <button type="button" className="am-stage-secondary am-launch-ranking" onClick={onRanking} aria-haspopup="dialog"><Icon name="trophy" /><span>Papan Rekor</span></button>}
       <button type="button" className="am-stage-secondary am-launch-history" aria-label="Riwayat belajar" onClick={onHistory}><Icon name="layers" /><span>Riwayat</span></button>
       <button type="button" className="am-stage-help ws-icon-button" aria-label="Info dan cara main" onClick={onInfo} aria-haspopup="dialog"><Icon name="help" /></button>
     </div>

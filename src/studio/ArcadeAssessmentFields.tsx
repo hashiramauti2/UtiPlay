@@ -15,6 +15,7 @@ type Props = {
   assessment: ArcadeAssessmentConfig
   onChange: (assessment: ArcadeAssessmentConfig) => void
   disabled?: boolean
+  published?: boolean
 }
 
 function studentRow(student: DirectoryStudent, classroom: ArcadeAssessmentClassroom): ArcadeAssessmentStudent {
@@ -37,7 +38,7 @@ function mappingStatus(student: DirectoryStudent): string {
   return student.identity_mapping?.status ?? 'not_seen'
 }
 
-export function ArcadeAssessmentFields({ assessment, onChange, disabled = false }: Props) {
+export function ArcadeAssessmentFields({ assessment, onChange, disabled = false, published = false }: Props) {
   const [classes, setClasses] = useState<DirectoryClass[]>([])
   const [studentsByClass, setStudentsByClass] = useState<Record<string, DirectoryStudent[]>>({})
   const [loadingClasses, setLoadingClasses] = useState(true)
@@ -53,6 +54,7 @@ export function ArcadeAssessmentFields({ assessment, onChange, disabled = false 
   }, [])
 
   const selectedClasses = assessment.classrooms
+  const standalone = assessment.standalone_remedial === true
   const selectedIds = new Set(selectedClasses.map((classroom) => classroom.id))
   const selectedStudentIds = new Set((assessment.students ?? []).map((student) => student.id))
   const selectedNeedsAttention = selectedClasses.flatMap((classroom) =>
@@ -111,6 +113,7 @@ export function ArcadeAssessmentFields({ assessment, onChange, disabled = false 
 
   // Selecting a class includes all of its active students once. Teachers can then uncheck individuals.
   useEffect(() => {
+    if (standalone) return
     const additions: ArcadeAssessmentStudent[] = []
     for (const classroom of selectedClasses) {
       const students = studentsByClass[classroom.id]
@@ -122,7 +125,7 @@ export function ArcadeAssessmentFields({ assessment, onChange, disabled = false 
     }
     if (additions.length) update({ students: [...(assessment.students ?? []), ...additions] })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [studentsByClass, selectedClasses])
+  }, [studentsByClass, selectedClasses, standalone])
 
   const toggleClass = (classroom: DirectoryClass, checked: boolean) => {
     if (checked) {
@@ -163,6 +166,16 @@ export function ArcadeAssessmentFields({ assessment, onChange, disabled = false 
 
   return (
     <div className="arcade-assessment-fields">
+      <div className="studio-field">
+        <label htmlFor="arcade-assessment-kind">Jenis paket</label>
+        <select id="arcade-assessment-kind" disabled={disabled || published} value={standalone ? 'remedial' : 'assessment'} onChange={event => {
+          if (event.target.value === 'remedial') update({ standalone_remedial: true, students: [] })
+          else { autoFilled.current.clear(); update({ standalone_remedial: false, students: [] }) }
+        }}>
+          <option value="assessment">Asesmen kelas</option>
+          <option value="remedial">Remedial mandiri</option>
+        </select>
+      </div>
       <div className="studio-field-row">
         <div className="studio-field">
           <label htmlFor="arcade-assessment-passing">Nilai ketuntasan</label>
@@ -176,7 +189,7 @@ export function ArcadeAssessmentFields({ assessment, onChange, disabled = false 
             value={Number.isNaN(assessment.passing_score) ? '' : assessment.passing_score}
             onChange={(event) => update({ passing_score: event.target.valueAsNumber })}
           />
-          <p className="studio-help">Nilai akhir 0–100 adalah rata-rata semua percobaan sah.</p>
+          <p className="studio-help">{standalone ? 'Maksimal 3 kesempatan. Nilai remedial diambil dari percobaan sah terakhir.' : 'Nilai akhir 0–100 adalah rata-rata semua percobaan sah.'}</p>
         </div>
         <div className="studio-field">
           <p className="studio-help">Pembahasan dibuka setelah jadwal utama dan seluruh susulan ditutup.</p>
@@ -187,7 +200,7 @@ export function ArcadeAssessmentFields({ assessment, onChange, disabled = false 
         <div className="arcade-assessment-roster-head">
           <div>
             <h4>Kelas peserta</h4>
-            <p className="studio-help">Diambil dari roster resmi Direktori Utiverse yang sama dengan Mystery Board.</p>
+            <p className="studio-help">{standalone ? 'Centang siswa yang belum tuntas dan isi nilai ujian asalnya.' : 'Diambil dari roster resmi Direktori Utiverse yang sama dengan Mystery Board.'}</p>
           </div>
           <span className="tr-badge">{selectedClasses.length} kelas · {(assessment.students ?? []).length} siswa</span>
         </div>
@@ -207,7 +220,7 @@ export function ArcadeAssessmentFields({ assessment, onChange, disabled = false 
                   <label className="arcade-assessment-class-toggle">
                     <input
                       type="checkbox"
-                      disabled={disabled}
+                      disabled={disabled || (standalone && published)}
                       checked={checked}
                       onChange={(event) => toggleClass(classroom, event.target.checked)}
                     />
@@ -223,28 +236,36 @@ export function ArcadeAssessmentFields({ assessment, onChange, disabled = false 
                     <div className="arcade-assessment-students">
                       <div className="arcade-assessment-students-head">
                         <span>{loadingStudents[classroom.id] ? 'Memuat siswa…' : `${selected.length}/${students.length} dipilih${selected.some((student) => mappingStatus(student) !== 'verified') ? ` · ${selected.filter((student) => mappingStatus(student) !== 'verified').length} perlu diperiksa` : ''}`}</span>
-                        <div>
+                        {!standalone && <div>
                           <button type="button" className="studio-button" disabled={disabled || loadingStudents[classroom.id]} onClick={() => selectAll({ id: classroom.id, name: classroom.name, year_name: classroom.year_name })}>Pilih semua</button>
                           <button type="button" className="studio-button" disabled={disabled || !selected.length} onClick={() => clearClass({ id: classroom.id, name: classroom.name, year_name: classroom.year_name })}>Kosongkan</button>
-                        </div>
+                        </div>}
                       </div>
                       {!loadingStudents[classroom.id] && students.length === 0 && <p className="studio-help">Tidak ada siswa aktif di kelas ini.</p>}
                       <ul className="arcade-assessment-student-list">
                         {students.map((student) => {
                           const row = studentRow(student, { id: classroom.id, name: classroom.name, year_name: classroom.year_name })
                           const status = mappingStatus(student)
+                          const selectedRow = assessment.students?.find(item => item.id === row.id)
                           return (
                             <li key={student.id}>
                               <label>
                                 <input
                                   type="checkbox"
-                                  disabled={disabled}
+                                  disabled={disabled || (standalone && published)}
                                   checked={selectedStudentIds.has(student.id)}
                                   onChange={(event) => toggleStudent(row, event.target.checked)}
                                 />
                                 <span>{student.name}</span>
                                 <small className={`arcade-assessment-mapping is-${status}`}>{MAPPING_LABELS[status] ?? status}</small>
                               </label>
+                              {standalone && selectedRow && <label className="studio-field arcade-external-exam-score">
+                                <span>Nilai ujian asal {student.name}</span>
+                                <input type="number" min={0} max={100} step="any" required disabled={disabled} value={selectedRow.external_exam_score ?? ''} onChange={event => {
+                                  const score = event.target.valueAsNumber
+                                  update({ students: (assessment.students ?? []).map(item => item.id === row.id ? { ...item, external_exam_score: Number.isFinite(score) ? score : undefined } : item) })
+                                }} />
+                              </label>}
                             </li>
                           )
                         })}

@@ -91,6 +91,12 @@ Jika waktu pengerjaan habis, server menyelesaikan sesi berdasarkan jawaban yang 
 
 Gunakan batas ketuntasan yang sama untuk remedial. Guru melihat nilai utama, nilai remedial, dan statusnya secara terpisah. Contoh **nilai Asesmen 60 · nilai Remedial 82 · Tuntas lewat Remedial** dengan ambang 75. Jika nilai remedial di bawah ambang atau jendela remedial berakhir sebelum siswa mengerjakan, status tetap **Belum Tuntas**. Nilai remedial berada di luar rata-rata maupun Papan Rekor utama. Guru juga dapat memulihkan sesi remedial yang terkendala untuk memberi kembali satu kesempatan remedial, memakai jejak alasan yang sama. Usulan implementasi pilot adalah satu penugasan remedial per peserta dengan percobaan ulang hanya untuk pemulihan sesi yang dibatalkan guru.
 
+### Remedial mandiri untuk ujian di aplikasi lain
+
+Di Studio, pilih mode **Asesmen**, lalu jenis paket **Remedial mandiri**. Guru memilih siswa secara individual dari kelas aktif dan mengisi nilai ujian asal di bawah ambang ketuntasan. Paket privat muncul di **Asesmen Saya** bagi siswa yang dipilih.
+
+Setiap siswa mendapat maksimal tiga kesempatan. Izin memulai, penyimpanan jawaban, penutupan pembahasan, dan pemulihan mengikuti alur Asesmen. Nilai remedial memakai percobaan sah terakhir. Jika guru membatalkan satu percobaan, nilainya kembali ke percobaan sah terakhir yang tersisa. Rekap dan Excel menampilkan nilai ujian asal dan nilai remedial terakhir di kolom tersendiri. Paket ini tidak memiliki Papan Rekor.
+
 ## 6. Identitas dan akses lintas kelas
 
 ### Kontrak otorisasi

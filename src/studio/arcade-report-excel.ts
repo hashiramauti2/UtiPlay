@@ -143,7 +143,8 @@ export function createArcadeWorkbook(report: ArcadePackReport, exportedAt = new 
 }
 
 export function createAssessmentWorkbook(report: ArcadeAssessmentReport, exportedAt = new Date()): Uint8Array {
-  const subtitle = `Asesmen · target ${report.config.passing_score} · Diekspor ${reportDate(exportedAt.toISOString())}`
+  const standalone = report.config.standalone_remedial === true
+  const subtitle = `${standalone ? 'Remedial mandiri' : 'Asesmen'} · target ${report.config.passing_score} · Diekspor ${reportDate(exportedAt.toISOString())}`
   const sheets: WorkbookSheet[] = [
     {
       name: 'Ringkasan',
@@ -151,7 +152,7 @@ export function createAssessmentWorkbook(report: ArcadeAssessmentReport, exporte
       widths: [34, 96],
       filter: false,
       rows: [
-        ['Paket Asesmen', report.pack.title],
+        [standalone ? 'Paket Remedial' : 'Paket Asesmen', report.pack.title],
         ['Versi terbit', report.pack.published_version ?? '—'],
         ['Nilai ketuntasan', report.config.passing_score],
         ['Pembahasan', report.config.review === 'after_attempt' ? 'Setelah setiap percobaan' : 'Setelah semua jendela asesmen tutup'],
@@ -166,12 +167,12 @@ export function createAssessmentWorkbook(report: ArcadeAssessmentReport, exporte
         ['Tuntas', report.summary.passed],
         ['Belum tuntas', report.summary.failed],
         ['Tuntas lewat remedial', report.summary.passed_remedial],
-        ['Catatan penilaian', 'Nilai percobaan = 100 × jumlah benar ÷ jumlah soal terbit. Nilai akhir adalah rata-rata semua percobaan utama sah. Nilai remedial terpisah dari rata-rata dan Papan Rekor.'],
+        ['Catatan penilaian', standalone ? 'Nilai ujian asal dicatat terpisah. Nilai remedial berasal dari percobaan sah terakhir.' : 'Nilai percobaan = 100 × jumlah benar ÷ jumlah soal terbit. Nilai akhir adalah rata-rata semua percobaan utama sah. Nilai remedial terpisah dari rata-rata dan Papan Rekor.'],
       ],
     },
     {
       name: 'Rekap Peserta',
-      headers: [
+      headers: standalone ? ['Nama siswa', 'Kelas', 'Status', 'Nilai ujian asal', 'Nilai remedial terakhir', 'Ketuntasan', 'Percobaan terpakai', 'Sisa percobaan'] : [
         'Nama siswa',
         'Kelas',
         'Status',
@@ -186,22 +187,24 @@ export function createAssessmentWorkbook(report: ArcadeAssessmentReport, exporte
         'Nilai remedial',
         'Bisa dibuka remedial',
       ],
-      widths: [28, 18, 20, 13, 13, 12, 17, 17, 15, 24, 18, 15, 20],
+      widths: standalone ? [28, 18, 23, 18, 25, 12, 20, 17] : [28, 18, 20, 13, 13, 12, 17, 17, 15, 24, 18, 15, 20],
       freezeColumns: 2,
       rows: report.students.map((student) => [
         student.name,
         student.class_name || 'Tanpa kelas',
         ASSESSMENT_STATUS_LABELS[student.status] ?? student.status,
-        student.average ?? '—',
-        student.first_score ?? '—',
-        student.passing_score,
-        student.used_attempts,
-        student.max_attempts ?? 'Tanpa batas',
-        student.remaining_attempts ?? 'Tanpa batas',
-        student.extended_until ? dateCell(student.extended_until) : '—',
-        student.remedial.assigned ? (student.remedial.attempts.length ? 'Sudah dikerjakan' : 'Ditugaskan') : 'Belum',
-        student.remedial.score ?? '—',
-        student.can_assign_remedial ? 'Ya' : 'Tidak',
+        ...(standalone ? [student.external_exam_score ?? '—', student.latest_score ?? '—', student.passing_score, student.used_attempts, student.remaining_attempts ?? '—'] : [
+          student.average ?? '—',
+          student.first_score ?? '—',
+          student.passing_score,
+          student.used_attempts,
+          student.max_attempts ?? 'Tanpa batas',
+          student.remaining_attempts ?? 'Tanpa batas',
+          student.extended_until ? dateCell(student.extended_until) : '—',
+          student.remedial.assigned ? (student.remedial.attempts.length ? 'Sudah dikerjakan' : 'Ditugaskan') : 'Belum',
+          student.remedial.score ?? '—',
+          student.can_assign_remedial ? 'Ya' : 'Tidak',
+        ]),
       ]),
     },
     {
@@ -212,7 +215,7 @@ export function createAssessmentWorkbook(report: ArcadeAssessmentReport, exporte
       rows: report.students.flatMap((student) => [...student.attempts, ...student.remedial.attempts].map((attempt) => [
         student.name,
         student.class_name || 'Tanpa kelas',
-        attempt.kind === 'remedial' ? 'Remedial' : 'Utama',
+        standalone || attempt.kind === 'remedial' ? 'Remedial' : 'Utama',
         attempt.number,
         attempt.phase,
         attempt.score,

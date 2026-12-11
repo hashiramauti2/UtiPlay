@@ -20,14 +20,16 @@ export function AssessmentPreviewReady({ pack, attemptNumber, attempts, maxAttem
 }) {
   const [open, setOpen] = useState(true)
   const passing = pack.assessment?.passing_score ?? 75
+  const standalone = pack.assessment?.standalone_remedial === true
+  const latestScore = attempts.at(-1)?.score ?? null
   return <ArcadeStage onBack={onExit} backLabel="Kembali ke editor" label="Pratinjau Asesmen">
     <section className="am-finish am-ready">
       <div className="am-finish-emblem" aria-hidden="true"><Icon name="shield" /></div>
-      <span className="am-stage-eyebrow">Pratinjau Asesmen · {pack.questions.length} soal</span>
+      <span className="am-stage-eyebrow">Pratinjau {standalone ? 'Remedial' : 'Asesmen'} · {pack.questions.length} soal</span>
       <h1>{pack.title}</h1>
       <p className="am-stage-caption">Percobaan {attemptNumber}{maxAttempts != null ? ` dari ${maxAttempts}` : ''} · target ketuntasan {passing}</p>
-      <p className="am-stage-caption">Nilai akhir adalah rata-rata semua percobaan sah. Waktu hanya menentukan posisi di Papan Rekor.</p>
-      {attempts.length > 0 && <p className="am-stage-caption">Rata-rata pratinjau sementara <strong>{average != null ? scoreLabel(average) : '—'}</strong> dari {attempts.length} percobaan.</p>}
+      <p className="am-stage-caption">{standalone ? 'Nilai remedial diambil dari percobaan sah terakhir.' : 'Nilai akhir adalah rata-rata semua percobaan sah. Waktu hanya menentukan posisi di Papan Rekor.'}</p>
+      {standalone ? latestScore !== null && <p className="am-stage-caption">Nilai remedial terakhir <strong>{scoreLabel(latestScore)}</strong>.</p> : attempts.length > 0 && <p className="am-stage-caption">Rata-rata pratinjau sementara <strong>{average != null ? scoreLabel(average) : '—'}</strong> dari {attempts.length} percobaan.</p>}
       <p className="am-stage-caption">Pembahasan dibuka setelah jadwal utama dan seluruh susulan ditutup.</p>
       <p className="am-stage-caption">Pratinjau guru · nilai tidak disimpan ke laporan atau Papan Rekor.</p>
       <div className="am-finish-actions">
@@ -48,6 +50,8 @@ export function AssessmentPreviewReady({ pack, attemptNumber, attempts, maxAttem
           average,
           used_attempts: attempts.length,
           max_attempts: maxAttempts,
+          standalone_remedial: standalone,
+          latest_score: latestScore,
         },
       }}
       busy={false}
@@ -70,19 +74,21 @@ export function AssessmentPreviewResult({ pack, attempt, attemptNumber, attempts
   onExit: () => void
 }) {
   const passing = pack.assessment?.passing_score ?? 75
+  const standalone = pack.assessment?.standalone_remedial === true
+  const recordedScore = standalone ? attempt.score : average
   const exhausted = maxAttempts != null && attempts.length >= maxAttempts
-  const passed = average != null && average >= passing
+  const passed = recordedScore != null && recordedScore >= passing
   return <ArcadeStage onBack={onExit} backLabel="Kembali ke editor" label="Hasil Pratinjau Asesmen">
     <section className="am-finish">
       <div className="am-finish-emblem" aria-hidden="true"><Icon name="shield" /></div>
-      <span className="am-stage-eyebrow">Pratinjau Asesmen · Percobaan {attemptNumber}</span>
+      <span className="am-stage-eyebrow">Pratinjau {standalone ? 'Remedial' : 'Asesmen'} · Percobaan {attemptNumber}</span>
       <h1>Nilai percobaan pratinjau.</h1>
       <p className="am-stage-caption">{pack.title} · {pack.questions.length} soal</p>
       <div className="am-result-metrics">
         <div className="am-finish-score"><strong>{attempt.score}<small>/100</small></strong><span>NILAI PERCOBAAN</span></div>
-        <div className="am-finish-score"><strong>{average != null ? scoreLabel(average) : '—'}</strong><span>RATA-RATA SEMENTARA · {passed ? 'Tuntas' : 'Belum tuntas'}</span></div>
+        <div className="am-finish-score"><strong>{recordedScore != null ? scoreLabel(recordedScore) : '—'}</strong><span>{standalone ? 'NILAI REMEDIAL TERAKHIR' : 'RATA-RATA SEMENTARA'} · {passed ? 'Tuntas' : 'Belum tuntas'}</span></div>
       </div>
-      <p className="am-stage-caption">{attempt.correct} benar dari {attempt.total} soal. Target ketuntasan {passing}. Nilai akhir adalah rata-rata seluruh percobaan sah.</p>
+      <p className="am-stage-caption">{attempt.correct} benar dari {attempt.total} soal. Target ketuntasan {passing}. {standalone ? 'Nilai remedial diambil dari percobaan sah terakhir.' : 'Nilai akhir adalah rata-rata seluruh percobaan sah.'}</p>
       <p className="am-stage-caption">Pratinjau guru · nilai ini tidak disimpan ke laporan atau Papan Rekor.</p>
       <div className="am-finish-actions">
         <button type="button" className="am-launch-play" disabled={exhausted} onClick={onReplay}>

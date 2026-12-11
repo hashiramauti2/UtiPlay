@@ -28,6 +28,7 @@ export type AccessEditablePack = {
   opens_at?: string | null
   closes_at?: string | null
   friday_prize_date?: string | null
+  assessment?: { standalone_remedial?: boolean } | null
   is_locked?: boolean
 }
 
@@ -224,6 +225,7 @@ function AccessDialogForm({
         {!prizeDate && <ArcadeAccessFields
           idPrefix="quick-access"
           attemptLimit={attemptLimit}
+          fixedAttemptLimit={pack.assessment?.standalone_remedial ? 3 : undefined}
           opensAtLocal={opensAtLocal}
           closesAtLocal={closesAtLocal}
           onAttemptLimit={setAttemptLimit}
