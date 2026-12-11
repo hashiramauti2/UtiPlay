@@ -1,19 +1,18 @@
 import { Icon } from '../../ui/Icon'
 import { ArcadeQuestionImage } from './ArcadeQuestionImage'
 import { ArcadePrompt } from './ArcadePrompt'
-import { resolveArcadeImageUrl } from './image-source'
 import type { ChallengeCommand, TrueFalseQuestion } from './engine'
 
 export function ArcadeTrueFalse({ question, onAction }: { question: TrueFalseQuestion; onAction: (command: ChallengeCommand) => void }) {
-  const imageSrc = resolveArcadeImageUrl(question.imageUrl)
-  const hasImage = Boolean(imageSrc)
+  const imageSource = question.imageUrl ?? ''
+  const hasImage = Boolean(imageSource)
   const imageAlt = question.imageAlt || 'Ilustrasi pernyataan'
   return <div className={`tf-challenge${hasImage ? ' tf-has-image' : ''}${question.prompt.length > 180 ? ' tf-long-prompt' : ''}`}>
-    {hasImage && <ArcadeQuestionImage key={imageSrc} src={imageSrc} alt={imageAlt} title="Ilustrasi pernyataan" className="tf-picture" />}
+    {hasImage && <ArcadeQuestionImage key={imageSource} source={imageSource} alt={imageAlt} title="Ilustrasi pernyataan" className="tf-picture" />}
     <div className="tf-statement-panel">
       <span className="mc-type"><Icon name="check" />True or False</span>
       <div className="tf-statement-row">
-        <ArcadePrompt text={question.prompt} className="tf-prompt" statement imageSrc={imageSrc} imageAlt={imageAlt} />
+        <ArcadePrompt text={question.prompt} className="tf-prompt" statement imageSource={imageSource} imageAlt={imageAlt} />
         {!hasImage && <img className="tf-mascot" src="/assets/mascots/arcade-reader-v1.webp" alt="" width="256" height="256" aria-hidden="true" />}
       </div>
     </div>

@@ -1,23 +1,53 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { Icon } from '../../ui/Icon'
+import { GameReadingContext } from '../shared/game-reading-context'
 import { useElementSize } from '../shared/use-element-size'
 import { ReadMore } from './ArenaContent'
+import { arcadeImageAttributes } from './image-source'
 import './arcade-image-zoom.css'
 
 const fitZoom = 100
 
-export function ArcadeQuestionImage({ src, alt, title, className }: { src: string; alt: string; title: string; className: string }) {
-  const [failed, setFailed] = useState(false)
+type ImageStatus = 'loading' | 'ready' | 'failed'
+
+export function ArcadeQuestionImage({ source, alt, title, className = '', blur, controls }: {
+  source: string; alt?: string; title: string; className?: string; blur?: string
+  controls?: (ready: boolean) => ReactNode
+}) {
+  const { mediaRevision } = useContext(GameReadingContext)
+  const [retry, setRetry] = useState(0)
+  const request = `${mediaRevision}-${retry}`
+  const [load, setLoad] = useState<{ request: string; status: ImageStatus }>()
+  const status = load?.request === request ? load.status : 'loading'
+  const image = arcadeImageAttributes(source, mediaRevision || retry ? request : undefined)
+  const imageAlt = alt || title
+  useEffect(() => {
+    if (status !== 'loading') return
+    const timer = window.setTimeout(() => setLoad({ request, status: 'failed' }), 10_000)
+    return () => window.clearTimeout(timer)
+  }, [request, status])
+
   return <div className={`ap-picture ${className}`}>
-    <div className="am-quiz-image">{failed ? <p role="alert">Gambar belum dapat dimuat. Periksa sumber gambar pada paket.</p> : <>
-      <img src={src} alt={alt} onError={() => setFailed(true)} />
-      <div className="ap-image-inspect">
-        <ReadMore title={title} label="Lihat gambar"><ArcadeImageZoom src={src} alt={alt} /></ReadMore>
-      </div>
-    </>}</div>
+    <div className="am-quiz-image">
+      {status !== 'failed' && <img key={request} crossOrigin={image.crossOrigin} src={image.src} alt={imageAlt} hidden={status === 'loading'} style={blur ? { filter: blur } : undefined}
+        onLoad={() => setLoad({ request, status: 'ready' })} onError={() => setLoad({ request, status: 'failed' })} />}
+      {status === 'loading' && <div className="ap-image-state"><p role="status">Memuat gambar…</p></div>}
+      {status === 'failed' && <div className="ap-image-state">
+        <p role="alert">Gambar belum dapat dimuat.</p>
+        <button type="button" className="ap-read-button" onClick={() => setRetry(value => value + 1)}><Icon name="refresh" />Muat ulang gambar</button>
+      </div>}
+      {status === 'ready' && <div className="ap-image-inspect">
+        <ReadMore title={title} label="Lihat gambar">{blur
+          ? <img crossOrigin={image.crossOrigin} src={image.src} alt={imageAlt} style={{ filter: blur }} />
+          : <ArcadeImageZoom image={image} alt={imageAlt} />}
+        </ReadMore>
+      </div>}
+    </div>
+    {controls?.(status === 'ready')}
   </div>
 }
 
-function ArcadeImageZoom({ src, alt }: { src: string; alt: string }) {
+function ArcadeImageZoom({ image, alt }: { image: ReturnType<typeof arcadeImageAttributes>; alt: string }) {
   const [stageRef, stage] = useElementSize<HTMLDivElement>()
   const scrollRef = useRef<HTMLDivElement>(null)
   const imageRef = useRef<HTMLImageElement>(null)
@@ -57,7 +87,7 @@ function ArcadeImageZoom({ src, alt }: { src: string; alt: string }) {
     <div className="ap-image-zoom-stage" ref={stageRef}>
       <div ref={scrollRef} className="ap-image-zoom-window arcade-scrollbar" tabIndex={0} role="region" aria-label="Gambar yang dapat digeser">
         {failed ? <p role="alert">Gambar belum dapat dimuat.</p> : <img
-          ref={imageRef} src={src} alt={alt} draggable={false}
+          ref={imageRef} crossOrigin={image.crossOrigin} src={image.src} alt={alt} draggable={false}
           onLoad={({ currentTarget: image }) => setNatural({ width: image.naturalWidth, height: image.naturalHeight })}
           onError={() => setFailed(true)}
           style={{ width: natural.width * scale, height: natural.height * scale }}

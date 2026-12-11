@@ -30,10 +30,13 @@ type Props = {
   modeLabel?: string
   confirmExit?: boolean
   onReleaseAssessment?: () => void
+  onRefresh?: () => Promise<void>
 }
 
-export function ArcadePlayLayout({ run, now, remaining, score, index, count, competitive = false, powerEnabled = true, assessment = false, blocked = false, sending = false, feedback, network, networkOverlay, presentation, onAction, onPause, onResume, onExit, exitLabel, result, resultAction, modeLabel, confirmExit = true, onReleaseAssessment }: Props) {
+export function ArcadePlayLayout({ run, now, remaining, score, index, count, competitive = false, powerEnabled = true, assessment = false, blocked = false, sending = false, feedback, network, networkOverlay, presentation, onAction, onPause, onResume, onExit, exitLabel, result, resultAction, modeLabel, confirmExit = true, onReleaseAssessment, onRefresh }: Props) {
   const [menuAt, setMenuAt] = useState<{ question: string; result: boolean } | null>(null)
+  const [mediaRevision, setMediaRevision] = useState(0)
+  const [refreshing, setRefreshing] = useState(false)
   const inline = usePhoneLayout()
   const audio = useArcadeAudio()
   const fullscreen = useGameFullscreen()
@@ -53,6 +56,13 @@ export function ArcadePlayLayout({ run, now, remaining, score, index, count, com
     if (confirmExit && competitive && !result && !await confirm({ title: 'Kembali ke lobby?', message: 'Progres tersimpan. Waktu soal tetap berjalan saat kamu meninggalkan putaran.', confirmLabel: 'Kembali ke lobby', cancelLabel: 'Lanjut bermain' })) return
     onExit()
   }
+  const refreshScreen = async () => {
+    if (!onRefresh || blocked || refreshing) return
+    setRefreshing(true)
+    setMediaRevision(Date.now())
+    try { await onRefresh() }
+    finally { setRefreshing(false) }
+  }
   return <GameViewport className={`arcade-play${inline ? ' ap-phone' : ''} ap-type-${q.type}${q.type === 'true-false' ? ' ap-type-multiple-choice' : ''}${result ? ' ap-result-mode' : ''}`} label="Arena Arcade">
     <header className="ap-header">
       <button type="button" className="ws-icon-button" aria-label={exitLabel} onClick={() => { void exit() }}><Icon name="arrowLeft" /></button>
@@ -61,6 +71,7 @@ export function ArcadePlayLayout({ run, now, remaining, score, index, count, com
       {multipleChoice && <span className="mc-round">{index + 1} / {count}</span>}
       {multipleChoice && !assessment && <strong className="ap-score mc-score"><Icon name="trophy" />{score.toLocaleString('id-ID')}<span> poin</span></strong>}
       {showFullscreen && <button type="button" className="ws-icon-button ap-fullscreen" aria-label={fullscreen.active ? 'Keluar layar penuh' : 'Layar penuh'} aria-pressed={fullscreen.active} disabled={fullscreen.pending} onClick={() => { void fullscreen.toggle() }}><Icon name={fullscreen.active ? 'minimize' : 'fullscreen'} /></button>}
+      {onRefresh && <button type="button" className="ws-icon-button ap-refresh" aria-label="Muat ulang layar" title="Muat ulang layar" aria-busy={refreshing} disabled={blocked || refreshing} onClick={() => { void refreshScreen() }}><Icon name="refresh" /></button>}
       <button type="button" className="ws-icon-button" aria-label="Menu dan cara main" onClick={() => { if (!competitive && !paused && !result) onPause?.(); setMenuAt({ question: q.id, result: isResult }) }}><Icon name="help" /></button>
     </header>
     <div className="ap-hud">
@@ -71,7 +82,7 @@ export function ArcadePlayLayout({ run, now, remaining, score, index, count, com
     </div>
     {result ? <section ref={resultStage} className="ap-stage ap-result arcade-scrollbar">{result}</section> : <section className={`ap-stage${q.type === 'word-search' ? ' ap-stage-word' : ''}`} aria-label={`Tantangan ${QUESTION_LABELS[q.type]}`}>
       <fieldset key={q.id} className="ap-input arcade-scrollbar" disabled={blocked || paused || remaining <= 0} aria-busy={blocked} inert={paused} aria-hidden={paused || undefined}>
-        <GameReadingContext.Provider value={{ inline, allowed: !paused && !blocked && remaining > 0, clock: competitive ? `Waktu tetap berjalan · ${formatTime(Math.ceil(remaining / 1000) * 1000)}` : '' }}>
+        <GameReadingContext.Provider value={{ inline, allowed: !paused && !blocked && remaining > 0, clock: competitive ? `Waktu tetap berjalan · ${formatTime(Math.ceil(remaining / 1000) * 1000)}` : '', mediaRevision }}>
           <ArcadeChallenge run={run} now={now} presentation={presentation} onAction={onAction} />
         </GameReadingContext.Provider>
       </fieldset>
@@ -82,7 +93,7 @@ export function ArcadePlayLayout({ run, now, remaining, score, index, count, com
     {networkOverlay && <div className="ap-network-overlay">{networkOverlay}</div>}
     <footer className={`ap-footer${network ? ' has-network' : ''}`}>
       {network && <div className="ap-network">{network}</div>}
-      <p className={`ws-feedback${q.type === 'image-quiz' && !paused && !fullscreen.error && feedback === instructions(q, run.pack.flow, run.accuracyScoring) ? ' iq-default-feedback' : ''}`} role="status">{fullscreen.error || (paused ? 'Permainan dijeda.' : feedback)}</p>
+      <p className={`ws-feedback${q.type === 'image-quiz' && !paused && !fullscreen.error && feedback === instructions(q, run.pack.flow, run.accuracyScoring) ? ' iq-default-feedback' : ''}`} role="status">{fullscreen.error || (paused ? 'Permainan dijeda.' : refreshing && !blocked ? 'Memuat ulang layar…' : feedback)}</p>
       {resultAction ?? (assessment ? null : <div className="ap-controls"><ArcadePowerUps compact run={run} now={now} enabled={powerEnabled} disabled={blocked || remaining <= 0} onUse={() => onAction({ kind: 'power-up' })} />{onPause && <button type="button" className="ws-icon-button" aria-label={paused ? 'Lanjutkan permainan' : 'Jeda permainan'} onClick={paused ? onResume : onPause}><Icon name={paused ? 'play' : 'pause'} /></button>}</div>)}
     </footer>
     <p className="ws-sr-only" id="arcade-board-help">{q.type === 'word-search' ? 'Seret huruf awal ke akhir, atau ketuk keduanya. Keyboard: panah dan Enter. Esc membatalkan pilihan.' : instructions(q, run.pack.flow, run.accuracyScoring)}</p>

@@ -16,3 +16,14 @@ export function resolveArcadeImageUrl(value?: string): string {
   }
   return value
 }
+
+export function arcadeImageAttributes(source: string, retry?: string) {
+  const src = resolveArcadeImageUrl(source)
+  if (!isStoredImagePath(source) && !isRuntimeImagePath(source)) return { src }
+  const separator = src.includes('?') ? '&' : '?'
+  // Send the API session cookie and Origin even when the browser omits Referer.
+  return {
+    crossOrigin: 'use-credentials' as const,
+    src: retry ? src + separator + 'retry=' + encodeURIComponent(retry) : src,
+  }
+}

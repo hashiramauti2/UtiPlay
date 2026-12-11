@@ -1,7 +1,7 @@
 import { QUESTION_LABELS, type ArcadeQuestion } from './content'
 import type { RoundResult } from './engine'
 import { ArcadeAudioPlayer } from './ArcadeAudioPlayer'
-import { resolveArcadeImageUrl } from './image-source'
+import { arcadeImageAttributes } from './image-source'
 
 export function AnswerReview({ question: q }: { question: ArcadeQuestion }) {
   let answer: string
@@ -14,9 +14,9 @@ export function AnswerReview({ question: q }: { question: ArcadeQuestion }) {
     case 'memory': case 'matching': answer = q.pairs.map(p => `${p.left} → ${p.right}`).join(' · '); break
     case 'grouping': answer = q.groups.map(g => `${g.title}: ${g.items.join(', ')}`).join(' · '); break
   }
-  const imageSrc = 'imageUrl' in q ? resolveArcadeImageUrl(q.imageUrl) : ''
+  const imageSource = 'imageUrl' in q ? q.imageUrl : ''
   const imageAlt = 'imageAlt' in q && q.imageAlt ? q.imageAlt : 'Ilustrasi soal'
-  return <div className="am-answer-review">{imageSrc && <img src={imageSrc} alt={imageAlt} />}<p>Jawaban benar: <strong>{answer}</strong></p>{q.explanation && <p>{q.explanation}</p>}{q.type === 'audio-quiz' && <ArcadeAudioPlayer source={q.audioUrl ?? ''} label="Audio pembahasan" />}</div>
+  return <div className="am-answer-review">{imageSource && <img {...arcadeImageAttributes(imageSource)} alt={imageAlt} />}<p>Jawaban benar: <strong>{answer}</strong></p>{q.explanation && <p>{q.explanation}</p>}{q.type === 'audio-quiz' && <ArcadeAudioPlayer source={q.audioUrl ?? ''} label="Audio pembahasan" />}</div>
 }
 
 export function ArcadeReview({ questions, results }: { questions: ArcadeQuestion[]; results: RoundResult[] }) {

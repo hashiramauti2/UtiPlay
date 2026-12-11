@@ -102,6 +102,11 @@
 .ap-selection-heading .ap-read-button > span { display: none; }
 .arcade-play .am-quiz-image { min-height: 0; max-height: none; height: 100%; }
 .arcade-play .am-quiz-image img { max-height: 100%; height: 100%; width: 100%; padding: 12px; }
+.ap-picture .am-quiz-image img[hidden] { display: none; }
+.ap-image-state { display: grid; justify-items: center; gap: 4px; max-height: 100%; overflow: auto; padding: 6px; text-align: center; font-size: 13px; }
+.ap-image-state p { margin: 0; }
+.ap-image-state .ap-read-button { min-height: 38px; }
+.ap-refresh:disabled { opacity: .5; }
 .arcade-play .am-image-clue { margin: 0; min-height: 44px; padding: 8px; font-size: 12px; }
 .arcade-play .am-choice { gap: 8px; text-align: left; }
 .arcade-play .am-matching { min-height: 0; height: 100%; gap: 12px; }

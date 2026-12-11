@@ -316,6 +316,87 @@ test('image detail preserves blur and a failed image leaves its choices usable',
   await expect(page.getByRole('heading', { name: 'Tantangan ditaklukkan!' })).toBeVisible()
 })
 
+test('assessment image and screen retries keep the current question, timer and fullscreen session', async ({ page, context }) => {
+  await mockUi(page)
+  await page.setViewportSize({ width: 360, height: 800 })
+  const api = process.env.E2E_PLAY_API_BASE_URL || 'http://127.0.0.1:8010'
+  const id = '01K00000000000000000000000'
+  const runPath = '/api/v1/utiplay/arcade/runs/' + id
+  const source = runPath + '/image/13'
+  const question: ArcadeQuestion = {
+    id: 'q14', type: 'multiple-choice', title: 'Soal 14', seconds: 300,
+    prompt: 'Perhatikan ilustrasi.', options: ['Pilihan pertama', 'Pilihan kedua'], answer: 0,
+    imageUrl: source, imageAlt: 'Ilustrasi soal asesmen',
+  }
+  const snapshot: ArcadeSnapshot = {
+    ...onlineSnapshot(question, 'arcade.assessment.v1'),
+    id, index: 13, question: { ...question, answer: -1 },
+    flow: { mode: 'assessment', seconds: 300, bonusSeconds: 0, bonusCapSeconds: 0 },
+    assessment_session: { status: 'owned', revision: '11111111-1111-4111-8111-111111111111', retry_after_ms: 0 },
+  }
+  const keys: string[] = []
+  const imageRequests: string[] = []
+  const commands: unknown[] = []
+  await context.addCookies([{ name: 'image_session_fixture', value: 'student', url: api, httpOnly: true }])
+  await page.route(api + runPath, route => {
+    const key = route.request().headers()['x-assessment-session']
+    if (key) keys.push(key)
+    return route.fulfill({ json: { data: { ...snapshot, server_now: Date.now() } } })
+  })
+  await page.route(api + runPath + '/commands', route => {
+    commands.push(route.request().postDataJSON())
+    return route.fulfill({ json: { data: { ...snapshot, sequence: 2, phase: 'round-result', server_now: Date.now() } } })
+  })
+  await page.route(api + source + '**', async route => {
+    const headers = await route.request().allHeaders()
+    expect(headers.origin).toBe(new URL(page.url()).origin)
+    expect(headers.cookie).toContain('image_session_fixture=student')
+    imageRequests.push(route.request().url())
+    if (imageRequests.length === 1) return route.abort('connectionfailed')
+    return route.fulfill({
+      contentType: 'image/png',
+      headers: { 'Access-Control-Allow-Origin': headers.origin, 'Access-Control-Allow-Credentials': 'true' },
+      body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a9ioAAAAASUVORK5CYII=', 'base64'),
+    })
+  })
+  await page.goto('/?game=arcade&view=play&run=' + id)
+  await page.getByRole('button', { name: 'Aktifkan layar penuh', exact: true }).click()
+  const retry = page.getByRole('button', { name: 'Muat ulang gambar', exact: true })
+  await expect(retry).toBeInViewport()
+  await retry.click()
+  const image = page.getByRole('img', { name: question.imageAlt })
+  await expect(image).toBeVisible()
+  await expect(image).toHaveJSProperty('naturalWidth', 1)
+  expect(imageRequests).toHaveLength(2)
+  expect(imageRequests[1]).not.toBe(imageRequests[0])
+  const key = keys.at(-1)
+  expect(key).toBeTruthy()
+
+  const timer = page.locator('.ap-hud .ws-timer')
+  const seconds = async () => {
+    const [minutes, seconds] = (await timer.innerText()).trim().split(':').map(Number)
+    return minutes * 60 + seconds
+  }
+  const before = await seconds()
+  await expect.poll(seconds).toBeLessThan(before)
+  const refresh = page.getByRole('button', { name: 'Muat ulang layar', exact: true })
+  await expect(refresh).toBeInViewport()
+  const syncsBefore = keys.length
+  await refresh.click()
+  await expect.poll(() => keys.length).toBeGreaterThan(syncsBefore)
+  await expect.poll(() => imageRequests.length).toBe(3)
+  expect(imageRequests[2]).not.toBe(imageRequests[1])
+  await expect(image).toBeVisible()
+  expect(new Set(keys)).toEqual(new Set([key]))
+  expect(commands).toEqual([])
+  expect(await seconds()).toBeLessThan(before)
+  expect(await page.evaluate(() => Boolean(document.fullscreenElement))).toBe(true)
+  await expect(page.locator('.mc-round')).toHaveText('14 / 20')
+  await page.getByRole('button', { name: /^[AB]: Pilihan pertama$/ }).click()
+  await expect(page.getByRole('heading', { name: 'Jawaban tersimpan.' })).toBeVisible()
+  expect(commands).toEqual([expect.objectContaining({ action: 'challenge', round: 13, assessment_session_key: key })])
+})
+
 test('competitive details show a live timer, reconcile timeout, and retain retry controls inside the viewport', async ({ page }) => {
   await mockUi(page); await page.setViewportSize({ width: 320, height: 568 })
   const q = maximum[2]
