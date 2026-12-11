@@ -42,6 +42,9 @@ export function ArcadeAssessments({ onBack, onHistory, onOpenRun }: { onBack: ()
   const [login, setLogin] = useState(false)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
+  const [trialPack, setTrialPack] = useState<ArcadeAssessmentSummary | null>(null)
+  const [trialNisn, setTrialNisn] = useState('')
+  const [trialError, setTrialError] = useState('')
 
   useEffect(() => {
     let active = true
@@ -68,22 +71,57 @@ export function ArcadeAssessments({ onBack, onHistory, onOpenRun }: { onBack: ()
     }
   }, [attempt])
 
-  const open = async (pack: ArcadeAssessmentSummary) => {
-    const access = pack.my_access
-    if (access.ongoing_run) { onOpenRun(access.ongoing_run.id); return }
-    if (access.ready_run_id) { onOpenRun(access.ready_run_id); return }
-    if (!access.can_start_new && !access.can_start_remedial) return
+  const startAttempt = async (pack: ArcadeAssessmentSummary, previewNisn?: string) => {
     setBusyId(pack.id)
     setError('')
     try {
-      const run = await arcadeApi.createRun(pack.id, crypto.randomUUID(), pack.version)
+      const run = await arcadeApi.createRun(pack.id, crypto.randomUUID(), pack.version, 'start', previewNisn)
       onOpenRun(run.id)
     } catch (problem) {
       if (problem instanceof PlayApiError && problem.status === 401) setLogin(true)
       else setError(problem instanceof Error ? problem.message : 'Percobaan belum dapat dimulai.')
       setAttempt((value) => value + 1)
+      throw problem
     } finally {
       setBusyId(null)
+    }
+  }
+
+  const open = async (pack: ArcadeAssessmentSummary) => {
+    const access = pack.my_access
+    if (access.ongoing_run) { onOpenRun(access.ongoing_run.id); return }
+    if (access.ready_run_id) { onOpenRun(access.ready_run_id); return }
+    if (!access.can_start_new && !access.can_start_remedial) return
+    if (access.is_teacher) {
+      setTrialPack(pack)
+      setTrialNisn('')
+      setTrialError('')
+      return
+    }
+    try {
+      await startAttempt(pack)
+    } catch {
+      // The error is already shown in the catalog state.
+    }
+  }
+
+  const startTrial = async () => {
+    if (!trialPack) return
+    const nisn = trialNisn.trim()
+    if (!nisn) {
+      setTrialError('Masukkan NISN atau NIS siswa yang ingin diuji coba.')
+      return
+    }
+    setTrialError('')
+    try {
+      await startAttempt(trialPack, nisn)
+      setTrialPack(null)
+    } catch (problem) {
+      if (problem instanceof PlayApiError && problem.status === 401) {
+        setTrialPack(null)
+        return
+      }
+      setTrialError(problem instanceof Error ? problem.message : 'Uji coba belum dapat dimulai.')
     }
   }
 
@@ -105,6 +143,35 @@ export function ArcadeAssessments({ onBack, onHistory, onOpenRun }: { onBack: ()
           onOpenRun(runId, true)
         }}
       />
+    </GameDialog>
+  ) : null
+
+  const trialDialog = trialPack ? (
+    <GameDialog title="Uji Coba Asesmen" onClose={() => { if (busyId !== trialPack.id) setTrialPack(null) }}>
+      <form className="am-assess-trial" onSubmit={(event) => { event.preventDefault(); void startTrial() }}>
+        <p>Masukkan NISN atau NIS siswa untuk mencoba asesmen ini seperti yang dilihat siswa. Nilai uji coba tidak masuk laporan, Papan Rekor, atau riwayat.</p>
+        <label htmlFor="am-assess-trial-nisn">NISN / NIS siswa</label>
+        <input
+          id="am-assess-trial-nisn"
+          inputMode="numeric"
+          autoComplete="off"
+          value={trialNisn}
+          placeholder="Contoh: 0012345678"
+          disabled={busyId === trialPack.id}
+          onChange={(event) => setTrialNisn(event.target.value)}
+        />
+        {trialError && <p className="am-assess-trial-error" role="alert">{trialError}</p>}
+        <div className="am-assess-trial-actions">
+          <button type="button" className="am-stage-secondary" disabled={busyId === trialPack.id} onClick={() => setTrialPack(null)}>Batal</button>
+          <button type="submit" className="am-launch-play" disabled={busyId === trialPack.id}>
+            <Icon name="play" />{busyId === trialPack.id ? 'Menyiapkan…' : 'Mulai Uji Coba'}
+          </button>
+        </div>
+        <button type="button" className="am-assess-trial-login" disabled={busyId === trialPack.id} onClick={() => { setTrialPack(null); void switchToSchool() }}>
+          <Icon name="shield" />Masuk dengan NISN
+        </button>
+        <p className="am-assess-trial-note">Guru dapat memakai NISN/NIS siswa dari daftar peserta asesmen ini. Setelah selesai, tutup uji coba untuk kembali ke daftar. Tombol masuk akan mengakhiri sesi guru dan membuka login UtiClass.</p>
+      </form>
     </GameDialog>
   ) : null
 
@@ -141,7 +208,7 @@ export function ArcadeAssessments({ onBack, onHistory, onOpenRun }: { onBack: ()
           <p>{error}</p>
           <button type="button" className="studio-button" onClick={() => setAttempt((value) => value + 1)}>Coba lagi</button>
         </div>
-      ) : identity && (identity.status === 'not_uticlass' || identity.status === 'inactive') ? (
+      ) : identity && (identity.status === 'not_uticlass' || identity.status === 'inactive') && !identity.is_teacher ? (
         <section className="am-assess-gate">
           <Icon name="shield" />
           <h2>Masuk lewat UtiClass</h2>
@@ -173,16 +240,19 @@ export function ArcadeAssessments({ onBack, onHistory, onOpenRun }: { onBack: ()
               ? describePackSchedule({ opens_at: access.opens_at, closes_at: access.closes_at, schedule_status: access.schedule_status, extended_until: access.extended_until })
               : ''
             const canOpen = !!access.ongoing_run || !!access.ready_run_id || access.can_start_new || access.can_start_remedial
+            const teacherTrial = access.is_teacher === true
             const actionLabel = busyId === pack.id
               ? 'Menyiapkan…'
               : canOpen
                 ? access.ongoing_run
-                  ? 'Lanjutkan percobaan'
+                  ? teacherTrial ? 'Lanjutkan uji coba' : 'Lanjutkan percobaan'
                   : access.ready_run_id
-                    ? 'Lihat paket'
-                    : access.can_start_remedial && !access.can_start_new
-                      ? 'Mulai remedial'
-                      : `Mulai percobaan ${access.used_attempts + 1}`
+                    ? teacherTrial ? 'Lihat uji coba' : 'Lihat paket'
+                    : teacherTrial
+                      ? 'Uji Coba'
+                      : access.can_start_remedial && !access.can_start_new
+                        ? 'Mulai remedial'
+                        : `Mulai percobaan ${access.used_attempts + 1}`
                 : access.blocked_reason === 'pack_locked'
                   ? 'Sedang dikunci guru'
                   : access.blocked_reason === 'not_open_yet'
@@ -283,6 +353,7 @@ export function ArcadeAssessments({ onBack, onHistory, onOpenRun }: { onBack: ()
       )}
     </div>
     {infoDialog}
+    {trialDialog}
   </ArcadeStage>
 }
 

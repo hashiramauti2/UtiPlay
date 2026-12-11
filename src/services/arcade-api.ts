@@ -88,12 +88,14 @@ export type ArcadeAssessmentRemedial = {
   can_start: boolean
   ongoing: boolean
 }
+export type ArcadeAssessmentPreviewIdentity = { nisn: string; name: string; class_name: string }
 export type ArcadeAssessmentAccess = {
   standalone_remedial?: boolean
   latest_score?: number | null
   is_assessment: true
   identity: ArcadeAssessmentIdentity
   participant: { id: string; name: string; class_external_id: string; class_name: string; extra_attempts: number } | null
+  preview_identity?: ArcadeAssessmentPreviewIdentity | null
   status: 'not_started' | 'in_progress' | 'passed' | 'failed' | 'remedial_available' | 'passed_remedial' | 'not_eligible'
   attempt_limit: number | null
   extra_attempts: number
@@ -606,11 +608,12 @@ export const arcadeApi = {
   restore: (id: string) => playApi.writeArcade<Data<ArcadeCloudPack>>('/packs/' + pathId(id) + '/restore', {}).then(value => value.data),
   deletePack: (id: string) => playApi.writeArcade<Data<null>>('/packs/' + pathId(id), {}, 'DELETE'),
   archiveMany: (ids: string[]) => playApi.writeArcade<Data<{ archived_ids: string[]; changed_count: number }>>('/packs/archive', { ids }).then(value => value.data),
-  createRun: (id: string, requestId: string, version?: number, action: 'start' | 'resume' | 'abandon_and_start' = 'start') =>
+  createRun: (id: string, requestId: string, version?: number, action: 'start' | 'resume' | 'abandon_and_start' = 'start', previewNisn?: string | null) =>
     playApi.writeArcade<Data<ArcadeSnapshot>>('/catalog/' + pathId(id) + '/runs', {
       request_id: requestId,
       version,
       ...(action !== 'start' ? { action } : {}),
+      ...(previewNisn ? { preview_nisn: previewNisn } : {}),
     }).then((v) => v.data),
   snapshot: (id: string, assessmentSessionKey?: string) => playApi.readArcade<Data<ArcadeSnapshot>>('/runs/' + pathId(id), assessmentSessionKey).then((v) => v.data),
   command: (run: ArcadeSnapshot, action: 'start' | 'next' | 'challenge', commandId: string, command?: ChallengeCommand, assessmentSessionKey?: string) =>

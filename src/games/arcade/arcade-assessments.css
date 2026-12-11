@@ -45,6 +45,18 @@
 .am-assess-review-latest svg { width: 15px; height: 15px; }
 .am-assess-info-dialog .am-assess-attempts { margin-top: 12px; }
 .am-assess-info-dialog .am-assess-attempts li { background: #0b1930; border-color: #36567d; }
+.am-assess-trial { display: grid; gap: 12px; color: #dbe7ff; }
+.am-assess-trial p { margin: 0; line-height: 1.6; }
+.am-assess-trial label { color: #fff; font-size: 13px; font-weight: 800; }
+.am-assess-trial input { width: 100%; box-sizing: border-box; padding: 11px 12px; border: 1px solid #7ea6ff66; border-radius: 12px; background: #07152e; color: #fff; font: inherit; }
+.am-assess-trial input:focus { outline: 2px solid #8deaff; outline-offset: 1px; }
+.am-assess-trial-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+.am-assess-trial-error { color: #ffc2c2; font-size: 13px; font-weight: 700; }
+.am-assess-trial-note { color: #91a8c8; font-size: 12px; }
+.am-assess-trial-login { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 100%; padding: 9px 12px; border: 1px dashed #7ea6ff66; border-radius: 12px; background: #0b1930; color: #8deaff; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.am-assess-trial-login svg { width: 15px; height: 15px; }
+.am-assess-trial-login:hover:not(:disabled) { border-color: #8deaff; background: #12233f; }
+.am-assess-trial-login:disabled { cursor: progress; opacity: .6; }
 @media (max-width: 960px) {
   .am-assess-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

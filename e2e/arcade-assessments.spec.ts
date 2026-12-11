@@ -260,6 +260,51 @@ async function setupBlockedAssessment(page: Page, myAccess: unknown) {
   return { starts: () => starts }
 }
 
+test('Teacher Asesmen Saya shows Uji Coba and asks for a NISN before starting', async ({ page }) => {
+  await mockUi(page)
+  const teacherAccess = {
+    ...access,
+    identity: { ...identity, status: 'not_uticlass', is_teacher: true },
+    participant: null,
+    status: 'not_started',
+    attempt_limit: null,
+    max_attempts: null,
+    used_attempts: 0,
+    remaining_attempts: null,
+    is_teacher: true,
+    is_owner_preview: true,
+    is_ranked: false,
+  }
+  const teacherSummary = { ...summary, my_access: teacherAccess }
+  let posted: Record<string, unknown> | null = null
+  await page.route(API + '/api/v1/utiplay/arcade/**', async (route) => {
+    const path = new URL(route.request().url()).pathname
+    if (route.request().method() === 'POST' && path.endsWith('/runs')) {
+      posted = route.request().postDataJSON()
+      return route.fulfill({ json: { data: readySnapshot() } })
+    }
+    if (path.endsWith('/assessments')) {
+      return route.fulfill({ json: { data: { identity: { ...identity, status: 'not_uticlass', is_teacher: true }, assessments: [teacherSummary] } } })
+    }
+    if (path.endsWith(`/catalog/${packId}`)) {
+      return route.fulfill({ json: { data: teacherSummary } })
+    }
+    return route.fulfill({ json: { data: readySnapshot() } })
+  })
+
+  await page.goto('/?game=arcade&view=assessments')
+  const card = page.locator('.am-assess-card')
+  await expect(card).toHaveCount(1)
+  await card.getByRole('button', { name: 'Uji Coba', exact: true }).click()
+
+  const dialog = page.getByRole('dialog', { name: 'Uji Coba Asesmen', exact: true })
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByRole('button', { name: 'Masuk dengan NISN', exact: true })).toBeVisible()
+  await dialog.getByLabel('NISN / NIS siswa', { exact: true }).fill('0012345678')
+  await dialog.getByRole('button', { name: 'Mulai Uji Coba', exact: true }).click()
+  await expect.poll(() => posted?.preview_nisn).toBe('0012345678')
+})
+
 test('Exhausted assessment card still opens its cover and record board without starting', async ({ page }) => {
   const state = await setupBlockedAssessment(page, {
     ...access,

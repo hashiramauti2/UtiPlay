@@ -13,6 +13,7 @@ type ReadyAssessment = {
   standalone_remedial?: boolean
   latest_score?: number | null
   is_teacher?: boolean
+  preview_identity?: { nisn: string; name: string; class_name: string } | null
 }
 export type ArcadeAssessmentReadyInfo = {
   title: string
@@ -65,10 +66,11 @@ export function ArcadeAssessmentReady({ snapshot, busy, onStart, onCancel, previ
     return () => window.clearTimeout(timer)
   }, [count, canStart])
 
-  return <GameDialog title={standalone ? 'Siap mulai Remedial?' : 'Siap mulai Asesmen?'} onClose={onCancel} autoFocusClose={false}>
+  return <GameDialog title={standalone ? 'Siap mulai Remedial?' : teacherPreview ? 'Siap mulai Uji Coba?' : 'Siap mulai Asesmen?'} onClose={onCancel} autoFocusClose={false}>
     <div className="am-assessment-ready">
       <span className="am-assessment-chip"><Icon name={remedial ? 'refresh' : 'shield'} />{preview || teacherPreview ? 'Uji coba guru' : remedial ? 'Kesempatan remedial' : `Percobaan ${attemptNumber}${maxAttempts != null ? ` dari ${maxAttempts}` : ''}`}</span>
       {(preview || teacherPreview) && <p className="am-assessment-note"><Icon name="user" />Tampilan ini meniru pengalaman siswa. Nilai uji coba tidak disimpan ke laporan, Papan Rekor, atau riwayat.</p>}
+      {teacherPreview && access?.preview_identity && <p className="am-assessment-note"><Icon name="user" />Uji coba sebagai <strong>{access.preview_identity.name}</strong>{access.preview_identity.class_name ? ` · ${access.preview_identity.class_name}` : ''}{access.preview_identity.nisn ? ` · NISN ${access.preview_identity.nisn}` : ''}.</p>}
       <h3>{snapshot.title}</h3>
       <p className="am-assessment-count"><strong>{snapshot.count} soal</strong> · satu timer {Math.round((snapshot.flow?.seconds ?? 0) / 60)} menit</p>
       <div className="am-assessment-rules">
@@ -101,7 +103,7 @@ export function ArcadeAssessmentReady({ snapshot, busy, onStart, onCancel, previ
           if (fullscreen && !await fullscreen.enter()) return
           if (!document.hidden) { fired.current = false; setCount(3) }
         }}>
-          <Icon name="play" />{busy ? 'Menyiapkan…' : remedial ? 'Mulai remedial' : `Mulai percobaan ${attemptNumber}`}
+          <Icon name="play" />{busy ? 'Menyiapkan…' : remedial ? 'Mulai remedial' : teacherPreview ? 'Mulai Uji Coba' : `Mulai percobaan ${attemptNumber}`}
         </button>
       </div>
       <p className="am-assessment-footnote">{preview ? 'Tutup dialog ini untuk kembali mengedit. Soal pertama dibuka setelah hitung mundur selesai.' : teacherPreview ? 'Uji coba guru tidak memakai kuota asesmen.' : 'Menutup dialog ini tidak memakai kuota. Soal pertama baru dibuka setelah server mengonfirmasi mulai.'}</p>
