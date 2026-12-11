@@ -195,6 +195,7 @@ export type ArcadeAssessmentReport = {
 }
 export type ArcadeReportResponse = ArcadePackReport | ArcadeAssessmentReport
 export type ArcadePackSave = ArcadePack & { archived_questions?: ArcadeQuestionDraft[]; question_banks?: ArcadeBankQuota[] | null }
+export type ArcadePublishAction = 'publish' | 'correction' | 'merge_previous'
 
 export type ArcadeCloudPack = ArcadePackSave & {
   short_code?: string | null
@@ -202,6 +203,8 @@ export type ArcadeCloudPack = ArcadePackSave & {
   visibility: ArcadeVisibility
   status: 'draft' | 'published' | 'archived'
   published_version: number | null
+  can_publish_correction?: boolean
+  previous_leaderboard_version?: number | null
   questions_count: number
   attempt_limit?: number | null
   opens_at?: string | null
@@ -574,7 +577,7 @@ export const arcadeApi = {
   ) => playApi.writeArcade<Data<ArcadeCloudPack>>('/packs/' + pathId(id) + '/access', input).then((v) => v.data),
   duplicate: (id: string, input: { title?: string; visibility?: ArcadeVisibility } = {}) =>
     playApi.writeArcade<Data<ArcadeCloudPack>>('/packs/' + pathId(id) + '/duplicate', input).then((v) => v.data),
-  publish: (id: string, revision: number) => playApi.writeArcade<Data<ArcadeCloudPack>>('/packs/' + pathId(id) + '/publish', { revision }).then((v) => v.data),
+  publish: (id: string, revision: number, action: ArcadePublishAction = 'publish') => playApi.writeArcade<Data<ArcadeCloudPack>>('/packs/' + pathId(id) + '/publish', { revision, action }).then((v) => v.data),
   archive: (id: string) => playApi.writeArcade<Data<ArcadeCloudPack>>('/packs/' + pathId(id) + '/archive', {}).then((v) => v.data),
   restore: (id: string) => playApi.writeArcade<Data<ArcadeCloudPack>>('/packs/' + pathId(id) + '/restore', {}).then(value => value.data),
   deletePack: (id: string) => playApi.writeArcade<Data<null>>('/packs/' + pathId(id), {}, 'DELETE'),

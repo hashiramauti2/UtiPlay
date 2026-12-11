@@ -41,7 +41,7 @@ export function ArcadeRecordBadge({ state: { ranking, error }, onClick }: { stat
 export function ArcadeLeaderboard({ state: { ranking, error, refresh }, title }: { state: RankingState; title: string }) {
   const entries = Array.isArray(ranking?.entries) ? ranking.entries : []
   return <section className="am-leaderboard" aria-label={'Leaderboard ' + title}>
-    <p className="am-ranking-title">{title}{ranking && ` · versi ${ranking.version}`}</p>
+    <p className="am-ranking-title">{title}{ranking && ranking.ruleset !== ACCURACY_RULESET && ` · versi ${ranking.version}`}</p>
     {error ? <p role="alert">{error}</p> : !ranking ? <p role="status">Memuat peringkat…</p> : <>
       {!entries.length ? <div className="am-ranking-empty"><Icon name="trophy" /><p>Belum ada rekor. Jadilah pemain pertama yang menuntaskan paket ini!</p></div> : <>
         <Podium ranking={ranking} />
@@ -53,7 +53,7 @@ export function ArcadeLeaderboard({ state: { ranking, error, refresh }, title }:
           </li>)}</ol>
       </>}
       {ranking.me && <div className="am-personal-record"><strong>Rekormu: {ranking.me.score.toLocaleString('id-ID')} poin · #{ranking.me.rank}</strong><TimeBadge record={ranking.me} ranking={ranking} /><span>{ranking.me.rank === 1 ? 'Rekormu berada di peringkat teratas!' : ranking.ruleset === ACCURACY_RULESET ? 'Kejar ketepatan lebih tinggi, atau waktu lebih cepat dengan skor yang sama.' : ranking.me.gap !== null ? (ranking.me.gap + 1).toLocaleString('id-ID') + ' poin lagi untuk melewati peringkat di atas.' : ''}</span></div>}
-      <p className="am-rule-note">Rekor terbaik tiap pemain pada versi ini. {ranking.ruleset === ACCURACY_RULESET ? 'Poin tertinggi menang. Jika poin sama, waktu aktif tercepat unggul. Milidetik ditampilkan jika poin dan detik yang terlihat sama. Jika waktunya juga persis sama, rekor yang tercatat lebih dulu unggul. Waktu aktif mengecualikan persiapan dan pembahasan, tetapi tetap berjalan saat tab tersembunyi atau koneksi putus.' : 'Skor sama, peringkat sama.'} Hingga 50 pemain teratas.</p>
+      <p className="am-rule-note">Satu rekor terbaik per pemain. {ranking.ruleset === ACCURACY_RULESET ? 'Poin tertinggi menang. Jika poin sama, waktu aktif tercepat unggul. Milidetik ditampilkan jika poin dan detik yang terlihat sama. Jika waktunya juga persis sama, rekor yang tercatat lebih dulu unggul. Waktu aktif mengecualikan persiapan dan pembahasan, tetapi tetap berjalan saat tab tersembunyi atau koneksi putus.' : 'Skor sama, peringkat sama.'} Hingga 50 pemain teratas.</p>
     </>}
     <button type="button" className="ui-button" onClick={refresh}><Icon name="refresh" />Segarkan peringkat</button>
   </section>

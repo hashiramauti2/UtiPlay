@@ -15,7 +15,7 @@ import { ArcadeEditorWorkspace, type ArcadeEditorStep } from './ArcadeEditorWork
 import { ArcadePhonePreviewDialog } from './ArcadePhonePreviewDialog'
 import { defaultArcadeCover } from '../games/arcade/covers'
 import { fromLocalDateTimeInput, toLocalDateTimeInput } from '../games/arcade/access-schedule'
-import { arcadeApi, arcadeReportPath, type ArcadeCloudPack, type ArcadeVisibility } from '../services/arcade-api'
+import { arcadeApi, arcadeReportPath, type ArcadeCloudPack, type ArcadePublishAction, type ArcadeVisibility } from '../services/arcade-api'
 import { PlayApiError } from '../services/play-api'
 
 type Props = { owner: string; packId: string | null; canAuthor: boolean; onOpen: (id: string) => void; onExit: () => void; navigation?: ReactNode }
@@ -206,13 +206,20 @@ function ArcadeEditor({ owner, packId, onOpen, onExit, initialPack, navigation }
       if (mounted.current) setBusy(false)
     }
   }
-  const publish = async () => {
+  const publish = async (action: ArcadePublishAction = 'publish') => {
     if (!remote || dirty || busy) return
-    setBusy(true); setError('')
+    setBusy(true); setError(''); setNotice('')
     try {
-      const saved = await arcadeApi.publish(remote.id, remote.revision)
+      const saved = await arcadeApi.publish(remote.id, remote.revision, action)
       if (!mounted.current) return
-      setRemote(saved); setNotice('Tantangan terbit sebagai versi ' + saved.published_version + '. Tautan sudah bisa dibagikan.')
+      setRemote(saved)
+      if (action === 'merge_previous') {
+        setNotice('Rekor kedua versi sekarang tampil di satu leaderboard.')
+      } else if (action === 'correction') {
+        setNotice('Koreksi terbit. Versi dan leaderboard tetap sama.')
+      } else {
+        setNotice('Tantangan terbit sebagai versi ' + saved.published_version + '. Tautan sudah bisa dibagikan.')
+      }
     } catch (problem) { if (mounted.current) showProblem(problem, 'Paket belum dapat diterbitkan.') }
     finally { if (mounted.current) setBusy(false) }
   }
@@ -302,16 +309,17 @@ function ArcadeEditor({ owner, packId, onOpen, onExit, initialPack, navigation }
     restorePreviewFocus()
   }} />
   const locked = busy || audioBusy || coverBusy || bankPreviewBusy
+  const publishDisabled = dirty || locked || (!draft?.questions.length && !draft?.question_banks)
   const saveLabel = busy ? 'Menyimpan…' : initialPack ? 'Simpan perubahan ke akun' : draft?.question_banks ? 'Simpan ke akun' : 'Simpan draf latihan'
   return <ArcadeAudioProvider silent><section className="studio-panel arcade-editor" data-step={step}>
     <header className="arcade-commandbar">
       <div className="arcade-commandbar-identity">{navigation}<button type="button" className="studio-button arcade-exit-editor" aria-label="Daftar paket" title="Daftar paket" disabled={busy} onClick={() => { void requestNavigation(onExit) }}><Icon name="arrowLeft" /></button><div><span className="arcade-editor-eyebrow">UTIPLAY / ARCADE</span><h2 title={draft?.title}>{draft?.title || 'Paket Arcade'}</h2></div></div>
-      <div className="arcade-editor-actions"><button id="arcade-preview-button" type="button" aria-label={draft?.flow?.mode === 'assessment' ? 'Pratinjau asesmen' : 'Pratinjau putaran'} disabled={locked || !draft} className="studio-button" onClick={() => { void openPreview() }}><Icon name="play" /><span>{draft?.flow?.mode === 'assessment' ? 'Pratinjau Asesmen' : 'Pratinjau'}</span></button>{!initialPack && !draft?.question_banks && <button type="button" className="studio-button" aria-label="Simpan ke akun" disabled={locked || !draft} onClick={() => { void saveAccount() }}><Icon name="user" /><span>Ke akun</span></button>}<button type="submit" form="arcade-editor-form" aria-label={saveLabel} className="studio-button studio-button-primary" disabled={!dirty || locked}>{busy ? 'Menyimpan…' : 'Simpan'}</button>{initialPack && step === 'review' && <button type="button" className="studio-button arcade-publish-button" disabled={dirty || locked || (!draft?.questions.length && !draft?.question_banks)} onClick={() => { void publish() }}>{dirty ? 'Simpan sebelum menerbitkan' : remote?.status === 'archived' ? 'Terbitkan kembali' : 'Terbitkan tantangan'}</button>}</div>
+      <div className="arcade-editor-actions"><button id="arcade-preview-button" type="button" aria-label={draft?.flow?.mode === 'assessment' ? 'Pratinjau asesmen' : 'Pratinjau putaran'} disabled={locked || !draft} className="studio-button" onClick={() => { void openPreview() }}><Icon name="play" /><span>{draft?.flow?.mode === 'assessment' ? 'Pratinjau Asesmen' : 'Pratinjau'}</span></button>{!initialPack && !draft?.question_banks && <button type="button" className="studio-button" aria-label="Simpan ke akun" disabled={locked || !draft} onClick={() => { void saveAccount() }}><Icon name="user" /><span>Ke akun</span></button>}<button type="submit" form="arcade-editor-form" aria-label={saveLabel} className="studio-button studio-button-primary" disabled={!dirty || locked}>{busy ? 'Menyimpan…' : 'Simpan'}</button>{initialPack && step === 'review' && <button type="button" className="studio-button arcade-publish-button" disabled={publishDisabled} onClick={() => { void publish() }}>{dirty ? 'Simpan sebelum menerbitkan' : remote?.can_publish_correction ? 'Terbitkan versi baru' : 'Terbitkan tantangan'}</button>}</div>
       <p className="studio-save-state arcade-save-state" role="status">{busy ? 'Menyimpan paket…' : bankPreviewBusy ? 'Menyiapkan soal pratinjau…' : audioBusy || coverBusy ? 'Menyiapkan media…' : dirty ? 'Ada perubahan belum disimpan.' : initialPack ? 'Semua perubahan tersimpan di akun.' : 'Draf tersimpan di browser ini.'}</p>
     </header>
     {draft && <form id="arcade-editor-form" noValidate onSubmit={save} onChange={() => { setNotice(''); setError('') }} className="studio-editor-form" aria-busy={locked}>
       <fieldset disabled={locked} className="am-editor-fields">
-      <ArcadeEditorWorkspace draft={draft} onChange={setDraft} step={step} onStep={setStep} selectedId={selectedId} onSelect={selectQuestion} update={update} move={move} archiveQuestion={archiveQuestion} subject={subject} onSubject={setSubject} visibility={visibility} onVisibility={setVisibility} attemptLimit={attemptLimit} onAttemptLimit={setAttemptLimit} opensAtLocal={opensAtLocal} onOpensAtLocal={setOpensAtLocal} closesAtLocal={closesAtLocal} onClosesAtLocal={setClosesAtLocal} isLocked={isLocked} onIsLocked={setIsLocked} onDuplicatePublic={remote ? () => { void duplicateForPublic() } : undefined} remote={remote} busy={locked} onCoverBusy={setCoverBusy} onAudioBusy={setAudioBusy} onProblem={showProblem} onPreview={(id) => { void openPreview(id, 'fullscreen') }} onPhonePreview={(id) => { void openPreview(id, 'phone') }} feedback={<>{audioBusy && <p className="studio-notice" role="status">Menyiapkan media soal…</p>}{error && <p className="studio-error" role="alert">{error}</p>}{notice && <p className="studio-notice" role="status">{notice}</p>}</>} />
+      <ArcadeEditorWorkspace draft={draft} onChange={setDraft} step={step} onStep={setStep} selectedId={selectedId} onSelect={selectQuestion} update={update} move={move} archiveQuestion={archiveQuestion} subject={subject} onSubject={setSubject} visibility={visibility} onVisibility={setVisibility} attemptLimit={attemptLimit} onAttemptLimit={setAttemptLimit} opensAtLocal={opensAtLocal} onOpensAtLocal={setOpensAtLocal} closesAtLocal={closesAtLocal} onClosesAtLocal={setClosesAtLocal} isLocked={isLocked} onIsLocked={setIsLocked} onDuplicatePublic={remote ? () => { void duplicateForPublic() } : undefined} remote={remote} busy={locked} publishDisabled={publishDisabled} onPublish={(action) => { void publish(action) }} onCoverBusy={setCoverBusy} onAudioBusy={setAudioBusy} onProblem={showProblem} onPreview={(id) => { void openPreview(id, 'fullscreen') }} onPhonePreview={(id) => { void openPreview(id, 'phone') }} feedback={<>{audioBusy && <p className="studio-notice" role="status">Menyiapkan media soal…</p>}{error && <p className="studio-error" role="alert">{error}</p>}{notice && <p className="studio-notice" role="status">{notice}</p>}</>} />
       </fieldset>
     </form>}
     {!draft && error && <p className="studio-error" role="alert">{error}</p>}

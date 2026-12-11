@@ -221,6 +221,6 @@ export function ArcadePackInfo({ pack }: { pack: ArcadeCatalogPack }) {
         {isLocked && 'Guru perlu membuka kunci untuk percobaan baru.'}
       </p>
     )}
-    <p>Kejar poin tertinggi dan rebut posisi di leaderboard versi {pack.version}.</p>
+    <p>Kejar poin tertinggi dan rebut posisi di leaderboard paket ini.</p>
   </section>
 }

@@ -4,7 +4,7 @@ import { DEFAULT_ARCADE_FLOW, FLOW_LABELS } from '../games/arcade/content'
 import { formatScheduleDate } from '../games/arcade/access-schedule'
 import { arenaDuration } from '../games/arcade/arena'
 import { coverStyle } from '../games/arcade/covers'
-import { ARCADE_VISIBILITY_LABELS, arcadeAssessmentsPath, arcadeChallengePath, arcadeReportPath, type ArcadeCloudPack, type ArcadeVisibility } from '../services/arcade-api'
+import { ARCADE_VISIBILITY_LABELS, arcadeAssessmentsPath, arcadeChallengePath, arcadeReportPath, type ArcadeCloudPack, type ArcadePublishAction, type ArcadeVisibility } from '../services/arcade-api'
 import { GameDialog } from '../games/shared/GameDialog'
 import { Icon } from '../ui/Icon'
 import { ArcadeCoverArt } from '../games/arcade/ArcadeCoverArt'
@@ -39,6 +39,7 @@ type Props = {
   isLocked: boolean; onIsLocked: (value: boolean) => void
   onDuplicatePublic?: () => void
   remote: ArcadeCloudPack | null; busy: boolean
+  publishDisabled: boolean; onPublish: (action: ArcadePublishAction) => void
   feedback: ReactNode
   onCoverBusy: (busy: boolean) => void; onAudioBusy: (busy: boolean) => void
   onProblem: (problem: unknown, fallback: string) => void
@@ -191,7 +192,32 @@ export function ArcadeEditorWorkspace(props: Props) {
         <section className="arcade-editor-card arcade-review-summary"><div className="arcade-review-cover"><ArcadeCoverArt cover={draft.cover ?? { preset: 'controller' }} /></div><h3>{draft.title || 'Paket tanpa nama'}</h3><p>{draft.description || 'Belum ada deskripsi.'}</p><dl><div><dt>Mata pelajaran</dt><dd>{props.subject || 'Belum diisi'}</dd></div><div><dt>Isi tantangan</dt><dd>{questionCount} soal · {bankQuotas ? bankQuotas.length + ' Bank Soal' : new Set(draft.questions.map(item => item.type)).size + ' jenis game'}</dd></div><div><dt>Mode permainan</dt><dd>{FLOW_LABELS[draft.flow?.mode ?? 'learn']}{draft.flow?.shuffleQuestions ? ' · Urutan soal acak' : ''}</dd></div><div><dt>Akses tantangan</dt><dd>{isAssessment ? 'Khusus kelas peserta Asesmen' : ARCADE_VISIBILITY_LABELS[props.visibility]}{props.isLocked ? ' · Dikunci sementara' : ''}</dd></div>{isAssessment && <><div><dt>Kelas peserta</dt><dd>{assessment ? assessment.classrooms.map(classroom => classroom.name).join(', ') || 'Belum dipilih' : 'Belum diatur'}</dd></div><div><dt>Nilai ketuntasan</dt><dd>{assessment ? assessment.passing_score : '—'}</dd></div><div><dt>Pembahasan</dt><dd>Setelah jadwal utama dan seluruh susulan ditutup</dd></div></>}<div><dt>Batas percobaan</dt><dd>{props.attemptLimit != null ? `Maksimal ${props.attemptLimit}× per ${isAssessment ? 'siswa' : 'akun'}` : 'Tidak dibatasi'}</dd></div><div><dt>Jadwal pengerjaan</dt><dd>{scheduleSummary}</dd></div></dl><button type="button" className="studio-button" onClick={() => changeStep('information')}>Edit informasi game</button></section>
         <div className="arcade-review-main">
           <section className="arcade-editor-card"><h3>{problem ? 'Ada isian yang perlu diperiksa' : 'Paket siap ditinjau'}</h3><p className="studio-help">{problem || 'Coba pratinjau untuk memeriksa permainan, lalu simpan perubahanmu.'}</p>{problem && <button type="button" className="studio-button" onClick={() => props.onProblem(new Error(problem), 'Periksa isi paket.')}>Perbaiki isian</button>}{bankQuotas ? <><button type="button" className="studio-button" onClick={() => changeStep('questions')}>Edit sumber soal</button>{isAssessment && (assessment?.bank_draw?.length ? <><h4 className="arcade-assessment-draw-heading">Set soal yang akan dibekukan</h4><ol className="arcade-assessment-draw">{assessment.bank_draw.map((item, index) => <li key={item.id}><span>{index + 1}. {item.title || 'Soal tanpa judul'}</span><small>{QUESTION_LABELS[item.type]}</small></li>)}</ol></> : <p className="studio-help" role="status">Menyiapkan set soal tinjauan…</p>)}</> : <ol className="arcade-review-questions">{draft.questions.map((item, index) => <li key={item.id}><button type="button" onClick={() => onSelect(item.id)}><span>{index + 1}. {item.title || 'Soal tanpa judul'}</span><small>{QUESTION_LABELS[item.type]}<Icon name="chevronRight" /></small></button></li>)}</ol>}</section>
-          <section className="arcade-editor-card"><h3>{props.remote?.published_version ? `Versi terbit: ${props.remote.published_version}` : 'Terbitkan tantangan'}</h3><p className="studio-help">{props.remote ? `Simpan perubahan paket, lalu terbitkan versi baru. ${isAssessment ? 'Pratinjau menampilkan pengalaman siswa tanpa menyimpan nilai.' : 'Pratinjau selalu berupa latihan.'}` : 'Simpan ke akun untuk menerbitkan dan membagikan tantangan. Draf latihan tersimpan di browser ini.'}</p><details className="studio-inline-help"><summary>Aturan peringkat</summary><p>Ketepatan menentukan peringkat, lalu waktu aktif hingga milidetik untuk skor seri. Terbitkan ulang paket lama untuk memakai aturan ini. Rekor versi sebelumnya tetap tersimpan.</p></details>{props.remote?.published_version && props.remote.status === 'published' && <><a className="studio-button" href={sharePath}>{shareLabel}</a>{isAssessment && <p className="studio-help">Tautan membuka Asesmen Saya. Siswa diarahkan login UtiClass lalu kembali ke daftar asesmen kelasnya.</p>}<div className="studio-field"><label htmlFor="arcade-share">{isAssessment ? 'Tautan Asesmen' : 'Tautan tantangan'}</label><input id="arcade-share" readOnly value={new URL(sharePath, window.location.origin).href} onFocus={event => event.target.select()} /></div></>}</section>
+          <section className="arcade-editor-card">
+            <h3>{props.remote?.published_version ? `Versi terbit ${props.remote.published_version}` : 'Terbitkan tantangan'}</h3>
+            <p className="studio-help">{props.remote
+              ? props.remote.can_publish_correction
+                ? 'Simpan draf dulu. Untuk typo atau pembahasan, terbitkan koreksi agar versi dan rekor siswa tetap sama. Untuk set soal atau aturan baru, terbitkan versi baru.'
+                : 'Simpan perubahan paket, lalu terbitkan tantangan.'
+              : 'Simpan ke akun untuk menerbitkan dan membagikan tantangan. Draf latihan tersimpan di browser ini.'}</p>
+            {props.remote?.can_publish_correction && !isAssessment && (
+              <button type="button" className="studio-button studio-button-primary" disabled={props.publishDisabled}
+                onClick={() => props.onPublish('correction')}>Terbitkan koreksi</button>
+            )}
+            {props.remote?.previous_leaderboard_version != null && !isAssessment && (
+              <details className="studio-inline-help">
+                <summary>Peringkat versi sebelumnya</summary>
+                <p>Gabungkan rekor v{props.remote.previous_leaderboard_version} dan v{props.remote.published_version} jika keduanya memakai soal dan tingkat kesulitan yang setara. Kartu akan menampilkan satu rekor terbaik per siswa.</p>
+                <button type="button" className="studio-button" disabled={props.publishDisabled}
+                  onClick={() => props.onPublish('merge_previous')}>Gabungkan peringkat</button>
+              </details>
+            )}
+            <details className="studio-inline-help"><summary>Aturan peringkat</summary><p>Ketepatan menentukan peringkat. Jika poin sama, waktu aktif tercepat unggul.</p></details>
+            {props.remote?.published_version && props.remote.status === 'published' && <>
+              <a className="studio-button" href={sharePath}>{shareLabel}</a>
+              {isAssessment && <p className="studio-help">Tautan membuka Asesmen Saya. Siswa diarahkan login UtiClass lalu kembali ke daftar asesmen kelasnya.</p>}
+              <div className="studio-field"><label htmlFor="arcade-share">{isAssessment ? 'Tautan Asesmen' : 'Tautan tantangan'}</label><input id="arcade-share" readOnly value={new URL(sharePath, window.location.origin).href} onFocus={event => event.target.select()} /></div>
+            </>}
+          </section>
         </div>
       </div>}
     </div>
