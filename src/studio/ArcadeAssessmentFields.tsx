@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   type ArcadeAssessmentClassroom,
   type ArcadeAssessmentConfig,
@@ -9,7 +9,7 @@ import {
   type DirectoryClass,
   type DirectoryStudent,
 } from '../services/mystery-board-api'
-import { createTelegramLink } from '../services/presence-api'
+import { createTelegramLink, fetchTelegramStatus, type TelegramConnectionStatus } from '../services/presence-api'
 import { Icon } from '../ui/Icon'
 
 type Props = {
@@ -48,6 +48,8 @@ export function ArcadeAssessmentFields({ assessment, onChange, disabled = false,
   const [telegramBusy, setTelegramBusy] = useState(false)
   const [telegramLink, setTelegramLink] = useState<string | null>(null)
   const [telegramError, setTelegramError] = useState('')
+  const [telegramStatus, setTelegramStatus] = useState<TelegramConnectionStatus | null>(null)
+  const [telegramChecking, setTelegramChecking] = useState(false)
   const autoFilled = useRef(new Set<string>())
   const inFlightStudents = useRef(new Set<string>())
   const mounted = useRef(true)
@@ -56,6 +58,22 @@ export function ArcadeAssessmentFields({ assessment, onChange, disabled = false,
     mounted.current = true
     return () => { mounted.current = false }
   }, [])
+
+  const refreshTelegramStatus = useCallback(() => {
+    setTelegramChecking(true)
+    void fetchTelegramStatus()
+      .then((status) => { if (mounted.current) setTelegramStatus(status) })
+      .catch(() => { if (mounted.current) setTelegramStatus(null) })
+      .finally(() => { if (mounted.current) setTelegramChecking(false) })
+  }, [])
+
+  useEffect(() => {
+    refreshTelegramStatus()
+    // Linking happens inside Telegram; re-check when the teacher returns to the tab.
+    const onFocus = () => refreshTelegramStatus()
+    window.addEventListener('focus', onFocus)
+    return () => window.removeEventListener('focus', onFocus)
+  }, [refreshTelegramStatus])
 
   const selectedClasses = assessment.classrooms
   const standalone = assessment.standalone_remedial === true
@@ -211,13 +229,24 @@ export function ArcadeAssessmentFields({ assessment, onChange, disabled = false,
           Aktifkan notifikasi Telegram saat siswa mulai
         </label>
         <p className="studio-help">Telegram mengirim satu notifikasi per hari untuk paket ini, lengkap dengan tautan monitor yang sudah difokuskan.</p>
-        <button type="button" className="studio-button" disabled={telegramBusy} onClick={() => {
-          setTelegramBusy(true)
-          setTelegramError('')
-          void createTelegramLink().then(({ url }) => setTelegramLink(url)).catch(() => setTelegramError('Tautan Telegram belum dapat dibuat. Periksa sesi guru dan konfigurasi bot.')).finally(() => setTelegramBusy(false))
-        }}>{telegramBusy ? 'Menyiapkan tautan…' : 'Hubungkan Telegram'}</button>
-        {telegramLink && <a className="studio-help" href={telegramLink} target="_blank" rel="noreferrer">Buka bot Telegram untuk menyelesaikan penghubungan</a>}
-        {telegramError && <p className="studio-error" role="alert">{telegramError}</p>}
+        {telegramStatus?.connected ? (
+          <p className="arcade-telegram-status is-connected" role="status">
+            <Icon name="check" />
+            Telegram terhubung. Notifikasi monitor akan dikirim ke chat Telegrammu.
+          </p>
+        ) : (
+          <>
+            <button type="button" className="studio-button" disabled={telegramBusy} onClick={() => {
+              setTelegramBusy(true)
+              setTelegramError('')
+              void createTelegramLink().then(({ url }) => setTelegramLink(url)).catch(() => setTelegramError('Tautan Telegram belum dapat dibuat. Periksa sesi guru dan konfigurasi bot.')).finally(() => setTelegramBusy(false))
+            }}>{telegramBusy ? 'Menyiapkan tautan…' : 'Hubungkan Telegram'}</button>
+            {telegramLink && <a className="studio-help" href={telegramLink} target="_blank" rel="noreferrer">Buka bot Telegram, lalu tekan Start untuk menyelesaikan penghubungan</a>}
+            {telegramLink && <button type="button" className="studio-button" disabled={telegramChecking} onClick={refreshTelegramStatus}>{telegramChecking ? 'Memeriksa status…' : 'Sudah terhubung? Periksa status'}</button>}
+            {telegramStatus?.configured === false && <p className="studio-help">Bot Telegram belum dikonfigurasi oleh admin sekolah.</p>}
+            {telegramError && <p className="studio-error" role="alert">{telegramError}</p>}
+          </>
+        )}
       </div>
 
       <div className="arcade-assessment-roster">

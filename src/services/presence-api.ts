@@ -119,3 +119,10 @@ export async function createTelegramLink() {
   const payload = await playApi.writeTelegram<{ data: { url: string; expires_in: number } }>('/link')
   return payload.data
 }
+
+export type TelegramConnectionStatus = { configured: boolean; connected: boolean }
+
+export async function fetchTelegramStatus() {
+  const payload = await playApi.readTelegram<{ data: TelegramConnectionStatus }>('/status')
+  return payload.data
+}

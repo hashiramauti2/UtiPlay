@@ -636,6 +636,10 @@ export class PlayApiClient {
     return this.mutate<T>('/api/v1/utiplay/telegram' + path, body, 'POST')
   }
 
+  async readTelegram<T>(path: string): Promise<T> {
+    return this.request<T>('/api/v1/utiplay/telegram' + path)
+  }
+
   async writeLive<T>(path: string, body: unknown, method: 'POST' | 'PATCH' | 'DELETE' = 'POST'): Promise<T> {
     return this.mutate<T>('/api/v1/utiplay/rooms' + path, body, method)
   }
