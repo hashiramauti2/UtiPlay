@@ -9,6 +9,7 @@ import {
   type DirectoryClass,
   type DirectoryStudent,
 } from '../services/mystery-board-api'
+import { createTelegramLink } from '../services/presence-api'
 import { Icon } from '../ui/Icon'
 
 type Props = {
@@ -44,6 +45,9 @@ export function ArcadeAssessmentFields({ assessment, onChange, disabled = false,
   const [loadingClasses, setLoadingClasses] = useState(true)
   const [loadingStudents, setLoadingStudents] = useState<Record<string, boolean>>({})
   const [error, setError] = useState('')
+  const [telegramBusy, setTelegramBusy] = useState(false)
+  const [telegramLink, setTelegramLink] = useState<string | null>(null)
+  const [telegramError, setTelegramError] = useState('')
   const autoFilled = useRef(new Set<string>())
   const inFlightStudents = useRef(new Set<string>())
   const mounted = useRef(true)
@@ -194,6 +198,26 @@ export function ArcadeAssessmentFields({ assessment, onChange, disabled = false,
         <div className="studio-field">
           <p className="studio-help">Pembahasan dibuka setelah jadwal utama dan seluruh susulan ditutup.</p>
         </div>
+      </div>
+
+      <div className="studio-field arcade-telegram-monitor-field">
+        <label>
+          <input
+            type="checkbox"
+            disabled={disabled}
+            checked={assessment.telegram_monitor === true}
+            onChange={(event) => update({ telegram_monitor: event.target.checked })}
+          />
+          Aktifkan notifikasi Telegram saat siswa mulai
+        </label>
+        <p className="studio-help">Telegram mengirim satu notifikasi per hari untuk paket ini, lengkap dengan tautan monitor yang sudah difokuskan.</p>
+        <button type="button" className="studio-button" disabled={telegramBusy} onClick={() => {
+          setTelegramBusy(true)
+          setTelegramError('')
+          void createTelegramLink().then(({ url }) => setTelegramLink(url)).catch(() => setTelegramError('Tautan Telegram belum dapat dibuat. Periksa sesi guru dan konfigurasi bot.')).finally(() => setTelegramBusy(false))
+        }}>{telegramBusy ? 'Menyiapkan tautan…' : 'Hubungkan Telegram'}</button>
+        {telegramLink && <a className="studio-help" href={telegramLink} target="_blank" rel="noreferrer">Buka bot Telegram untuk menyelesaikan penghubungan</a>}
+        {telegramError && <p className="studio-error" role="alert">{telegramError}</p>}
       </div>
 
       <div className="arcade-assessment-roster">

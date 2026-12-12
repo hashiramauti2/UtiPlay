@@ -6,6 +6,7 @@ export type ActivityFailureKind = 'network' | 'timeout' | 'server' | 'rate_limit
 
 export type ArcadeActivityProgress = {
   phase: 'ready' | 'playing' | 'paused' | 'round-result' | 'finished' | 'expired' | 'abandoned'
+  pack_id?: string | null
   pack_title: string
   flow?: ArcadeFlow['mode'] | null
   question_number: number | null
@@ -90,6 +91,7 @@ export type ActivityEvent = {
 export type ActivityMonitor = {
   server_now: number
   filter: 'active' | 'recent' | 'all'
+  scope?: { pack_id: string | null; session_key: string | null }
   thresholds: { online_ms: number; disconnected_ms: number }
   summary: { sessions: number; online: number; idle: number; disconnected: number; ended: number }
   diagnosis: Record<ActivityFailureKind | 'offline', number>
@@ -105,7 +107,15 @@ export async function sendPresence(body: PresenceHeartbeat) {
   return payload.data
 }
 
-export async function fetchActivityMonitor(filter: 'active' | 'recent' | 'all') {
-  const payload = await playApi.readActivity<{ data: ActivityMonitor }>('/monitor?filter=' + filter)
+export async function fetchActivityMonitor(filter: 'active' | 'recent' | 'all', scope: { packId?: string; sessionKey?: string } = {}) {
+  const params = new URLSearchParams({ filter })
+  if (scope.packId) params.set('pack', scope.packId)
+  if (scope.sessionKey) params.set('session', scope.sessionKey)
+  const payload = await playApi.readActivity<{ data: ActivityMonitor }>('/monitor?' + params.toString())
+  return payload.data
+}
+
+export async function createTelegramLink() {
+  const payload = await playApi.writeTelegram<{ data: { url: string; expires_in: number } }>('/link')
   return payload.data
 }

@@ -295,7 +295,7 @@ function ArcadeSession({ pack: inputPack, onExit, onBack, onBackGuard, onReplay,
   const incorrectCount = run.results.filter((item) => item.status === 'incorrect').length
   const timedOutCount = run.results.filter((item) => item.status === 'timeout').length
   useReportArcadeProgress(onProgressChange, {
-    phase: run.phase, title: pack.title, mode: pack.flow?.mode, index: run.index,
+    phase: run.phase, packId: pack.id, title: pack.title, mode: pack.flow?.mode, index: run.index,
     count: pack.questions.length, settled: run.results.length, score: totalScore,
     correct: correctCount, incorrect: incorrectCount, timedOut: timedOutCount, question,
   })

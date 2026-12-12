@@ -696,7 +696,7 @@ test('Solo Arcade monitor shows the actual assessment question as the student ad
   const second = heartbeats.at(-1)!
   expect(second.session_key).toBe(first.session_key)
   expect(second.progress).toEqual({
-    phase: 'playing', flow: 'assessment', pack_title: 'Asesmen Sumpah Pemuda', question_number: 2,
+    phase: 'playing', pack_id: packId, flow: 'assessment', pack_title: 'Asesmen Sumpah Pemuda', question_number: 2,
     question_total: 2, question_title: 'Kongres Pemuda', question_type: 'multiple-choice', settled: 1,
   })
 

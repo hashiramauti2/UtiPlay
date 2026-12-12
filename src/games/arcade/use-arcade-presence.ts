@@ -161,6 +161,7 @@ export type ArcadeProgressReporter = (progress: ArcadeActivityProgress | null) =
 
 export function useReportArcadeProgress(report: ArcadeProgressReporter | undefined, run: {
   phase: ArcadeActivityProgress['phase']
+  packId?: string | null
   title: string
   mode: ArcadeFlow['mode'] | null | undefined
   index: number
@@ -172,7 +173,7 @@ export function useReportArcadeProgress(report: ArcadeProgressReporter | undefin
   timedOut: number
   question: ArcadeQuestion | undefined
 } | null) {
-  const { phase, title: packTitle, mode, index = 0, count = 0, settled = 0, score = 0, correct = 0, incorrect = 0, timedOut = 0, question } = run ?? {}
+  const { phase, packId, title: packTitle, mode, index = 0, count = 0, settled = 0, score = 0, correct = 0, incorrect = 0, timedOut = 0, question } = run ?? {}
   const inRound = phase === 'playing' || phase === 'paused' || phase === 'round-result'
   const showGrade = mode !== 'assessment' || (!inRound && phase !== 'ready')
   const title = inRound ? question?.title : undefined
@@ -182,6 +183,7 @@ export function useReportArcadeProgress(report: ArcadeProgressReporter | undefin
     if (!report || !phase || !packTitle || count < 1) return
     report({
       phase,
+      ...(packId ? { pack_id: packId } : {}),
       pack_title: [...packTitle].slice(0, 160).join(''),
       flow: mode ?? null,
       question_number: inRound ? index + 1 : null,
@@ -191,7 +193,7 @@ export function useReportArcadeProgress(report: ArcadeProgressReporter | undefin
       settled,
       ...(showGrade ? { score, correct, incorrect, timed_out: timedOut } : {}),
     })
-  }, [report, phase, packTitle, mode, inRound, index, count, title, type, settled, showGrade, score, correct, incorrect, timedOut])
+  }, [report, phase, packId, packTitle, mode, inRound, index, count, title, type, settled, showGrade, score, correct, incorrect, timedOut])
 
   useEffect(() => () => report?.(null), [report])
 }

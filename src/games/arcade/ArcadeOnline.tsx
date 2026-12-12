@@ -50,7 +50,7 @@ export function ArcadeOnline({ runId, launch, onLobby, onCoverBack, onStart, onS
   const assessmentFullscreen = fullscreen.supported ? fullscreen : undefined
   const { confirm } = useUi()
   useReportArcadeProgress(sessionBlocked ? undefined : onProgressChange, snapshot && {
-    phase: snapshot.phase, title: snapshot.title, mode: snapshot.flow?.mode, index: snapshot.index,
+    phase: snapshot.phase, packId: snapshot.pack_id, title: snapshot.title, mode: snapshot.flow?.mode, index: snapshot.index,
     count: snapshot.count, settled: snapshot.results.length, question: snapshot.question,
     score: snapshot.score ?? 0,
     correct: snapshot.results.filter((result) => result.status === 'complete').length,

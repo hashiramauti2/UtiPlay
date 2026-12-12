@@ -39,6 +39,23 @@ const FILTERS: Array<{ id: 'active' | 'recent' | 'all'; label: string }> = [
 
 const compactTableQuery = '(max-width: 1000px)'
 
+function initialMonitorScope() {
+  const params = new URLSearchParams(window.location.search)
+  return {
+    packId: params.get('pack')?.trim() ?? '',
+    sessionKey: params.get('session')?.trim() ?? '',
+  }
+}
+
+function updateMonitorScope(packId: string, sessionKey: string) {
+  const url = new URL(window.location.href)
+  if (packId) url.searchParams.set('pack', packId)
+  else url.searchParams.delete('pack')
+  if (sessionKey) url.searchParams.set('session', sessionKey)
+  else url.searchParams.delete('session')
+  window.history.replaceState(window.history.state, '', url)
+}
+
 function subscribeTableWidth(onChange: () => void) {
   const media = window.matchMedia(compactTableQuery)
   media.addEventListener('change', onChange)
@@ -227,7 +244,10 @@ function StudentActivityRow({ person, otherSessions, columnCount }: { person: Ac
 
 export function SoloActivityMonitor({ now }: { now: number }) {
   const compactTable = useSyncExternalStore(subscribeTableWidth, isCompactTable)
+  const initialScope = initialMonitorScope()
   const [filter, setFilter] = useState<'active' | 'recent' | 'all'>('active')
+  const [packId, setPackId] = useState(initialScope.packId)
+  const [sessionKey, setSessionKey] = useState(initialScope.sessionKey)
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
   const [phaseFilter, setPhaseFilter] = useState('all')
   const [search, setSearch] = useState('')
@@ -250,7 +270,10 @@ export function SoloActivityMonitor({ now }: { now: number }) {
         return
       }
       try {
-        const value = await fetchActivityMonitor(filter)
+        const value = await fetchActivityMonitor(filter, {
+          packId: packId || undefined,
+          sessionKey: sessionKey || undefined,
+        })
         if (!alive) return
         setData(value)
         setError('')
@@ -272,7 +295,7 @@ export function SoloActivityMonitor({ now }: { now: number }) {
       clearTimeout(timer)
       document.removeEventListener('visibilitychange', visible)
     }
-  }, [filter])
+  }, [filter, packId, sessionKey])
 
   const healthy = lastOk !== null && now - lastOk < 12_000 && !error
   const students = groupByStudent(data?.sessions ?? [])
@@ -280,6 +303,9 @@ export function SoloActivityMonitor({ now }: { now: number }) {
   for (const { primary } of students) summary[primary.status]++
   const diagnosis = data?.diagnosis
   const incidentCount = Object.values(diagnosis ?? {}).reduce((total, count) => total + count, 0)
+  const scoped = packId !== '' || sessionKey !== ''
+  const scopePackTitle = data?.sessions.find(person => person.progress?.pack_title)?.progress?.pack_title
+  const scopeLabel = packId ? scopePackTitle ?? 'Paket terpilih' : 'Sesi siswa terpilih'
   const searchTerm = search.trim().toLowerCase()
   // Keep roster order independent of the API's newest-heartbeat-first order.
   const visibleStudents = students.filter(({ primary: person }) =>
@@ -323,6 +349,17 @@ export function SoloActivityMonitor({ now }: { now: number }) {
       </span>
     </div>
 
+    {scoped && <div className="live-monitor-scope" role="status">
+      <Icon name="filter" />
+      <span>Fokus {scopeLabel}</span>
+      <button type="button" onClick={() => {
+        setPackId('')
+        setSessionKey('')
+        updateMonitorScope('', '')
+        setPage(1)
+      }}>Hapus fokus</button>
+    </div>}
+
     {data?.migration_pending && <p className="live-monitor-banner is-warning" role="alert">
       Tabel telemetri belum dibuat di server. Jalankan <code>php artisan migrate --force</code> agar kehadiran siswa tercatat.
     </p>}
@@ -360,8 +397,8 @@ export function SoloActivityMonitor({ now }: { now: number }) {
 
     {data && data.sessions.length === 0 && <section className="live-monitor-empty">
       <Icon name="game" />
-      <h2>Belum ada siswa yang membuka Arcade</h2>
-      <p>{filter === 'active' ? 'Minta siswa membuka game Arcade. Kehadiran dan error API mereka akan muncul di sini otomatis.' : 'Belum ada aktivitas pada rentang waktu ini.'}</p>
+      <h2>{scoped ? 'Belum ada aktivitas pada fokus ini' : 'Belum ada siswa yang membuka Arcade'}</h2>
+      <p>{scoped ? 'Coba pilih rentang waktu lain atau hapus fokus ini.' : filter === 'active' ? 'Minta siswa membuka game Arcade. Kehadiran dan error API mereka akan muncul di sini otomatis.' : 'Belum ada aktivitas pada rentang waktu ini.'}</p>
       <a className="ui-button ui-button-primary" href="/?game=arcade"><Icon name="game" />Buka Arcade</a>
     </section>}
 
@@ -369,7 +406,7 @@ export function SoloActivityMonitor({ now }: { now: number }) {
       <header className="live-monitor-session-header">
         <div className="live-monitor-session-heading">
           <Icon name="users" />
-          <h2 id="activity-monitor-heading">Aktivitas siswa</h2>
+          <h2 id="activity-monitor-heading">Aktivitas siswa{scoped ? ' · ' + scopeLabel : ''}</h2>
           <span>{accountCountLabel}</span>
         </div>
         <div className="live-monitor-session-filters">

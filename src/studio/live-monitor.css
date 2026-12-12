@@ -39,6 +39,10 @@
 .live-monitor-api.is-ok i { background: var(--monitor-green); }
 .live-monitor-api.is-bad { color: var(--monitor-red); border-color: #ff9a9a66; background: #3c1616aa; }
 .live-monitor-api.is-bad i { background: var(--monitor-red); animation: live-monitor-pulse 1.1s infinite; }
+.live-monitor-scope { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; margin: 8px 0 0; padding: 8px 10px; border: 1px solid #53e3ff55; border-radius: 10px; background: #0b334255; color: #d8ecff; font-size: .78rem; font-weight: 800; }
+.live-monitor-scope .ui-icon { width: 16px; height: 16px; color: var(--monitor-cyan); }
+.live-monitor-scope button { margin-left: auto; padding: 3px 7px; border: 1px solid #36527c; border-radius: 6px; background: #0b1c30; color: #a9c2dd; font: inherit; font-size: .72rem; font-weight: 800; cursor: pointer; }
+.live-monitor-scope button:hover { border-color: var(--monitor-cyan); color: #e6f7ff; }
 
 .live-monitor-summary { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 .live-monitor-stat {

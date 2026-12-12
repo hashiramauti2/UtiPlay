@@ -182,3 +182,45 @@ test('Solo Arcade groups browser sessions by account and keeps their connection 
   await expect(player).toHaveCount(0)
   await expect(rows.getByText('Terputus', { exact: true })).toBeVisible()
 })
+
+test('Solo Arcade opens a package-scoped monitor link and can clear its focus', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 720 })
+  await mockUi(page)
+  const sessions: ActivitySession[] = [
+    {
+      id: 'pack-a-session', name: 'Siswa Paket A', class_name: 'IX A', game: 'arcade', context: 'Sesi permainan', mode: 'run',
+      status: 'online', idle_ms: 1000, latency_ms: 80, online: true, visibility: 'visible', connection_type: 'wifi', effective_type: null,
+      rtt_ms: null, downlink_kbps: null, started_at: null, last_seen_at: null, ended_at: null, error_count: 0,
+      progress: { phase: 'playing', pack_id: 'pack-a', pack_title: 'Asesmen Paket A', flow: 'assessment', question_number: 3, question_total: 10, question_title: 'Soal A', question_type: 'multiple-choice', settled: 2 },
+    },
+    {
+      id: 'pack-b-session', name: 'Siswa Paket B', class_name: 'IX B', game: 'arcade', context: 'Sesi permainan', mode: 'run',
+      status: 'online', idle_ms: 1000, latency_ms: 80, online: true, visibility: 'visible', connection_type: 'wifi', effective_type: null,
+      rtt_ms: null, downlink_kbps: null, started_at: null, last_seen_at: null, ended_at: null, error_count: 0,
+      progress: { phase: 'playing', pack_id: 'pack-b', pack_title: 'Asesmen Paket B', flow: 'assessment', question_number: 5, question_total: 10, question_title: 'Soal B', question_type: 'multiple-choice', settled: 4 },
+    },
+  ]
+  const requestedPacks: Array<string | null> = []
+  await page.route(API + '/api/v1/utiplay/activity/monitor**', async route => {
+    const url = new URL(route.request().url())
+    const pack = url.searchParams.get('pack')
+    requestedPacks.push(pack)
+    const selected = pack ? sessions.filter(person => person.progress?.pack_id === pack) : sessions
+    await route.fulfill({ json: { data: {
+      filter: url.searchParams.get('filter') ?? 'active', scope: { pack_id: pack, session_key: null },
+      server_now: Date.now(), thresholds: { online_ms: 20_000, disconnected_ms: 60_000 },
+      sessions: selected, summary: { sessions: selected.length, online: selected.length, idle: 0, disconnected: 0, ended: 0 },
+      diagnosis: {}, games: [], events: [], health: { query_ms: 2 },
+    } } })
+  })
+
+  await page.goto('/?view=monitor&tab=activity&pack=pack-a')
+  await expect(page.getByRole('status').filter({ hasText: 'Fokus Asesmen Paket A' })).toBeVisible()
+  await expect(page.getByRole('rowheader', { name: /Siswa Paket A/ })).toBeVisible()
+  await expect(page.getByRole('rowheader', { name: /Siswa Paket B/ })).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Hapus fokus' }).click()
+  await expect(page.getByRole('rowheader', { name: /Siswa Paket B/ })).toBeVisible()
+  expect(requestedPacks).toContain('pack-a')
+  expect(requestedPacks.at(-1)).toBeNull()
+})

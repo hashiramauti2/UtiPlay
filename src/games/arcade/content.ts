@@ -15,6 +15,7 @@ export type ArcadeAssessmentConfig = {
   source?: 'manual' | 'bank'
   bank_draw?: ArcadeQuestion[]
   standalone_remedial?: boolean
+  telegram_monitor?: boolean
 }
 export type ArcadeFlow = { mode: 'sprint' | 'staged' | 'learn' | 'assessment'; seconds: number; bonusSeconds: number; bonusCapSeconds: number; shuffleQuestions?: boolean }
 export const FLOW_LABELS = { sprint: 'Sprint', staged: 'Per Babak', learn: 'Belajar', assessment: 'Asesmen' }
@@ -29,7 +30,7 @@ export const ASSESSMENT_STATUS_LABELS: Record<string, string> = {
   not_eligible: 'Tidak terdaftar',
 }
 export const DEFAULT_ARCADE_FLOW: ArcadeFlow = { mode: 'sprint', seconds: 180, bonusSeconds: 10, bonusCapSeconds: 60 }
-export const DEFAULT_ARCADE_ASSESSMENT: ArcadeAssessmentConfig = { passing_score: 75, review: 'after_all_windows_close', classrooms: [], students: [] }
+export const DEFAULT_ARCADE_ASSESSMENT: ArcadeAssessmentConfig = { passing_score: 75, review: 'after_all_windows_close', classrooms: [], students: [], telegram_monitor: false }
 export const ASSESSMENT_QUESTION_TYPES = ['multiple-choice', 'true-false'] as const
 export type WordSearchQuestion = BaseQuestion & { type: 'word-search'; difficulty: Difficulty; words: string[] }
 export type Pair = { id: string; left: string; right: string }
@@ -132,7 +133,7 @@ export function validateArcadePack(value: unknown, allowEmpty = false, { preview
       })
     }
     if (!preview && a.standalone_remedial === true && !students?.length) throw new Error('Pilih siswa yang akan mengikuti Remedial.')
-    assessment = { passing_score: Number(a.passing_score), review: a.review as ArcadeAssessmentReview, classrooms, ...(students ? { students } : {}), ...(a.standalone_remedial === true ? { standalone_remedial: true } : {}), ...(a.source === 'bank' ? { source: 'bank' as const } : {}), ...(Array.isArray(a.bank_draw) ? { bank_draw: a.bank_draw as ArcadeQuestion[] } : {}) }
+    assessment = { passing_score: Number(a.passing_score), review: a.review as ArcadeAssessmentReview, classrooms, ...(students ? { students } : {}), ...(a.standalone_remedial === true ? { standalone_remedial: true } : {}), ...(a.telegram_monitor === true ? { telegram_monitor: true } : {}), ...(a.source === 'bank' ? { source: 'bank' as const } : {}), ...(Array.isArray(a.bank_draw) ? { bank_draw: a.bank_draw as ArcadeQuestion[] } : {}) }
   }
   const ids = new Set<string>()
   const questions = value.questions.map((q: unknown, index: number): ArcadeQuestion => {
