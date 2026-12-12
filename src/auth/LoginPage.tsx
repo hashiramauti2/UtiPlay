@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { PlayApiError, parseUtiverseSubjectHint, playApi, playLoginUrl, safeLoginReturnTo, schoolLoginUrl, utiClassLoginUrl, utiverseLoginUrl, type PlaySession } from '../services/play-api'
 import { Brand } from '../ui/Brand'
+import { ArcadeLoading } from '../ui/ArcadeLoading'
 import { Icon } from '../ui/Icon'
 import { authorizedReturnTo, canAccessStudentAssessments } from './studio-access'
 import './auth.css'
@@ -100,13 +101,7 @@ export function LoginPage({ preview = false, schoolEntry = false }: { preview?: 
   const continueWithSession = session?.status === 'active' && !expectedSubject && (!school || canAccessStudentAssessments(session))
 
   if (loading) {
-    return (
-      <main className="auth-loading" role="status">
-        <img src="/assets/landing/arcade-loading-mascot.webp" alt="" width="72" height="72" />
-        <p>Membuka halaman Utiverse…</p>
-        <progress aria-label="Membuka halaman Utiverse" />
-      </main>
-    )
+    return <ArcadeLoading active message="Membuka halaman Utiverse…" title="Menghubungkan akun" provider="utiverse" />
   }
 
   return (

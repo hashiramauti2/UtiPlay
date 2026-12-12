@@ -7,9 +7,10 @@ type Props = {
   active: boolean
   message: string
   title?: string
+  provider?: 'utiverse'
 }
 
-export function ArcadeLoading({ active, message, title = 'Sebentar, ya…' }: Props) {
+export function ArcadeLoading({ active, message, title = 'Sebentar, ya…', provider }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   const messageId = useId()
@@ -38,6 +39,11 @@ export function ArcadeLoading({ active, message, title = 'Sebentar, ya…' }: Pr
       </div>
 
       <div className="arcade-loading-copy">
+        {provider === 'utiverse' && <div className="arcade-loading-connection" aria-label="UtiPlay terhubung ke Utiverse">
+          <span><img src="/assets/brand/utiplay-mark.png" alt="UtiPlay" width="42" height="42" /><strong>UtiPlay</strong></span>
+          <i aria-hidden="true" />
+          <span><img src="/assets/brand/utiverse-icon.png" alt="Utiverse" width="42" height="42" /><strong>Utiverse</strong></span>
+        </div>}
         <h2 id={titleId}>{title}</h2>
         <p id={messageId} className="arcade-loading-message" role="status" aria-live="polite">{message}</p>
         <div className="arcade-loading-energy" aria-hidden="true">
