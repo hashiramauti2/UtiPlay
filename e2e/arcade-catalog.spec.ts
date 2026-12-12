@@ -460,6 +460,7 @@ test('teacher switches preset, uploads, saves and reopens a cover', async ({ pag
   expect(Buffer.from(compressed.split(',')[1], 'base64').length).toBeLessThanOrEqual(200 * 1024)
   await page.locator('.am-cover-editor').scrollIntoViewIfNeeded()
   await expect(preview).toHaveAttribute('data-cover-loaded', 'true')
+  await expect(page.locator('.am-cover-preview .am-cover-sprite')).toBeHidden()
   const size = await preview.evaluate((img: HTMLImageElement) => ({ width: img.naturalWidth, height: img.naturalHeight }))
   expect(size.width).toBeLessThanOrEqual(1600)
   expect(size.width / size.height).toBeCloseTo(16 / 9, 2)

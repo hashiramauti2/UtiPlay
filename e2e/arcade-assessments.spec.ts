@@ -309,7 +309,7 @@ test('Teacher Asesmen Saya shows Uji Coba and asks for a NISN before starting', 
     is_owner_preview: true,
     is_ranked: false,
   }
-  const teacherSummary = { ...summary, my_access: teacherAccess }
+  const teacherSummary = { ...summary, cover: { preset: 'cards', image: '/assets/arcade/lobby-hero.webp' }, my_access: teacherAccess }
   let posted: Record<string, unknown> | null = null
   await page.route(API + '/api/v1/utiplay/arcade/**', async (route) => {
     const path = new URL(route.request().url()).pathname
@@ -329,6 +329,8 @@ test('Teacher Asesmen Saya shows Uji Coba and asks for a NISN before starting', 
   await page.goto('/?game=arcade&view=assessments')
   const card = page.locator('.am-assess-card')
   await expect(card).toHaveCount(1)
+  await expect(card.locator('img[data-cover-loaded]')).toHaveCount(1)
+  await expect(card.locator('.am-cover-sprite')).toBeHidden()
   await card.getByRole('button', { name: 'Uji Coba', exact: true }).click()
 
   const dialog = page.getByRole('dialog', { name: 'Uji Coba Asesmen', exact: true })
