@@ -7,6 +7,19 @@ import { StudioArchiveActions } from './StudioArchiveActions'
 import { ArcadeLibraryCard } from './ArcadeLibraryCard'
 import { ArcadePackAccessDialog } from './ArcadePackAccessDialog'
 
+type PackKind = 'all' | 'arcade' | 'assessment' | 'remedial'
+
+function packKind(pack: ArcadeCloudSummary): Exclude<PackKind, 'all'> {
+  if (pack.flow?.mode !== 'assessment') return 'arcade'
+  return pack.assessment?.standalone_remedial === true ? 'remedial' : 'assessment'
+}
+
+const PACK_KIND_LABELS: Record<Exclude<PackKind, 'all'>, string> = {
+  arcade: 'Arcade',
+  assessment: 'Asesmen',
+  remedial: 'Remedial',
+}
+
 export function ArcadeCloudList({ onOpen }: { onOpen: (id: string) => void }) {
   const [packs, setPacks] = useState<ArcadeCloudSummary[]>([])
   const [error, setError] = useState('')
@@ -14,12 +27,12 @@ export function ArcadeCloudList({ onOpen }: { onOpen: (id: string) => void }) {
   const [attempt, setAttempt] = useState(0)
   const [operation, setOperation] = useState<'confirm' | 'archive' | null>(null)
   const [selected, setSelected] = useState<Set<string>>(new Set())
-  const [search, setSearch] = useState(''), [status, setStatus] = useState('active'), [notice, setNotice] = useState('')
+  const [search, setSearch] = useState(''), [status, setStatus] = useState('active'), [kind, setKind] = useState<PackKind>('all'), [notice, setNotice] = useState('')
   const [accessPack, setAccessPack] = useState<ArcadeCloudSummary | null>(null)
   const [lockingId, setLockingId] = useState<string | null>(null)
   const selectAll = useRef<HTMLInputElement>(null)
   const busy = operation !== null || lockingId !== null
-  const filtered = packs.filter(pack => (status === 'all' || (status === 'active' ? pack.status !== 'archived' : status === 'locked' ? pack.status === 'published' && !!pack.is_locked : pack.status === status)) && `${pack.title} ${pack.subject}`.toLocaleLowerCase('id').includes(search.trim().toLocaleLowerCase('id')))
+  const filtered = packs.filter(pack => (kind === 'all' || packKind(pack) === kind) && (status === 'all' || (status === 'active' ? pack.status !== 'archived' : status === 'locked' ? pack.status === 'published' && !!pack.is_locked : pack.status === status)) && `${pack.title} ${pack.subject}`.toLocaleLowerCase('id').includes(search.trim().toLocaleLowerCase('id')))
   const selectable = filtered.filter(pack => pack.status !== 'archived')
   const selectedCount = selectable.filter(pack => selected.has(pack.id)).length
   const { confirm } = useUi()
@@ -65,6 +78,7 @@ export function ArcadeCloudList({ onOpen }: { onOpen: (id: string) => void }) {
     <div className="al-library-filters">
       <label><span className="studio-sr-only">Cari nama paket atau mata pelajaran</span><input type="search" value={search} disabled={busy || !loaded} onChange={event => { setSearch(event.target.value); setSelected(new Set()) }} placeholder="Cari paket atau pelajaran…" /></label>
       <label><span id="al-status-label" className="studio-sr-only">Status paket</span><select aria-labelledby="al-status-label" value={status} disabled={busy || !loaded} onChange={event => { setStatus(event.target.value); setSelected(new Set()) }}><option value="active">Belum diarsipkan</option><option value="all">Semua paket</option><option value="published">Terbit</option><option value="locked">Dikunci</option><option value="draft">Draf</option><option value="archived">Arsip</option></select></label>
+      <label><span id="al-kind-label" className="studio-sr-only">Jenis paket</span><select aria-labelledby="al-kind-label" value={kind} disabled={busy || !loaded} onChange={event => { setKind(event.target.value as PackKind); setSelected(new Set()) }}><option value="all">Semua jenis</option><option value="arcade">Arcade biasa</option><option value="assessment">Asesmen</option><option value="remedial">Remedial mandiri</option></select></label>
       <button type="button" className="studio-button al-reload" aria-label="Muat ulang paket akun" title="Muat ulang paket akun" disabled={busy || !loaded} onClick={reload}><Icon name="refresh" /></button>
     </div>
     {!loaded && <p role="status">Memuat paket akun…</p>}{error && <p className="studio-error" role="alert">{error}</p>}
@@ -74,13 +88,13 @@ export function ArcadeCloudList({ onOpen }: { onOpen: (id: string) => void }) {
     <ul className="al-card-grid" aria-label="Daftar paket akun">{filtered.map(pack => {
       if (pack.status === 'archived') return <ArcadeLibraryCard key={pack.id}
         id={pack.id} title={pack.title} count={pack.questions_count} subject={pack.subject} cover={pack.cover}
-        status="archived" badge="Arsip" editLabel="Edit paket akun" disabled={busy || !loaded}
+        status="archived" badge={`${PACK_KIND_LABELS[packKind(pack)]} · Arsip`} editLabel="Edit paket akun" disabled={busy || !loaded}
         menu={<>
           {pack.published_version !== null && <a href={arcadeReportPath(pack.id)}>Laporan &amp; riwayat siswa</a>}
           <StudioArchiveActions title={pack.title} archived deleteMessage="beserta soal, riwayat putaran, dan hasil siswa akan dihapus permanen."
             onArchive={() => arcadeApi.restore(pack.id)} onDelete={() => arcadeApi.deletePack(pack.id)} onChanged={reload} />
         </>} />
-      const baseBadge = pack.status === 'published' ? 'Terbit · v' + pack.published_version : 'Draf akun'
+      const baseBadge = PACK_KIND_LABELS[packKind(pack)] + ' · ' + (pack.status === 'published' ? 'Terbit · v' + pack.published_version : 'Draf akun')
       const limitLabel = pack.attempt_limit != null ? ` · Maks ${pack.attempt_limit}×` : ''
       const scheduleLabel = pack.schedule_status === 'scheduled' ? ' · Terjadwal' : pack.schedule_status === 'closed' ? ' · Tutup' : pack.schedule_status === 'open' ? ' · Jadwal aktif' : ''
       const lockLabel = pack.is_locked ? ' · Dikunci' : pack.visibility === 'private' ? ' · Pribadi' : ''
@@ -100,7 +114,7 @@ export function ArcadeCloudList({ onOpen }: { onOpen: (id: string) => void }) {
       const coverAction = pack.status === 'published' && <ArcadeShareButton pack={pack} className="al-card-quick-action al-card-share" disabled={busy || !loaded} />
       return <ArcadeLibraryCard key={pack.id} id={pack.id} title={pack.title} count={pack.questions_count} subject={pack.subject} cover={pack.cover} status={pack.status} locked={!!pack.is_locked} badge={baseBadge + limitLabel + scheduleLabel + lockLabel} editLabel="Edit paket akun" selected={selected.has(pack.id)} disabled={busy || !loaded} onOpen={() => onOpen('cloud:' + pack.id)} coverAction={coverAction} quickAction={quickAction} selection={<label><input type="checkbox" aria-label={'Pilih paket ' + pack.title} checked={selected.has(pack.id)} disabled={busy || !loaded} onChange={event => setSelected(current => { const next = new Set(current); if (event.target.checked) next.add(pack.id); else next.delete(pack.id); return next })} /></label>} menu={<>{pack.status === 'published' && <button type="button" disabled={busy} onClick={() => { void toggleLock(pack) }}>{pack.is_locked ? 'Buka akses tantangan' : 'Kunci akses tantangan'}</button>}{pack.published_version !== null && <a href={arcadeReportPath(pack.id)}>Laporan &amp; riwayat siswa</a>}<button type="button" disabled={busy} onClick={() => setAccessPack(pack)}>Jadwal, kuota &amp; umum</button>{pack.status === 'published' && <a href={arcadeChallengePath(pack.id, pack.short_code)}>Buka tantangan &amp; peringkat</a>}<button type="button" disabled={busy} onClick={() => { void archive([pack]) }}>Arsipkan</button></>} />
     })}</ul>
-    {loaded && packs.length > 0 && filtered.length === 0 && <p className="studio-notice">Tidak ada paket yang cocok. Coba nama atau status lain.</p>}
+    {loaded && packs.length > 0 && filtered.length === 0 && <p className="studio-notice">Tidak ada paket yang cocok. Coba nama, status, atau jenis paket lain.</p>}
     <ArcadePackAccessDialog
       pack={accessPack}
       onClose={() => setAccessPack(null)}

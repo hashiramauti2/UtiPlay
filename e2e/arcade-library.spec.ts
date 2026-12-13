@@ -6,7 +6,11 @@ import { closeArcadeAccess, openArcadeAccess } from './fixtures/arcade-editor'
 
 const API = process.env.E2E_PLAY_API_BASE_URL || 'http://127.0.0.1:8010'
 function fixtures(): ArcadeCloudSummary[] {
-  return Array.from({ length: 12 }, (_, index) => ({ ...SAMPLE_ARCADE_PACK, id: 'library-' + index, title: `COC Sumpah Pemuda · Sesi ${index + 1}: ${index % 2 ? 'Pengetahuan umum' : 'Dasar'}`, subject: index % 2 ? 'IPA' : 'Umum', status: index === 11 ? 'archived' : index === 10 ? 'draft' : 'published', published_version: index === 10 ? null : 1, questions_count: 20, visibility: 'unlisted', cover: { preset: (['controller', 'camera', 'calculator', 'cards'] as const)[index % 4] } }))
+  const packs: ArcadeCloudSummary[] = Array.from({ length: 12 }, (_, index) => ({ ...SAMPLE_ARCADE_PACK, id: 'library-' + index, title: `COC Sumpah Pemuda · Sesi ${index + 1}: ${index % 2 ? 'Pengetahuan umum' : 'Dasar'}`, subject: index % 2 ? 'IPA' : 'Umum', status: index === 11 ? 'archived' : index === 10 ? 'draft' : 'published', published_version: index === 10 ? null : 1, questions_count: 20, visibility: 'unlisted', cover: { preset: (['controller', 'camera', 'calculator', 'cards'] as const)[index % 4] } }))
+  const assessment = { passing_score: 75, review: 'after_all_windows_close' as const, classrooms: [{ id: 'class-9a', name: 'IX A' }] }
+  packs[3] = { ...packs[3], flow: { mode: 'assessment', seconds: 600, bonusSeconds: 0, bonusCapSeconds: 0 }, assessment }
+  packs[4] = { ...packs[4], flow: { mode: 'assessment', seconds: 600, bonusSeconds: 0, bonusCapSeconds: 0 }, assessment: { ...assessment, standalone_remedial: true } }
+  return packs
 }
 async function library(page: Page, options: { delayed?: Promise<void>; fail?: () => boolean } = {}) {
   await mockUi(page)
@@ -58,6 +62,29 @@ for (const [width, height, columns] of [[1366, 768, 5], [1920, 1080, 7], [390, 8
     expect(bounds.width / (width - 190)).toBeGreaterThan(.9)
   }
   await page.screenshot({ path: test.info().outputPath(`arcade-cards-${width}.png`), fullPage: true })
+})
+
+test('filters assessment and remedial packs apart from regular arcade packs', async ({ page }) => {
+  await library(page)
+  const grid = page.getByRole('list', { name: 'Daftar paket akun', exact: true })
+  const kind = page.getByLabel('Jenis paket', { exact: true })
+
+  await expect(grid.locator('.al-card')).toHaveCount(11)
+
+  await kind.selectOption('assessment')
+  await expect(grid.locator('.al-card')).toHaveCount(1)
+  await expect(grid.locator('.al-card-badge')).toContainText('Asesmen · Terbit')
+
+  await kind.selectOption('remedial')
+  await expect(grid.locator('.al-card')).toHaveCount(1)
+  await expect(grid.locator('.al-card-badge')).toContainText('Remedial · Terbit')
+
+  await kind.selectOption('arcade')
+  await expect(grid.locator('.al-card')).toHaveCount(9)
+  await expect(grid.locator('.al-card-badge').first()).toContainText('Arcade ·')
+
+  await kind.selectOption('all')
+  await expect(grid.locator('.al-card')).toHaveCount(11)
 })
 
 test('a teacher can copy the published pack link from its Studio card', async ({ page }) => {
@@ -119,7 +146,7 @@ test('select all follows the visible search, shows partial selection and clears 
   await page.getByLabel('Status paket', { exact: true }).selectOption('all')
   await expect(page.getByRole('button', { name: 'Arsipkan yang dipilih', exact: true })).toBeDisabled()
   await selectAll.check()
-  await expect(page.getByRole('checkbox', { name: 'Pilih paket ' + packs[11].title, exact: true })).toBeDisabled()
+  await expect(page.getByRole('checkbox', { name: 'Pilih paket ' + packs[11].title, exact: true })).toHaveCount(0)
   expect(batches).toHaveLength(0)
 })
 
