@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
+  ASSESSMENT_REVIEW_LABELS,
+  ASSESSMENT_REVIEW_OPTIONS,
+  normalizeAssessmentReview,
   type ArcadeAssessmentClassroom,
   type ArcadeAssessmentConfig,
   type ArcadeAssessmentStudent,
@@ -214,7 +217,24 @@ export function ArcadeAssessmentFields({ assessment, onChange, disabled = false,
           <p className="studio-help">{standalone ? 'Maksimal 3 kesempatan. Nilai remedial diambil dari percobaan sah terakhir.' : 'Nilai akhir 0–100 adalah rata-rata semua percobaan sah.'}</p>
         </div>
         <div className="studio-field">
-          <p className="studio-help">Pembahasan dibuka setelah jadwal utama dan seluruh susulan ditutup.</p>
+          <label htmlFor="arcade-assessment-review">Pembahasan</label>
+          <select
+            id="arcade-assessment-review"
+            disabled={disabled}
+            value={normalizeAssessmentReview(assessment.review)}
+            onChange={(event) => update({ review: event.target.value as ArcadeAssessmentConfig['review'] })}
+          >
+            {ASSESSMENT_REVIEW_OPTIONS.map((value) => (
+              <option key={value} value={value}>{ASSESSMENT_REVIEW_LABELS[value]}</option>
+            ))}
+          </select>
+          <p className="studio-help">
+            {normalizeAssessmentReview(assessment.review) === 'after_attempts_exhausted'
+              ? 'Tiap siswa melihat pembahasan begitu jatah percobaannya habis. Siswa yang belum habis tetap terkunci.'
+              : normalizeAssessmentReview(assessment.review) === 'after_all_participants_exhausted'
+                ? 'Pembahasan terbuka setelah semua peserta menghabiskan jatahnya, atau saat jadwal tutup—mana yang lebih dulu.'
+                : 'Pembahasan dibuka setelah jadwal utama dan seluruh susulan ditutup.'}
+          </p>
         </div>
       </div>
 

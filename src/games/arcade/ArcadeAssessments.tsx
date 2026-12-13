@@ -27,6 +27,18 @@ function statusClass(status: string): string {
   return 'is-idle'
 }
 
+function reviewCardNote(policy: ArcadeAssessmentAccess['review_policy']): string {
+  if (policy === 'after_attempts_exhausted') return 'Pembahasan dibuka setelah jatah percobaanmu habis'
+  if (policy === 'after_all_participants_exhausted') return 'Pembahasan dibuka setelah semua peserta habis jatah'
+  return 'Pembahasan dibuka setelah jadwal tutup'
+}
+
+function reviewPolicyNote(policy: ArcadeAssessmentAccess['review_policy']): string {
+  if (policy === 'after_attempts_exhausted') return 'Pembahasan dan kunci jawaban dibuka untukmu setelah jatah percobaanmu habis, tanpa menunggu jadwal tutup.'
+  if (policy === 'after_all_participants_exhausted') return 'Pembahasan dan kunci jawaban dibuka setelah semua peserta menghabiskan jatah percobaannya atau jadwal tutup, mana yang lebih dulu.'
+  return 'Pembahasan dan kunci jawaban dibuka setelah seluruh jadwal asesmen dan susulan ditutup.'
+}
+
 function accessSummary(access: ArcadeAssessmentAccess): string {
   if (access.used_attempts === 0 && access.status === 'not_started') return 'Belum ada percobaan'
   return `${access.used_attempts}${access.max_attempts != null ? `/${access.max_attempts}` : ''} percobaan`
@@ -292,8 +304,8 @@ export function ArcadeAssessments({ onBack, onHistory, onOpenRun }: { onBack: ()
                     Remedial {access.remedial.used ? `selesai${access.remedial.score != null ? ` · nilai ${access.remedial.score}` : ''}` : access.remedial.open ? 'tersedia' : 'belum dibuka'}
                   </p>
                 )}
-                {access.review_policy === 'after_all_windows_close' && !access.review_available && (
-                  <p className="am-card-access-note">Pembahasan dibuka setelah jadwal tutup</p>
+                {!access.review_available && (
+                  <p className="am-card-access-note">{reviewCardNote(access.review_policy)}</p>
                 )}
                 {access.attempts.length > 0 && (
                   <ol className="am-assess-attempts" aria-label={`Percobaan ${pack.title}`}>
@@ -407,9 +419,7 @@ function ArcadeAssessmentInfo({ pack, onOpenReview }: { pack: ArcadeAssessmentSu
     </div>
     <p>{access.standalone_remedial ? 'Nilai remedial diambil dari percobaan sah terakhir. Kamu boleh berhenti kalau sudah tuntas.' : 'Nilai akhir adalah rata-rata dari semua percobaan sah yang dikerjakan. Waktu aktif hanya menentukan posisi di Papan Rekor.'}</p>
     <p>
-      {access.review_policy === 'after_all_windows_close'
-        ? 'Pembahasan dan kunci jawaban dibuka setelah seluruh jadwal asesmen dan susulan ditutup.'
-        : 'Pembahasan dibuka setelah setiap percobaan selesai.'}
+      {reviewPolicyNote(access.review_policy)}
     </p>
     {schedule && (
       <p>

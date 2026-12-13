@@ -6,7 +6,7 @@ import { isRuntimeImagePath, isStoredImagePath } from './image-source'
 type BaseQuestion = { id: string; title: string; seconds: number; stageStart?: boolean; stageSeconds?: number; explanation?: string }
 export type ArcadeAssessmentClassroom = { id: string; name: string; year_name?: string | null }
 export type ArcadeAssessmentStudent = { id: string; name: string; class_external_id: string; class_name: string; external_exam_score?: number }
-export type ArcadeAssessmentReview = 'after_attempt' | 'after_all_windows_close'
+export type ArcadeAssessmentReview = 'after_attempt' | 'after_all_windows_close' | 'after_attempts_exhausted' | 'after_all_participants_exhausted'
 export type ArcadeAssessmentConfig = {
   passing_score: number
   review: ArcadeAssessmentReview
@@ -19,7 +19,20 @@ export type ArcadeAssessmentConfig = {
 }
 export type ArcadeFlow = { mode: 'sprint' | 'staged' | 'learn' | 'assessment'; seconds: number; bonusSeconds: number; bonusCapSeconds: number; shuffleQuestions?: boolean }
 export const FLOW_LABELS = { sprint: 'Sprint', staged: 'Per Babak', learn: 'Belajar', assessment: 'Asesmen' }
-export const ASSESSMENT_REVIEW_LABELS: Record<ArcadeAssessmentReview, string> = { after_attempt: 'Setelah setiap percobaan', after_all_windows_close: 'Setelah semua jendela asesmen ditutup' }
+export const ASSESSMENT_REVIEW_LABELS: Record<ArcadeAssessmentReview, string> = {
+  after_attempt: 'Setelah setiap percobaan',
+  after_all_windows_close: 'Setelah jadwal utama & semua susulan ditutup',
+  after_attempts_exhausted: 'Setelah jatah percobaan siswa habis',
+  after_all_participants_exhausted: 'Setelah semua peserta habis jatah',
+}
+export const ASSESSMENT_REVIEW_OPTIONS: ArcadeAssessmentReview[] = [
+  'after_all_windows_close',
+  'after_attempts_exhausted',
+  'after_all_participants_exhausted',
+]
+export function normalizeAssessmentReview(review: ArcadeAssessmentReview | undefined): ArcadeAssessmentReview {
+  return review && review !== 'after_attempt' ? review : 'after_all_windows_close'
+}
 export const ASSESSMENT_STATUS_LABELS: Record<string, string> = {
   not_started: 'Belum mengerjakan',
   in_progress: 'Berjalan',
@@ -117,7 +130,7 @@ export function validateArcadePack(value: unknown, allowEmpty = false, { preview
     const a = value.assessment
     if (!record(a)) throw new Error('Lengkapi pengaturan Asesmen: nilai ketuntasan, pembahasan, dan kelas peserta.')
     if (!Number.isInteger(a.passing_score) || Number(a.passing_score) < 0 || Number(a.passing_score) > 100) throw new Error('Nilai ketuntasan Asesmen harus 0–100.')
-    if (!['after_attempt', 'after_all_windows_close'].includes(String(a.review))) throw new Error('Pilih kapan pembahasan Asesmen dibuka.')
+    if (!Object.hasOwn(ASSESSMENT_REVIEW_LABELS, String(a.review))) throw new Error('Pilih kapan pembahasan Asesmen dibuka.')
     if (!Array.isArray(a.classrooms) || a.classrooms.length < 1 || a.classrooms.length > 50) throw new Error('Pilih minimal satu kelas peserta Asesmen.')
     const classrooms = a.classrooms.map((row: unknown, index: number): ArcadeAssessmentClassroom => {
       if (!record(row) || !text(row.id, 100) || !text(row.name, 80)) throw new Error(`Kelas peserta ${index + 1} tidak valid.`)
@@ -133,7 +146,7 @@ export function validateArcadePack(value: unknown, allowEmpty = false, { preview
       })
     }
     if (!preview && a.standalone_remedial === true && !students?.length) throw new Error('Pilih siswa yang akan mengikuti Remedial.')
-    assessment = { passing_score: Number(a.passing_score), review: a.review as ArcadeAssessmentReview, classrooms, ...(students ? { students } : {}), ...(a.standalone_remedial === true ? { standalone_remedial: true } : {}), ...(a.telegram_monitor === true ? { telegram_monitor: true } : {}), ...(a.source === 'bank' ? { source: 'bank' as const } : {}), ...(Array.isArray(a.bank_draw) ? { bank_draw: a.bank_draw as ArcadeQuestion[] } : {}) }
+    assessment = { passing_score: Number(a.passing_score), review: normalizeAssessmentReview(a.review as ArcadeAssessmentReview), classrooms, ...(students ? { students } : {}), ...(a.standalone_remedial === true ? { standalone_remedial: true } : {}), ...(a.telegram_monitor === true ? { telegram_monitor: true } : {}), ...(a.source === 'bank' ? { source: 'bank' as const } : {}), ...(Array.isArray(a.bank_draw) ? { bank_draw: a.bank_draw as ArcadeQuestion[] } : {}) }
   }
   const ids = new Set<string>()
   const questions = value.questions.map((q: unknown, index: number): ArcadeQuestion => {

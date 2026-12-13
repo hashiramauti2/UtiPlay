@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { GameDialog } from '../shared/GameDialog'
 import { Icon } from '../../ui/Icon'
+import type { ArcadeAssessmentReview } from './content'
 import './arcade-assessment-ready.css'
 
 type ReadyAttempt = { correct_count: number; questions_total: number; score: number }
 type ReadyAssessment = {
   passing_score: number
+  review_policy?: ArcadeAssessmentReview
   attempts: ReadyAttempt[]
   average: number | null
   used_attempts: number
@@ -32,6 +34,12 @@ function averageExample(snapshot: ArcadeAssessmentReadyInfo): string | null {
   if (totalQuestions === 0) return null
   const next = Math.round((100 * (totalCorrect + totalQuestions) / (totalQuestions * 2)) * 10) / 10
   return `Kalau percobaan ini mendapat 100, rata-ratamu menjadi ${next.toLocaleString('id-ID')}.`
+}
+
+function reviewNote(policy: ArcadeAssessmentReview | undefined): string {
+  if (policy === 'after_attempts_exhausted') return 'Pembahasan dibuka setelah jatah percobaanmu habis.'
+  if (policy === 'after_all_participants_exhausted') return 'Pembahasan dibuka setelah semua peserta menghabiskan jatah percobaannya.'
+  return 'Pembahasan dibuka setelah jadwal utama dan seluruh susulan ditutup.'
 }
 
 type RequiredFullscreen = { active: boolean; pending: boolean; error: string; enter: () => Promise<boolean> }
@@ -87,9 +95,10 @@ export function ArcadeAssessmentReady({ snapshot, busy, onStart, onCancel, previ
             <p>Jawab dengan sungguh-sungguh sejak percobaan pertama. <strong>Nilai akhir adalah rata-rata dari semua percobaan yang kamu kerjakan.</strong></p>
             {access && access.attempts.length > 0 ? <p>Nilai sah sebelumnya: {access.attempts.map((attempt) => attempt.score.toLocaleString('id-ID')).join(', ')} · rata-rata sementara <strong>{access.average?.toLocaleString('id-ID') ?? '—'}</strong>.</p> : <p>Contoh: nilai 40, lalu 100 dan 100 menghasilkan nilai akhir 80.</p>}
             {example && <p>{example}</p>}
-            <p>Target ketuntasanmu <strong>{access?.passing_score ?? '—'}</strong>. Pembahasan dibuka setelah jadwal utama dan seluruh susulan ditutup.</p>
+            <p>Target ketuntasanmu <strong>{access?.passing_score ?? '—'}</strong>.</p>
           </>
         )}
+        <p>{reviewNote(access?.review_policy)}</p>
         <p className="am-assessment-note"><Icon name="clock" />{!standalone && 'Waktu hanya menentukan posisi di Papan Rekor. '}Bonus waktu, petunjuk, dan power-up tidak aktif.</p>
         {!preview && <p className="am-assessment-note"><Icon name="fullscreen" />{fullscreen
           ? 'Soal dibuka dalam layar penuh. Jika keluar, aktifkan kembali untuk melanjutkan. Timer tetap berjalan selama pengerjaan.'

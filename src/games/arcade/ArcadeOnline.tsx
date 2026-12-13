@@ -498,7 +498,7 @@ export function ArcadeOnline({ runId, launch, onLobby, onCoverBack, onStart, onS
         {isAssessment && assessment && (
           <p className="am-stage-caption am-access-finish-note">
             {assessment.remedial?.assigned && <>Remedial {assessment.remedial.used ? 'sudah dikerjakan' : assessment.remedial.open ? 'tersedia' : 'belum dibuka'} · </>}
-            Target ketuntasan {assessment.passing_score} · pembahasan mengikuti jadwal rilis bersama
+            Target ketuntasan {assessment.passing_score} · {assessment.review_policy === 'after_attempts_exhausted' ? 'pembahasan dibuka setelah jatah percobaanmu habis' : assessment.review_policy === 'after_all_participants_exhausted' ? 'pembahasan dibuka setelah semua peserta habis jatah' : 'pembahasan mengikuti jadwal rilis bersama'}
             {assessment.remaining_attempts != null ? ` · sisa ${assessment.remaining_attempts} kesempatan` : ''}
           </p>
         )}

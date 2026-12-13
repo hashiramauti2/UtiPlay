@@ -15,11 +15,11 @@ Guru dapat memberi asesmen berbentuk permainan kepada beberapa kelas sekaligus. 
 | Kuota | Maksimal percobaan dapat diatur. Setelan pilot yang diusulkan **3 kesempatan** dan **30 soal**. Jumlah kesempatan boleh 5 atau sesuai kebutuhan guru. |
 | Nilai | Skala **0–100** per percobaan. Nilai akhir adalah rata-rata semua percobaan sah yang dikerjakan. |
 | Kompetisi | Satu **Papan Rekor** untuk kelas peserta. Rekor terbaik tiap siswa menentukan urutan. Jika nilai rekor sama, waktu aktif tercepat unggul. Waktu hanya memengaruhi rekor. |
-| Pembahasan | Dibuka setelah jadwal utama dan seluruh susulan ditutup. |
+| Pembahasan | Guru memilih: setelah jadwal utama dan seluruh susulan ditutup (default), setelah jatah percobaan tiap siswa habis, atau setelah semua peserta habis jatah. |
 | Ketuntasan | Guru menetapkan **Nilai Ketuntasan**. Jika nilai akhir di bawah batas, guru dapat membuka satu kesempatan remedial dengan hasil terpisah. |
 | Kendala teknis | Lanjutkan sesi yang sama jika masih berjalan. Guru dapat membatalkan percobaan terdampak, mengembalikan satu kuota, dan mencatat alasan. |
 
-**Prioritas setelah pilot.** Tunda Easy/Medium/Hard sebagai pilihan tambahan, jadwal berbeda per kelas, soal setara yang berganti tiap kesempatan, komposisi 50% soal lama dan 50% soal baru, login siswa lewat Utiverse, dan pemulihan massal. Jika pengaturan pembahasan diperluas, Easy berarti setiap selesai percobaan, Medium berarti setelah percobaan sah sebelum kesempatan terakhir, dan Hard berarti setelah kesempatan terakhir siswa. Pada 5 kesempatan Medium membuka jawaban setelah percobaan ke-4. Hard per siswa berbeda dari pilihan versi pertama yang menunggu jadwal seluruh peserta dan susulan ditutup.
+**Prioritas setelah pilot.** Tunda Easy/Medium/Hard sebagai pilihan tambahan, jadwal berbeda per kelas, soal setara yang berganti tiap kesempatan, komposisi 50% soal lama dan 50% soal baru, login siswa lewat Utiverse, dan pemulihan massal. Kebijakan pembahasan versi pertama memakai tiga pilihan: setelah jadwal tutup (default), setelah jatah percobaan siswa habis, dan setelah semua peserta habis jatah. Opsi "setelah setiap percobaan" tidak diekspos karena membuka kunci terlalu dini; data lama yang memakainya dinormalkan ke kebijakan jadwal tutup. Hard per siswa adalah opsi jatah habis; kebijakan semua peserta menunggu peserta terakhir atau jadwal tutup.
 
 ## 2. Alur guru
 
@@ -203,9 +203,21 @@ Baca PRD ini bersama [PRD Arcade](PRD-UTIPLAY-ARCADE.md), [PRD Bank Soal dan aks
 
 ### Perbaikan umpan balik siswa pada 11 Desember 2026
 
-Layar Asesmen mengonfirmasi setiap jawaban dengan pesan yang sama. Nilai dan jumlah benar tersedia setelah percobaan berakhir. Jadwal tutup terakhir mengatur rilis pembahasan untuk paket lama dan baru. Paket perlu memiliki jadwal tutup utama sebelum pembahasan dapat dirilis.
+Layar Asesmen mengonfirmasi setiap jawaban dengan pesan yang sama. Nilai dan jumlah benar tersedia setelah percobaan berakhir. Saat itu pembahasan ditahan sampai jadwal tutup terakhir, dan paket perlu memiliki jadwal tutup utama sebelum pembahasan dapat dirilis. Kebijakan ini dilonggarkan pada 12 Desember 2026.
 
 - `php vendor/bin/phpunit tests/Feature/Api/Arcade` meluluskan 183 tes. `php vendor/bin/pint --dirty --format agent` lulus.
 - `npm run lint`, `npm run typecheck`, `npm run test:e2e:typecheck`, dan `npm run build` lulus. `npm test` meluluskan 308 tes.
 - `npm run test:e2e -- e2e/arcade-assessments.spec.ts e2e/arcade-assessment-preview.spec.ts e2e/arcade-history.spec.ts` meluluskan 33 dari 34 skenario pada putaran awal. Skenario progres Monitor yang awalnya gagal lulus setelah data progres dan pencari elemen tabel diperbaiki. Jalankan ulang dengan `npm run test:e2e -- e2e/arcade-assessments.spec.ts --grep 'actual assessment question'`.
 - Perubahan diverifikasi secara lokal. Verifikasi produksi dan perangkat siswa menunggu rilis.
+
+### Kebijakan pembahasan pada 12 Desember 2026
+
+Guru memilih kapan pembahasan dibuka melalui editor Asesmen:
+
+- **Setelah jadwal utama & semua susulan ditutup** — default dan perilaku sebelumnya. Paket wajib memiliki jadwal tutup.
+- **Setelah jatah percobaan siswa habis** — tiap siswa membuka pembahasan sendiri begitu seluruh kesempatannya terpakai; siswa yang belum habis tetap terkunci.
+- **Setelah semua peserta habis jatah** — pembahasan terbuka setelah peserta terakhir menghabiskan jatah, atau saat jadwal tutup, mana yang lebih dulu.
+
+Rilis per siswa disimpan pada `arcade_assessment_participants.discussion_released_at` agar tidak terkunci lagi jika guru menambah kesempatan setelahnya. Opsi `after_attempt` lama dinormalkan ke kebijakan jadwal tutup. Konsekuensi yang diterima: siswa yang selesai lebih dulu dapat membocorkan pembahasan kepada teman yang belum selesai; guru memilih kebijakan ini secara sadar.
+
+Selama percobaan Asesmen berjalan, browser siswa sengaja tidak menerima status benar/salah per soal. Karena itu Monitor Kelas menghitung jumlah benar, salah, waktu habis, dan skor langsung dari state run di server, lalu menandainya sebagai progres server. Guru tetap melihat perkembangan tiap jawaban tanpa membocorkan kunci ke akun siswa.

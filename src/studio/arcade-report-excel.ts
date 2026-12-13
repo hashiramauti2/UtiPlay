@@ -1,5 +1,5 @@
 import type { ArcadeAssessmentReport, ArcadePackReport } from '../services/arcade-api'
-import { ASSESSMENT_STATUS_LABELS, FLOW_LABELS } from '../games/arcade/content'
+import { ASSESSMENT_REVIEW_LABELS, ASSESSMENT_STATUS_LABELS, FLOW_LABELS } from '../games/arcade/content'
 import { formatActiveTime } from '../games/arcade/ranking-time'
 import { createWorkbook, dateCell, type WorkbookSheet } from './report-workbook'
 import { reportDate } from './tournament-report-model'
@@ -155,7 +155,7 @@ export function createAssessmentWorkbook(report: ArcadeAssessmentReport, exporte
         [standalone ? 'Paket Remedial' : 'Paket Asesmen', report.pack.title],
         ['Versi terbit', report.pack.published_version ?? '—'],
         ['Nilai ketuntasan', report.config.passing_score],
-        ['Pembahasan', report.config.review === 'after_attempt' ? 'Setelah setiap percobaan' : 'Setelah semua jendela asesmen tutup'],
+        ['Pembahasan', ASSESSMENT_REVIEW_LABELS[report.config.review]],
         ['Kelas peserta', report.config.classrooms.map((classroom) => classroom.name).join(', ')],
         ['Batas percobaan', report.pack.attempt_limit != null ? `${report.pack.attempt_limit}× per siswa` : 'Tidak dibatasi'],
         ['Jadwal buka', report.pack.opens_at ? dateCell(report.pack.opens_at) : 'Selalu terbuka'],

@@ -9,6 +9,13 @@ function scoreLabel(score: number) {
   return score.toLocaleString('id-ID')
 }
 
+function previewReviewNote(pack: ArcadePack): string {
+  const review = pack.assessment?.review
+  if (review === 'after_attempts_exhausted') return 'Pembahasan dibuka untuk tiap siswa setelah jatah percobaannya habis.'
+  if (review === 'after_all_participants_exhausted') return 'Pembahasan dibuka setelah semua peserta menghabiskan jatah percobaannya.'
+  return 'Pembahasan dibuka setelah jadwal utama dan seluruh susulan ditutup.'
+}
+
 export function AssessmentPreviewReady({ pack, attemptNumber, attempts, maxAttempts, average, onStart, onExit }: {
   pack: ArcadePack
   attemptNumber: number
@@ -30,7 +37,7 @@ export function AssessmentPreviewReady({ pack, attemptNumber, attempts, maxAttem
       <p className="am-stage-caption">Percobaan {attemptNumber}{maxAttempts != null ? ` dari ${maxAttempts}` : ''} · target ketuntasan {passing}</p>
       <p className="am-stage-caption">{standalone ? 'Nilai remedial diambil dari percobaan sah terakhir.' : 'Nilai akhir adalah rata-rata semua percobaan sah. Waktu hanya menentukan posisi di Papan Rekor.'}</p>
       {standalone ? latestScore !== null && <p className="am-stage-caption">Nilai remedial terakhir <strong>{scoreLabel(latestScore)}</strong>.</p> : attempts.length > 0 && <p className="am-stage-caption">Rata-rata pratinjau sementara <strong>{average != null ? scoreLabel(average) : '—'}</strong> dari {attempts.length} percobaan.</p>}
-      <p className="am-stage-caption">Pembahasan dibuka setelah jadwal utama dan seluruh susulan ditutup.</p>
+      <p className="am-stage-caption">{previewReviewNote(pack)}</p>
       <p className="am-stage-caption">Pratinjau guru · nilai tidak disimpan ke laporan atau Papan Rekor.</p>
       <div className="am-finish-actions">
         <button type="button" className="am-launch-play" onClick={() => setOpen(true)}><Icon name="play" />Buka persiapan</button>
@@ -46,6 +53,7 @@ export function AssessmentPreviewReady({ pack, attemptNumber, attempts, maxAttem
         run_kind: 'main',
         assessment: {
           passing_score: passing,
+          review_policy: pack.assessment?.review,
           attempts: attempts.map((attempt) => ({ score: attempt.score, correct_count: attempt.correct, questions_total: attempt.total })),
           average,
           used_attempts: attempts.length,
@@ -98,7 +106,7 @@ export function AssessmentPreviewResult({ pack, attempt, attemptNumber, attempts
         <button type="button" className="am-stage-secondary" onClick={onExit}>Kembali ke editor</button>
       </div>
       {exhausted && <p className="am-stage-caption">Batas percobaan mengikuti pengaturan paket. Gunakan “Mulai ulang pratinjau” untuk mengosongkan riwayat nilai pratinjau.</p>}
-      <p className="am-stage-caption">Untuk siswa, pembahasan dibuka setelah jadwal utama dan seluruh susulan ditutup.</p>
+      <p className="am-stage-caption">Untuk siswa, {previewReviewNote(pack).replace(/^Pembahasan/, 'pembahasan')}</p>
       <h2>Riwayat percobaan pratinjau</h2>
       <ol className="am-round-list" aria-label="Riwayat percobaan pratinjau">
         {attempts.map((item, index) => <li key={index}>
