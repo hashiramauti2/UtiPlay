@@ -76,7 +76,7 @@ export function LoginPage({ preview = false, schoolEntry = false }: { preview?: 
 
       const providers = await playApi.authProviders()
       if (!active) return
-      if (current === null && providers.utiverse === true && (providers.school_login === true || expectedSubject) && !authError && !useLocalLogin) {
+      if (current === null && providers.utiverse === true && (school || expectedSubject) && !authError && !useLocalLogin) {
         const available = await playApi.utiverseAvailable().catch((error: unknown) => {
           // Older API releases can still start the normal redirect.
           if (error instanceof PlayApiError && error.status === 404) return true
@@ -92,10 +92,10 @@ export function LoginPage({ preview = false, schoolEntry = false }: { preview?: 
       setProviders({ utiverse: providers.utiverse === true, uticlass: providers.uticlass, school: providers.school_login === true })
     })().catch(() => { if (active) setProviderError(true) })
     return () => { active = false }
-  }, [preview, authError, useLocalLogin, sessionChanged, expectedSubject, sharedLoginUrl])
+  }, [preview, authError, useLocalLogin, sessionChanged, expectedSubject, school, sharedLoginUrl])
 
   const loading = !preview && !session && !providers && !providerError && (sessionChanged || (!authError && !useLocalLogin))
-  const shared = providers?.school || providerError
+  const shared = (providers?.school && school) || providerError
   const serviceUnavailable = providerError || providers?.utiverse === false || authError === 'utiverse_unavailable' || authError === 'utiverse_not_configured'
   const checkAgain = sessionChanged && sessionUnavailable
   const continueWithSession = session?.status === 'active' && !expectedSubject && (!school || canAccessStudentAssessments(session))
