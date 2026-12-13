@@ -488,7 +488,7 @@ export function ArcadeOnline({ runId, launch, onLobby, onCoverBack, onStart, onS
         {snapshot.phase === 'finished' && snapshot.record?.new_top_score && snapshot.record?.ranked !== false && !isAssessment && <p className="am-new-record"><Icon name="spark" />Rekor tertinggi baru saat finis!</p>}
         <div className="am-result-metrics">
           <div className="am-finish-score"><strong>{score.toLocaleString('id-ID')}{isAssessment && <small>/100</small>}</strong><span>{snapshot.phase === 'expired' || snapshot.phase === 'abandoned' ? (isAssessment ? 'NILAI SEMENTARA' : 'POIN SEMENTARA · TIDAK DIPERINGKATKAN') : snapshot.record?.ranked === false || snapshot.access?.is_teacher ? 'POIN UJI COBA GURU' : isAssessment ? 'NILAI PERCOBAAN' : 'POIN PUTARAN'}</span></div>
-          {isAssessment && assessment && <div className="am-finish-score"><strong>{(assessment.standalone_remedial ? assessment.latest_score : assessment.average)?.toLocaleString('id-ID') ?? '—'}</strong><span>{assessment.standalone_remedial ? 'NILAI REMEDIAL TERAKHIR' : assessment.final ? 'NILAI AKHIR' : 'RATA-RATA SEMENTARA'} · {ASSESSMENT_STATUS_LABELS[assessment.status] ?? assessment.status}</span></div>}
+          {isAssessment && assessment && <div className="am-finish-score"><strong>{(assessment.standalone_remedial ? assessment.latest_score : assessment.average)?.toLocaleString('id-ID') ?? '—'}</strong><span>{assessment.standalone_remedial ? 'NILAI' : assessment.final ? 'NILAI' : 'RE-RATA SEMENTARA'} · {ASSESSMENT_STATUS_LABELS[assessment.status] ?? assessment.status}</span></div>}
           {!isAssessment && snapshot.phase === 'finished' && snapshot.record?.ranked !== false && !snapshot.access?.is_teacher && <button type="button" className="am-personal-badge" onClick={() => setPopup('ranking')} aria-haspopup="dialog"><Icon name="trophy" /><strong>{ranking.ranking?.me ? '#' + ranking.ranking.me.rank : ranking.error || ranking.ranking ? '—' : '…'}</strong><span>PERINGKAT TERBAIKMU</span>{ranking.ranking?.me && <small>Rekor {ranking.ranking.me.score.toLocaleString('id-ID')} poin</small>}</button>}
         </div>
         {snapshot.active_ms != null && <span className="am-time-badge" title={'Waktu aktif ' + formatActiveTime(snapshot.active_ms, true) + ' (menit:detik,milidetik)'} aria-label={'Waktu aktif ' + formatActiveTime(snapshot.active_ms, true) + ' (menit:detik,milidetik)'} tabIndex={0}><Icon name="clock" />{formatActiveTime(snapshot.active_ms)}</span>}
@@ -513,22 +513,22 @@ export function ArcadeOnline({ runId, launch, onLobby, onCoverBack, onStart, onS
           {isAssessment && assessment ? (
             assessment.ongoing_run ? (
               <button type="button" className="am-launch-play" onClick={() => onStart(assessment.ongoing_run!.id)}>
-                <Icon name="play" />Lanjutkan percobaan berjalan
+                <Icon name="play" />Lanjut
               </button>
             ) : assessment.can_start_remedial ? (
               <button type="button" className="am-launch-play" disabled={retrying} onClick={() => { void replay() }}>
-                <Icon name="refresh" />{retrying ? 'Menyiapkan…' : 'Mulai remedial'}
+                <Icon name="refresh" />{retrying ? 'Menyiapkan…' : 'Remedial'}
               </button>
             ) : assessment.can_start_new ? (
               <button type="button" className="am-launch-play" disabled={retrying} onClick={() => { void replay() }}>
-                <Icon name="refresh" />{retrying ? 'Menyiapkan…' : `Mulai percobaan ${(assessment.used_attempts ?? 0) + 1}`}
+                <Icon name="refresh" />{retrying ? 'Menyiapkan…' : `Main ${(assessment.used_attempts ?? 0) + 1}`}
               </button>
             ) : (
               <button type="button" className="am-launch-play is-blocked" disabled>
                 <Icon name={assessment.blocked_reason === 'pack_locked' ? 'lock' : assessment.blocked_reason === 'not_open_yet' ? 'clock' : 'check'} />
                 {assessment.blocked_reason === 'pack_locked' ? 'Sedang dikunci guru'
                   : assessment.blocked_reason === 'not_open_yet' ? 'Belum dibuka'
-                    : assessment.blocked_reason === 'schedule_closed' ? 'Waktu pengerjaan ditutup'
+                    : assessment.blocked_reason === 'schedule_closed' ? 'Ditutup'
                       : assessment.blocked_reason === 'not_eligible' ? 'Tidak terdaftar sebagai peserta'
                         : assessment.final ? 'Kesempatan utama selesai' : 'Kesempatan bermain habis'}
               </button>
@@ -542,11 +542,11 @@ export function ArcadeOnline({ runId, launch, onLobby, onCoverBack, onStart, onS
                   ? 'Kesempatan bermain habis'
                   : snapshot.access.blocked_reason === 'not_open_yet'
                     ? 'Belum dibuka'
-                    : 'Waktu pengerjaan ditutup'}
+                    : 'Ditutup'}
             </button>
           ) : snapshot.access?.ongoing_run ? (
             <button type="button" className="am-launch-play" onClick={() => onStart(snapshot.access!.ongoing_run!.id)}>
-              <Icon name="play" />Lanjutkan sesi yang berjalan
+              <Icon name="play" />Lanjut
             </button>
           ) : (
             <button type="button" className="am-launch-play" disabled={retrying} onClick={() => { void replay() }}>

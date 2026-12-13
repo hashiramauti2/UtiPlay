@@ -74,7 +74,7 @@ export function describePackSchedule(input: {
   }
   if (status === 'closed') {
     const close = formatScheduleDate(input.extended_until ?? input.closes_at, true)
-    return close ? `Ditutup ${close}` : 'Waktu pengerjaan ditutup'
+    return close ? `Ditutup ${close}` : 'Ditutup'
   }
   const effectiveClose = input.extended_until ?? input.closes_at
   const close = formatScheduleDate(effectiveClose, true)
@@ -107,7 +107,7 @@ export function blockedPackLabel(pack: ArcadeCatalogPack): string {
   if (packIsLocked(pack)) return 'Terkunci'
   const scheduleStatus = access?.schedule_status ?? pack.schedule_status
   if (scheduleStatus === 'scheduled') return 'Belum dibuka'
-  if (scheduleStatus === 'closed') return 'Waktu pengerjaan ditutup'
+  if (scheduleStatus === 'closed') return 'Ditutup'
   return access?.blocked_reason === 'attempt_limit_reached'
     ? `Kesempatan habis (${access.used_attempts}/${access.max_attempts}×)`
     : ''

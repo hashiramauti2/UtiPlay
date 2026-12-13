@@ -27,12 +27,6 @@ function statusClass(status: string): string {
   return 'is-idle'
 }
 
-function reviewCardNote(policy: ArcadeAssessmentAccess['review_policy']): string {
-  if (policy === 'after_attempts_exhausted') return 'Pembahasan dibuka setelah jatah percobaanmu habis'
-  if (policy === 'after_all_participants_exhausted') return 'Pembahasan dibuka setelah semua peserta habis jatah'
-  return 'Pembahasan dibuka setelah jadwal tutup'
-}
-
 function reviewPolicyNote(policy: ArcadeAssessmentAccess['review_policy']): string {
   if (policy === 'after_attempts_exhausted') return 'Pembahasan dan kunci jawaban dibuka untukmu setelah jatah percobaanmu habis, tanpa menunggu jadwal tutup.'
   if (policy === 'after_all_participants_exhausted') return 'Pembahasan dan kunci jawaban dibuka setelah semua peserta menghabiskan jatah percobaannya atau jadwal tutup, mana yang lebih dulu.'
@@ -148,13 +142,7 @@ export function ArcadeAssessments({ onBack, onHistory, onOpenRun }: { onBack: ()
 
   const infoDialog = infoPack ? (
     <GameDialog title="Info asesmen" onClose={() => setInfoPack(null)}>
-      <ArcadeAssessmentInfo
-        pack={infoPack}
-        onOpenReview={(runId) => {
-          setInfoPack(null)
-          onOpenRun(runId, true)
-        }}
-      />
+      <ArcadeAssessmentInfo pack={infoPack} />
     </GameDialog>
   ) : null
 
@@ -202,7 +190,15 @@ export function ArcadeAssessments({ onBack, onHistory, onOpenRun }: { onBack: ()
 
   if (coverPack) {
     return <ArcadeStage onBack={() => setCoverPack(null)} onHistory={onHistory} backLabel="Asesmen Saya" label="Asesmen Saya" sharePack={coverPack}>
-      <ArcadeAssessmentPackCover pack={coverPack} onHistory={onHistory} onInfo={() => setInfoPack(coverPack)} />
+      <ArcadeAssessmentPackCover
+        pack={coverPack}
+        onHistory={onHistory}
+        onInfo={() => setInfoPack(coverPack)}
+        onOpenReview={(runId) => {
+          setCoverPack(null)
+          onOpenRun(runId, true)
+        }}
+      />
       {infoDialog}
     </ArcadeStage>
   }
@@ -247,7 +243,6 @@ export function ArcadeAssessments({ onBack, onHistory, onOpenRun }: { onBack: ()
             const access = pack.my_access
             const cover = pack.cover ?? defaultArcadeCover(pack.id)
             const tone = coverStyle(cover).tone
-            const reviewable = access.attempts.filter((item) => item.review_available)
             const schedule = access.schedule_status !== 'always'
               ? describePackSchedule({ opens_at: access.opens_at, closes_at: access.closes_at, schedule_status: access.schedule_status, extended_until: access.extended_until })
               : ''
@@ -263,36 +258,34 @@ export function ArcadeAssessments({ onBack, onHistory, onOpenRun }: { onBack: ()
                     : teacherTrial
                       ? 'Uji Coba'
                       : access.can_start_remedial && !access.can_start_new
-                        ? 'Mulai remedial'
-                        : `Mulai percobaan ${access.used_attempts + 1}`
+                        ? 'Remedial'
+                        : `Main ${access.used_attempts + 1}`
                 : access.blocked_reason === 'pack_locked'
                   ? 'Sedang dikunci guru'
                   : access.blocked_reason === 'not_open_yet'
                     ? 'Belum dibuka'
                     : access.blocked_reason === 'schedule_closed'
-                      ? 'Waktu pengerjaan ditutup'
+                      ? 'Ditutup'
                       : access.final
                         ? 'Kesempatan utama selesai'
                         : 'Kesempatan bermain habis'
+            const actionAriaLabel = /^Main \d+$/.test(actionLabel) ? `Mulai percobaan ${actionLabel.slice(5)}` : undefined
             return <li key={pack.id} className={`am-challenge-card am-challenge-${tone} am-assess-card ${statusClass(access.status)}`}>
               <div className="am-challenge-art am-pack-cover">
                 <ArcadeCoverArt cover={cover} />
-                <span className={`am-assess-status am-assess-card-status ${statusClass(access.status)}`}>
-                  {ASSESSMENT_STATUS_LABELS[access.status] ?? access.status}
-                </span>
               </div>
               <div className="am-challenge-body am-assess-body">
                 <span className="am-card-subject">{pack.subject || 'Umum'}</span>
                 <h2>{pack.title}</h2>
-                <span className="am-mode-badge am-arena-assessment">
-                  <Icon name="shield" />
-                  {access.standalone_remedial ? 'Remedial mandiri' : FLOW_LABELS[pack.flow?.mode ?? 'assessment']}
-                </span>
                 {pack.flow && <span className="am-card-duration">{arenaDuration(pack.flow)}</span>}
                 <p className="am-card-meta">{pack.questions_count} soal <span>·</span> {accessSummary(access)}</p>
                 <dl className="am-assess-meta">
-                  <div><dt>{access.standalone_remedial ? 'Nilai remedial terakhir' : 'Rata-rata'}</dt><dd>{(access.standalone_remedial ? access.latest_score : access.average)?.toLocaleString('id-ID') ?? '—'}</dd></div>
-                  <div><dt>Ketuntasan</dt><dd>{access.passing_score}</dd></div>
+                  <div>
+                    <dt>{access.standalone_remedial ? 'Nilai' : 'Re-rata'}</dt>
+                    <dd>{(access.standalone_remedial ? access.latest_score : access.average)?.toLocaleString('id-ID') ?? '—'}</dd>
+                    <small className={`am-assess-value-status ${statusClass(access.status)}`}>{ASSESSMENT_STATUS_LABELS[access.status] ?? access.status}</small>
+                  </div>
+                  <div><dt>KKM</dt><dd>{access.passing_score}</dd></div>
                 </dl>
                 {schedule && (
                   <p className="am-card-access-note">
@@ -304,33 +297,20 @@ export function ArcadeAssessments({ onBack, onHistory, onOpenRun }: { onBack: ()
                     Remedial {access.remedial.used ? `selesai${access.remedial.score != null ? ` · nilai ${access.remedial.score}` : ''}` : access.remedial.open ? 'tersedia' : 'belum dibuka'}
                   </p>
                 )}
-                {!access.review_available && (
-                  <p className="am-card-access-note">{reviewCardNote(access.review_policy)}</p>
-                )}
                 {access.attempts.length > 0 && (
                   <ol className="am-assess-attempts" aria-label={`Percobaan ${pack.title}`}>
                     {access.attempts.map((item) => (
                       <li key={item.id}>
-                        <span>{item.kind === 'remedial' ? 'Remedial' : `P${item.number}`}</span>
+                        <span>{item.kind === 'remedial' ? 'Remedial' : `Main ${item.number}`}</span>
                         <strong>{item.score}/100</strong>
-                        {item.review_available && (
-                          <button type="button" className="am-assess-review" onClick={() => onOpenRun(item.id, true)}>
-                            Pembahasan<Icon name="arrowRight" />
-                          </button>
-                        )}
                       </li>
                     ))}
                   </ol>
                 )}
                 <div className="am-assess-card-footer">
-                  {reviewable.length > 0 && (
-                    <button type="button" className="am-assess-review-latest" onClick={() => onOpenRun(reviewable[reviewable.length - 1].id, true)}>
-                      <Icon name="grid" />Pembahasan terakhir
-                    </button>
-                  )}
                   <div className="am-card-actions am-assess-actions">
                     {canOpen ? (
-                      <button type="button" className="am-play-button" disabled={busyId === pack.id} onClick={() => { void open(pack) }}>
+                      <button type="button" className="am-play-button" aria-label={actionAriaLabel} disabled={busyId === pack.id} onClick={() => { void open(pack) }}>
                         <Icon name="play" />
                         <span>{actionLabel}</span>
                       </button>
@@ -369,11 +349,12 @@ export function ArcadeAssessments({ onBack, onHistory, onOpenRun }: { onBack: ()
   </ArcadeStage>
 }
 
-function ArcadeAssessmentPackCover({ pack, onHistory, onInfo }: { pack: ArcadeAssessmentSummary; onHistory: () => void; onInfo: () => void }) {
+function ArcadeAssessmentPackCover({ pack, onHistory, onInfo, onOpenReview }: { pack: ArcadeAssessmentSummary; onHistory: () => void; onInfo: () => void; onOpenReview: (runId: string) => void }) {
   const ranking = useArcadeRanking(pack.my_access.standalone_remedial ? undefined : pack.id, pack.version)
   const heading = useRef<HTMLHeadingElement>(null)
   const [rankingOpen, setRankingOpen] = useState(false)
   const access = pack.my_access
+  const latestReview = access.attempts.filter((item) => item.review_available).at(-1)
 
   useEffect(() => {
     heading.current?.focus({ preventScroll: true })
@@ -397,12 +378,17 @@ function ArcadeAssessmentPackCover({ pack, onHistory, onInfo }: { pack: ArcadeAs
           ? `Kamu sudah memakai ${access.used_attempts}${access.max_attempts != null ? `/${access.max_attempts}` : ''} kesempatan. `
           : ''}{access.standalone_remedial ? 'Rincian percobaan remedial masih bisa dilihat.' : 'Kamu tetap bisa melihat Papan Rekor dan rincian paket ini meski tidak dapat memulai percobaan baru.'}
       </p>
+      {latestReview && (
+        <button type="button" className="am-assess-cover-review" onClick={() => onOpenReview(latestReview.id)}>
+          <Icon name="grid" />Pembahasan
+        </button>
+      )}
     </ArcadeAssessmentCover>
     {rankingOpen && <GameDialog title="Papan Rekor" onClose={() => setRankingOpen(false)}><ArcadeLeaderboard state={ranking} title={pack.title} /></GameDialog>}
   </>
 }
 
-function ArcadeAssessmentInfo({ pack, onOpenReview }: { pack: ArcadeAssessmentSummary; onOpenReview: (runId: string) => void }) {
+function ArcadeAssessmentInfo({ pack }: { pack: ArcadeAssessmentSummary }) {
   const access = pack.my_access
   const schedule = access.schedule_status !== 'always'
     ? describePackSchedule({ opens_at: access.opens_at, closes_at: access.closes_at, schedule_status: access.schedule_status, extended_until: access.extended_until })
@@ -414,7 +400,7 @@ function ArcadeAssessmentInfo({ pack, onOpenReview }: { pack: ArcadeAssessmentSu
       <span>{pack.subject || 'Umum'}</span>
       <span>{pack.questions_count} soal · {access.standalone_remedial ? 'Remedial mandiri' : FLOW_LABELS[pack.flow?.mode ?? 'assessment']}</span>
       {pack.flow && <span>{arenaDuration(pack.flow)}</span>}
-      <span>Ketuntasan {access.passing_score}</span>
+      <span>KKM {access.passing_score}</span>
       <span>{accessSummary(access)}</span>
     </div>
     <p>{access.standalone_remedial ? 'Nilai remedial diambil dari percobaan sah terakhir. Kamu boleh berhenti kalau sudah tuntas.' : 'Nilai akhir adalah rata-rata dari semua percobaan sah yang dikerjakan. Waktu aktif hanya menentukan posisi di Papan Rekor.'}</p>
@@ -439,14 +425,9 @@ function ArcadeAssessmentInfo({ pack, onOpenReview }: { pack: ArcadeAssessmentSu
       <ol className="am-assess-attempts" aria-label={`Rincian percobaan ${pack.title}`}>
         {access.attempts.map((item) => (
           <li key={item.id}>
-            <span>{item.kind === 'remedial' ? 'Remedial' : `Percobaan ${item.number}`}</span>
+            <span>{item.kind === 'remedial' ? 'Remedial' : `Main ${item.number}`}</span>
             <strong>{item.score}/100</strong>
             <small>{item.correct_count}/{item.questions_total} benar</small>
-            {item.review_available && (
-              <button type="button" className="am-assess-review" onClick={() => onOpenReview(item.id)}>
-                Pembahasan<Icon name="arrowRight" />
-              </button>
-            )}
           </li>
         ))}
       </ol>
