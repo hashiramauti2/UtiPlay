@@ -222,6 +222,7 @@ export type ArcadeCloudPack = ArcadePackSave & {
   schedule_status?: ArcadeScheduleStatus
 }
 export type ArcadeCloudSummary = Omit<ArcadeCloudPack, 'questions'>
+export type ArcadeCatalogChampion = { name: string; class_name?: string | null; score: number }
 export type ArcadeCatalogPack = {
   id: string
   short_code?: string | null
@@ -241,6 +242,7 @@ export type ArcadeCatalogPack = {
   schedule_status?: ArcadeScheduleStatus
   requires_school_login?: boolean
   friday_prize_date?: string | null
+  champion?: ArcadeCatalogChampion | null
   my_access?: ArcadePlayerAccess | null
 }
 export type ArcadePresentation = {

@@ -26,6 +26,12 @@ function assessmentAccess(access: ArcadeCatalogPack['my_access'] | ArcadeAssessm
   return access && 'is_assessment' in access && access.is_assessment ? access : null
 }
 
+function championClassLabel(name?: string | null): string {
+  const label = name?.trim()
+  if (!label) return ''
+  return /^kelas\b/i.test(label) ? label : 'Kelas ' + label
+}
+
 export function ArcadeLobby({ selectedId, onSelect, onBack, onStart, onPractice, onHistory, onAssessments }: { selectedId: string | null; onSelect: (id: string) => void; onBack: () => void; onStart: (run: ArcadeSnapshot, pack: ArcadeCatalogPack, ranking: Ranking | null) => void; onPractice: (sample: ArcadePracticeSample) => void; onHistory: () => void; onAssessments: () => void }) {
   const [initialFilters] = useState(() => readArcadeCatalogFilters(window.location.search))
   const [packs, setPacks] = useState<ArcadeCatalogPack[]>([])
@@ -155,7 +161,7 @@ export function ArcadeLobby({ selectedId, onSelect, onBack, onStart, onPractice,
         const shell = document.querySelector<HTMLElement>('.am-hub-shell')
         if (shell) {
           shell.scrollTop = catalogOrigin.current.top
-          shell.querySelector<HTMLElement>(`[data-arcade-pack="${CSS.escape(catalogOrigin.current.packId)}"] ${catalogOrigin.current.ranking ? '.am-card-ranking' : '.am-play-button'}`)?.focus({ preventScroll: true })
+          shell.querySelector<HTMLElement>(`[data-arcade-pack="${CSS.escape(catalogOrigin.current.packId)}"] ${catalogOrigin.current.ranking ? '.am-card-champion' : '.am-play-button'}`)?.focus({ preventScroll: true })
         }
       }
     }
@@ -387,7 +393,6 @@ export function ArcadeLobby({ selectedId, onSelect, onBack, onStart, onPractice,
             <div className="am-challenge-art am-pack-cover">
               <ArcadeCoverArt cover={cover} />
               <button type="button" className="am-card-share" aria-label={`Bagikan ${pack.title}`} title="Bagikan tantangan" aria-haspopup="dialog" onClick={() => { audio.controls.playClick(); setSharePack(pack) }}><Icon name="share" /></button>
-              <button type="button" className="am-card-ranking" aria-label={`Lihat leaderboard ${pack.title}`} title={`Papan peringkat ${pack.title}`} onClick={() => choose(pack, true)}><Icon name="trophy" /></button>
             </div>
             <div className="am-challenge-body">
               <span className="am-card-subject">{pack.subject}</span><h3>{pack.title}</h3>
@@ -396,9 +401,27 @@ export function ArcadeLobby({ selectedId, onSelect, onBack, onStart, onPractice,
               <p className="am-card-meta">{pack.questions_count} soal <span>·</span> {pack.types.length} jenis game</p>
               {cardAccessNotes.length > 0 && <p className="am-card-access-note">{cardAccessNotes.join(' · ')}</p>}
               {opensAt && <p className="am-card-access-note am-opening-schedule"><ArcadeOpeningSchedule opensAt={opensAt} manuallyLocked={isPackLocked} /></p>}
-              <div className="am-card-actions">
-                <button type="button" className={`am-play-button${requiresSchool ? ' is-school-gate' : showBlockedButton ? ' is-blocked' : ''}`} aria-label={requiresSchool ? `Lihat cover ${pack.title}` : hasOngoing ? `Lanjutkan ${pack.title}` : isOwnerPreview ? `Uji coba ${pack.title}` : showBlockedButton ? `Terkunci: ${pack.title}` : 'Main Sekarang'} onClick={() => choose(pack)}><Icon name={requiresSchool || showBlockedButton ? 'lock' : 'play'} /><span>{playLabel}</span></button>
-                <button type="button" className="am-card-info" aria-label={`Info tantangan ${pack.title}`} title="Info dan cara main" aria-haspopup="dialog" onClick={() => { audio.controls.playClick(); setInfoPack(pack) }}><Icon name="help" /></button>
+              <div className="am-card-footer">
+                <button
+                  type="button"
+                  className={`am-card-champion${pack.champion ? '' : ' is-empty'}`}
+                  aria-label={pack.champion ? `Juara ${pack.title}: ${pack.champion.name}. Lihat leaderboard` : `Lihat leaderboard ${pack.title}`}
+                  title={pack.champion ? `Papan peringkat ${pack.title}` : `Lihat leaderboard ${pack.title}`}
+                  aria-haspopup="dialog"
+                  onClick={() => choose(pack, true)}
+                >
+                  <span className="am-champion-crown"><Icon name="crown" /></span>
+                  <span className="am-champion-copy">
+                    <small>{pack.champion ? <>Juara 1{pack.champion.class_name && <> · {championClassLabel(pack.champion.class_name)}</>}</> : 'Leaderboard'}</small>
+                    <strong>{pack.champion ? pack.champion.name : pack.champion === null ? 'Belum ada juara' : 'Lihat peringkat'}</strong>
+                  </span>
+                  {pack.champion && <span className="am-champion-points"><strong>{pack.champion.score.toLocaleString('id-ID')}</strong><small>poin</small></span>}
+                  <Icon name="chevronRight" />
+                </button>
+                <div className="am-card-actions">
+                  <button type="button" className={`am-play-button${requiresSchool ? ' is-school-gate' : showBlockedButton ? ' is-blocked' : ''}`} aria-label={requiresSchool ? `Lihat cover ${pack.title}` : hasOngoing ? `Lanjutkan ${pack.title}` : isOwnerPreview ? `Uji coba ${pack.title}` : showBlockedButton ? `Terkunci: ${pack.title}` : 'Main Sekarang'} onClick={() => choose(pack)}><Icon name={requiresSchool || showBlockedButton ? 'lock' : 'play'} /><span>{playLabel}</span></button>
+                  <button type="button" className="am-card-info" aria-label={`Info tantangan ${pack.title}`} title="Info dan cara main" aria-haspopup="dialog" onClick={() => { audio.controls.playClick(); setInfoPack(pack) }}><Icon name="help" /></button>
+                </div>
               </div>
             </div>
           </li>

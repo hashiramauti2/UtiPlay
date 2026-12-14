@@ -75,22 +75,27 @@ for (const viewer of ['guest', 'google'] as const) test(`${viewer} can see the s
 for (const width of [320, 360, 390, 1440]) test(`compact cards keep full details in a focus-restoring popup at ${width}px`, async ({ page }) => {
   const pack = { ...packs[0], title: 'Evaluasi Informatika: Microsoft Excel - Kelas IX', subject: 'Informatika', questions_count: 30,
     description: '30 tantangan pengolahan data, Sort dan Filter, grafik, serta IF, COUNTIF, dan SUMIF. '.repeat(6),
-    ruleset: 'arcade.competitive.v6', flow: { mode: 'sprint', seconds: 900, bonusSeconds: 0, bonusCapSeconds: 0 } }
-  const other = { ...packs[1], title: 'Giving Advice: Saran Sehari-hari - Kelas IX MTs', description: '20 soal tingkat MTs tentang memberi saran. '.repeat(8) }
+    ruleset: 'arcade.competitive.v6', flow: { mode: 'sprint', seconds: 900, bonusSeconds: 0, bonusCapSeconds: 0 },
+    champion: { name: 'Muhammad Rizky Pratama', class_name: 'IX A', score: 12500 } }
+  const other = { ...packs[1], title: 'Giving Advice: Saran Sehari-hari - Kelas IX MTs', description: '20 soal tingkat MTs tentang memberi saran. '.repeat(8),
+    champion: { name: 'Siti Nurhaliza', class_name: null, score: 9800 } }
   await page.setViewportSize({ width, height: 844 })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await catalog(page, [pack, other])
   const starts: string[] = []
-  page.on('request', request => { if (request.method() === 'POST') starts.push(request.url()) })
+  page.on('request', request => { if (request.method() === 'POST' && /\/catalog\/[^/]+\/runs$/.test(new URL(request.url()).pathname)) starts.push(request.url()) })
   await page.goto(lobby)
   const cards = page.getByRole('list', { name: 'Paket tantangan Arcade' })
   await expect(cards.locator('li')).toHaveCount(2)
+  const champion = cards.getByRole('button', { name: `Juara ${pack.title}: Muhammad Rizky Pratama. Lihat leaderboard`, exact: true })
+  await expect(champion).toContainText('Muhammad Rizky Pratama')
+  await expect(champion).toContainText('12.500')
   await cards.scrollIntoViewIfNeeded()
   expect(await cards.evaluate(root => [root, ...root.querySelectorAll('li, button')].every(node => node.scrollWidth <= node.clientWidth + 1))).toBe(true)
   await expect(cards.getByText(pack.description, { exact: true })).toHaveCount(0)
   if (width <= 600) {
     const heights = await cards.locator('li').evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().height))
-    expect(Math.max(...heights)).toBeLessThan(330)
+    expect(Math.max(...heights)).toBeLessThan(400)
     expect(await cards.locator('button').evaluateAll(nodes => nodes.every(node => {
       const box = node.getBoundingClientRect()
       return box.width >= 44 && box.height >= 44
@@ -155,6 +160,20 @@ for (const width of [1440, 768, 390, 320]) test(`published pack titles and count
     await page.locator('.am-catalog').scrollIntoViewIfNeeded()
     await page.screenshot({ path: `test-results/arcade-cards-${width}.png` })
   }
+})
+
+test('the champion strip shows the top student and opens that pack leaderboard', async ({ page }) => {
+  const pack = { ...packs[0], champion: { name: 'Muhammad Rizky Pratama', class_name: 'IX A', score: 12500 } }
+  await catalog(page, [pack], [{ rank: 1, name: 'Muhammad Rizky Pratama', class_name: 'IX A', score: 12500, is_me: false }])
+  await page.goto(lobby)
+  const strip = page.getByRole('button', { name: `Juara ${pack.title}: Muhammad Rizky Pratama. Lihat leaderboard`, exact: true })
+  await expect(strip).toContainText('Muhammad Rizky Pratama')
+  await expect(strip).toContainText('Juara 1 · Kelas IX A')
+  await expect(strip).toContainText('12.500')
+  await strip.click()
+  await expect(page).toHaveURL(/pack=pack-0/)
+  const ranking = page.getByRole('dialog', { name: 'Leaderboard', exact: true })
+  await expect(ranking.getByRole('list', { name: 'Peringkat pemain' })).toContainText('Muhammad Rizky Pratama')
 })
 
 test('catalog filters and pack-specific rankings work together', async ({ page }) => {
