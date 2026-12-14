@@ -123,7 +123,7 @@ function samplePackReport(): ArcadePackReport {
         latest_score: 1500,
         avg_score: 1500,
         first_played_at: '2026-11-29T05:00:00Z',
-        last_played_at: '2026-11-30T04:00:00Z',
+        last_played_at: new Date().toISOString(),
       },
     ],
     runs: [
@@ -370,6 +370,15 @@ for (const width of [1440, 390]) {
     await expect(page.locator('.tr-table tbody tr').first()).toContainText('Rani Pratiwi')
     await expect(page.locator('.tr-table tbody tr').first()).toContainText('4×')
     await expect(page.locator('.tr-table tbody tr').first()).toContainText('1.400 → 2.800')
+
+    // Aktivitas narrows the roster by last played, just like the assessment recap.
+    await page.getByRole('combobox', { name: 'Aktivitas', exact: true }).selectOption('today')
+    await expect(page.locator('.tr-table tbody tr')).toHaveCount(1)
+    await expect(page.locator('.tr-table tbody tr').first()).toContainText('Bima Pratama')
+    await expect(page.getByRole('button', { name: 'Rekap Siswa (1/2)', exact: true })).toBeVisible()
+    await page.getByRole('combobox', { name: 'Aktivitas', exact: true }).selectOption('all')
+    await expect(page.locator('.tr-table tbody tr')).toHaveCount(2)
+
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     if (width === 390) {
       const filterCols = await page.locator('.ar-filters').evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length)

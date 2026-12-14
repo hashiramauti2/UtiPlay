@@ -379,6 +379,7 @@ function ArcadeReportDetail({ packId }: { packId: string }) {
   const [searchInput, setSearchInput] = useState('')
   const [searchQuery, setSearchQuery] = useState('')
   const [sort, setSort] = useState<'attempts' | 'best_score' | 'latest' | 'name'>('attempts')
+  const [activityRange, setActivityRange] = useState<ActivityRange>('all')
   const [runStatusFilter, setRunStatusFilter] = useState<'all' | ArcadeHistoryStatus>('all')
   const [hideNoiseRuns, setHideNoiseRuns] = useState(false)
   const [tab, setTab] = useState<'students' | 'runs'>('students')
@@ -462,6 +463,15 @@ function ArcadeReportDetail({ packId }: { packId: string }) {
       return true
     })
   }, [report, runStatusFilter, hideNoiseRuns])
+
+  // Keep the recap roster and its "last played" question in one place, like the assessment report.
+  const visibleStudents = useMemo(() => {
+    if (!report || 'config' in report) return []
+    if (activityRange === 'all') return report.students
+    return report.students.filter((student) =>
+      withinActivityRange(student.last_played_at ?? '', activityRange, Date.now()),
+    )
+  }, [report, activityRange])
 
   const loadRunDetail = async (runId: string) => {
     if (runDetails[runId] || runDetailLoading[runId]) return
@@ -674,7 +684,7 @@ function ArcadeReportDetail({ packId }: { packId: string }) {
       )}
 
       <section className="studio-panel">
-        <div className="ar-filters">
+        <div className="ar-filters is-five">
           <label>
             <span>Cari siswa atau kelas</span>
             <input
@@ -682,7 +692,7 @@ function ArcadeReportDetail({ packId }: { packId: string }) {
               maxLength={120}
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
-              placeholder="Nama siswa atau kelas…"
+              placeholder="Nama atau kelas…"
             />
           </label>
           <label>
@@ -708,12 +718,18 @@ function ArcadeReportDetail({ packId }: { packId: string }) {
               value={versionFilter ?? ''}
               onChange={(event) => setVersionFilter(event.target.value ? Number(event.target.value) : null)}
             >
-              <option value="">Semua versi ({report.pack.versions.reduce((sum, item) => sum + item.runs_count, 0)} main)</option>
+              <option value="">Semua versi</option>
               {report.pack.versions.map((item) => (
                 <option key={item.number} value={item.number}>
-                  Versi {item.number} ({item.runs_count} main · {item.students_count} siswa)
+                  Versi {item.number} · {item.runs_count} main
                 </option>
               ))}
+            </select>
+          </label>
+          <label>
+            <span>Aktivitas</span>
+            <select value={activityRange} onChange={(event) => setActivityRange(event.target.value as ActivityRange)}>
+              {(['all', 'today', '7d', '30d'] as ActivityRange[]).map((range) => <option key={range} value={range}>{range === 'all' ? 'Semua waktu' : ACTIVITY_RANGE_LABELS[range]}</option>)}
             </select>
           </label>
           <label>
@@ -723,9 +739,9 @@ function ArcadeReportDetail({ packId }: { packId: string }) {
               value={sort}
               onChange={(event) => setSort(event.target.value as typeof sort)}
             >
-              <option value="attempts">Terbanyak mencoba</option>
-              <option value="best_score">Skor tertinggi</option>
-              <option value="latest">Terbaru bermain</option>
+              <option value="attempts">Total main</option>
+              <option value="best_score">Skor terbaik</option>
+              <option value="latest">Terakhir main</option>
               <option value="name">Nama A–Z</option>
             </select>
           </label>
@@ -772,7 +788,7 @@ function ArcadeReportDetail({ packId }: { packId: string }) {
           aria-pressed={tab === 'students'}
           onClick={() => setTab('students')}
         >
-          Rekap Siswa ({report.students.length})
+          Rekap Siswa ({visibleStudents.length}{activityRange !== 'all' ? `/${report.students.length}` : ''})
         </button>
         <button
           type="button"
@@ -795,11 +811,11 @@ function ArcadeReportDetail({ packId }: { packId: string }) {
             </div>
           </div>
 
-          {report.students.length === 0 ? (
+          {visibleStudents.length === 0 ? (
             <div className="tr-empty">
               <Icon name="users" />
-              <h3>Belum ada riwayat siswa yang cocok</h3>
-              <p>Siswa yang bermain sambil login UtiClass/akun pada paket ini akan tercatat otomatis di sini.</p>
+              <h3>{activityRange === 'all' ? 'Belum ada riwayat siswa yang cocok' : 'Belum ada siswa aktif di rentang ini'}</h3>
+              <p>{activityRange === 'all' ? 'Siswa yang bermain sambil login UtiClass/akun pada paket ini akan tercatat otomatis di sini.' : 'Ubah filter Aktivitas ke “Semua waktu” untuk melihat seluruh siswa.'}</p>
             </div>
           ) : (
             <div className="tr-table-scroll" tabIndex={0} role="region" aria-label="Tabel rekap bermain per siswa">
@@ -816,7 +832,7 @@ function ArcadeReportDetail({ packId }: { packId: string }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {report.students.map((student) => (
+                  {visibleStudents.map((student) => (
                     <tr key={student.user_id}>
                       <td>
                         <span className="tr-rank">{student.rank != null ? `#${student.rank}` : '—'}</span>
