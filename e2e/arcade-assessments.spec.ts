@@ -900,6 +900,8 @@ test('Assessment report filters participants and opens remedial and extension ac
   await expect(page.getByRole('heading', { name: 'Asesmen Sumpah Pemuda', exact: true })).toBeVisible({ timeout: 20000 })
   const recap = page.locator('.tr-table-scroll').filter({ has: page.getByRole('table').filter({ hasText: 'Nilai Akhir' }) })
   await expect(recap.locator('tbody tr')).toHaveCount(2)
+  // Short badges keep one-line rows: "Belum mulai" instead of "Belum mengerjakan".
+  await expect(recap.locator('tbody tr').filter({ hasText: 'Bima Pratama' })).toContainText('Belum mulai')
   await expect(page.getByRole('button', { name: 'Unduh Excel (.xlsx)', exact: true })).toBeVisible()
 
   // The recap itself answers "who took an attempt today" without a second table.

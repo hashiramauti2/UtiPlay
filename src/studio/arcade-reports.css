@@ -50,6 +50,7 @@
 .ar-sort .ui-icon.is-asc { transform:rotate(180deg); }
 .ar-sort:focus-visible { outline:2px solid var(--primary); outline-offset:2px; border-radius:4px; }
 .tr-page .tr-table .ar-row-actions { display:flex; flex-wrap:nowrap; align-items:center; gap:6px; }
+.tr-page .tr-table .am-assess-status { white-space:nowrap; padding-inline:8px; }
 .tr-page .tr-table .ar-row-actions .studio-button { min-height:32px; padding:5px 8px; font-size:11px; white-space:nowrap; }
 .tr-badge.is-locked { color:#ffd387; border-color:#8a6a2f; background:#3a2713; }
 @media (max-width:1050px) { .ar-filters { grid-template-columns:repeat(2,minmax(0,1fr)); } .ar-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } }

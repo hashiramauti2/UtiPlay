@@ -69,6 +69,17 @@ const ACTIVITY_RANGE_LABELS: Record<ActivityRange, string> = {
   all: 'Semua',
 }
 
+// Short badges keep one-line rows in the recap table; the filter and detail dialog keep the full labels.
+const ASSESSMENT_STATUS_SHORT: Record<string, string> = {
+  not_started: 'Belum mulai',
+  in_progress: 'Mengerjakan',
+  passed: 'Tuntas',
+  failed: 'Belum tuntas',
+  remedial_available: 'Perlu remedial',
+  passed_remedial: 'Tuntas remedial',
+  not_eligible: 'Tidak terdaftar',
+}
+
 // Sortable recap headers group students in the order a teacher usually reviews them.
 const STATUS_SORT_RANK: Record<string, number> = {
   not_started: 0,
@@ -1696,7 +1707,7 @@ function ArcadeAssessmentReportDetail({
                 {students.map((student) => (
                   <tr key={student.participant_id}>
                     <th scope="row"><strong>{student.name}</strong><small>{student.class_name || 'Tanpa kelas'}</small></th>
-                    <td><span className={`am-assess-status ${student.status === 'passed' || student.status === 'passed_remedial' ? 'is-passed' : student.status === 'failed' ? 'is-failed' : student.status === 'remedial_available' ? 'is-remedial' : 'is-progress'}`}>{ASSESSMENT_STATUS_LABELS[student.status] ?? student.status}</span></td>
+                    <td><span className={`am-assess-status ${student.status === 'passed' || student.status === 'passed_remedial' ? 'is-passed' : student.status === 'failed' ? 'is-failed' : student.status === 'remedial_available' ? 'is-remedial' : 'is-progress'}`}>{ASSESSMENT_STATUS_SHORT[student.status] ?? student.status}</span></td>
                     <td><strong>{(report.config.standalone_remedial ? student.external_exam_score : student.average)?.toLocaleString('id-ID') ?? '—'}</strong>{!report.config.standalone_remedial && <small className="ar-cell-sub">Target {student.passing_score} · awal {student.first_score ?? '—'}</small>}</td>
                     <td><span className="ar-attempts-pill">{student.used_attempts}{student.max_attempts != null ? `/${student.max_attempts}` : ''}×</span>{student.extended_until && <small className="ar-cell-sub">Susulan s.d. {formatScheduleDate(student.extended_until, true)}</small>}</td>
                     <td>
