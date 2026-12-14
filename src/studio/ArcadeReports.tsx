@@ -1653,7 +1653,7 @@ function ArcadeAssessmentReportDetail({
       </section>
 
       <section className="studio-panel">
-        <div className="ar-filters">
+        <div className="ar-filters is-five">
           <label>
             <span>Cari siswa</span>
             <input type="search" maxLength={120} value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Nama atau kelas…" />

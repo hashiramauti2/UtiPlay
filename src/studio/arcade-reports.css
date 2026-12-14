@@ -1,5 +1,6 @@
 .ar-sub { margin-top:4px; font-size:12px; color:var(--ink-dim); }
 .ar-filters { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; align-items:end; }
+.ar-filters.is-five { grid-template-columns:repeat(5,minmax(0,1fr)); }
 .ar-filters label { display:grid; gap:7px; font-size:12px; color:var(--ink-dim); min-width:0; }
 .ar-list-filters { display:flex; align-items:flex-end; gap:14px; flex-wrap:wrap; }
 .ar-list-filters label { display:grid; gap:7px; font-size:12px; color:var(--ink-dim); }
@@ -54,6 +55,12 @@
 .tr-page .tr-table .ar-row-actions .studio-button { min-height:32px; padding:5px 8px; font-size:11px; white-space:nowrap; }
 .tr-badge.is-locked { color:#ffd387; border-color:#8a6a2f; background:#3a2713; }
 @media (max-width:1050px) { .ar-filters { grid-template-columns:repeat(2,minmax(0,1fr)); } .ar-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (max-width:1050px) and (min-width:900px) {
+  .ar-filters.is-five { grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; }
+  .ar-filters.is-five label { gap:5px; font-size:11px; }
+  .ar-filters.is-five :is(input,select) { padding:6px 8px; font-size:12px; }
+}
+@media (max-width:899px) and (min-width:641px) { .ar-filters.is-five { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 @media (max-width:640px) {
   .ar-list-filters { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; align-items:end; }
   .ar-list-filters label { gap:4px; font-size:11px; min-width:0; width:100%; }
@@ -62,6 +69,7 @@
   .ar-list-filters .ar-checkbox { min-height:34px; padding:0; font-size:12px !important; gap:7px; }
   .ar-list-filters>.studio-button { min-height:36px; padding:6px 14px; font-size:12px; border-radius:9px; margin:0 !important; }
   .ar-filters { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .ar-filters.is-five { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .ar-filters label { gap:4px; font-size:11px; }
   .ar-filters :is(input,select) { min-height:36px; padding:6px 8px; font-size:12.5px; border-radius:9px; }
   .ar-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
@@ -85,5 +93,5 @@
   .ar-question-row p { font-size:11.5px; line-height:1.35; }
 }
 @media (max-width:339px) {
-  .ar-filters,.ar-student-summary,.ar-list-filters { grid-template-columns:1fr; }
+  .ar-filters,.ar-filters.is-five,.ar-student-summary,.ar-list-filters { grid-template-columns:1fr; }
 }
