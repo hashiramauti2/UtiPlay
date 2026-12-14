@@ -266,34 +266,10 @@ button.live-monitor-stat.is-selected { border-color: #63f6ff; box-shadow: 0 0 0 
 .live-monitor-activity-events li > small { flex: 0 0 auto; color: #7f97b4; font-size: .72rem; }
 .live-monitor-activity-events li.is-network, .live-monitor-activity-events li.is-timeout, .live-monitor-activity-events li.is-offline, .live-monitor-activity-events li.is-server { color: #ffb7b7; }
 
-.live-monitor-completions { display: grid; gap: 10px; padding: 12px 14px; border: 1px solid #234a6c; border-radius: 16px; background: #081a2ecc; }
-.live-monitor-completions-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.live-monitor-completions-head h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: .95rem; }
-.live-monitor-completions-head h2 .ui-icon { width: 17px; height: 17px; color: var(--monitor-green); }
-.live-monitor-completions-head p { margin: 4px 0 0; max-width: 640px; color: #9db6d4; font-size: .76rem; line-height: 1.45; }
-.live-monitor-completions-head .ui-button { display: inline-flex; align-items: center; gap: 7px; min-height: 34px; padding: 0 12px; border-radius: 9px; font-size: .76rem; font-weight: 800; text-decoration: none; }
-.live-monitor-completions-head .ui-button .ui-icon { width: 15px; height: 15px; }
-.live-monitor-completions-empty { margin: 0; padding: 8px 2px; color: #7f97b4; font-size: .78rem; }
-.live-monitor-completions-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-.live-monitor-completions-list li { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.4fr) auto; align-items: center; gap: 12px; padding: 8px 10px; border: 1px solid #1c3a55; border-radius: 11px; background: #07152899; }
-.live-monitor-completions-person, .live-monitor-completions-pack { min-width: 0; display: grid; gap: 2px; }
-.live-monitor-completions-person strong, .live-monitor-completions-pack a { overflow-wrap: anywhere; }
-.live-monitor-completions-person strong { font-size: .84rem; color: #eaf5ff; }
-.live-monitor-completions-person small { color: #8fa9c7; font-size: .72rem; }
-.live-monitor-completions-pack a { color: #b9e6ff; font-size: .78rem; font-weight: 700; text-decoration: none; }
-.live-monitor-completions-pack a:hover { color: var(--monitor-cyan); text-decoration: underline; }
-.live-monitor-completions-pack small { color: #8fa9c7; font-size: .72rem; }
-.live-monitor-completions-pack small .is-remedial { color: var(--monitor-yellow); font-weight: 800; }
-.live-monitor-completions-score { display: grid; justify-items: end; gap: 1px; text-align: right; }
-.live-monitor-completions-score strong { color: var(--monitor-green); font-size: 1.05rem; font-variant-numeric: tabular-nums; }
-.live-monitor-completions-score small, .live-monitor-completions-score time { color: #8fa9c7; font-size: .72rem; white-space: nowrap; }
-@media (max-width: 720px) {
-  .live-monitor-completions-list li { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "person score" "pack pack"; }
-  .live-monitor-completions-person { grid-area: person; }
-  .live-monitor-completions-pack { grid-area: pack; }
-  .live-monitor-completions-score { grid-area: score; }
-  .live-monitor-completions-head .ui-button { width: 100%; justify-content: center; }
-}
+.live-monitor-report-link { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border: 1px solid #36527c; border-radius: 999px; background: #0d2036; color: #b9e6ff; font-size: .76rem; font-weight: 800; text-decoration: none; white-space: nowrap; }
+.live-monitor-report-link .ui-icon { width: 15px; height: 15px; }
+.live-monitor-report-link:hover { color: #04131e; border-color: transparent; background: linear-gradient(120deg, #63f6ff, #7fffc8); }
+.live-monitor-report-link:focus-visible { outline: 2px solid var(--monitor-cyan); outline-offset: 2px; }
 
 @keyframes live-monitor-pulse { 50% { opacity: .35; } }
 
@@ -319,6 +295,7 @@ button.live-monitor-stat.is-selected { border-color: #63f6ff; box-shadow: 0 0 0 
   .live-monitor-filters { gap: 4px; }
   .live-monitor-filters button { padding-inline: 6px; font-size: .72rem; }
   .live-monitor-api { padding-inline: 6px; font-size: .7rem; }
+  .live-monitor-report-link { min-height: 30px; padding: 0 9px; font-size: .72rem; }
   .live-monitor-activity .live-monitor-toolbar { column-gap: 4px; }
   .live-monitor-session-filters { width: 100%; }
   .live-monitor-search { flex: 1 1 100px; width: auto; }

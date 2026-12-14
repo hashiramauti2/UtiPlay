@@ -88,21 +88,6 @@ export type ActivityEvent = {
   created_at: string | null
 }
 
-export type ActivityRecentRun = {
-  id: string
-  name: string | null
-  class_name: string | null
-  pack_id: string
-  pack_title: string
-  mode: string | null
-  kind: 'main' | 'remedial'
-  score: number
-  correct_count: number
-  questions_total: number
-  active_ms: number | null
-  finished_at: string | null
-}
-
 export type ActivityMonitor = {
   server_now: number
   filter: 'active' | 'recent' | 'all'
@@ -113,7 +98,6 @@ export type ActivityMonitor = {
   games: Array<{ game: string; sessions: number; online: number; idle: number; disconnected: number; ended: number }>
   sessions: ActivitySession[]
   events: ActivityEvent[]
-  recent_runs?: ActivityRecentRun[]
   health: { ok: boolean; query_ms: number }
   migration_pending?: boolean
 }

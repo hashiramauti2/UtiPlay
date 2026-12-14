@@ -183,41 +183,27 @@ test('Solo Arcade groups browser sessions by account and keeps their connection 
   await expect(rows.getByText('Terputus', { exact: true })).toBeVisible()
 })
 
-test('Solo Arcade lists the latest finished attempts with direct report links', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 720 })
+test('Solo Arcade links straight to the report without adding a monitor panel', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
   await mockUi(page)
+  const sessions: ActivitySession[] = [{
+    id: 'session-1', name: 'Siswa Uji', class_name: 'IX A', game: 'arcade', context: 'Sesi permainan', mode: 'run',
+    status: 'online', idle_ms: 2000, latency_ms: 120, online: true, visibility: 'visible', connection_type: 'wifi', effective_type: null,
+    rtt_ms: null, downlink_kbps: null, started_at: null, last_seen_at: null, ended_at: null, error_count: 0,
+    progress: { phase: 'playing', pack_title: 'Remedial Informatika', flow: 'assessment', question_number: 7, question_total: 30, question_title: 'Jaringan komputer', question_type: 'multiple-choice', settled: 6 },
+  }]
   await page.route(API + '/api/v1/utiplay/activity/monitor**', route => route.fulfill({ json: { data: {
-    sessions: [],
-    summary: { sessions: 0, online: 0, idle: 0, disconnected: 0, ended: 0 },
+    sessions, summary: { sessions: 1, online: 1, idle: 0, disconnected: 0, ended: 0 },
     diagnosis: {}, events: [], health: { query_ms: 2 },
-    recent_runs: [
-      {
-        id: 'run-1', name: 'Alya Putri', class_name: 'IX A', pack_id: 'asesmen-ipa', pack_title: 'Asesmen IPA',
-        mode: 'assessment', kind: 'remedial', score: 95, correct_count: 19, questions_total: 20, active_ms: 700_000,
-        finished_at: new Date(Date.now() - 3 * 60_000).toISOString(),
-      },
-      {
-        id: 'run-2', name: 'Bima Pratama', class_name: 'IX B', pack_id: 'tantangan-umum', pack_title: 'Tantangan Umum',
-        mode: 'sprint', kind: 'main', score: 700, correct_count: 2, questions_total: 2, active_ms: 40_000,
-        finished_at: new Date(Date.now() - 15 * 60_000).toISOString(),
-      },
-    ],
   } } }))
   await page.goto('/?view=monitor&tab=activity')
 
-  const panel = page.getByRole('region', { name: 'Selesai terbaru' })
-  await expect(panel).toBeVisible()
-  const first = panel.getByRole('listitem').first()
-  await expect(first).toContainText('Alya Putri')
-  await expect(first).toContainText('IX A')
-  await expect(first).toContainText('Remedial')
-  await expect(first).toContainText('19/20 benar')
-  await expect(first).toContainText('95')
-  await expect(panel.getByRole('link', { name: 'Asesmen IPA' }))
-    .toHaveAttribute('href', '/?view=studio&section=reports&kind=arcade&pack=asesmen-ipa')
-  await expect(panel.getByRole('link', { name: 'Buka laporan Arcade' }))
+  const toolbar = page.getByRole('region', { name: 'Monitor siswa yang bermain mandiri' }).locator('.live-monitor-toolbar').first()
+  await expect(toolbar.getByRole('link', { name: 'Laporan Arcade' }))
     .toHaveAttribute('href', '/?view=studio&section=reports&kind=arcade')
-  expect(await page.locator('.live-monitor').evaluate(node => node.scrollWidth)).toBeLessThanOrEqual(390)
+  // The report link must not add a section above the live roster.
+  await expect(page.getByRole('region', { name: 'Selesai terbaru' })).toHaveCount(0)
+  await expect(page.getByRole('table', { name: 'Aktivitas siswa' })).toBeInViewport()
 })
 
 test('Solo Arcade opens a package-scoped monitor link and can clear its focus', async ({ page }) => {
@@ -255,9 +241,13 @@ test('Solo Arcade opens a package-scoped monitor link and can clear its focus', 
   await expect(page.getByRole('status').filter({ hasText: 'Fokus Asesmen Paket A' })).toBeVisible()
   await expect(page.getByRole('rowheader', { name: /Siswa Paket A/ })).toBeVisible()
   await expect(page.getByRole('rowheader', { name: /Siswa Paket B/ })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Laporan Arcade' }))
+    .toHaveAttribute('href', '/?view=studio&section=reports&kind=arcade&pack=pack-a')
 
   await page.getByRole('button', { name: 'Hapus fokus' }).click()
   await expect(page.getByRole('rowheader', { name: /Siswa Paket B/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Laporan Arcade' }))
+    .toHaveAttribute('href', '/?view=studio&section=reports&kind=arcade')
   expect(requestedPacks).toContain('pack-a')
   expect(requestedPacks.at(-1)).toBeNull()
 })

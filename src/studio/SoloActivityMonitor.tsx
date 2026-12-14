@@ -243,51 +243,6 @@ function StudentActivityRow({ person, otherSessions, columnCount }: { person: Ac
   </>
 }
 
-function compactClock(iso: string | null) {
-  if (!iso) return '—'
-  return new Date(iso).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
-}
-
-function RecentCompletions({ runs, now }: { runs: ActivityMonitor['recent_runs']; now: number }) {
-  // Older API deployments do not return the log yet; hide the panel instead of claiming it is empty.
-  if (runs === undefined) return null
-  const list = runs
-  return <section className="live-monitor-completions" aria-labelledby="recent-completions-heading">
-    <header className="live-monitor-completions-head">
-      <div>
-        <h2 id="recent-completions-heading"><Icon name="check" />Selesai terbaru</h2>
-        <p>Percobaan yang selesai dalam 24 jam terakhir, termasuk remedial dan susulan. Klik nama paket untuk membuka laporannya langsung.</p>
-      </div>
-      <a className="ui-button" href={arcadeReportPath()}><Icon name="layers" />Buka laporan Arcade</a>
-    </header>
-    {list.length === 0
-      ? <p className="live-monitor-completions-empty">Belum ada percobaan yang selesai dalam 24 jam terakhir.</p>
-      : <ol className="live-monitor-completions-list">
-        {list.map(run => {
-          const ageMs = run.finished_at ? Math.max(0, now - new Date(run.finished_at).getTime()) : null
-          return <li key={run.id}>
-            <div className="live-monitor-completions-person">
-              <strong>{run.name ?? 'Tanpa nama'}</strong>
-              <small>{run.class_name ?? 'Tanpa kelas'}</small>
-            </div>
-            <div className="live-monitor-completions-pack">
-              <a href={arcadeReportPath(run.pack_id)} title={`Buka laporan ${run.pack_title}`}>{run.pack_title}</a>
-              <small>
-                {run.kind === 'remedial' ? <span className="is-remedial">Remedial</span> : 'Utama'}
-                {' · '}{run.correct_count}/{run.questions_total} benar
-              </small>
-            </div>
-            <div className="live-monitor-completions-score">
-              <strong>{run.score.toLocaleString('id-ID')}</strong>
-              <small>{ageMs == null ? '—' : idleLabel(ageMs)}</small>
-              <time dateTime={run.finished_at ?? undefined}>{compactClock(run.finished_at)}</time>
-            </div>
-          </li>
-        })}
-      </ol>}
-  </section>
-}
-
 export function SoloActivityMonitor({ now }: { now: number }) {
   const compactTable = useSyncExternalStore(subscribeTableWidth, isCompactTable)
   const initialScope = initialMonitorScope()
@@ -393,6 +348,13 @@ export function SoloActivityMonitor({ now }: { now: number }) {
         <i aria-hidden="true" />{healthy ? 'Telemetri aktif' : lastOk ? 'Menyambung ulang…' : 'Menghubungkan…'}
         {data && <em>{data.health.query_ms} ms</em>}
       </span>
+      <a
+        className="live-monitor-report-link"
+        href={arcadeReportPath(packId || undefined)}
+        title="Buka laporan Arcade untuk melihat siapa yang terakhir menyelesaikan"
+      >
+        <Icon name="layers" />Laporan Arcade
+      </a>
     </div>
 
     {scoped && <div className="live-monitor-scope" role="status">
@@ -441,12 +403,10 @@ export function SoloActivityMonitor({ now }: { now: number }) {
 
     {!data && !error && <p className="live-monitor-state" role="status">Memuat aktivitas siswa…</p>}
 
-    {data && <RecentCompletions runs={data.recent_runs} now={now} />}
-
     {data && data.sessions.length === 0 && <section className="live-monitor-empty">
       <Icon name="game" />
       <h2>{scoped ? 'Belum ada aktivitas pada fokus ini' : 'Tidak ada siswa yang sedang membuka Arcade'}</h2>
-      <p>{scoped ? 'Coba pilih rentang waktu lain atau hapus fokus ini.' : filter === 'active' ? 'Minta siswa membuka game Arcade. Kehadiran dan error API mereka akan muncul di sini otomatis. Peserta yang baru selesai tetap tampil di “Selesai terbaru” di atas.' : 'Belum ada aktivitas pada rentang waktu ini.'}</p>
+      <p>{scoped ? 'Coba pilih rentang waktu lain atau hapus fokus ini.' : filter === 'active' ? 'Minta siswa membuka game Arcade. Kehadiran dan error API mereka akan muncul di sini otomatis.' : 'Belum ada aktivitas pada rentang waktu ini.'}</p>
       <a className="ui-button ui-button-primary" href="/?game=arcade"><Icon name="game" />Buka Arcade</a>
     </section>}
 
