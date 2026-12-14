@@ -11,6 +11,16 @@ const STATUS_LABELS: Record<string, string> = {
   abandoned: 'Dihentikan',
 }
 
+const ASSESSMENT_PHASE_LABELS: Record<string, string> = {
+  pending: 'Menunggu',
+  ready: 'Siap dikerjakan',
+  playing: 'Sedang mengerjakan',
+  'round-result': 'Sedang mengerjakan',
+  finished: 'Selesai',
+  expired: 'Waktu habis',
+  abandoned: 'Dihentikan',
+}
+
 const SOURCE_LABELS: Record<string, string> = {
   uticlass: 'UtiClass',
   utiverse: 'Utiverse',
@@ -172,7 +182,7 @@ export function createAssessmentWorkbook(report: ArcadeAssessmentReport, exporte
     },
     {
       name: 'Rekap Peserta',
-      headers: standalone ? ['Nama siswa', 'Kelas', 'Status', 'Nilai ujian asal', 'Nilai remedial terakhir', 'Ketuntasan', 'Percobaan terpakai', 'Sisa percobaan'] : [
+      headers: standalone ? ['Nama siswa', 'Kelas', 'Status', 'Nilai ujian asal', 'Nilai remedial terakhir', 'Ketuntasan', 'Percobaan terpakai', 'Sisa percobaan', 'Aktivitas terakhir'] : [
         'Nama siswa',
         'Kelas',
         'Status',
@@ -186,8 +196,9 @@ export function createAssessmentWorkbook(report: ArcadeAssessmentReport, exporte
         'Remedial',
         'Nilai remedial',
         'Bisa dibuka remedial',
+        'Aktivitas terakhir',
       ],
-      widths: standalone ? [28, 18, 23, 18, 25, 12, 20, 17] : [28, 18, 20, 13, 13, 12, 17, 17, 15, 24, 18, 15, 20],
+      widths: standalone ? [28, 18, 23, 18, 25, 12, 20, 17, 24] : [28, 18, 20, 13, 13, 12, 17, 17, 15, 24, 18, 15, 20, 24],
       freezeColumns: 2,
       rows: report.students.map((student) => [
         student.name,
@@ -205,6 +216,7 @@ export function createAssessmentWorkbook(report: ArcadeAssessmentReport, exporte
           student.remedial.score ?? '—',
           student.can_assign_remedial ? 'Ya' : 'Tidak',
         ]),
+        student.last_activity_at ? dateCell(student.last_activity_at) : '—',
       ]),
     },
     {
@@ -227,6 +239,28 @@ export function createAssessmentWorkbook(report: ArcadeAssessmentReport, exporte
         attempt.review_available ? 'Tersedia' : 'Belum',
       ])),
     },
+    ...(report.runs && report.runs.length > 0
+      ? [{
+          name: 'Log Aktivitas',
+          headers: ['Waktu mulai (WITA)', 'Waktu selesai (WITA)', 'Nama siswa', 'Kelas', 'Jenis', 'Percobaan ke', 'Fase', 'Nilai', 'Benar', 'Total soal', 'Waktu aktif', 'Bebas kuota'],
+          widths: [24, 24, 28, 18, 12, 14, 18, 10, 10, 12, 16, 13],
+          freezeColumns: 3,
+          rows: report.runs.map((run) => [
+            dateCell(run.started_at),
+            run.finished_at ? dateCell(run.finished_at) : '—',
+            run.name,
+            run.class_name || 'Tanpa kelas',
+            run.kind === 'remedial' ? 'Remedial' : 'Utama',
+            run.attempt_number,
+            ASSESSMENT_PHASE_LABELS[run.phase] ?? run.phase,
+            run.score,
+            run.correct_count,
+            run.questions_total,
+            run.active_ms != null ? formatActiveTime(run.active_ms, true) : '—',
+            run.excused ? 'Ya' : 'Tidak',
+          ]),
+        }]
+      : []),
   ]
   return createWorkbook(sheets, report.pack.title, subtitle)
 }

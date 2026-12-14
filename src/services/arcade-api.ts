@@ -173,10 +173,30 @@ export type ArcadeAssessmentReportStudent = {
   extended_until: string | null
   ongoing_session?: { run_id: string; revision: string } | null
   results_revision?: string | null
+  last_activity_at?: string | null
+  last_finished_at?: string | null
+  last_main_at?: string | null
+  last_remedial_at?: string | null
   attempts: ArcadeAssessmentAttempt[]
   remedial: Omit<ArcadeAssessmentRemedial, 'open' | 'used' | 'passed' | 'can_start' | 'ongoing' | 'attempt'> & { attempts: ArcadeAssessmentAttempt[] }
   can_assign_remedial: boolean
   can_extend: boolean
+}
+export type ArcadeAssessmentReportRun = {
+  id: string
+  participant_id: string
+  name: string
+  class_name: string
+  kind: 'main' | 'remedial'
+  attempt_number: number
+  phase: string
+  score: number
+  correct_count: number
+  questions_total: number
+  active_ms: number | null
+  started_at: string
+  finished_at: string | null
+  excused: boolean
 }
 export type ArcadeAssessmentReport = {
   pack: {
@@ -193,6 +213,8 @@ export type ArcadeAssessmentReport = {
   remedial_packs?: { id: string; title: string; published_version: number | null }[]
   classes: string[]
   students: ArcadeAssessmentReportStudent[]
+  runs?: ArcadeAssessmentReportRun[]
+  runs_truncated?: boolean
   summary: {
     participants: number
     not_started: number
