@@ -145,6 +145,7 @@ export type ArcadeAssessmentSummary = {
   opens_at?: string | null
   closes_at?: string | null
   is_locked?: boolean
+  champion?: ArcadeCatalogChampion | null
   my_access: ArcadeAssessmentAccess
 }
 export type ArcadeAssessmentListResponse = {

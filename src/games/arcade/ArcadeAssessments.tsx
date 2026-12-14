@@ -38,11 +38,18 @@ function accessSummary(access: ArcadeAssessmentAccess): string {
   return `${access.used_attempts}${access.max_attempts != null ? `/${access.max_attempts}` : ''} percobaan`
 }
 
+function championClassLabel(name?: string | null): string {
+  const label = name?.trim()
+  if (!label) return ''
+  return /^kelas\b/i.test(label) ? label : 'Kelas ' + label
+}
+
 export function ArcadeAssessments({ onBack, onHistory, onOpenRun }: { onBack: () => void; onHistory: () => void; onOpenRun: (runId: string, review?: boolean) => void }) {
   const [identity, setIdentity] = useState<ArcadeAssessmentIdentity | null>(null)
   const [assessments, setAssessments] = useState<ArcadeAssessmentSummary[]>([])
   const [infoPack, setInfoPack] = useState<ArcadeAssessmentSummary | null>(null)
   const [coverPack, setCoverPack] = useState<ArcadeAssessmentSummary | null>(null)
+  const [rankingPack, setRankingPack] = useState<ArcadeAssessmentSummary | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [login, setLogin] = useState(false)
@@ -143,6 +150,12 @@ export function ArcadeAssessments({ onBack, onHistory, onOpenRun }: { onBack: ()
   const infoDialog = infoPack ? (
     <GameDialog title="Info asesmen" onClose={() => setInfoPack(null)}>
       <ArcadeAssessmentInfo pack={infoPack} />
+    </GameDialog>
+  ) : null
+
+  const rankingDialog = rankingPack ? (
+    <GameDialog title="Papan Rekor" onClose={() => setRankingPack(null)}>
+      <AssessmentRanking pack={rankingPack} />
     </GameDialog>
   ) : null
 
@@ -308,6 +321,24 @@ export function ArcadeAssessments({ onBack, onHistory, onOpenRun }: { onBack: ()
                   </ol>
                 )}
                 <div className="am-assess-card-footer">
+                  {!access.standalone_remedial && (
+                    <button
+                      type="button"
+                      className={`am-card-champion${pack.champion ? '' : ' is-empty'}`}
+                      aria-label={pack.champion ? `Juara ${pack.title}: ${pack.champion.name}. Lihat Papan Rekor` : `Lihat Papan Rekor ${pack.title}`}
+                      title={`Papan Rekor ${pack.title}`}
+                      aria-haspopup="dialog"
+                      onClick={() => setRankingPack(pack)}
+                    >
+                      <span className="am-champion-crown"><Icon name="crown" /></span>
+                      <span className="am-champion-copy">
+                        <small>{pack.champion ? <>Juara 1{pack.champion.class_name && <> · {championClassLabel(pack.champion.class_name)}</>}</> : 'Papan Rekor'}</small>
+                        <strong>{pack.champion ? pack.champion.name : pack.champion === null ? 'Belum ada juara' : 'Lihat peringkat'}</strong>
+                      </span>
+                      {pack.champion && <span className="am-champion-points"><strong>{pack.champion.score.toLocaleString('id-ID')}</strong><small>nilai</small></span>}
+                      <Icon name="chevronRight" />
+                    </button>
+                  )}
                   <div className="am-card-actions am-assess-actions">
                     {canOpen ? (
                       <button type="button" className="am-play-button" aria-label={actionAriaLabel} disabled={busyId === pack.id} onClick={() => { void open(pack) }}>
@@ -346,7 +377,13 @@ export function ArcadeAssessments({ onBack, onHistory, onOpenRun }: { onBack: ()
     </div>
     {infoDialog}
     {trialDialog}
+    {rankingDialog}
   </ArcadeStage>
+}
+
+function AssessmentRanking({ pack }: { pack: ArcadeAssessmentSummary }) {
+  const ranking = useArcadeRanking(pack.id, pack.version)
+  return <ArcadeLeaderboard state={ranking} title={pack.title} />
 }
 
 function ArcadeAssessmentPackCover({ pack, onHistory, onInfo, onOpenReview }: { pack: ArcadeAssessmentSummary; onHistory: () => void; onInfo: () => void; onOpenReview: (runId: string) => void }) {

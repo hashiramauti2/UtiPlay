@@ -64,10 +64,10 @@
 .am-assess-trial-login:hover:not(:disabled) { border-color: #8deaff; background: #12233f; }
 .am-assess-trial-login:disabled { cursor: progress; opacity: .6; }
 @media (max-width: 960px) {
-  .am-assess-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .am-catalog.am-assess-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 540px) {
-  .am-assess-list { grid-template-columns: minmax(0, 1fr); }
+  .am-catalog.am-assess-list { grid-template-columns: minmax(0, 1fr); }
   .am-assess-page { padding-inline: 2px; }
   .am-assess-head { margin-bottom: 12px; }
   .am-assess-head h1 { font-size: 25px; }

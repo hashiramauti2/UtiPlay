@@ -231,6 +231,36 @@ test('Asesmen Saya lists the verified class assessment and explains the fixed ru
   await expect(infoDialog).toContainText('Asesmen kelas IX tentang Sumpah Pemuda.')
 })
 
+test('assessment champion strip shows the top student and opens Papan Rekor', async ({ page }) => {
+  await mockUi(page)
+  const championSummary = { ...summary, champion: { name: 'Alya Putri', class_name: 'IX A', score: 100 } }
+  await page.route(API + '/api/v1/utiplay/arcade/**', async (route) => {
+    const path = new URL(route.request().url()).pathname
+    if (path.endsWith('/assessments')) {
+      return route.fulfill({ json: { data: { identity, assessments: [championSummary] } } })
+    }
+    if (path.endsWith('/leaderboard')) {
+      return route.fulfill({ json: { data: {
+        version: 1,
+        ruleset: summary.ruleset,
+        entries: [{ rank: 1, name: 'Alya Putri', class_name: 'IX A', score: 100, active_ms: 32_000, is_me: true }],
+        me: { rank: 1, score: 100, active_ms: 32_000, gap: null },
+      } } })
+    }
+    return route.fulfill({ json: { data: readySnapshot() } })
+  })
+
+  await page.goto('/?game=arcade&view=assessments')
+  const strip = page.getByRole('button', { name: 'Juara Asesmen Sumpah Pemuda: Alya Putri. Lihat Papan Rekor', exact: true })
+  await expect(strip).toBeVisible({ timeout: 20000 })
+  await expect(strip).toContainText('Juara 1 · Kelas IX A')
+  await expect(strip).toContainText('100')
+  await strip.click()
+
+  const records = page.getByRole('dialog', { name: 'Papan Rekor', exact: true })
+  await expect(records.getByRole('list', { name: 'Peringkat pemain' })).toContainText('Alya Putri')
+})
+
 test('assessment card keeps enlarged text inside its bounds on a narrow phone', async ({ page }) => {
   await setupRun(page)
   await page.setViewportSize({ width: 320, height: 844 })
