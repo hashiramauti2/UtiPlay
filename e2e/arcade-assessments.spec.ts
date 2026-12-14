@@ -909,10 +909,24 @@ test('Assessment report filters participants and opens remedial and extension ac
   await page.getByRole('combobox', { name: 'Aktivitas', exact: true }).selectOption('all')
   await expect(recap.locator('tbody tr')).toHaveCount(2)
 
-  // "Aktivitas terbaru" sorting puts the most recent student first.
-  await page.getByRole('combobox', { name: 'Urutkan', exact: true }).selectOption('latest')
+  // Clicking a recap header sorts in place: newest first, then oldest, then back to class order.
+  const activityHeader = recap.getByRole('columnheader', { name: 'Terakhir aktif', exact: true })
+  await activityHeader.getByRole('button').click()
   await expect(recap.locator('tbody tr').first()).toContainText('Rani Pratiwi')
-  await page.getByRole('combobox', { name: 'Urutkan', exact: true }).selectOption('class')
+  await expect(activityHeader).toHaveAttribute('aria-sort', 'descending')
+  await activityHeader.getByRole('button').click()
+  await expect(recap.locator('tbody tr').first()).toContainText('Bima Pratama')
+  await expect(activityHeader).toHaveAttribute('aria-sort', 'ascending')
+  await activityHeader.getByRole('button').click()
+  await expect(activityHeader).toHaveAttribute('aria-sort', 'none')
+
+  // Status sorting follows the review order: not started first, then failed attempts.
+  const statusHeader = recap.getByRole('columnheader', { name: 'Status', exact: true })
+  await statusHeader.getByRole('button').click()
+  await expect(recap.locator('tbody tr').first()).toContainText('Bima Pratama')
+  await statusHeader.getByRole('button').click()
+  await expect(recap.locator('tbody tr').first()).toContainText('Rani Pratiwi')
+  await statusHeader.getByRole('button').click()
 
   await page.getByRole('combobox', { name: 'Kelas', exact: true }).selectOption('IX A')
   await expect(recap.locator('tbody tr')).toHaveCount(1)

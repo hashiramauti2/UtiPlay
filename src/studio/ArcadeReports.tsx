@@ -69,6 +69,16 @@ const ACTIVITY_RANGE_LABELS: Record<ActivityRange, string> = {
   all: 'Semua',
 }
 
+// Sortable recap headers group students in the order a teacher usually reviews them.
+const STATUS_SORT_RANK: Record<string, number> = {
+  not_started: 0,
+  in_progress: 1,
+  failed: 2,
+  remedial_available: 3,
+  passed: 4,
+  passed_remedial: 5,
+}
+
 function witaDayIndex(ms: number): number {
   return Math.floor((ms + WITA_OFFSET_MS) / 86_400_000)
 }
@@ -1356,7 +1366,8 @@ function ArcadeAssessmentReportDetail({
   const [statusFilter, setStatusFilter] = useState('all')
   const [attemptFilter, setAttemptFilter] = useState('all')
   const [activityRange, setActivityRange] = useState<ActivityRange>('all')
-  const [studentSort, setStudentSort] = useState<'class' | 'latest'>('class')
+  const [sortKey, setSortKey] = useState<'class' | 'status' | 'score' | 'activity'>('class')
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc')
   const [selected, setSelected] = useState<ArcadeAssessmentReportStudent | null>(null)
   const [remedialTarget, setRemedialTarget] = useState<ArcadeAssessmentReportStudent | null>(null)
   const [extensionTarget, setExtensionTarget] = useState<ArcadeAssessmentReportStudent | null>(null)
@@ -1387,15 +1398,64 @@ function ArcadeAssessmentReportDetail({
       if (activityRange !== 'all' && !withinActivityRange(student.last_activity_at ?? '', activityRange, nowMs)) return false
       return true
     })
-    if (studentSort === 'latest') {
-      return [...filtered].sort((a, b) => {
-        const left = a.last_activity_at ? new Date(a.last_activity_at).getTime() : 0
-        const right = b.last_activity_at ? new Date(b.last_activity_at).getTime() : 0
-        return right - left
-      })
+    if (sortKey === 'class') return filtered
+    const direction = sortDir === 'asc' ? 1 : -1
+    const nameOf = (student: ArcadeAssessmentReportStudent) => student.name.toLocaleLowerCase('id')
+    const scoreOf = (student: ArcadeAssessmentReportStudent) => {
+      const value = report.config.standalone_remedial ? student.external_exam_score : student.average
+      return typeof value === 'number' ? value : null
     }
-    return filtered
-  }, [report.students, search, classFilter, statusFilter, attemptFilter, activityRange, studentSort, nowMs])
+    const activityOf = (student: ArcadeAssessmentReportStudent) => {
+      const value = student.last_activity_at ? new Date(student.last_activity_at).getTime() : NaN
+      return Number.isFinite(value) ? value : null
+    }
+    const compareNullable = (left: number | null, right: number | null) => {
+      if (left === null && right === null) return 0
+      if (left === null) return 1
+      if (right === null) return -1
+      return (left - right) * direction
+    }
+    return [...filtered].sort((a, b) => {
+      const order = sortKey === 'status'
+        ? (STATUS_SORT_RANK[a.status] ?? 9) - (STATUS_SORT_RANK[b.status] ?? 9)
+        : sortKey === 'score'
+          ? compareNullable(scoreOf(a), scoreOf(b))
+          : compareNullable(activityOf(a), activityOf(b))
+      const signed = sortKey === 'status' ? order * direction : order
+      return signed || nameOf(a).localeCompare(nameOf(b), 'id')
+    })
+  }, [report.students, report.config.standalone_remedial, search, classFilter, statusFilter, attemptFilter, activityRange, sortKey, sortDir, nowMs])
+
+  const cycleSort = (key: 'status' | 'score' | 'activity') => {
+    if (sortKey !== key) {
+      setSortKey(key)
+      setSortDir(key === 'activity' || key === 'score' ? 'desc' : 'asc')
+      return
+    }
+    if (sortDir === 'desc') {
+      setSortDir('asc')
+      return
+    }
+    setSortKey('class')
+    setSortDir('asc')
+  }
+
+  const sortHeader = (key: 'status' | 'score' | 'activity', label: string) => (
+    <th
+      scope="col"
+      aria-sort={sortKey === key ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
+    >
+      <button
+        type="button"
+        className={`ar-sort${sortKey === key ? ' is-active' : ''}`}
+        onClick={() => cycleSort(key)}
+        title="Klik untuk mengurutkan, klik lagi untuk membalik, klik ketiga untuk kembali ke urutan kelas & nama"
+      >
+        {label}
+        <Icon name="chevronDown" className={sortDir === 'asc' && sortKey === key ? 'is-asc' : ''} />
+      </button>
+    </th>
+  )
 
   const openRemedial = (student: ArcadeAssessmentReportStudent) => {
     setError('')
@@ -1616,13 +1676,6 @@ function ArcadeAssessmentReportDetail({
               {(['all', 'today', '7d', '30d'] as ActivityRange[]).map((range) => <option key={range} value={range}>{range === 'all' ? 'Semua waktu' : ACTIVITY_RANGE_LABELS[range]}</option>)}
             </select>
           </label>
-          <label>
-            <span>Urutkan</span>
-            <select value={studentSort} onChange={(event) => setStudentSort(event.target.value as typeof studentSort)}>
-              <option value="class">Kelas &amp; nama</option>
-              <option value="latest">Aktivitas terbaru</option>
-            </select>
-          </label>
         </div>
       </section>
 
@@ -1638,7 +1691,7 @@ function ArcadeAssessmentReportDetail({
         ) : (
           <div className="tr-table-scroll" tabIndex={0} role="region" aria-label="Tabel rekap Asesmen">
             <table className="tr-table">
-              <thead><tr><th scope="col">Nama &amp; Kelas</th><th scope="col">Status</th><th scope="col">{report.config.standalone_remedial ? 'Nilai Ujian Asal' : 'Nilai Akhir'}</th><th scope="col">Percobaan</th><th scope="col">Terakhir aktif</th><th scope="col">{report.config.standalone_remedial ? 'Nilai Remedial Terakhir' : 'Remedial'}</th><th scope="col">Tindakan</th></tr></thead>
+              <thead><tr><th scope="col">Nama &amp; Kelas</th>{sortHeader('status', 'Status')}{sortHeader('score', report.config.standalone_remedial ? 'Nilai Ujian Asal' : 'Nilai Akhir')}<th scope="col">Percobaan</th>{sortHeader('activity', 'Terakhir aktif')}<th scope="col">{report.config.standalone_remedial ? 'Nilai Remedial Terakhir' : 'Remedial'}</th><th scope="col">Tindakan</th></tr></thead>
               <tbody>
                 {students.map((student) => (
                   <tr key={student.participant_id}>
