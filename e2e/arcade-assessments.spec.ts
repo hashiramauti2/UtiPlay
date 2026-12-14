@@ -827,9 +827,9 @@ const report = {
       status: 'failed', final: false, average: 50, first_score: 50, passing_score: 75, passed: false,
       attempt_limit: 2, extra_attempts: 0, max_attempts: 2, used_attempts: 1, remaining_attempts: 1,
       extended_until: null,
-      last_activity_at: '2026-12-01T03:00:00Z',
-      last_finished_at: '2026-12-01T03:00:00Z',
-      last_main_at: '2026-12-01T03:00:00Z',
+      last_activity_at: new Date().toISOString(),
+      last_finished_at: new Date().toISOString(),
+      last_main_at: new Date().toISOString(),
       last_remedial_at: null,
       attempts: [{ id: 'run-1', kind: 'main', number: 1, phase: 'finished', score: 50, correct_count: 1, questions_total: 2, active_ms: 125000, finished_at: '2026-12-01T03:00:00Z', excused: false, review_available: true }],
       remedial: { assigned: false, version: null, opens_at: null, closes_at: null, note: null, score: null, attempts: [] },
@@ -839,24 +839,12 @@ const report = {
       participant_id: 'participant-2', name: 'Bima Pratama', class_name: 'IX B', class_external_id: 'class-9b',
       status: 'not_started', final: false, average: null, first_score: null, passing_score: 75, passed: false,
       attempt_limit: 2, extra_attempts: 0, max_attempts: 2, used_attempts: 0, remaining_attempts: 2,
-      extended_until: null, attempts: [],
+      extended_until: null, last_activity_at: '2026-12-01T03:00:00Z',
+      last_finished_at: '2026-12-01T03:00:00Z', last_main_at: null, last_remedial_at: null, attempts: [],
       remedial: { assigned: false, version: null, opens_at: null, closes_at: null, note: null, score: null, attempts: [] },
       can_assign_remedial: false, can_extend: true,
     },
   ],
-  runs: [
-    {
-      id: 'log-2', participant_id: 'participant-1', name: 'Rani Pratiwi', class_name: 'IX A',
-      kind: 'remedial', attempt_number: 1, phase: 'finished', score: 83, correct_count: 5, questions_total: 6,
-      active_ms: 240000, started_at: new Date().toISOString(), finished_at: new Date().toISOString(), excused: false,
-    },
-    {
-      id: 'log-1', participant_id: 'participant-1', name: 'Rani Pratiwi', class_name: 'IX A',
-      kind: 'main', attempt_number: 1, phase: 'finished', score: 50, correct_count: 1, questions_total: 2,
-      active_ms: 125000, started_at: '2026-12-01T03:00:00Z', finished_at: '2026-12-01T03:02:00Z', excused: false,
-    },
-  ],
-  runs_truncated: false,
   summary: { participants: 2, not_started: 1, in_progress: 0, passed: 0, failed: 1, passed_remedial: 0 },
 }
 
@@ -914,13 +902,17 @@ test('Assessment report filters participants and opens remedial and extension ac
   await expect(recap.locator('tbody tr')).toHaveCount(2)
   await expect(page.getByRole('button', { name: 'Unduh Excel (.xlsx)', exact: true })).toBeVisible()
 
-  // The activity log is newest-first and defaults to today.
-  const log = page.getByRole('region', { name: 'Tabel aktivitas terbaru Asesmen' })
-  await expect(log.locator('tbody tr')).toHaveCount(1)
-  await expect(log.locator('tbody tr').first()).toContainText('Rani Pratiwi')
-  await expect(log.locator('tbody tr').first()).toContainText('Remedial')
-  await page.getByRole('group', { name: 'Rentang aktivitas' }).getByRole('button', { name: 'Semua', exact: true }).click()
-  await expect(log.locator('tbody tr')).toHaveCount(2)
+  // The recap itself answers "who took an attempt today" without a second table.
+  await page.getByRole('combobox', { name: 'Aktivitas', exact: true }).selectOption('today')
+  await expect(recap.locator('tbody tr')).toHaveCount(1)
+  await expect(recap.locator('tbody tr').first()).toContainText('Rani Pratiwi')
+  await page.getByRole('combobox', { name: 'Aktivitas', exact: true }).selectOption('all')
+  await expect(recap.locator('tbody tr')).toHaveCount(2)
+
+  // "Aktivitas terbaru" sorting puts the most recent student first.
+  await page.getByRole('combobox', { name: 'Urutkan', exact: true }).selectOption('latest')
+  await expect(recap.locator('tbody tr').first()).toContainText('Rani Pratiwi')
+  await page.getByRole('combobox', { name: 'Urutkan', exact: true }).selectOption('class')
 
   await page.getByRole('combobox', { name: 'Kelas', exact: true }).selectOption('IX A')
   await expect(recap.locator('tbody tr')).toHaveCount(1)
@@ -929,20 +921,8 @@ test('Assessment report filters participants and opens remedial and extension ac
   await page.getByRole('combobox', { name: 'Percobaan', exact: true }).selectOption('used')
   await expect(recap.locator('tbody tr')).toHaveCount(1)
 
-  // "Aktivitas terbaru" sorting puts the most recent student first.
-  await page.getByRole('combobox', { name: 'Urutkan', exact: true }).selectOption('latest')
-  await page.getByRole('combobox', { name: 'Kelas', exact: true }).selectOption('')
-  await page.getByRole('combobox', { name: 'Status', exact: true }).selectOption('all')
-  await page.getByRole('combobox', { name: 'Percobaan', exact: true }).selectOption('all')
-  await expect(recap.locator('tbody tr').first()).toContainText('Rani Pratiwi')
-
-  await page.getByRole('combobox', { name: 'Urutkan', exact: true }).selectOption('class')
-  await page.getByRole('combobox', { name: 'Kelas', exact: true }).selectOption('IX A')
-  await page.getByRole('combobox', { name: 'Status', exact: true }).selectOption('failed')
-  await expect(recap.locator('tbody tr')).toHaveCount(1)
-
-  // Row click opens the student detail so the teacher can release a session or assign remedial right away.
-  await log.getByRole('button', { name: 'Buka rincian Rani Pratiwi' }).first().click()
+  // Row action opens the student detail so the teacher can release a session or assign remedial right away.
+  await recap.getByRole('button', { name: 'Rincian', exact: true }).click()
   const detail = page.getByRole('dialog', { name: 'Rincian Rani Pratiwi', exact: true })
   await expect(detail).toBeVisible()
   await detail.getByRole('button', { name: 'Batalkan', exact: true }).click()

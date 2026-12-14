@@ -41,19 +41,6 @@
 .ar-question-row p { margin:4px 0 0; font-size:12px; color:#c6d6e5; overflow-wrap:anywhere; }
 .ar-pagination { display:flex; justify-content:center; align-items:center; gap:12px; flex-wrap:wrap; }
 .ar-pagination span { font-size:13px; color:var(--ink-dim); }
-.ar-activity .tr-section-heading { align-items:flex-start; flex-wrap:wrap; }
-.ar-activity-range { display:inline-flex; gap:6px; padding:4px; border:1px solid #244156; border-radius:10px; background:#08192b; }
-.ar-activity-range button { border:0; border-radius:7px; background:none; padding:7px 12px; color:#9db9d0; font:inherit; font-size:12px; font-weight:700; cursor:pointer; white-space:nowrap; }
-.ar-activity-range button:hover { background:#0f2c44; color:#d7ebfa; }
-.ar-activity-range button.is-active { background:#0d3a51; color:#6ce7f6; }
-.ar-kind-pill { display:inline-flex; align-items:center; padding:4px 9px; border-radius:999px; border:1px solid #2b6679; background:#0d2f44; color:#89e6f3; font-size:11px; font-weight:700; }
-.ar-kind-pill.is-remedial { border-color:#8a6a2f; background:#3a2713; color:#ffd387; }
-.ar-log-student { display:block; width:100%; padding:0; border:0; background:none; color:inherit; font:inherit; text-align:left; cursor:pointer; }
-.ar-log-student strong,.ar-log-student small { display:block; overflow-wrap:anywhere; }
-.ar-log-student strong { color:#eaf5ff; font-weight:700; }
-.ar-log-student small { margin-top:4px; color:var(--ink-dim); font-size:11px; }
-.ar-log-student:hover strong { color:#6ce7f6; text-decoration:underline; }
-.ar-log-student:focus-visible { outline:2px solid var(--primary); outline-offset:3px; border-radius:6px; }
 .tr-badge.is-locked { color:#ffd387; border-color:#8a6a2f; background:#3a2713; }
 @media (max-width:1050px) { .ar-filters { grid-template-columns:repeat(2,minmax(0,1fr)); } .ar-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media (max-width:640px) {
@@ -70,22 +57,6 @@
   .ar-report-access-bar { padding:10px 12px; gap:8px; border-radius:12px; }
   .ar-report-access-bar .studio-button { width:100%; min-height:34px; font-size:12px; margin:0 !important; }
   .ar-runs-filter-tools { gap:8px; width:100%; }
-  .ar-activity-range { width:100%; overflow-x:auto; }
-  .ar-activity-range button { flex:1; padding:7px 8px; font-size:11.5px; }
-  .ar-log-table { min-width:0; display:block; }
-  .tr-page .ar-log-table { min-width:0; width:100%; }
-  .tr-page .ar-log-table thead { display:none; }
-  .tr-page .ar-log-table tbody { display:block; }
-  .tr-page .ar-log-table tr { display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"name value" "time time" "kind status"; gap:5px 10px; padding:11px 12px; border-bottom:1px solid #173248; }
-  .tr-page .ar-log-table tr:last-child { border-bottom:0; }
-  .tr-page .ar-log-table :is(td,th) { display:block; padding:0; border:0; max-width:none; }
-  .tr-page .ar-log-table th[scope="row"] { grid-area:name; }
-  .tr-page .ar-log-table td[data-label="Nilai"] { grid-area:value; text-align:right; }
-  .tr-page .ar-log-table td[data-label="Waktu"] { grid-area:time; }
-  .tr-page .ar-log-table td[data-label="Percobaan"] { grid-area:kind; }
-  .tr-page .ar-log-table td[data-label="Status"] { grid-area:status; text-align:right; }
-  .tr-page .ar-log-table td[data-label="Waktu"] strong { font-size:11.5px; color:#b8d2e6; font-weight:700; }
-  .tr-page .ar-log-table td[data-label="Nilai"] strong { font-size:17px; color:#9ff0ce; }
   .ar-student-summary { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; margin:10px 0; }
   .ar-student-summary span { padding:6px 8px; font-size:11px; line-height:1.3; }
   .ar-override-controls { padding:10px; gap:6px; margin-bottom:10px; }

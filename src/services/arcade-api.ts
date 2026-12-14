@@ -182,22 +182,6 @@ export type ArcadeAssessmentReportStudent = {
   can_assign_remedial: boolean
   can_extend: boolean
 }
-export type ArcadeAssessmentReportRun = {
-  id: string
-  participant_id: string
-  name: string
-  class_name: string
-  kind: 'main' | 'remedial'
-  attempt_number: number
-  phase: string
-  score: number
-  correct_count: number
-  questions_total: number
-  active_ms: number | null
-  started_at: string
-  finished_at: string | null
-  excused: boolean
-}
 export type ArcadeAssessmentReport = {
   pack: {
     id: string
@@ -213,8 +197,6 @@ export type ArcadeAssessmentReport = {
   remedial_packs?: { id: string; title: string; published_version: number | null }[]
   classes: string[]
   students: ArcadeAssessmentReportStudent[]
-  runs?: ArcadeAssessmentReportRun[]
-  runs_truncated?: boolean
   summary: {
     participants: number
     not_started: number

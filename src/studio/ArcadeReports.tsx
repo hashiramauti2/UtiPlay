@@ -58,7 +58,6 @@ const SOURCE_LABELS: Record<string, string> = {
 }
 
 const RUNS_PAGE_STEP = 50
-const ACTIVITY_PAGE_STEP = 25
 const WITA_OFFSET_MS = 8 * 60 * 60 * 1000
 
 type ActivityRange = 'today' | '7d' | '30d' | 'all'
@@ -68,16 +67,6 @@ const ACTIVITY_RANGE_LABELS: Record<ActivityRange, string> = {
   '7d': '7 hari',
   '30d': '30 hari',
   all: 'Semua',
-}
-
-const ASSESSMENT_PHASE_LABELS: Record<string, string> = {
-  pending: 'Menunggu',
-  ready: 'Siap dikerjakan',
-  playing: 'Sedang mengerjakan',
-  'round-result': 'Sedang mengerjakan',
-  finished: 'Selesai',
-  expired: 'Waktu habis',
-  abandoned: 'Dihentikan',
 }
 
 function witaDayIndex(ms: number): number {
@@ -1367,9 +1356,7 @@ function ArcadeAssessmentReportDetail({
   const [statusFilter, setStatusFilter] = useState('all')
   const [attemptFilter, setAttemptFilter] = useState('all')
   const [activityRange, setActivityRange] = useState<ActivityRange>('all')
-  const [logRange, setLogRange] = useState<ActivityRange>('today')
   const [studentSort, setStudentSort] = useState<'class' | 'latest'>('class')
-  const [logVisibleCount, setLogVisibleCount] = useState(ACTIVITY_PAGE_STEP)
   const [selected, setSelected] = useState<ArcadeAssessmentReportStudent | null>(null)
   const [remedialTarget, setRemedialTarget] = useState<ArcadeAssessmentReportStudent | null>(null)
   const [extensionTarget, setExtensionTarget] = useState<ArcadeAssessmentReportStudent | null>(null)
@@ -1409,13 +1396,6 @@ function ArcadeAssessmentReportDetail({
     }
     return filtered
   }, [report.students, search, classFilter, statusFilter, attemptFilter, activityRange, studentSort, nowMs])
-
-  const activityLog = useMemo(() => {
-    const runs = report.runs ?? []
-    return runs.filter((run) => withinActivityRange(run.started_at, logRange, nowMs))
-  }, [report.runs, logRange, nowMs])
-
-  const studentForRun = (participantId: string) => report.students.find((student) => student.participant_id === participantId)
 
   const openRemedial = (student: ArcadeAssessmentReportStudent) => {
     setError('')
@@ -1644,100 +1624,6 @@ function ArcadeAssessmentReportDetail({
             </select>
           </label>
         </div>
-      </section>
-
-      <section className="studio-panel ar-activity">
-        <div className="tr-section-heading">
-          <div>
-            <h2>Aktivitas terbaru ({activityLog.length})</h2>
-            <p>Semua percobaan asesmen, termasuk remedial dan susulan, urut dari yang paling baru. Cocok untuk mengecek siapa yang baru mengerjakan hari ini.</p>
-          </div>
-          <div className="ar-activity-range" role="group" aria-label="Rentang aktivitas">
-            {(['today', '7d', '30d', 'all'] as ActivityRange[]).map((range) => (
-              <button
-                key={range}
-                type="button"
-                className={logRange === range ? 'is-active' : ''}
-                aria-pressed={logRange === range}
-                onClick={() => {
-                  setLogRange(range)
-                  setLogVisibleCount(ACTIVITY_PAGE_STEP)
-                }}
-              >
-                {ACTIVITY_RANGE_LABELS[range]}
-              </button>
-            ))}
-          </div>
-        </div>
-        {report.runs == null ? (
-          <p className="studio-notice">Log aktivitas belum tersedia. Perbarui data untuk memuat log terbaru.</p>
-        ) : activityLog.length === 0 ? (
-          <div className="tr-empty"><Icon name="clock" /><h3>Belum ada aktivitas</h3><p>Tidak ada percobaan asesmen pada rentang {ACTIVITY_RANGE_LABELS[logRange].toLowerCase()}.</p></div>
-        ) : (
-          <>
-            <div className="tr-table-scroll" tabIndex={0} role="region" aria-label="Tabel aktivitas terbaru Asesmen">
-              <table className="tr-table ar-log-table">
-                <thead>
-                  <tr><th scope="col">Waktu</th><th scope="col">Siswa &amp; Kelas</th><th scope="col">Percobaan</th><th scope="col">Status</th><th scope="col">Nilai</th></tr>
-                </thead>
-                <tbody>
-                  {activityLog.slice(0, logVisibleCount).map((run) => (
-                    <tr key={run.id}>
-                      <td data-label="Waktu">
-                        <strong>{reportDate(run.started_at)}</strong>
-                        {relativeActivity(run.started_at, nowMs) && <small className="ar-cell-sub">{relativeActivity(run.started_at, nowMs)}</small>}
-                      </td>
-                      <th scope="row" data-label="Siswa">
-                        {studentForRun(run.participant_id) ? (
-                          <button
-                            type="button"
-                            className="ar-log-student"
-                            aria-label={`Buka rincian ${run.name}`}
-                            onClick={() => {
-                              const student = studentForRun(run.participant_id)
-                              if (student) {
-                                setError('')
-                                setSelected(student)
-                              }
-                            }}
-                          >
-                            <strong>{run.name}</strong>
-                            <small>{run.class_name || 'Tanpa kelas'}</small>
-                          </button>
-                        ) : (
-                          <>
-                            <strong>{run.name}</strong>
-                            <small>{run.class_name || 'Tanpa kelas'}</small>
-                          </>
-                        )}
-                      </th>
-                      <td data-label="Percobaan">
-                        <span className={`ar-kind-pill${run.kind === 'remedial' ? ' is-remedial' : ''}`}>{run.kind === 'remedial' ? 'Remedial' : 'Utama'}</span>
-                        <small className="ar-cell-sub">ke-{run.attempt_number}</small>
-                      </td>
-                      <td data-label="Status">
-                        <span className={`ar-status-pill is-${run.phase === 'playing' || run.phase === 'round-result' ? 'ongoing' : run.phase}`}>{ASSESSMENT_PHASE_LABELS[run.phase] ?? run.phase}</span>
-                        {run.excused && <span className="ar-status-pill is-excused">Bebas kuota</span>}
-                      </td>
-                      <td data-label="Nilai">
-                        <strong>{run.score.toLocaleString('id-ID')}</strong>
-                        <small className="ar-cell-sub">
-                          {run.correct_count}/{run.questions_total} benar{run.active_ms != null ? ` · ${formatActiveTime(run.active_ms, true)}` : ''}
-                        </small>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            {report.runs_truncated && <p className="studio-notice">Log dipotong pada 5.000 percobaan terbaru.</p>}
-            {activityLog.length > logVisibleCount && (
-              <button type="button" className="studio-button tr-more" onClick={() => setLogVisibleCount((count) => count + ACTIVITY_PAGE_STEP)}>
-                Tampilkan {Math.min(ACTIVITY_PAGE_STEP, activityLog.length - logVisibleCount)} aktivitas berikutnya
-              </button>
-            )}
-          </>
-        )}
       </section>
 
       <section className="studio-panel">
