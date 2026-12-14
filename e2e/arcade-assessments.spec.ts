@@ -261,6 +261,36 @@ test('assessment champion strip shows the top student and opens Papan Rekor', as
   await expect(records.getByRole('list', { name: 'Peringkat pemain' })).toContainText('Alya Putri')
 })
 
+test('assessment cards stay compact in two columns on a phone', async ({ page }) => {
+  await mockUi(page)
+  const assessments = [
+    { ...summary, champion: { name: 'Alya Putri', class_name: 'IX A', score: 100 } },
+    { ...summary, id: 'asesmen-bahasa', title: 'Asesmen Bahasa Indonesia Kelas IX', subject: 'Bahasa Indonesia' },
+  ]
+  await page.route(API + '/api/v1/utiplay/arcade/**', async (route) => {
+    const path = new URL(route.request().url()).pathname
+    if (path.endsWith('/assessments')) {
+      return route.fulfill({ json: { data: { identity, assessments } } })
+    }
+    return route.fulfill({ json: { data: readySnapshot() } })
+  })
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/?game=arcade&view=assessments')
+  const cards = page.locator('.am-assess-card')
+  await expect(cards).toHaveCount(2, { timeout: 20000 })
+  const boxes = await cards.evaluateAll((nodes) => nodes.map((node) => {
+    const box = node.getBoundingClientRect()
+    return { left: box.left, right: box.right, top: box.top }
+  }))
+
+  expect(boxes[1].left).toBeGreaterThan(boxes[0].left)
+  expect(Math.abs(boxes[1].top - boxes[0].top)).toBeLessThan(2)
+  expect(boxes[1].right).toBeLessThanOrEqual(390)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true)
+  await expect(cards.first().getByText('Belum mengerjakan', { exact: true })).toBeVisible()
+})
+
 test('assessment card keeps enlarged text inside its bounds on a narrow phone', async ({ page }) => {
   await setupRun(page)
   await page.setViewportSize({ width: 320, height: 844 })
@@ -269,13 +299,12 @@ test('assessment card keeps enlarged text inside its bounds on a narrow phone', 
   await expect(card).toHaveCount(1, { timeout: 20000 })
 
   await page.addStyleTag({ content: `
-    .am-assess-card-status { font-size: 28px !important; }
     .am-assess-body h2 { font-size: 32px !important; }
     .am-assess-body .am-mode-badge,
     .am-assess-body .am-card-meta,
     .am-assess-body .am-card-access-note { font-size: 24px !important; }
-    .am-assess-meta dt { font-size: 18px !important; }
-    .am-assess-meta dd { font-size: 28px !important; }
+    .am-assess-status { font-size: 18px !important; }
+    .am-assess-average { font-size: 20px !important; }
     .am-assess-actions .am-play-button,
     .am-assess-review-latest { font-size: 24px !important; }
   ` })

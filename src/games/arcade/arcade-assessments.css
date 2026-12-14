@@ -24,16 +24,10 @@
 .am-assess-body { width: 100%; min-width: 0; }
 .am-assess-body h2 { max-width: 100%; color: #fff; font-size: 1.08rem; font-weight: 900; line-height: 1.22; margin: 3px 0 4px; overflow-wrap: anywhere; text-shadow: 0 2px 8px #0003; }
 .am-assess-body .am-card-meta { max-width: 100%; margin: 4px 0 0; font-size: .82rem; color: #fff; font-weight: 800; line-height: 1.5; overflow-wrap: anywhere; }
-.am-assess-meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; width: 100%; margin: 6px 0 1px; }
-.am-assess-meta div { min-width: 0; padding: 6px 7px; border-radius: 10px; background: #03152e88; border: 1px solid #ffffff24; }
-.am-assess-meta dt, .am-assess-meta dd { min-width: 0; overflow-wrap: anywhere; word-break: break-word; }
-.am-assess-meta dt { color: #b7d2f0; font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: .07em; }
-.am-assess-meta dd { margin: 1px 0 0; color: #fff; font-size: 14px; font-weight: 900; }
-.am-assess-value-status { display: block; margin-top: 2px; color: #9ef0ff; font-size: 9px; font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; }
-.am-assess-value-status.is-passed { color: #9cf5cb; }
-.am-assess-value-status.is-failed { color: #ffc2c2; }
-.am-assess-value-status.is-remedial { color: #ffe699; }
-.am-assess-value-status.is-progress { color: #9ef0ff; }
+.am-assess-summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; width: 100%; margin-top: 6px; }
+.am-assess-average { display: inline-flex; align-items: baseline; gap: 3px; color: #b7d2f0; font-size: 10px; font-weight: 800; white-space: nowrap; }
+.am-assess-average strong { color: #ffe28a; font-size: 13px; font-weight: 900; }
+.am-assess-average small { color: #9db6d8; font-size: 9px; font-weight: 800; }
 .am-assess-body .am-mode-badge { max-width: 100%; overflow-wrap: anywhere; }
 .am-assess-body .am-card-access-note { width: 100%; box-sizing: border-box; overflow-wrap: anywhere; }
 .am-assess-attempts { list-style: none; width: 100%; margin: 6px 0 0; padding: 0; display: grid; gap: 5px; }
@@ -63,17 +57,26 @@
 .am-assess-trial-login svg { width: 15px; height: 15px; }
 .am-assess-trial-login:hover:not(:disabled) { border-color: #8deaff; background: #12233f; }
 .am-assess-trial-login:disabled { cursor: progress; opacity: .6; }
-@media (max-width: 960px) {
+@media (min-width: 360px) and (max-width: 960px) {
   .am-catalog.am-assess-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-@media (max-width: 540px) {
+@media (max-width: 359px) {
   .am-catalog.am-assess-list { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+  .am-assess-body { padding: 8px 8px 10px; }
+  .am-assess-body h2 { font-size: 13px; line-height: 1.28; margin: 2px 0 3px; }
+  .am-assess-body .am-card-meta { margin-top: 3px; font-size: 10px; }
+  .am-assess-body .am-card-access-note { padding: 3px 6px; font-size: 9px; }
+  .am-assess-summary { gap: 4px; margin-top: 4px; }
+  .am-assess-status { padding: 3px 7px; font-size: 9px; }
+  .am-assess-average { font-size: 9px; }
+  .am-assess-actions .am-play-button { min-height: 40px; font-size: 11px; padding-inline: 6px; }
+  .am-assess-actions .am-card-info { flex-basis: 36px; min-height: 40px; }
+}
+@media (max-width: 540px) {
   .am-assess-page { padding-inline: 2px; }
   .am-assess-head { margin-bottom: 12px; }
   .am-assess-head h1 { font-size: 25px; }
   .am-assess-head p { font-size: 12px; }
-  .am-assess-body { padding: 10px 12px 12px; }
-  .am-assess-body h2 { font-size: 1rem; }
-  .am-assess-actions .am-play-button { min-height: 40px; font-size: .78rem; padding-inline: 8px; }
-  .am-assess-actions .am-card-info { flex-basis: 40px; min-height: 40px; }
 }

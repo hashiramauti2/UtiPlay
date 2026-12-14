@@ -260,6 +260,7 @@ export function ArcadeAssessments({ onBack, onHistory, onOpenRun }: { onBack: ()
               ? describePackSchedule({ opens_at: access.opens_at, closes_at: access.closes_at, schedule_status: access.schedule_status, extended_until: access.extended_until })
               : ''
             const canOpen = !!access.ongoing_run || !!access.ready_run_id || access.can_start_new || access.can_start_remedial
+            const score = access.standalone_remedial ? access.latest_score : access.average
             const teacherTrial = access.is_teacher === true
             const actionLabel = busyId === pack.id
               ? 'Menyiapkan…'
@@ -292,14 +293,14 @@ export function ArcadeAssessments({ onBack, onHistory, onOpenRun }: { onBack: ()
                 <h2>{pack.title}</h2>
                 {pack.flow && <span className="am-card-duration">{arenaDuration(pack.flow)}</span>}
                 <p className="am-card-meta">{pack.questions_count} soal <span>·</span> {accessSummary(access)}</p>
-                <dl className="am-assess-meta">
-                  <div>
-                    <dt>{access.standalone_remedial ? 'Nilai' : 'Re-rata'}</dt>
-                    <dd>{(access.standalone_remedial ? access.latest_score : access.average)?.toLocaleString('id-ID') ?? '—'}</dd>
-                    <small className={`am-assess-value-status ${statusClass(access.status)}`}>{ASSESSMENT_STATUS_LABELS[access.status] ?? access.status}</small>
-                  </div>
-                  <div><dt>KKM</dt><dd>{access.passing_score}</dd></div>
-                </dl>
+                <div className="am-assess-summary">
+                  <span className={`am-assess-status ${statusClass(access.status)}`}>{ASSESSMENT_STATUS_LABELS[access.status] ?? access.status}</span>
+                  {score != null && (
+                    <span className="am-assess-average">
+                      {access.standalone_remedial ? 'Nilai' : 'Rerata'} <strong>{score.toLocaleString('id-ID')}</strong><small>/100</small>
+                    </span>
+                  )}
+                </div>
                 {schedule && (
                   <p className="am-card-access-note">
                     {schedule}{access.schedule_status === 'scheduled' && access.effective_closes_at ? ` · tutup ${formatScheduleDate(access.effective_closes_at, true)}` : ''}
@@ -309,16 +310,6 @@ export function ArcadeAssessments({ onBack, onHistory, onOpenRun }: { onBack: ()
                   <p className="am-card-access-note">
                     Remedial {access.remedial.used ? `selesai${access.remedial.score != null ? ` · nilai ${access.remedial.score}` : ''}` : access.remedial.open ? 'tersedia' : 'belum dibuka'}
                   </p>
-                )}
-                {access.attempts.length > 0 && (
-                  <ol className="am-assess-attempts" aria-label={`Percobaan ${pack.title}`}>
-                    {access.attempts.map((item) => (
-                      <li key={item.id}>
-                        <span>{item.kind === 'remedial' ? 'Remedial' : `Main ${item.number}`}</span>
-                        <strong>{item.score}/100</strong>
-                      </li>
-                    ))}
-                  </ol>
                 )}
                 <div className="am-assess-card-footer">
                   {!access.standalone_remedial && (
