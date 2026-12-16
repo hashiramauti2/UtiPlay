@@ -533,6 +533,12 @@ test('UtiClass launcher does not bootstrap a guest session while the first login
   const { requests, state } = await mockAuth(page)
   expect(await context.cookies(API)).toEqual([])
   const guestSessionRequests: string[] = []
+  const preRedirectApiRequests: string[] = []
+  page.on('request', (request) => {
+    if (!state.authenticated && request.url().startsWith(`${API}/api/`)) {
+      preRedirectApiRequests.push(new URL(request.url()).pathname)
+    }
+  })
   await page.route(`${API}/api/v1/auth/session`, async (route) => {
     if (!state.authenticated) guestSessionRequests.push(route.request().url())
     await route.fallback()
@@ -555,6 +561,7 @@ test('UtiClass launcher does not bootstrap a guest session while the first login
   await expect(page.getByRole('button', { name: 'Menu akun Guru UtiClass', exact: true })).toBeVisible()
   await expect(page).toHaveURL('http://127.0.0.1:5174/')
   expect(guestSessionRequests).toEqual([])
+  expect(preRedirectApiRequests).toEqual([])
   expect(requests.filter((request) => request === 'GET /api/v1/auth/session')).toHaveLength(1)
   expect((await context.cookies(API)).find((cookie) => cookie.name === 'utiplay_session')?.value).toBe('school-session')
 })

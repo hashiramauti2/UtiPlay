@@ -1,5 +1,6 @@
-import { useEffect, useRef } from 'react'
+import { useContext, useEffect, useRef } from 'react'
 import { parseUtiverseSubjectHint, playApi, utiverseLoginUrl } from '../services/play-api'
+import { SessionChecksContext } from './SessionChecksContext'
 
 export async function utiverseLaunchUrl(): Promise<string | null> {
   const page = new URL(window.location.href)
@@ -40,9 +41,11 @@ export async function utiverseLaunchUrl(): Promise<string | null> {
 }
 
 export function useUtiverseSignIn() {
+  const sessionChecksEnabled = useContext(SessionChecksContext)
   const attempt = useRef<Promise<string | null> | null>(null)
 
   useEffect(() => {
+    if (!sessionChecksEnabled) return
     let active = true
     attempt.current ??= utiverseLaunchUrl()
     void attempt.current.then((url) => {
@@ -51,5 +54,5 @@ export function useUtiverseSignIn() {
       // Leave the homepage available for guests when a service is offline.
     })
     return () => { active = false }
-  }, [])
+  }, [sessionChecksEnabled])
 }

@@ -31,6 +31,8 @@ function gamePage(game: ManagedGame, page: ReactNode) {
 }
 
 function App() {
+  if (new URLSearchParams(window.location.search).has('handoff')) return <UtiClassLaunch />
+
   return <GameVisibilityProvider><AppRoute /></GameVisibilityProvider>
 }
 
