@@ -1,19 +1,24 @@
-import { useId, useLayoutEffect, useRef, type CSSProperties } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { Icon } from './Icon'
+import { playUtiverseLoading } from './utiverse-loading-motion'
 import './arcade-loading.css'
+
+export type UtiverseHandoff = { url: string; history: 'assign' | 'replace' }
 
 type Props = {
   active: boolean
   message: string
   title?: string
   provider?: 'utiverse'
+  handoff?: UtiverseHandoff | null
 }
 
-export function ArcadeLoading({ active, message, title = 'Sebentar, ya…', provider }: Props) {
+export function ArcadeLoading({ active, message, title = 'Sebentar, ya…', provider, handoff }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   const messageId = useId()
+  const utiverse = provider === 'utiverse'
 
   useLayoutEffect(() => {
     const element = dialog.current
@@ -24,7 +29,12 @@ export function ArcadeLoading({ active, message, title = 'Sebentar, ya…', prov
     return () => { element?.close() }
   }, [active])
 
-  return createPortal(<dialog ref={dialog} className="arcade-loading" tabIndex={-1} aria-modal="true" aria-busy="true"
+  useEffect(() => {
+    if (!active || !utiverse || !handoff || !dialog.current) return
+    return playUtiverseLoading(dialog.current, () => window.location[handoff.history](handoff.url))
+  }, [active, utiverse, handoff])
+
+  return createPortal(<dialog ref={dialog} className={`arcade-loading${utiverse ? ' arcade-loading-utiverse' : ''}`} tabIndex={-1} aria-modal="true" aria-busy="true"
     aria-labelledby={titleId} aria-describedby={messageId} onCancel={(event) => event.preventDefault()}>
     <div className="arcade-loading-content">
       <div className="arcade-loading-scene" aria-hidden="true">
@@ -33,16 +43,20 @@ export function ArcadeLoading({ active, message, title = 'Sebentar, ya…', prov
         <span className="arcade-loading-tile arcade-loading-tile-letter">A</span>
         <span className="arcade-loading-tile arcade-loading-tile-game"><Icon name="game" /></span>
         <span className="arcade-loading-tile arcade-loading-tile-star"><Icon name="spark" /></span>
+        {utiverse && <span className="arcade-loading-origin">
+          <i className="arcade-loading-token">✦</i>
+          <i className="arcade-loading-trail" /><i className="arcade-loading-trail" /><i className="arcade-loading-trail" />
+        </span>}
         <i className="arcade-loading-particle arcade-loading-particle-one" />
         <i className="arcade-loading-particle arcade-loading-particle-two" />
         <i className="arcade-loading-particle arcade-loading-particle-three" />
       </div>
 
       <div className="arcade-loading-copy">
-        {provider === 'utiverse' && <div className="arcade-loading-connection" aria-label="UtiPlay terhubung ke Utiverse">
+        {utiverse && <div className="arcade-loading-connection" aria-label="UtiPlay menuju Utiverse">
           <span><img src="/assets/brand/utiplay-mark.png" alt="UtiPlay" width="42" height="42" /><strong>UtiPlay</strong></span>
           <i aria-hidden="true" />
-          <span><img src="/assets/brand/utiverse-icon.png" alt="Utiverse" width="42" height="42" /><strong>Utiverse</strong></span>
+          <span><span className="arcade-loading-orbit-slot"><img className="arcade-loading-orbit" src="/assets/brand/utiverse-icon.png" alt="Utiverse" width="42" height="42" /></span><strong>Utiverse</strong></span>
         </div>}
         <h2 id={titleId}>{title}</h2>
         <p id={messageId} className="arcade-loading-message" role="status" aria-live="polite">{message}</p>
@@ -50,6 +64,10 @@ export function ArcadeLoading({ active, message, title = 'Sebentar, ya…', prov
           {Array.from({ length: 12 }, (_, index) => <span key={index} style={{ '--segment': index } as CSSProperties} />)}
         </div>
       </div>
+      {utiverse && <div className="arcade-loading-arrival" aria-hidden="true">
+        <strong>Membuka Akun Utiverse…</strong>
+        <span>Untuk masuk ke UtiPlay</span>
+      </div>}
     </div>
   </dialog>, document.body)
 }

@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type MouseEvent } from 'react'
 import { PlayApiError, parseUtiverseSubjectHint, playApi, playLoginUrl, safeLoginReturnTo, schoolLoginUrl, utiClassLoginUrl, utiverseLoginUrl, type PlaySession } from '../services/play-api'
 import { Brand } from '../ui/Brand'
-import { ArcadeLoading } from '../ui/ArcadeLoading'
+import { ArcadeLoading, type UtiverseHandoff } from '../ui/ArcadeLoading'
 import { Icon } from '../ui/Icon'
 import { authorizedReturnTo, canAccessStudentAssessments } from './studio-access'
 import './auth.css'
@@ -41,6 +41,23 @@ export function LoginPage({ preview = false, schoolEntry = false }: { preview?: 
   const [sessionUnavailable, setSessionUnavailable] = useState(false)
   const [switching, setSwitching] = useState(false)
   const [switchError, setSwitchError] = useState(false)
+  const [handoff, setHandoff] = useState<UtiverseHandoff | null>(null)
+
+  function startUtiverse(event: MouseEvent<HTMLAnchorElement>) {
+    if (event.defaultPrevented || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+    event.preventDefault()
+    const url = event.currentTarget.href
+    setHandoff(current => current ?? { url, history: 'assign' })
+  }
+
+  useEffect(() => {
+    if (!handoff) return
+    const restoreLogin = (event: PageTransitionEvent) => {
+      if (event.persisted) setHandoff(null)
+    }
+    window.addEventListener('pageshow', restoreLogin)
+    return () => window.removeEventListener('pageshow', restoreLogin)
+  }, [handoff])
 
   async function switchAccount() {
     setSwitching(true)
@@ -76,6 +93,7 @@ export function LoginPage({ preview = false, schoolEntry = false }: { preview?: 
 
       const providers = await playApi.authProviders()
       if (!active) return
+      const availableProviders = { utiverse: providers.utiverse === true, uticlass: providers.uticlass, school: providers.school_login === true }
       if (current === null && providers.utiverse === true && (providers.school_login === true || expectedSubject) && !authError && !useLocalLogin) {
         const available = await playApi.utiverseAvailable().catch((error: unknown) => {
           // Older API releases can still start the normal redirect.
@@ -84,12 +102,13 @@ export function LoginPage({ preview = false, schoolEntry = false }: { preview?: 
         })
         if (!active) return
         if (available) {
-          window.location.replace(sharedLoginUrl)
+          setProviders(availableProviders)
+          setHandoff({ url: sharedLoginUrl, history: 'replace' })
           return
         }
         setProviderError(true)
       }
-      setProviders({ utiverse: providers.utiverse === true, uticlass: providers.uticlass, school: providers.school_login === true })
+      setProviders(availableProviders)
     })().catch(() => { if (active) setProviderError(true) })
     return () => { active = false }
   }, [preview, authError, useLocalLogin, sessionChanged, expectedSubject, sharedLoginUrl])
@@ -100,8 +119,8 @@ export function LoginPage({ preview = false, schoolEntry = false }: { preview?: 
   const checkAgain = sessionChanged && sessionUnavailable
   const continueWithSession = session?.status === 'active' && !expectedSubject && (!school || canAccessStudentAssessments(session))
 
-  if (loading) {
-    return <ArcadeLoading active message="Membuka halaman Utiverse…" title="Menghubungkan akun" provider="utiverse" />
+  if (loading || handoff) {
+    return <ArcadeLoading active message="Membuka halaman Utiverse…" title="Menghubungkan akun" provider="utiverse" handoff={handoff} />
   }
 
   return (
@@ -128,10 +147,10 @@ export function LoginPage({ preview = false, schoolEntry = false }: { preview?: 
           {shared || serviceUnavailable || sessionChanged ? <div className="auth-recovery-actions">
             {providers?.uticlass !== false && <a className="ui-button ui-button-primary" href={utiClassLoginUrl(returnTo)}>Masuk langsung lewat UtiClass</a>}
             {checkAgain ? <button type="button" className="ui-button" onClick={() => window.location.reload()}>Periksa sesi lagi</button>
-              : providers?.utiverse !== false && <a className="ui-button" href={sharedLoginUrl}>Coba lagi lewat Utiverse</a>}
+              : providers?.utiverse !== false && <a className="ui-button" href={sharedLoginUrl} onClick={startUtiverse}>Coba lagi lewat Utiverse</a>}
           </div> : <>
             <div className="auth-providers" role="group" aria-label="Pilih akun untuk masuk">
-              <ProviderChoice name="Utiverse" icon="utiverse-icon.png" href={sharedLoginUrl} available={providers?.utiverse !== false} />
+              <ProviderChoice name="Utiverse" icon="utiverse-icon.png" href={sharedLoginUrl} available={providers?.utiverse !== false} onClick={startUtiverse} />
               <ProviderChoice name="UtiClass" icon="uticlass-icon.webp" href={utiClassLoginUrl(returnTo)} available={providers?.uticlass !== false} />
             </div>
             <p className="auth-note">Google tersedia melalui Utiverse.<br />Punya akun sekolah? Pilih UtiClass.</p>
@@ -143,9 +162,9 @@ export function LoginPage({ preview = false, schoolEntry = false }: { preview?: 
   )
 }
 
-function ProviderChoice({ name, icon, href, available }: { name: string; icon: string; href: string; available: boolean }) {
+function ProviderChoice({ name, icon, href, available, onClick }: { name: string; icon: string; href: string; available: boolean; onClick?: (event: MouseEvent<HTMLAnchorElement>) => void }) {
   const content = <><img src={`/assets/brand/${icon}`} width="64" height="64" alt="" /><span className="auth-provider-label" aria-hidden="true">{name}</span></>
   return available
-    ? <a className="auth-provider" href={href} aria-label={`Lanjutkan dengan ${name}`} title={`Lanjutkan dengan ${name}`}>{content}</a>
+    ? <a className="auth-provider" href={href} aria-label={`Lanjutkan dengan ${name}`} title={`Lanjutkan dengan ${name}`} onClick={onClick}>{content}</a>
     : <button className="auth-provider" type="button" disabled aria-label={`Login ${name} belum tersedia`}>{content}</button>
 }

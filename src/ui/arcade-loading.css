@@ -68,3 +68,58 @@
   .arcade-loading-energy span { opacity: .8; }
   .arcade-loading-particle { opacity: .6; }
 }
+
+.arcade-loading-utiverse::backdrop { background: #0b1022; }
+.arcade-loading-utiverse .arcade-loading-content { isolation: isolate; }
+.arcade-loading-utiverse .arcade-loading-scene,
+.arcade-loading-utiverse .arcade-loading-connection > span:first-child,
+.arcade-loading-utiverse .arcade-loading-connection > span:last-child strong,
+.arcade-loading-utiverse .arcade-loading-copy h2,
+.arcade-loading-utiverse .arcade-loading-message,
+.arcade-loading-utiverse .arcade-loading-energy { opacity: var(--handoff-out, 1); }
+
+.arcade-loading-utiverse .arcade-loading-connection > i {
+  opacity: var(--handoff-out, 1);
+  box-shadow: 0 0 calc(3px + 9px * var(--handoff-arrow, 0)) #68ebff;
+}
+
+.arcade-loading-orbit-slot { display: block; width: 32px; height: 32px; }
+.arcade-loading-connection > span:last-child .arcade-loading-orbit {
+  position: relative;
+  z-index: 6;
+  transform: translate(var(--handoff-orbit-x, 0px), var(--handoff-orbit-y, 0px)) scale(var(--handoff-orbit-scale, 1));
+  filter: drop-shadow(0 0 calc(9px + 10px * var(--handoff-orbit-pulse, 0)) #af99ff99);
+}
+
+.arcade-loading-origin { position: absolute; top: 50%; left: 50%; z-index: 5; pointer-events: none; }
+.arcade-loading-token, .arcade-loading-trail { position: absolute; translate: -50% -50%; }
+.arcade-loading-token {
+  color: #c3ffff;
+  font-size: 24px;
+  font-style: normal;
+  line-height: 1;
+  text-shadow: 0 0 7px #69ecff, 0 0 16px #69ecff;
+  transform: translate(-98px, -70px) scale(.74);
+}
+
+.arcade-loading-trail { width: 5px; height: 5px; border-radius: 50%; opacity: 0; background: #69ecff; box-shadow: 0 0 8px #69ecff; }
+.arcade-loading-arrival {
+  position: absolute;
+  inset: 170px 0 auto;
+  display: grid;
+  gap: 8px;
+  color: #f5f9ff;
+  opacity: var(--handoff-in, 0);
+  pointer-events: none;
+}
+.arcade-loading-arrival strong { font-size: clamp(19px, 5vw, 23px); font-weight: 900; line-height: 1.2; letter-spacing: -.035em; }
+.arcade-loading-arrival span { color: #d5e8fa; font-size: 14px; }
+
+.arcade-loading-utiverse[data-utiverse-handoff] .arcade-loading-mascot { animation-play-state: paused; }
+.arcade-loading-utiverse[data-utiverse-handoff] .arcade-loading-energy span,
+.arcade-loading-utiverse[data-utiverse-handoff] .arcade-loading-energy::after { animation: none; }
+
+@media (max-height: 440px) {
+  .arcade-loading-token { transform: translate(-66px, -47px) scale(.74); }
+  .arcade-loading-arrival { top: 131px; }
+}

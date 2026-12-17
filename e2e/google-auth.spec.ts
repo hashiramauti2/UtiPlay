@@ -379,6 +379,8 @@ test('Login does not show provider choices while checking status and respects an
 })
 
 test('Login after logout opens Utiverse without another selection', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 })
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
   await mockAuth(page)
   await page.route(`${API}/api/v1/auth/providers`, (route) => route.fulfill({
     json: { data: { utiverse: true, uticlass: true, school_login: true } },
@@ -386,6 +388,10 @@ test('Login after logout opens Utiverse without another selection', async ({ pag
   await page.route(`${API}/auth/utiverse/redirect**`, (route) => route.fulfill({ contentType: 'text/html', body: '<h1>Login Utiverse</h1>' }))
 
   await page.goto('/?view=login&return_to=%2F%3Flogged_out%3D1')
+  const loading = page.getByRole('dialog', { name: 'Menghubungkan akun' })
+  await expect(loading).toHaveAttribute('data-utiverse-handoff', 'traveling')
+  await expect(loading.locator('.arcade-loading-tile-letter')).toHaveCSS('rotate', /[1-9].*deg$/)
+  expect(await loading.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true)
   await expect(page.getByRole('heading', { name: 'Login Utiverse' })).toBeVisible()
   expect(new URL(page.url()).searchParams.get('return_to')).toBe('/?logged_out=1')
 
