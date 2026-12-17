@@ -36,6 +36,7 @@ export function ArcadeLoading({ active, message, title = 'Sebentar, ya…', prov
 
   return createPortal(<dialog ref={dialog} className={`arcade-loading${utiverse ? ' arcade-loading-utiverse' : ''}`} tabIndex={-1} aria-modal="true" aria-busy="true"
     aria-labelledby={titleId} aria-describedby={messageId} onCancel={(event) => event.preventDefault()}>
+    {utiverse && <div className="arcade-loading-sky" aria-hidden="true" />}
     <div className="arcade-loading-content">
       <div className="arcade-loading-scene" aria-hidden="true">
         <div className="arcade-loading-mascot"><img src="/assets/landing/arcade-loading-mascot.webp" alt="" width="1254" height="1254" fetchPriority="high" /></div>
@@ -56,7 +57,12 @@ export function ArcadeLoading({ active, message, title = 'Sebentar, ya…', prov
         {utiverse && <div className="arcade-loading-connection" aria-label="UtiPlay menuju Utiverse">
           <span><img src="/assets/brand/utiplay-mark.png" alt="UtiPlay" width="42" height="42" /><strong>UtiPlay</strong></span>
           <i aria-hidden="true" />
-          <span><span className="arcade-loading-orbit-slot"><img className="arcade-loading-orbit" src="/assets/brand/utiverse-icon.png" alt="Utiverse" width="42" height="42" /></span><strong>Utiverse</strong></span>
+          <span>
+            <span className="arcade-loading-orbit-slot">
+              <img className="arcade-loading-orbit" src="/assets/brand/utiverse-handoff.webp" alt="Utiverse" width="132" height="132" fetchPriority="high" />
+            </span>
+            <strong>Utiverse</strong>
+          </span>
         </div>}
         <h2 id={titleId}>{title}</h2>
         <p id={messageId} className="arcade-loading-message" role="status" aria-live="polite">{message}</p>
@@ -64,10 +70,13 @@ export function ArcadeLoading({ active, message, title = 'Sebentar, ya…', prov
           {Array.from({ length: 12 }, (_, index) => <span key={index} style={{ '--segment': index } as CSSProperties} />)}
         </div>
       </div>
-      {utiverse && <div className="arcade-loading-arrival" aria-hidden="true">
-        <strong>Membuka Akun Utiverse…</strong>
-        <span>Untuk masuk ke UtiPlay</span>
-      </div>}
     </div>
+    {utiverse && <div className="arcade-loading-arrival" aria-hidden="true">
+      <div>
+        <div className="arcade-loading-arrival-slot" />
+        <strong>Membuka Akun Utiverse…</strong>
+        <span>Menyiapkan halaman masuk</span>
+      </div>
+    </div>}
   </dialog>, document.body)
 }

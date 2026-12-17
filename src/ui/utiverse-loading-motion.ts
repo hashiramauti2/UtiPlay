@@ -26,12 +26,13 @@ export function playUtiverseLoading(dialog: HTMLDialogElement, navigate: () => v
   const origin = dialog.querySelector<HTMLElement>('.arcade-loading-origin')
   const mascot = dialog.querySelector<HTMLImageElement>('.arcade-loading-mascot img')
   const slot = dialog.querySelector<HTMLElement>('.arcade-loading-orbit-slot')
+  const arrivalSlot = dialog.querySelector<HTMLElement>('.arcade-loading-arrival-slot')
   const star = dialog.querySelector<HTMLElement>('.arcade-loading-token')
-  if (document.hidden || window.matchMedia('(prefers-reduced-motion: reduce)').matches || !origin || !mascot || !slot || !star) {
+  if (document.hidden || window.matchMedia('(prefers-reduced-motion: reduce)').matches || !origin || !mascot || !slot || !arrivalSlot || !star) {
     const timer = window.setTimeout(navigate, 0)
     return () => window.clearTimeout(timer)
   }
-  const scene = { origin, mascot, slot, star }
+  const scene = { origin, mascot, slot, arrivalSlot, star }
 
   const trail = [...dialog.querySelectorAll<HTMLElement>('.arcade-loading-trail')]
   const energy = [...dialog.querySelectorAll<HTMLElement>('.arcade-loading-energy span')]
@@ -40,11 +41,18 @@ export function playUtiverseLoading(dialog: HTMLDialogElement, navigate: () => v
   }))
 
   let target: Point = [0, 0]
+  let orbitTravel: Point = [0, 0]
+  let badgeScale = 1
   let sceneScale = 1
   function measure() {
     const center = scene.origin.getBoundingClientRect()
     const badge = scene.slot.getBoundingClientRect()
-    target = [badge.left + badge.width / 2 - center.left, badge.top + badge.height / 2 - center.top]
+    const arrival = scene.arrivalSlot.getBoundingClientRect()
+    const badgeX = badge.left + badge.width / 2
+    const badgeY = badge.top + badge.height / 2
+    target = [badgeX - center.left, badgeY - center.top]
+    orbitTravel = [arrival.left + arrival.width / 2 - badgeX, arrival.top + arrival.height / 2 - badgeY]
+    badgeScale = badge.width / arrival.width
     sceneScale = scene.mascot.offsetWidth / 178
   }
 
@@ -68,7 +76,7 @@ export function playUtiverseLoading(dialog: HTMLDialogElement, navigate: () => v
 
   function paint(time: number) {
     const leave = smooth(1075, 1240, time)
-    const arrive = smooth(1140, 1430, time)
+    const arrive = smooth(1130, 1385, time)
     const anticipate = smooth(72, 242, time) * (1 - smooth(245, 306, time))
     const bump = smooth(243, 323, time) * (1 - smooth(325, 545, time))
     const pulse = smooth(1018, 1060, time) * (1 - smooth(1070, 1235, time))
@@ -76,10 +84,11 @@ export function playUtiverseLoading(dialog: HTMLDialogElement, navigate: () => v
 
     scene.mascot.style.transform = `translate(${-7 * anticipate + 12 * bump}px, ${7 * anticipate - 16 * bump}px) rotate(${-7 * anticipate + 7 * bump}deg) scale(${1 - .055 * anticipate + .04 * bump})`
     overlay.setProperty('--handoff-out', String(1 - leave))
-    overlay.setProperty('--handoff-in', String(smooth(1230, 1460, time)))
-    overlay.setProperty('--handoff-orbit-x', `${-target[0] * arrive}px`)
-    overlay.setProperty('--handoff-orbit-y', `${-target[1] * arrive}px`)
-    overlay.setProperty('--handoff-orbit-scale', String(1 + 2.65 * arrive + .16 * pulse))
+    overlay.setProperty('--handoff-in', String(smooth(1230, 1430, time)))
+    overlay.setProperty('--handoff-sky', String(smooth(1195, 1415, time)))
+    overlay.setProperty('--handoff-orbit-x', `${orbitTravel[0] * arrive}px`)
+    overlay.setProperty('--handoff-orbit-y', `${orbitTravel[1] * arrive}px`)
+    overlay.setProperty('--handoff-orbit-scale', String(badgeScale + (1 - badgeScale) * arrive + .04 * pulse))
     overlay.setProperty('--handoff-orbit-pulse', String(pulse))
     overlay.setProperty('--handoff-arrow', String(smooth(806, 982, time) * (1 - leave)))
 

@@ -69,8 +69,29 @@
   .arcade-loading-particle { opacity: .6; }
 }
 
-.arcade-loading-utiverse::backdrop { background: #0b1022; }
-.arcade-loading-utiverse .arcade-loading-content { isolation: isolate; }
+.arcade-loading-utiverse {
+  --handoff-badge-size: 32px;
+  --handoff-mark-size: 132px;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  padding: 0;
+  background: #0b1022;
+}
+.arcade-loading-utiverse[open] { display: grid; place-items: center; }
+.arcade-loading-utiverse::backdrop { background: #0b1022; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.arcade-loading-utiverse .arcade-loading-content { box-sizing: border-box; width: min(100%, 360px); padding: 22px 24px 26px; }
+.arcade-loading-sky {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  opacity: var(--handoff-sky, 0);
+  background:
+    url('/assets/brand/utiverse-auth-stars.svg') center / 640px 480px repeat,
+    url('/assets/brand/utiverse-auth-nebula.svg') center / cover no-repeat,
+    #030615;
+  pointer-events: none;
+}
 .arcade-loading-utiverse .arcade-loading-scene,
 .arcade-loading-utiverse .arcade-loading-connection > span:first-child,
 .arcade-loading-utiverse .arcade-loading-connection > span:last-child strong,
@@ -83,12 +104,18 @@
   box-shadow: 0 0 calc(3px + 9px * var(--handoff-arrow, 0)) #68ebff;
 }
 
-.arcade-loading-orbit-slot { display: block; width: 32px; height: 32px; }
+.arcade-loading-orbit-slot { position: relative; display: block; width: var(--handoff-badge-size); height: var(--handoff-badge-size); }
 .arcade-loading-connection > span:last-child .arcade-loading-orbit {
-  position: relative;
+  position: absolute;
   z-index: 6;
-  transform: translate(var(--handoff-orbit-x, 0px), var(--handoff-orbit-y, 0px)) scale(var(--handoff-orbit-scale, 1));
-  filter: drop-shadow(0 0 calc(9px + 10px * var(--handoff-orbit-pulse, 0)) #af99ff99);
+  top: 50%;
+  left: 50%;
+  width: var(--handoff-mark-size);
+  height: var(--handoff-mark-size);
+  max-width: none;
+  translate: -50% -50%;
+  transform: translate(var(--handoff-orbit-x, 0px), var(--handoff-orbit-y, 0px)) scale(var(--handoff-orbit-scale, calc(32 / 132)));
+  filter: drop-shadow(0 7px calc(17px + 7px * var(--handoff-orbit-pulse, 0)) #8b71f66e);
 }
 
 .arcade-loading-origin { position: absolute; top: 50%; left: 50%; z-index: 5; pointer-events: none; }
@@ -104,22 +131,30 @@
 
 .arcade-loading-trail { width: 5px; height: 5px; border-radius: 50%; opacity: 0; background: #69ecff; box-shadow: 0 0 8px #69ecff; }
 .arcade-loading-arrival {
-  position: absolute;
-  inset: 170px 0 auto;
+  position: fixed;
+  inset: 0;
   display: grid;
-  gap: 8px;
-  color: #f5f9ff;
+  place-items: center;
+  box-sizing: border-box;
+  padding: 24px;
+  color: #f1f5ff;
+  font-family: Inter, system-ui, sans-serif;
+  text-align: center;
   opacity: var(--handoff-in, 0);
   pointer-events: none;
 }
-.arcade-loading-arrival strong { font-size: clamp(19px, 5vw, 23px); font-weight: 900; line-height: 1.2; letter-spacing: -.035em; }
-.arcade-loading-arrival span { color: #d5e8fa; font-size: 14px; }
+.arcade-loading-arrival-slot { width: var(--handoff-mark-size); height: var(--handoff-mark-size); margin: 0 auto 16px; }
+.arcade-loading-arrival strong { display: block; font-size: clamp(21px, 5vw, 29px); font-weight: 760; line-height: 1.17; letter-spacing: -.037em; }
+.arcade-loading-arrival span { display: block; margin-top: 6px; color: #bdcce5; font-size: 14px; line-height: 1.4; }
 
 .arcade-loading-utiverse[data-utiverse-handoff] .arcade-loading-mascot { animation-play-state: paused; }
 .arcade-loading-utiverse[data-utiverse-handoff] .arcade-loading-energy span,
 .arcade-loading-utiverse[data-utiverse-handoff] .arcade-loading-energy::after { animation: none; }
 
+@media (max-width: 420px) {
+  .arcade-loading-utiverse .arcade-loading-content { padding: 18px 20px 24px; }
+}
 @media (max-height: 440px) {
+  .arcade-loading-utiverse .arcade-loading-content { padding-block: 14px 18px; }
   .arcade-loading-token { transform: translate(-66px, -47px) scale(.74); }
-  .arcade-loading-arrival { top: 131px; }
 }

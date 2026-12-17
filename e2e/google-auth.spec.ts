@@ -381,6 +381,9 @@ test('Login does not show provider choices while checking status and respects an
 test('Login after logout opens Utiverse without another selection', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 })
   await page.emulateMedia({ reducedMotion: 'no-preference' })
+  const testStart = Date.now()
+  await page.clock.install({ time: testStart })
+  await page.clock.pauseAt(testStart + 1000)
   await mockAuth(page)
   await page.route(`${API}/api/v1/auth/providers`, (route) => route.fulfill({
     json: { data: { utiverse: true, uticlass: true, school_login: true } },
@@ -390,8 +393,22 @@ test('Login after logout opens Utiverse without another selection', async ({ pag
   await page.goto('/?view=login&return_to=%2F%3Flogged_out%3D1')
   const loading = page.getByRole('dialog', { name: 'Menghubungkan akun' })
   await expect(loading).toHaveAttribute('data-utiverse-handoff', 'traveling')
+  const backdrop = loading.locator('.arcade-loading-sky')
+  const logo = loading.locator('.arcade-loading-orbit')
+  await expect(logo).toHaveJSProperty('naturalWidth', 528)
+  await expect(backdrop).toHaveCSS('opacity', '0')
+  await page.clock.runFor(435)
   await expect(loading.locator('.arcade-loading-tile-letter')).toHaveCSS('rotate', /[1-9].*deg$/)
+  await page.clock.runFor(720)
+  await expect(backdrop).toHaveCSS('opacity', '1')
+  await expect(loading.locator('.arcade-loading-scene')).toHaveCSS('opacity', '0')
+  const finalLogo = await logo.boundingBox()
+  const arrivalSlot = await loading.locator('.arcade-loading-arrival-slot').boundingBox()
+  expect(finalLogo?.width).toBeCloseTo(132)
+  expect(finalLogo?.x).toBeCloseTo(arrivalSlot?.x ?? 0)
+  expect(finalLogo?.y).toBeCloseTo(arrivalSlot?.y ?? 0)
   expect(await loading.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true)
+  await page.clock.runFor(150)
   await expect(page.getByRole('heading', { name: 'Login Utiverse' })).toBeVisible()
   expect(new URL(page.url()).searchParams.get('return_to')).toBe('/?logged_out=1')
 
