@@ -14,7 +14,7 @@ import {
 } from '../services/arcade-api'
 import { ASSESSMENT_REVIEW_LABELS, ASSESSMENT_STATUS_LABELS, FLOW_LABELS, QUESTION_LABELS } from '../games/arcade/content'
 import { describePackSchedule, formatScheduleDate, fromLocalDateTimeInput, toLocalDateTimeInput } from '../games/arcade/access-schedule'
-import { ACCURACY_RULESET, formatActiveTime } from '../games/arcade/ranking-time'
+import { formatActiveTime, isAccuracyRuleset } from '../games/arcade/ranking-time'
 import { StudioArchiveActions } from './StudioArchiveActions'
 import { Icon } from '../ui/Icon'
 import { useUi } from '../ui/UiContext'
@@ -586,7 +586,7 @@ function ArcadeReportDetail({ packId }: { packId: string }) {
     return <ArcadeAssessmentReportDetail report={report} packId={packId} exporting={exporting} exportError={exportError} actionNotice={actionNotice} onExport={() => { void downloadExcel() }} onRefresh={() => setAttempt((value) => value + 1)} onNotice={setActionNotice} />
   }
 
-  const accuracyScoring = report.pack.ruleset === ACCURACY_RULESET
+  const accuracyScoring = isAccuracyRuleset(report.pack.ruleset)
   const activeRunDetail = selectedRunId ? runDetails[selectedRunId] : undefined
   const activeRunLoading = selectedRunId ? !!runDetailLoading[selectedRunId] : false
   const activeRunError = selectedRunId ? runDetailError[selectedRunId] ?? '' : ''

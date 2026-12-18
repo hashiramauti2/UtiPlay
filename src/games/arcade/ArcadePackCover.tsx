@@ -8,7 +8,7 @@ import { ArcadeLaunchCover } from './ArcadeLaunchCover'
 import { ArcadeRecordBadge } from './ArcadeLeaderboard'
 import { ArcadeFridayPrizeCard } from './ArcadeFridayPrize'
 import { ArcadeTargetHint } from './ArcadeTrainingTarget'
-import { ACCURACY_RULESET } from './ranking-time'
+import { ACCURACY_RULESET, isAccuracyRuleset } from './ranking-time'
 import type { useArcadeRanking } from './use-arcade-ranking'
 
 function ArcadeOpeningCountdown({ opensAt }: { opensAt: string }) {
@@ -109,7 +109,7 @@ export function ArcadePackCover({ pack, headingRef, ranking, signedIn, actions, 
       <ArcadeTargetHint total={pack.questions_count} />
       <ArcadeRecordBadge state={ranking} onClick={onRanking} />
       {pack.friday_prize_date && <ArcadeFridayPrizeCard key={`${pack.id}-${signedIn}`} packId={pack.id} date={pack.friday_prize_date} />}
-      {pack.ruleset === ACCURACY_RULESET && <p className="am-stage-caption">Ketepatan menentukan poin. Jika skor sama, waktu aktif tercepat hingga milidetik menentukan peringkat.</p>}
+      {isAccuracyRuleset(pack.ruleset) && <p className="am-stage-caption">Ketepatan menentukan poin. Jika skor sama, waktu aktif tercepat hingga milidetik menentukan peringkat.</p>}
       {needsSchoolLogin && <div className="am-access-panel am-school-access">
         {pack.description && <p>{pack.description}</p>}
         <p id="arcade-school-access-note">Tantangan ini hanya bisa dimainkan dengan login NISN.</p>
@@ -208,7 +208,7 @@ export function ArcadePackInfo({ pack }: { pack: ArcadeCatalogPack }) {
     <div className="am-tags"><span>{pack.subject}</span><span>{pack.questions_count} soal · {FLOW_LABELS[pack.flow?.mode ?? 'learn']}</span>{pack.types.map((type) => <span key={type}>{QUESTION_LABELS[type]}</span>)}</div>
     <p>{pack.requires_school_login ? 'Masuk dengan NISN untuk bermain.' : pack.flow?.mode === 'sprint' || pack.flow?.mode === 'learn' ? 'Tekan Mainkan, konfirmasi kesiapan, lalu ikuti hitung mundur 3–2–1.' : 'Tekan Mainkan dan konfirmasi kesiapan untuk memulai.'} Waktu berjalan selama soal aktif, termasuk saat pindah tab atau koneksi terputus. Progres putaran tersimpan dan bisa dilanjutkan setelah memuat ulang.</p>
     <p>{timedFlow ? <>{FLOW_LABELS[timedFlow.mode]}: {arenaDuration(timedFlow)}. {timedFlow.bonusSeconds > 0 && timedFlow.bonusCapSeconds > 0 ? `Setiap 3 soal tuntas memberi +${timedFlow.bonusSeconds} detik, maksimal +${timedFlow.bonusCapSeconds} detik.` : 'Tanpa bonus waktu.'} Pembahasan dibuka setelah selesai.</> : 'Jawaban dan pembahasan tampil setiap selesai soal.'}</p>
-    {pack.ruleset === ACCURACY_RULESET && <p>Ketepatan didahulukan: soal tuntas bernilai 100 poin; progres parsial pada tipe yang mendukung tetap dinilai. Skor sama diurutkan berdasarkan total waktu soal aktif hingga milidetik. Waktu persiapan dan pembahasan tidak dihitung. Jika skor dan waktu identik, rekor yang tercatat lebih dulu unggul.</p>}
+    {isAccuracyRuleset(pack.ruleset) && <p>Ketepatan didahulukan: soal tuntas bernilai 100 poin; progres parsial pada tipe yang mendukung tetap dinilai. Skor sama diurutkan berdasarkan total waktu soal aktif hingga milidetik. Waktu persiapan dan pembahasan tidak dihitung. Jika skor dan waktu identik, rekor yang tercatat lebih dulu unggul.{pack.ruleset === ACCURACY_RULESET && ' Pada soal Memory, setiap salah pasangan mengurangi 10 poin dan 2 detik.'}</p>}
     {(pack.attempt_limit != null || scheduleStatus !== 'always' || isLocked) && (
       <p>
         {pack.attempt_limit != null ? `Batas percobaan: maksimal ${pack.attempt_limit} kali per akun. ` : ''}

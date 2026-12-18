@@ -2,9 +2,12 @@ import { createPuzzle, matchSelection, shuffled, type Cell, type Puzzle } from '
 import { fillParts, groupItems, totalUnits, validateArcadePack, type ArcadePack, type ArcadeQuestion, type QuestionType } from './content'
 export * from './content'
 
-export const ARCADE_RULESET = 'arcade.practice.v5'
+export const ARCADE_RULESET = 'arcade.practice.v6'
 export const WORD_BONUS_MS = 10_000
-export type RoundResult = { questionId: string; questionType: QuestionType; title: string; status: 'complete' | 'timeout' | 'incorrect'; found: number; total: number; score: number; remainingMs: number; powerUpsUsed?: number; submitted?: string }
+/** Aturan Memory (mulai arcade.practice.v6 / arcade.competitive.v7): salah pasangan mengurangi poin dan waktu. */
+export const MEMORY_MISTAKE_POINTS = 10
+export const MEMORY_MISTAKE_MS = 2000
+export type RoundResult = { questionId: string; questionType: QuestionType; title: string; status: 'complete' | 'timeout' | 'incorrect'; found: number; total: number; score: number; remainingMs: number; powerUpsUsed?: number; submitted?: string; mistakes?: number }
 export type ArcadeEvent = { sequence: number; at: number; round: number; type: 'start' | 'found' | 'pause' | 'resume' | 'complete' | 'timeout' | 'next' | 'finish' | 'flip' | 'miss' | 'answer' | 'arrange' | 'fill' | 'hint' | 'incorrect' | 'power-up'; word?: string; cells?: Cell[]; values?: number[]; item?: string }
 export type MemoryCard = { pairId: string; text: string }
 export type ArcadeAssistState = {
@@ -16,8 +19,10 @@ export type ArcadeRun = ArcadeAssistState & {
   phase: 'ready' | 'playing' | 'paused' | 'round-result' | 'finished'; index: number
   found: string[]; remainingMs: number; deadline: number | null; results: RoundResult[]; events: ArcadeEvent[]
   opened: number[]; revealUntil: number | null; arrangement: number[]; fill: (number | null)[]; hintUsed: boolean
+  mistakes: number
   autoAdvanceAt?: number | null; bonusMs?: number; budgetSeconds?: number; carryBonusMs?: number; submitted?: string
   accuracyScoring?: boolean
+  memoryPenalty?: boolean
 }
 export type ChallengeCommand =
   | { kind: 'word'; start: Cell; end: Cell }
@@ -35,7 +40,7 @@ export function seededRandom(seed: number) {
   let value = seed >>> 0
   return () => { value += 0x6d2b79f5; let result = Math.imul(value ^ value >>> 15, 1 | value); result ^= result + Math.imul(result ^ result >>> 7, 61 | result); return ((result ^ result >>> 14) >>> 0) / 4294967296 }
 }
-function emptyRound(q: ArcadeQuestion) { return { found: [] as string[], opened: [] as number[], revealUntil: null, arrangement: [] as number[], fill: q.type === 'fill' ? fillParts(q.sentence).answers.map(() => null) : [], hintUsed: false, roundPowerUpsUsed: 0, wordHint: null, peekUntil: null, eliminatedChoices: [] as number[] } }
+function emptyRound(q: ArcadeQuestion) { return { found: [] as string[], opened: [] as number[], revealUntil: null, arrangement: [] as number[], fill: q.type === 'fill' ? fillParts(q.sentence).answers.map(() => null) : [], hintUsed: false, roundPowerUpsUsed: 0, wordHint: null, peekUntil: null, eliminatedChoices: [] as number[], mistakes: 0 } }
 export function sharedArcadeTime(run: ArcadeRun): boolean { return run.pack.flow?.mode === 'sprint' || run.pack.flow?.mode === 'staged' || run.pack.flow?.mode === 'assessment' }
 export function arcadeStageEnd(run: ArcadeRun): boolean { return run.index + 1 === run.pack.questions.length || run.pack.flow?.mode === 'staged' && !!run.pack.questions[run.index + 1].stageStart }
 function shuffleQuestionsForRun(pack: ArcadePack, random: () => number): ArcadeQuestion[] {
@@ -68,7 +73,7 @@ export function createArcadeRun(input: ArcadePack, seed = crypto.getRandomValues
     const order = shuffled(Array.from({ length: count }, (_, i) => i), random)
     return q.type === 'scramble' && order.every((value, index) => value === index) ? [...order.slice(1), order[0]] : order
   })
-  return { pack, seed, ruleset: ARCADE_RULESET, puzzles, decks, orders, phase: 'ready', index: 0, remainingMs: pack.questions[0].seconds * 1000, deadline: null, results: [], events: [], streak: 0, charges: 0, powerUpsUsed: 0, ...emptyRound(pack.questions[0]) }
+  return { pack, seed, ruleset: ARCADE_RULESET, puzzles, decks, orders, phase: 'ready', index: 0, remainingMs: pack.questions[0].seconds * 1000, deadline: null, results: [], events: [], streak: 0, charges: 0, powerUpsUsed: 0, memoryPenalty: true, ...emptyRound(pack.questions[0]) }
 }
 function event(run: ArcadeRun, type: ArcadeEvent['type'], at: number, extra: Partial<Pick<ArcadeEvent, 'word' | 'cells' | 'values' | 'item'>> = {}): ArcadeRun {
   return { ...run, events: [...run.events, { sequence: run.events.length + 1, at, round: run.index, type, ...extra }] }
@@ -81,7 +86,8 @@ function finishRound(run: ArcadeRun, status: RoundResult['status'], at: number):
   const scoringTime = sharedArcadeTime(run) ? Math.min(remainingMs, 30_000) : remainingMs
   const assessment = run.pack.flow?.mode === 'assessment'
   const rawScore = assessment ? (status === 'complete' ? 100 : 0) : status === 'complete' ? 100 + Math.floor(scoringTime / 1000) * 10 : status === 'timeout' && partial ? Math.floor(100 * run.found.length / totalUnits(question)) : 0
-  const result: RoundResult = { questionId: question.id, questionType: question.type, title: question.title, status, found: run.found.length, total: totalUnits(question), remainingMs, score: Math.max(0, rawScore - (run.hintUsed ? 50 : 0)), powerUpsUsed: run.roundPowerUpsUsed, submitted: run.submitted }
+  const penalizedScore = question.type === 'memory' ? Math.max(0, rawScore - run.mistakes * MEMORY_MISTAKE_POINTS) : rawScore
+  const result: RoundResult = { questionId: question.id, questionType: question.type, title: question.title, status, found: run.found.length, total: totalUnits(question), remainingMs, score: Math.max(0, penalizedScore - (run.hintUsed ? 50 : 0)), powerUpsUsed: run.roundPowerUpsUsed, submitted: run.submitted, ...(question.type === 'memory' ? { mistakes: run.mistakes } : {}) }
   const completedStreak = status === 'complete' ? run.streak + 1 : 0
   const earnedCharge = !assessment && completedStreak >= 3
   const bonus = !assessment && sharedArcadeTime(run) && earnedCharge ? Math.min(run.pack.flow!.bonusSeconds * 1000, Math.max(0, run.pack.flow!.bonusCapSeconds * 1000 - (run.bonusMs ?? 0))) : 0
@@ -165,7 +171,9 @@ export function applyChallenge(run: ArcadeRun, command: ChallengeCommand, now: n
       const opened = [...current.opened, command.index]
       const next = event({ ...current, opened }, 'flip', now, { values: opened })
       if (opened.length < 2) return next
-      return deck[opened[0]].pairId === card.pairId ? award({ ...next, opened: [] }, card.pairId, now, 5000) : event({ ...next, revealUntil: now + 900 }, 'miss', now)
+      if (deck[opened[0]].pairId === card.pairId) return award({ ...next, opened: [] }, card.pairId, now, 5000)
+      const mistake = next.mistakes + 1
+      return event({ ...next, revealUntil: now + 900, mistakes: mistake, deadline: next.deadline === null ? null : Math.max(now, next.deadline - MEMORY_MISTAKE_MS) }, 'miss', now)
     }
     case 'choice': {
       if ((q.type !== 'multiple-choice' && q.type !== 'image-quiz' && q.type !== 'audio-quiz') || !Number.isInteger(command.index) || command.index < 0 || command.index >= q.options.length || current.eliminatedChoices.includes(command.index)) return current

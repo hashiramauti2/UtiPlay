@@ -3,10 +3,10 @@ import type { ArcadeFlow } from './content'
 
 export type ArcadeArena = 'all' | ArcadeFlow['mode']
 export const ARCADE_ARENAS: { id: ArcadeArena; label: string; icon: IconName; tag: string; description: string }[] = [
-  { id: 'all', label: 'Semua Arena', icon: 'game', tag: 'BEBAS PILIH', description: 'Jelajahi semua tantangan.' },
-  { id: 'sprint', label: 'Sprint', icon: 'bolt', tag: 'KEJAR WAKTU', description: 'Satu timer. Terus melaju!' },
-  { id: 'staged', label: 'Per Babak', icon: 'layers', tag: 'TAKLUKKAN BABAK', description: 'Jeda di antara babak.' },
-  { id: 'learn', label: 'Belajar', icon: 'school', tag: 'NAIKKAN SKILL', description: 'Jawab, pahami, lalu lanjut.' },
+  { id: 'all', label: 'Semua Arena', icon: 'game', tag: 'SEMUA MODE', description: 'Tampilkan semua tantangan, lalu pilih yang cocok.' },
+  { id: 'sprint', label: 'Sprint', icon: 'bolt', tag: 'SATU TIMER', description: 'Kejar waktu: satu timer untuk semua soal, lanjut otomatis.' },
+  { id: 'staged', label: 'Per Babak', icon: 'layers', tag: 'JEDA ANTARBABAK', description: 'Timer tiap babak. Istirahat sebentar sebelum babak berikutnya.' },
+  { id: 'learn', label: 'Belajar', icon: 'school', tag: 'ADA PEMBAHASAN', description: 'Jawab tenang, baca pembahasan tiap soal, lalu lanjut.' },
 ]
 export function readArcadeCatalogFilters(search: string) {
   const params = new URLSearchParams(search)

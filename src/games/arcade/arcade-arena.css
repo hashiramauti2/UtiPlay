@@ -39,3 +39,19 @@
 @media (max-width: 760px) { .am-arena-options { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }.am-arena-option { padding: 16px 12px; min-height: 86px; }.am-arena-copy > small { display: none; }.am-arena-copy > span { font-size: 11px; }.am-arena-picker { margin-top: 18px; }.am-arena-heading > small { font-size: 10px; } }
 @media (max-width: 374px) { .am-arena-option { padding: 14px 9px; gap: 7px; }.am-arena-copy > strong { font-size: 14px; }.am-arena-copy > small { font-size: 7px; }.am-arena-icon { flex-basis: 29px; width: 29px; height: 34px; border-radius: 10px; }.am-arena-icon svg { width: 20px; height: 20px; }.am-arena-heading > small { display: none; } }
 @media (prefers-reduced-motion: reduce) { .am-arena-option, .am-arena-option::before { transition: none; }.am-arena-option:hover { transform: none; }.am-arena-flash { display: none; }.am-arena-option[aria-pressed='true'] .am-arena-icon, .am-arena-catalog { animation: none; } }
+
+/* Panduan singkat memilih mode — di luar grup tombol agar pilihan tetap ringkas. */
+.am-arena-guide { margin-top: 10px; padding: 0 12px; border: 1px solid #2b4568; border-radius: 14px; background: #0b1a2fe6; }
+.am-arena-guide > summary { display: flex; align-items: center; gap: 8px; min-height: 44px; list-style: none; cursor: pointer; color: #cfe4ff; font-size: 12px; font-weight: 800; }
+.am-arena-guide > summary::-webkit-details-marker { display: none; }
+.am-arena-guide > summary > svg:first-child { width: 16px; height: 16px; color: #b493ff; flex: none; }
+.am-arena-guide > summary > span { flex: 1; min-width: 0; }
+.am-arena-guide > summary > svg:last-child { width: 16px; height: 16px; color: #8da5c9; transition: transform .18s ease; flex: none; }
+.am-arena-guide[open] > summary > svg:last-child { transform: rotate(180deg); }
+.am-arena-guide > ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 0 10px; padding: 0; list-style: none; }
+.am-arena-guide li { display: grid; gap: 2px; min-width: 0; padding: 9px 11px; border: 1px solid #223b5c; border-radius: 11px; background: #0f223ce6; }
+.am-arena-guide li strong { color: #fff; font-size: 12px; font-weight: 850; line-height: 1.35; }
+.am-arena-guide li span { color: #a9bbd9; font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
+.am-arena-guide li b { color: #ffe370; font-weight: 850; }
+@media (max-width: 760px) { .am-arena-guide > ul { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .am-arena-guide > summary > svg:last-child { transition: none; } }

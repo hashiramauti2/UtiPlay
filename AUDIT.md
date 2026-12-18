@@ -1,0 +1,189 @@
+# AUDIT & RENCANA PENGEMBANGAN UTIPLAY
+
+**Tanggal audit:** 18–19 Desember 2026 (WITA)
+**Auditor:** Senior Pengembang Game Edukasi (sesi OpenCode)
+**Baseline:** frontend `3867089` (`C:\laragon\www\UtiPlay`), backend `UtiPlay-API` (`C:\laragon\www\UtiPlay-API`)
+**Status dokumen:** Rencana induk (living plan). Centang hanya setelah ada bukti.
+
+> Dokumen ini menyimpan hasil audit lintas game, keputusan produk dari pemilik, urutan prioritas, dan catatan teknis. PRD per game tetap menjadi kontrak rinci masing-masing.
+
+---
+
+## 0. Keputusan Pemilik (19 Desember 2026)
+
+- **Fokus utama: Arcade dulu.** Siswa paling sering memakai Arcade.
+- **Pemilihan mode membingungkan** — pemilik merasakan hal yang sama; perlu disederhanakan.
+- **Live Tournament belum terlihat di gerbang beranda** — perlu ditampilkan di penemuan game.
+- **Live Arena cukup untuk sekarang** — rata-rata 5–10 peserta; optimasi kapasitas 54–100 bukan prioritas saat ini.
+- **SpeakQuest ditunda.**
+- **Pick A Side: deteksi gerak diinginkan, tetapi dianggap berat → dikerjakan nanti.**
+- **Memory:** siswa melakukan *brute force* sehingga hampir pasti benar. Tampilan lama tidak disukai. Pemilik ingin nuansa 2D yang lebih hidup (referensi *Kamar Hilang*) atau tampilan **Mystery Board** yang dinilai keren, diadaptasi ke mode Arcade yang memakai kotak-kotak: **Memory, Mengelompokkan, Menyusun Kata/Kalimat, Menjodohkan, Melengkapi Kalimat**.
+- Guru saat ini **hanya memakai Pilihan Ganda** karena tipe lain terasa kurang menarik/kurang matang.
+
+---
+
+## 1. Ringkasan Audit
+
+**Kekuatan teknis (di atas rata-rata):**
+- Skor, jawaban, timer, dan progres divalidasi server (`ArcadeEngine.php`, `ArcadeRunService.php`), idempoten, versi paket dibekukan saat terbit.
+- Suite tes besar: 47 file / 308 unit test frontend (lulus saat audit), ±79 spesifikasi E2E, ratusan tes API.
+- UX viewport matang: arena satu viewport, font minimum 10px + kontrol baca, reduced-motion, safe-area (`PRD-GAME-VIEWPORT-UX.md`, `docs/arcade/MOBILE-UI-AUDIT-20261102.md`).
+- Fitur kelas lengkap: Bank Soal, Live Tournament, Asesmen (kuota, rata-rata 0–100, remedial, kebijakan pembahasan), Live Arena (4 mode), Battle, Mystery Board, SpeakQuest.
+
+**Celah utama:**
+1. **Penemuan & pemilihan membingungkan.** Beranda hanya 5 kartu untuk 10 nama game di `GAME_NAMES`; ada 6 format kuis (Live Quiz, Tournament, Battle, Royale, Boss Raid, Mystery Board) + Asesmen. Live Tournament tidak punya kartu di beranda.
+2. **Tipe soal Asesmen sempit** — hanya `multiple-choice` dan `true-false` (`content.ts:47`, `ArcadeContent.php:17`).
+3. **Misi Arcade (learning path) belum ada** — sudah dirancang di `PRD-UTIPLAY-TOURNAMENT-MISSIONS-ACCESS.md §9`, belum ada kode.
+4. **Paritas tipe soal live rendah** — Live Quiz/Battle/Royale hanya 3 tipe (`LiveRoomService.php:32`); Race sudah 10 tipe.
+5. **Belum ada analisis mutu soal** (indeks kesukaran, daya beda, distribusi pengecoh).
+6. **Memory bisa di-brute-force** — salah pasangan hanya menunda 900 ms tanpa biaya skor/waktu.
+7. **Tipe puzzle kotak-kotak terasa datar** (Memory, Pengelompokan, Susun Kata, Menjodohkan, Melengkapi Kalimat) dibanding Mystery Board → guru cenderung hanya memakai Pilihan Ganda.
+8. **QA perangkat fisik** (iPhone/Safari, Android, proyektor) masih terbuka; bukti saat ini berbasis Chrome lokal/fixture.
+9. **PWA offline** baru untuk aset publik; latihan offline belum ada.
+
+---
+
+## 2. Peta Game & Kondisi
+
+| Game | Kekuatan | Celah utama |
+|---|---|---|
+| **Arcade (10 tipe)** | Engine skor lengkap, bonus waktu, streak/charge, leaderboard, TTS, laporan + Excel, Asesmen, remedial, PWA | Memory tanpa penalti; tampilan puzzle kotak-kotak datar; analisis butir belum ada; pemilihan mode membingungkan |
+| **Cari Kata mandiri** | Generator solid, 3 tema, keyboard/touch, audio WebAudio | Hasil tidak tersimpan ke akun; tumpang tindih dengan Arcade |
+| **Duel Rasi: Word Pull** | Phaser cosmic, host+controller, recovery online | Kanvas tetap 960×360 → letterbox di portrait; hanya Picture→Word |
+| **Pick A Side** | Lifecycle server-authoritative, privasi kamera | Kamera hanya panggung visual — **belum ada deteksi gerak/zona** (Fase 8 masih riset) |
+| **Mystery Board** | Aturan strategis terkaya (bom, lempar bom, Sudden Death + sisa waktu); visual paling disukai pemilik; roster Direktori Utiverse | Hanya proyektor satu layar; belum ada mode perangkat siswa |
+| **Live Arena** | Boss Raid kooperatif rapi; Race 10 tipe; PIN `L` | Live Quiz/Royale 3 tipe; kapasitas besar belum terbukti (cukup untuk 5–10 peserta saat ini) |
+| **Live Tournament** | 100 peserta di source, bank 500, impor Excel, LCD/HP, koreksi & finalisasi, karakter, laporan | Tidak muncul di beranda; kapasitas/beban hosting belum terbukti |
+| **Battle** | Private PIN, publik, matchmaking FIFO, rematch, tanpa rating | Hanya 3 tipe; lobby publik sepi |
+| **SpeakQuest** | Level bertahap, listening + speaking, TTS, riwayat | Penilaian speaking = cocok kata dari transkripsi; bergantung Web Speech API; hanya Inggris; belum ada AI Lab |
+| **Asesmen (mode Arcade)** | Desain asesmen paling matang (kuota, rata-rata, jadwal, remedial, Papan Rekor, Telegram) | Tipe soal terbatas MC/TF; belum ada isian singkat/numerik; belum ada analisis butir |
+
+---
+
+## 3. Roadmap Berprioritas
+
+Legenda: `[x]` selesai + bukti, `[~]` dikerjakan, `[ ]` belum, `[-]` ditunda atas keputusan pemilik.
+
+### Gelombang 1 — Arcade (fokus sekarang)
+
+| # | Inisiatif | Dampak | Effort | Status |
+|---|---|---|---|---|
+| 1.1 | **Memory anti-brute-force**: salah pasangan = −10 poin & −2 detik; ruleset baru `arcade.competitive.v7` (v6 tetap dihitung aturan ketepatan), lokal `arcade.practice.v6` | ★★★★★ | M | `[~]` |
+| 1.2 | **Kulit "Papan Warna" ala Mystery Board** untuk Memory, Menjodohkan, Susun Kata, Melengkapi Kalimat, Pengelompokan (ubin chunky, papan krem, animasi 2D flip/shake/pop) | ★★★★★ | M | `[~]` |
+| 1.3 | **Pemilihan mode Arcade lebih jelas**: deskripsi berbasis tujuan + panduan singkat "Bingung pilih arena?" | ★★★★ | S | `[~]` |
+| 1.4 | **Live Tournament di beranda** (kartu ke-6 di "Pilih petualanganmu") | ★★★★ | S | `[~]` |
+| 1.5 | **Analisis butir soal** di laporan guru & Excel: distribusi opsi/pengecoh, indeks kesukaran (p), daya beda | ★★★★★ | S–M | `[ ]` |
+| 1.6 | **Misi Arcade (Learning Path)** — peta tahap linear, ambang lulus, progres server, pembahasan per tahap | ★★★★★ | M | `[ ]` |
+| 1.7 | **Tipe soal baru**: Urutkan (ordering) dan Hotspot/Label Diagram | ★★★★★ | M | `[ ]` |
+| 1.8 | **Paritas tipe soal live**: matching/grouping/fill/scramble di Live Quiz/Tournament | ★★★★ | M | `[ ]` |
+
+**Urutan eksekusi Gelombang 1:** 1.1 → 1.2 → 1.3 → 1.4 (paket rilis Arcade) → 1.5 → 1.6 → 1.7 → 1.8.
+
+### Gelombang 2 — Pendalaman Arcade & Asesmen
+- Isian Singkat & Numerik (auto-grading: toleransi, pecahan, satuan) untuk Asesmen Matematika/IPA.
+- Review Harian (spaced retrieval ringan) dari soal yang salah.
+- Offline Practice PWA untuk paket latihan (bukan Asesmen/Tournament).
+- Perluasan kulit "Papan Warna" ke seluruh arena Arcade (Pilihan Ganda, Benar/Salah, Tebak Gambar, Tebak Audio, Cari Kata) setelah dievaluasi pada 5 tipe pertama.
+- Target latihan 80% dapat diatur guru.
+
+### Gelombang 3 — Ditunda / setelah Arcade stabil
+- `[-]` **Pick A Side motion detection** (on-device, anonim, opsional; fallback manual host). Syarat: tidak menyimpan frame, tetap jalan tanpa kamera.
+- `[-]` **SpeakQuest / AI Lab** (ASR backend, umpan balik jujur, multi-bahasa).
+- `[-]` **Kapasitas Live 54–100** (baru relevan bila peserta naik dari 5–10).
+- Uji perangkat fisik iPhone/Safari/Android/proyektor masuk Definition of Done tiap rilis.
+
+---
+
+## 4. Rincian Teknis Gelombang 1 (yang dikerjakan sekarang)
+
+### 4.1 Memory anti-brute-force
+- **Aturan baru (ruleset ketepatan `arcade.competitive.v7`, lokal `arcade.practice.v6`):**
+  - Membalik dua kartu berbeda = **salah pasangan**.
+  - Setiap salah pasangan: **−10 poin** dari skor soal Memory (minimal 0) dan **−2 detik** dari timer aktif (timer bersama di Sprint/Per Babak, timer soal di Belajar).
+  - Pasangan benar tetap **+5 detik** (mode non-bersama) dan **+100 / parsial** sesuai aturan lama.
+  - `v6` dan versi lebih lama tidak berubah perilakunya; helper `isAccuracyRuleset()` dipakai di backend & frontend agar `active_ms` dan teks aturan tetap benar untuk v6/v7.
+- **Bukti:** `mistakes` disimpan di state run & hasil soal; ditampilkan di umpan balik ("Belum cocok! −2 detik & −10 poin") dan ringkasan.
+- **File backend:** `ArcadeContent.php`, `ArcadeEngine.php`, `ArcadePublishing.php` (lewat konstanta), `ArcadeRunService.php`, `ArcadeRunController.php`, `ArcadeRanking.php`, `ArcadeReportService.php`, `ArcadePackResource.php`, `RaceRoomRules.php`.
+- **File frontend:** `src/games/arcade/engine.ts`, `ranking-time.ts`, `ArcadeOnline.tsx`, `ArcadeGame.tsx`, `ArcadePackCover.tsx`, `ArcadeLeaderboard.tsx`, `src/studio/ArcadeReports.tsx`, `src/services/arcade-api.ts`.
+
+### 4.2 Kulit "Papan Warna" (adaptasi Mystery Board)
+- File baru: `src/games/arcade/arcade-board-skin.css`, diimpor di `ArcadePlayLayout.tsx`.
+- Cakupan: `.arcade-play.ap-type-memory`, `.ap-type-matching`, `.ap-type-scramble`, `.ap-type-fill`, `.ap-type-grouping`.
+- Papan bermain memakai permukaan krem bergaya Mystery Board (pola titik + gradasi krem/pink), ubin pastel chunky dengan sisi bawah tebal (biru langit, kuning, pink, mint, lavender), tinta ungu tua, aksen berry & lime.
+- Animasi 2D: kartu Memory berputar dengan pantulan, bergetar saat salah, memantul saat cocok; token terangkat saat hover, tertekan saat disentuh, muncul dengan pop saat dipindahkan.
+- Tidak mengubah ukuran layout terukur (padding/border-width/baris grid) agar kontrak viewport & fit-text tetap lulus.
+
+### 4.3 Pemilihan mode Arcade
+- `src/games/arcade/arena.ts`: deskripsi berbasis tujuan untuk Semua Arena / Sprint / Per Babak / Belajar.
+- `ArcadeArenaPicker.tsx`: panduan ringkas lipat ("Bingung pilih mode?") di luar grup tombol agar jumlah tombol tetap 4.
+
+### 4.4 Live Tournament di beranda
+- `LandingPage.tsx`: kartu ke-6 `live-tournament` dengan tautan `/?game=live-tournament`, mengikuti status visibilitas game (`GameVisibilityControl`).
+- `landing.css`: sampul `.arcade-cover-live-tournament`.
+- Tes `e2e/game-modes.spec.ts` diperbarui (6 kartu + tautan Live Tournament).
+
+---
+
+## 5. Backlog Terperinci (belum dikerjakan)
+
+### 5.1 Analisis butir soal (Gelombang 1.5)
+- Sumber data sudah tersedia di `arcade_runs` / jawaban per soal.
+- Tampilkan di laporan guru: distribusi pilihan per opsi, persentase benar (p), daya beda (point-biserial atau selisih kelompok atas–bawah), tanda "kemungkinan kunci salah" bila pengecoh dipilih > benar.
+- Tambahkan lembar baru di ekspor Excel. Tidak mengubah skor/leaderboard.
+
+### 5.2 Misi Arcade (Gelombang 1.6)
+- Ikuti `PRD-UTIPLAY-TOURNAMENT-MISSIONS-ACCESS.md §9`: peta tahap linear, ambang lulus per tahap, progres monotonic di server, percobaan & jeda, pembahasan per tahap, rekap guru.
+- Reuse: Bank Soal, engine Arcade, laporan, akses terjadwal.
+- UI peta tahap 2D bergambar (bintang/tahap selesai) — selaras dengan kulit Papan Warna.
+
+### 5.3 Tipe soal baru (Gelombang 1.7)
+- **Urutkan (ordering):** drag/tap urutan (sejarah, prosedur, siklus), skor parsial per posisi.
+- **Hotspot / Label Diagram:** unggah gambar/diagram, tentukan titik atau seret label; skor parsial per titik. Reuse `ArcadeImageController` & editor.
+
+### 5.4 Paritas tipe live (Gelombang 1.8)
+- `LiveRoomService::TYPES` dan matriks kompatibilitas Battle/Royale/Boss Raid diperluas bertahap setelah Race sudah 10 tipe.
+- Kapasitas 5–10 peserta saat ini tidak memerlukan perubahan infrastruktur.
+
+### 5.5 Pick A Side motion detection (ditunda)
+- Pendekatan: on-device ringan tanpa simpan frame (mis. selisih piksel per zona / model ringan), tetap anonim, fallback host manual.
+- Pertimbangan berat: waktu muat model, FPS di HP/laptop sekolah, privasi, dan dokumentasi ulang PRD.
+
+### 5.6 SpeakQuest / AI Lab (ditunda)
+- Pindahkan penilaian speaking dari Web Speech API browser ke ASR backend + umpan balik jujur (kelengkapan kata/kelancaran), biaya & kuota dikelola backend.
+
+---
+
+## 6. Risiko & Catatan Rilis
+- Perubahan aturan skor Memory memerlukan **rilis backend dan frontend bersama** agar v7/v6 konsisten. Paket lama (v6) tetap memakai aturan lama; publikasi baru memakai v7.
+- Migrasi data tidak diperlukan (tidak ada kolom baru; `mistakes` tersimpan di JSON state run).
+- Semua bukti tes di dokumen ini adalah lokal/fixture; penerimaan perangkat fisik dan produksi tetap dicatat terpisah.
+- Jangan menandai `[x]` sebelum tes backend, frontend, lint, typecheck, dan build lulus.
+
+---
+
+## 7. Log Implementasi
+
+### 19 Desember 2026 — Gelombang 1 (1.1–1.4)
+- **1.1 Memory anti-brute-force selesai di source.** Ruleset ketepatan baru `arcade.competitive.v7` (lokal `arcade.practice.v6`). Salah pasangan Memory: `mistakes + 1`, deadline −2 detik (minimal `now`), skor soal −10 per salah (minimal 0). `mistakes` tersimpan di state/snapshot/hasil. v6 dan versi lama tetap memakai aturan lama; helper `isAccuracyRuleset()` dipakai di backend (`ArcadeContent`, `ArcadeEngine`, `ArcadeRunService`, `ArcadeRunController`, `ArcadeRanking`, `ArcadeReportService`, `ArcadePackResource`, `RaceRoomRules`) dan frontend (`ranking-time.ts`, `ArcadeOnline`, `ArcadePackCover`, `ArcadeLeaderboard`, `ArcadeReports`). Umpan balik Memory menampilkan penalti; teks aturan v7 di Info paket menyebut penalti.
+- **1.2 Kulit "Papan Warna" selesai di source (revisi 3 sesuai umpan balik pemilik).** `src/games/arcade/arcade-board-skin.css` diimpor oleh `ArcadePlayLayout`. Berlaku untuk Memory, Menjodohkan, Susun Kata/Kalimat, Melengkapi Kalimat, dan Pengelompokan. **Vibe** chunky 2D playful (sisi bawah tebal, pantulan, getar, pop) dipertahankan, tetapi **warna memakai palet Arcade** (papan navy berpola titik + sorot cyan; ubin cerah cyan/amber/pink/mint/violet bertinta gelap/putih kontras) agar menyatu dengan HUD gelap — bukan palet krem/pastel Mystery Board. Punggung kartu Memory menampilkan **maskot UtiPlay** `/assets/mascots/arcade-reader-v1.webp` (robot membaca buku, WebP transparan) menggantikan tanda tanya, dengan label kecil `UTIPLAY` di desktop; keadaan `is-mismatch` tetap memakai 5 nada warna.
+- **1.2c Memory di HP: kartu lanskap 4:3, tidak memanjang.** `phoneMemoryColumns()` di `ArcadeChallenge.tsx` menghitung kolom dari jumlah kartu dan ruang `.ap-memory` (diukur lewat `frameRef`): utamakan pembagi rata yang muat (mis. 3 pasang = 2×3 di 390×844; 6 kartu = 3×2 di 320×568; 3 pasang di 844×390 = 6×1), maksimal 4 kolom di portrait dan 8 di landscape. Kartu memakai rasio 4:3 (bukan kolom tinggi yang melar), grid + teks petunjuk dipusatkan vertikal (`align-content: center`), dan ukuran maskot mengikuti lebar kartu (`--memory-mascot`, 24–72px). Berlaku untuk 4–16 kartu (2–8 pasang).
+- **1.2a Menjodohkan punya garis penghubung.** `MatchingChallenge` menggambar SVG kurva berwarna di gutter antarkolom untuk setiap pasangan yang cocok (warna bergiliran per pasangan, titik di kedua ujung, animasi masuk halus). Posisi diukur ulang saat resize, ganti halaman PagedGrid, dan perubahan `found`; gutter kolom dilebarkan (26px desktop, 10px HP) agar garis terbaca. `data-match-id`/`data-match-side` ditambahkan pada tombol; aria tetap sama.
+- **1.2b Pengelompokan, Susun Kata, Melengkapi Kalimat: kata pendek tidak lagi melar.** Jika seluruh teks ≤28 karakter (Pengelompokan & bank Isian ≤12 item; Susun Kata ≤10 token), bank/zona susunan memakai aliran flex-wrap `.am-bank-flow` dengan tombol `.am-token-compact` berukuran sesuai teks (min 48px desktop / 40px HP) sehingga tidak membesar mengisi arena saat item berkurang. Item panjang atau jumlah lebih banyak tetap memakai `PagedGrid` lama (paginasi, fit-text, dan kontrol baca). Di HP, `align-self: stretch` menjaga bank tetap selebar arena dan `.ap-input` tetap menjadi satu-satunya area gulir. **Konten ringkas di HP diletakkan di tengah arena** memakai spacer flex `::before`/`::after` pada `.am-arrange`, `.am-fill`, `.am-sort` (bukan `justify-content: center`) sehingga tidak ada ruang kosong menumpuk di bawah dan konten tetap tidak terpotong saat lebih tinggi dari layar.
+- **1.3 Pemilihan mode Arcade selesai di source.** Deskripsi arena berbasis tujuan + panel lipat panduan "Bingung pilih mode?" di `ArcadeArenaPicker` (di luar grup 4 tombol).
+- **1.4 Live Tournament masuk beranda.** Kartu ke-6 di "Pilih petualanganmu" (`LandingPage.tsx`, `landing.css`) mengikuti `GameVisibilityControl` dan `/?game=live-tournament`. Tes `e2e/game-modes.spec.ts` diperbarui (6 kartu, tautan Live Tournament, dan ekspektasi tautan Studio Mystery Board yang sudah usang).
+- **Verifikasi (lokal, 19 Desember 2026):**
+  - Backend: `phpunit tests/Feature/Api/Arcade` — **207 tes / 3.226 assertion lulus** (termasuk tes baru `test_memory_mistakes_cost_points_and_time_on_v7_but_legacy_v6_stays_unchanged`); `RaceRoomTest` — **10 tes lulus**; `pint --dirty` bersih.
+  - Frontend: `npm test` — **48 file / 310 tes lulus**; `npm run typecheck`, `npm run lint`, `npm run test:e2e:typecheck`, `npm run build` lulus (dicek ulang setelah revisi kulit).
+  - Playwright terarah (kode final): `arcade-text-cards` (34 lulus, termasuk assertion baru `.am-match-lines .am-match-line` setelah pasangan cocok) & `arcade-mixed` (6 lulus); `arcade-font-floor` + `arcade-powerups` — 14 lulus, 1 dilewati (butuh API nyata); `arcade-viewport` selektif — matriks 4 ukuran (320×568, 390×844, 568×320, 1366×650) + `maximum token, slot, matching and group pages…` + `Memory retains positions…` semuanya lulus; `game-modes` (18 lulus) dan `arcade-arena` (7 lulus) lulus untuk perubahan non-kulit.
+  - Playwright putaran pertama (sebelum revisi kulit): `arcade-viewport` + `arcade-mobile-audit` — 45 lulus, 6 dilewati (audit mobile opt-in), **1 gagal**.
+  - **Kegagalan yang tersisa (sudah ada di baseline HEAD, bukan akibat batch ini):** `e2e/arcade-viewport.spec.ts` → `expired login keeps the login link reachable without replaying an answer` gagal karena `.ap-header` overflow 306px/271px pada 568×320 (sesi login kedaluwarsa). Diverifikasi dengan `git stash` pada HEAD. Masuk backlog perbaikan viewport header; tidak memblokir perubahan Gelombang 1.
+  - Bukti visual revisi 3: `docs/arcade/assets/arcade-skin-20261219/` — `memory-mascot-desktop-1280.png`, `memory-mascot-phone-390.png`, `memory-phone-390.png`, `memory-desktop-1366.png`, `grouping-compact-phone-390.png` (terpusat di HP), `grouping-compact-desktop-1366.png`, `scramble-compact-phone-390.png` (terpusat di HP), `fill-compact-desktop-1280.png`, `matching-lines-desktop-1280.png`, `matching-desktop-1366.png`.
+  - Verifikasi tambahan setelah pemusatan HP + maskot Memory: matriks `arcade-viewport` 320×568, 390×844, 568×320, 1366×650 lulus; `maximum token, slot, matching and group pages…` dan `Memory retains positions…` lulus; `arcade-mixed` 6 lulus; `arcade-font-floor` 13 lulus; `npm test` 310 lulus; typecheck, lint, build lulus.
+  - Verifikasi setelah layout Memory HP 4:3: matriks `arcade-viewport` 320×568, 390×844, 568×320, 844×390 + `Memory retains positions…` lulus (5 tes); `arcade-mixed` 6 lulus + `arcade-powerups` 1 lulus/1 dilewati; `npm test` 310 lulus; typecheck, lint, build lulus. Bukti: `memory-phone-390.png` (4 pasang, 2×4), `memory-phone-320.png` (3 pasang, 3×2), `memory-landscape-844x390.png` (6×1), `memory-phone-8-pairs-390.png` (4×4).
+
+### Berikutnya (Gelombang 1 lanjutan)
+1. **1.5 Analisis butir soal** (backend laporan + UI guru + lembar Excel).
+2. **1.6 Misi Arcade** sesuai PRD §9.
+3. **1.7 Tipe soal Urutkan & Hotspot/Label Diagram.**
+4. **1.8 Paritas tipe soal live** (cukup untuk 5–10 peserta saat ini).
+5. Backlog kecil: perbaiki overflow header pada sesi login kedaluwarsa 568×320; evaluasi perluasan kulit Papan Warna ke Pilihan Ganda/Benar-Salah/Tebak Gambar/Audio/Cari Kata setelah guru mencoba 5 tipe pertama.

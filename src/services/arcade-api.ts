@@ -261,7 +261,7 @@ export type ArcadeSnapshot = {
   server_now: number; deadline: number | null; remaining_ms: number; score: number; active_ms?: number | null; results: RoundResult[]; feedback: string
   question: ArcadeQuestion; units: number; puzzle: Puzzle | null; deck: ArcadeRun['decks'][number]; order: number[]
   presentation: ArcadePresentation; found: string[]; opened: number[]; revealUntil: number | null; arrangement: number[]; fill: (number | null)[]; hintUsed: boolean
-  streak?: number; charges?: number; powerUpsUsed?: number; roundPowerUpsUsed?: number
+  streak?: number; charges?: number; powerUpsUsed?: number; roundPowerUpsUsed?: number; mistakes?: number
   record?: { previous_top_score: number | null; previous_best_score: number | null; new_top_score: boolean; new_personal_best: boolean; ranked?: boolean } | null
   wordHint?: ArcadeRun['wordHint']; peekUntil?: number | null; eliminatedChoices?: number[]
   flow?: ArcadeFlow | null; autoAdvanceAt?: number | null; bonus_ms?: number; timer_seconds?: number | null; solution?: ArcadeQuestion | null; review?: ArcadeQuestion[]

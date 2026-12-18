@@ -20,6 +20,7 @@ import './image-quiz.css'
 import './true-false.css'
 import './audio-quiz.css'
 import './arcade-phone.css'
+import './arcade-board-skin.css'
 
 type Props = {
   run: ArcadeRun; now: number; remaining: number; score: number; index: number; count: number

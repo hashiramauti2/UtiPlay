@@ -18,18 +18,53 @@ describe('Arcade mixed rules', () => {
     for (const sample of ['truth', 'audio', 'mixed', null]) expect(practicePack(sample)).toBe(SAMPLE_MIXED_PACK)
     expect(practicePack('words').id).toBe('jelajah-kata')
   })
-  it('keeps two mismatched Memory cards visible briefly and prevents a third flip', () => {
+  it('keeps two mismatched Memory cards visible briefly, prevents a third flip, and charges the mistake penalty', () => {
     let run = fresh('memory')
     const deck = run.decks[0]
     const other = deck.findIndex((card) => card.pairId !== deck[0].pairId)
     run = applyChallenge(run, { kind: 'flip', index: 0 }, 1000)
     run = applyChallenge(run, { kind: 'flip', index: other }, 1000)
     expect(run.opened).toEqual([0, other])
+    expect(run.mistakes).toBe(1)
     expect(applyChallenge(run, { kind: 'flip', index: 5 }, 1500)).toBe(run)
     expect(tickArcade(run, 1899).opened).toHaveLength(2)
     expect(tickArcade(run, 1900).opened).toEqual([])
     expect(run.found).toEqual([])
-    expect(remainingTime(run, 1000)).toBe(45_000)
+    expect(remainingTime(run, 1000)).toBe(43_000)
+  })
+  it('deducts Memory points per mistake and never drops below zero', () => {
+    let run = fresh('memory')
+    const deck = run.decks[0]
+    const other = deck.findIndex((card) => card.pairId !== deck[0].pairId)
+    run = applyChallenge(run, { kind: 'flip', index: 0 }, 1000)
+    run = applyChallenge(run, { kind: 'flip', index: other }, 1000)
+    run = tickArcade(run, 1900)
+    const pair = deck.map((card, index) => ({ card, index })).filter(({ card }) => card.pairId === deck[0].pairId)
+    run = applyChallenge(run, { kind: 'flip', index: pair[0].index }, 2000)
+    run = applyChallenge(run, { kind: 'flip', index: pair[1].index }, 2000)
+    const timedOut = tickArcade(run, run.deadline!)
+    expect(timedOut.results[0]).toMatchObject({ status: 'timeout', found: 1, total: 3, mistakes: 1, score: 23 })
+
+    let clean = fresh('memory')
+    let penalized = fresh('memory')
+    const firstOther = clean.decks[0].findIndex((card) => card.pairId !== clean.decks[0][0].pairId)
+    penalized = applyChallenge(penalized, { kind: 'flip', index: 0 }, 1000)
+    penalized = applyChallenge(penalized, { kind: 'flip', index: firstOther }, 1000)
+    penalized = tickArcade(penalized, 1900)
+    const flipPairs = (input: typeof clean, at: number) => {
+      let next = input
+      const cards = next.decks[0]
+      for (const pairId of new Set(cards.map((card) => card.pairId))) {
+        for (const index of cards.flatMap((card, position) => card.pairId === pairId ? [position] : [])) next = applyChallenge(next, { kind: 'flip', index }, at)
+      }
+      return next
+    }
+    clean = flipPairs(clean, 2000)
+    penalized = flipPairs(penalized, 2000)
+    expect(clean.phase).toBe('round-result')
+    expect(penalized.phase).toBe('round-result')
+    expect(clean.results[0]).toMatchObject({ status: 'complete', mistakes: 0, score: 690 })
+    expect(penalized.results[0]).toMatchObject({ status: 'complete', mistakes: 1, score: 660 })
   })
   it('awards Memory time once per matched pair and partial credit at timeout', () => {
     let run = fresh('memory')

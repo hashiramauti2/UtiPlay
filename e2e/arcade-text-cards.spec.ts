@@ -111,6 +111,7 @@ for (const mode of ['practice', 'online'] as const) for (const [width, height] o
     for (let index = 0; index < question.pairs.length && !await answer.count(); index++) await next.click()
     await answer.click()
     await expect(page.locator('.am-matching .is-matched')).toHaveCount(2)
+    await expect(page.locator('.am-match-lines .am-match-line')).toHaveCount(1)
     await expectReadableCards(left.locator('.ap-tile'))
     await expectReadableCards(right.locator('.ap-tile'))
   })
