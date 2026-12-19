@@ -5,7 +5,21 @@ import type { LiveRealtimeCredentials } from './live-realtime'
 
 export type LiveAction = 'start' | 'pause' | 'resume' | 'lock' | 'reveal' | 'next' | 'end' | 'cancel' | 'ready' | 'unready' | 'surrender' | 'leave'
 export type LiveChoice = number | boolean
-export type LiveQuestion = { title: string; type: 'multiple-choice' | 'true-false' | 'image-quiz'; prompt: string; seconds: number; options?: string[]; imageUrl?: string; imageAlt?: string; answer?: LiveChoice; explanation?: string }
+export type LivePuzzleChoice = { pairs?: string[]; order?: number[]; values?: (number | null)[]; groups?: string[] }
+export type LivePuzzleType = 'matching' | 'scramble' | 'fill' | 'grouping' | 'ordering'
+export type LiveQuestionType = 'multiple-choice' | 'true-false' | 'image-quiz' | LivePuzzleType
+export type LiveQuestion = {
+  title: string; type: LiveQuestionType; prompt: string; seconds: number; options?: string[]; imageUrl?: string; imageAlt?: string
+  answer?: LiveChoice | LivePuzzleAnswer | null; explanation?: string; distractors?: string[]
+  pairs?: { id: string; left: string; right?: string }[]; tokens?: string[]; sentence?: string
+  groups?: { id: string; title: string; items?: string[] }[]; items?: string[]
+}
+export type LivePuzzleAnswer =
+  | { pairs: { left: string; right: string }[] }
+  | { items: string[] }
+  | { words: string[] }
+  | { groups: { title: string; items: string[] }[] }
+export type LivePresentation = { matchingRight?: { id: string; text: string }[]; fillBank?: string[]; groupItems?: { id: string; text: string }[] }
 export type LiveParticipant = { id: string; name: string; score: number; answered: boolean; is_me: boolean; rank?: number; ready?: boolean; completed?: number; finished?: boolean; lives?: number; eliminated?: boolean; contribution?: number; connected?: boolean; connection?: 'online' | 'idle' | 'disconnected' | 'unknown'; last_seen_ms?: number | null; idle_ms?: number | null }
 export type LiveSnapshot = {
   id: string; pin: string; mode: 'live-quiz' | 'battle-private' | 'battle-public' | 'arcade-race' | 'battle-royale' | 'boss-raid'; ruleset: string; title: string; role: 'host' | 'participant'
@@ -14,8 +28,8 @@ export type LiveSnapshot = {
   creator?: boolean; lobby_kind?: 'private' | 'open' | 'queue'; match_level?: MatchLevel; outcome?: { reason: string; winners: string[]; team_won?: boolean } | null; rematch_id?: string | null
   status: 'lobby' | 'countdown' | 'active' | 'paused' | 'finished' | 'cancelled' | 'expired'; round_phase: 'waiting' | 'answering' | 'locked' | 'revealed'
   round: number; count: number; sequence: number; server_now: number; deadline: number | null; remaining_ms: number | null; capacity: number
-  question: LiveQuestion | null; participants: LiveParticipant[]; answered_count: number
-  me: { id: string; answered: boolean; choice: LiveChoice | null; result: { choice: LiveChoice; correct: boolean; points: number; practice?: boolean; practice_points?: number } | null } | null
+  question: LiveQuestion | null; presentation?: LivePresentation | null; participants: LiveParticipant[]; answered_count: number
+  me: { id: string; answered: boolean; choice: LiveChoice | LivePuzzleChoice | string | null; result: { choice: LiveChoice | LivePuzzleChoice | string; correct: boolean; points: number; practice?: boolean; practice_points?: number } | null } | null
 }
 export type LiveTelemetryEvent = {
   event: 'snapshot_failed' | 'snapshot_recovered' | 'browser_offline' | 'browser_online' | 'page_hidden' | 'page_visible'
@@ -86,7 +100,7 @@ export type LiveReportFilters = { page?: number; status?: string; mode?: string;
 export type MatchLevel = 'easy' | 'standard' | 'hard'
 export type BattleChallenge = { id: string; title: string; creator: string; is_mine: boolean; level: MatchLevel; expires_at: string; pack_id: string; version: number; subject: string; count: number; types: string[]; seconds: number }
 export type PublicLobby = { challenges: BattleChallenge[]; active: { id: string; kind: string } | null }
-export type LiveMutation = { command_id: string; sequence: number; action: LiveAction } | { command_id: string; round: number; choice: LiveChoice }
+export type LiveMutation = { command_id: string; sequence: number; action: LiveAction } | { command_id: string; round: number; choice: LiveChoice | LivePuzzleChoice }
 export type RaceMutation = { command_id: string; sequence: number; round: number; action: 'challenge'; command: ChallengeCommand }
 type Data<T> = { data: T }
 function packOptions(known = '', mode: LiveSnapshot['mode'] = 'live-quiz') {

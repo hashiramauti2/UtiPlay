@@ -5,7 +5,10 @@ import { Brand } from '../../ui/Brand'
 import { Icon } from '../../ui/Icon'
 import { useUi } from '../../ui/UiContext'
 import { playApi, playLoginUrl, PlayApiError, type PlaySession } from '../../services/play-api'
-import { liveApi, liveImageUrl, type LiveAction, type LiveChoice, type LiveMutation, type LivePack, type LiveResults, type LiveSnapshot } from '../../services/live-api'
+import { liveApi, liveImageUrl, type LiveAction, type LiveChoice, type LiveMutation, type LivePack, type LivePuzzleChoice, type LiveResults, type LiveSnapshot } from '../../services/live-api'
+import { LivePuzzleBoard } from './LivePuzzleBoard'
+import { isLivePuzzleType, livePuzzleAnswerText } from './live-puzzle-answer'
+import { QUESTION_LABELS } from '../arcade/content'
 import { competitionApi } from '../../services/tournament-api'
 import { canAccessStudio } from '../../auth/studio-access'
 import { GameViewport } from '../shared/GameViewport'
@@ -27,6 +30,7 @@ import { ClassroomRules, ClassroomStatus, ClassroomOutcome } from './ClassroomSt
 import { LiveHero, LiveResultBanner, LiveRulebook } from './LiveVisuals'
 import { gameAccessLabel, useGameVisibility } from '../game-visibility'
 import './live-arena.css'
+import './live-puzzle.css'
 import './live-lobbies.css'
 
 function problemText(problem: unknown): string {
@@ -202,7 +206,7 @@ function LiveSetup({ session, battle, onEnter }: { session: PlaySession; battle:
       </div>
     </GameDialog>}
     {!battle && mode && <ClassroomRules mode={mode} />}
-    {(battle || mode && mode !== 'boss-raid') && <LiveRulebook><p className="live-rules">{!battle && mode === 'arcade-race' ? 'Race: soal tuntas mendapat 100 + 10 poin tiap detik tersisa. Bonus waktu: Cari Kata +10 detik/kata, Memory +5 detik/pasangan, Matching +3 detik/pasangan. Saat timeout puzzle, nilai parsial = floor(100 × bagian tuntas/total); soal lain 0. Petunjuk lama mengurangi 50 poin. Tiga soal tuntas beruntun memberi satu charge (maksimal tiga), mengikuti versi sumber. Batas sesi tetap berlaku saat bonus, membaca, berpindah soal, atau terputus. Hasil dan ranking hanya untuk sesi ini.' : <>Benar: 1.000 poin + bonus kecepatan hingga 500. Salah atau waktu habis: 0. Satu jawaban per soal. Tanpa power-up; hasil sesi terpisah dari leaderboard Arcade.{battle && ' Casual tanpa rating. Ronde otomatis: kedua pemain menjawab atau waktu habis, lalu pembahasan 3 detik. Skor sama berarti seri. Putus koneksi diberi 60 detik pemulihan; timer tetap berjalan, lalu forfeit. Jika keduanya pergi, pertandingan dibatalkan.'}</>}</p></LiveRulebook>}
+    {(battle || mode && mode !== 'boss-raid') && <LiveRulebook><p className="live-rules">{!battle && mode === 'arcade-race' ? 'Race: soal tuntas mendapat 100 + 10 poin tiap detik tersisa. Bonus waktu: Cari Kata +10 detik/kata, Memory +5 detik/pasangan, Matching +3 detik/pasangan. Saat timeout puzzle, nilai parsial = floor(100 × bagian tuntas/total); soal lain 0. Petunjuk lama mengurangi 50 poin. Tiga soal tuntas beruntun memberi satu charge (maksimal tiga), mengikuti versi sumber. Batas sesi tetap berlaku saat bonus, membaca, berpindah soal, atau terputus. Hasil dan ranking hanya untuk sesi ini.' : <>Benar: 1.000 poin + bonus kecepatan hingga 500. Salah atau waktu habis: 0. Satu jawaban per soal. Tanpa power-up; hasil sesi terpisah dari leaderboard Arcade. Tipe yang didukung: Pilihan Ganda, Benar–Salah, Tebak Gambar, Menjodohkan, Susun Kata, Melengkapi Kalimat, Pengelompokan, dan Urutkan. Puzzle dikirim sebagai satu jawaban utuh di akhir ronde; kunci dibuka saat pembahasan.{battle && ' Casual tanpa rating. Ronde otomatis: kedua pemain menjawab atau waktu habis, lalu pembahasan 3 detik. Skor sama berarti seri. Putus koneksi diberi 60 detik pemulihan; timer tetap berjalan, lalu forfeit. Jika keduanya pergi, pertandingan dibatalkan.'}</>}</p></LiveRulebook>}
   </>
 }
 
@@ -266,6 +270,7 @@ function LiveRoom({ id, onEnter }: { id: string; onEnter: (room: LiveSnapshot) =
     await perform({ command_id: crypto.randomUUID(), sequence: snapshot.sequence, action })
   }
   const choose = (choice: LiveChoice) => { if (snapshot) void perform({ command_id: crypto.randomUUID(), round: snapshot.round, choice }) }
+  const choosePuzzle = (choice: LivePuzzleChoice) => { if (snapshot) void perform({ command_id: crypto.randomUUID(), round: snapshot.round, choice }) }
   const rematch = async () => {
     if (busy) return
     setBusy(true); setError('')
@@ -314,12 +319,15 @@ function LiveRoom({ id, onEnter }: { id: string; onEnter: (room: LiveSnapshot) =
   const myParticipant = snapshot.participants.find(person => person.is_me)
   const revealed = snapshot.round_phase === 'revealed'
   const isTrueFalse = question?.type === 'true-false'
-  const longPrompt = !!question && question.prompt.length > 180
-  const choices: { value: LiveChoice; label: string }[] = isTrueFalse ? [{ value: true, label: 'Benar' }, { value: false, label: 'Salah' }] : question?.options?.map((option, index) => ({ value: index, label: option })) ?? []
-  const typeLabel = isTrueFalse ? 'Benar / Salah' : question?.type === 'image-quiz' ? 'Tebak Gambar' : 'Pilihan Ganda'
-  const typeIcon = isTrueFalse ? 'check' : question?.type === 'image-quiz' ? 'image' : 'grid'
-  const showMascot = !inline && !question?.imageUrl && !longPrompt && snapshot.status !== 'countdown'
-  return <GameViewport className={`live-active${inline ? ' live-phone' : ''}${battle ? ' live-battle' : ''}${question?.imageUrl ? ' live-has-image' : ''}${isTrueFalse ? ' live-type-tf' : ''}${longPrompt ? ' live-long-prompt' : ''}`} label={"Arena " + label}>
+  const puzzleType = question && isLivePuzzleType(question.type) ? question.type : null
+  const promptText = (question?.prompt?.trim() ? question.prompt : question?.title) ?? ''
+  const longPrompt = promptText.length > 180
+  const choices: { value: LiveChoice; label: string }[] = isTrueFalse ? [{ value: true, label: 'Benar' }, { value: false, label: 'Salah' }] : question?.options?.map((option, index) => ({ value: index ?? 0, label: option ?? '' })) ?? []
+  const typeLabel = puzzleType ? QUESTION_LABELS[puzzleType] : isTrueFalse ? 'Benar / Salah' : question?.type === 'image-quiz' ? 'Tebak Gambar' : 'Pilihan Ganda'
+  const typeIcon = puzzleType === 'ordering' ? 'layers' : puzzleType === 'grouping' ? 'grid' : puzzleType ? 'spark' : isTrueFalse ? 'check' : question?.type === 'image-quiz' ? 'image' : 'grid'
+  const showMascot = !inline && !question?.imageUrl && !longPrompt && !puzzleType && snapshot.status !== 'countdown'
+  const puzzleAnswer = question?.answer && typeof question.answer === 'object' ? livePuzzleAnswerText(question.answer) : ''
+  return <GameViewport className={`live-active${inline ? ' live-phone' : ''}${battle ? ' live-battle' : ''}${question?.imageUrl ? ' live-has-image' : ''}${isTrueFalse ? ' live-type-tf' : ''}${puzzleType ? ' live-type-' + puzzleType : ''}${longPrompt ? ' live-long-prompt' : ''}`} label={"Arena " + label}>
     <header className="live-active-header">
       <Brand variant="landscape" linked={false} />
       <span className="live-mode-tag">{label} · {host ? 'Host' : battle ? 'Pemain' : 'Peserta'}</span>
@@ -334,34 +342,36 @@ function LiveRoom({ id, onEnter }: { id: string; onEnter: (room: LiveSnapshot) =
       <button className="ui-button live-participants-pill" onClick={() => setDialog('participants')}><Icon name="users" />Peserta · {snapshot.answered_count}/{snapshot.participants.length}</button>
     </div>
     <ClassroomStatus snapshot={snapshot} />
-    <main className="live-stage">
+    <main className={`live-stage${puzzleType ? ' live-stage-puzzle' : ''}`}>
       {snapshot.status === 'countdown' ? <div className="live-countdown"><span className="live-countdown-badge">Bersiap untuk bermain</span><div className="live-countdown-ring"><h1>{Math.ceil(remaining / 1000)}</h1></div></div> : question && <>
         <section className="live-question">
           {question.imageUrl && (imageFailed ? <p role="alert" className="live-error live-image-fallback">Gambar soal belum dapat dimuat.</p> : <div className="live-image-frame"><img key={imageKey} src={liveImageUrl(question.imageUrl)} alt={question.imageAlt ?? 'Gambar soal'} onError={() => setFailedImageKey(imageKey)} />{!inline && <button type="button" className="live-image-zoom-btn" aria-label="Perbesar gambar soal" onClick={() => setDialog('question')}><Icon name="search" /></button>}</div>)}
           <div className="live-question-panel">
             <div className="live-question-copy">
               <span className="live-q-badge"><Icon name={typeIcon} />{typeLabel}</span>
-              <div ref={promptFit} className="live-prompt-fit" data-floor-copy={fitPhone ? question.prompt : undefined}><h1 data-fit-text>{!inline && longPrompt ? question.prompt.slice(0, 180) + '…' : question.prompt}</h1></div>
+              <div ref={promptFit} className="live-prompt-fit" data-floor-copy={fitPhone ? promptText : undefined}><h1 data-fit-text>{!inline && longPrompt ? promptText.slice(0, 180) + '…' : promptText}</h1></div>
             </div>
             {showMascot && <img className="live-mascot" src="/assets/mascots/arcade-reader-v1.webp" alt="" aria-hidden="true" width="256" height="256" />}
           </div>
           {!inline && (longPrompt || question.type === 'image-quiz' || Boolean(question.imageUrl) || choices.some(option => option.label.length > 80)) && <button className="ui-button live-read-btn" onClick={() => setDialog('question')}>Baca soal lengkap</button>}
         </section>
-        <div className="live-options" role="group" aria-label="Pilihan jawaban" style={{ '--mc-count': choices.length, '--mc-rows': Math.ceil(choices.length / 2) } as CSSProperties}>{choices.map((option, index) => {
+        {puzzleType ? <div className="live-puzzle" data-puzzle={puzzleType}>
+          <LivePuzzleBoard snapshot={snapshot} question={question} disabled={host || disabled || remaining <= 0 && snapshot.status !== 'paused'} remaining={remaining} onAnswer={choosePuzzle} />
+        </div> : <div className="live-options" role="group" aria-label="Pilihan jawaban" style={{ '--mc-count': choices.length, '--mc-rows': Math.ceil(choices.length / 2) } as CSSProperties}>{choices.map((option, index) => {
           const isSelected = snapshot.me?.choice === option.value && snapshot.me.answered === true
           const isCorrect = revealed && question.answer === option.value
           const isDimmed = (snapshot.me?.answered === true && !isSelected && !isCorrect) || (revealed && !isCorrect && !isSelected)
           return <LiveChoiceButton inline={inline} fitPhone={fitPhone} key={index} index={index} isTrueFalse={isTrueFalse} letter={isTrueFalse ? undefined : String.fromCharCode(65 + index)} label={option.label} selected={isSelected} correct={isCorrect} dimmed={isDimmed} disabled={host || disabled || remaining <= 0 && !revealed || snapshot.status !== 'active' || snapshot.round_phase !== 'answering' || snapshot.me?.answered === true} onChoose={() => choose(option.value)} />
-        })}</div>
+        })}</div>}
       </>}
     </main>
-    <footer className="live-controls">{message}{fullscreen.error && <p role="alert">{fullscreen.error}</p>}<p role="status">{snapshot.status === 'paused' ? 'Guru menjeda ronde. Jawaban belum dapat dikirim.' : revealed ? snapshot.me?.result ? boss ? snapshot.me.result.correct ? 'Benar! Kontribusimu tercatat untuk kelas.' : 'Belum tepat. Mari lanjut bersama.' : `${snapshot.me.result.correct ? 'Benar!' : 'Belum tepat.'} +${snapshot.me.result.practice ? snapshot.me.result.practice_points : snapshot.me.result.points} poin${snapshot.me.result.practice ? ' latihan' : ''}` : battle ? 'Pembahasan otomatis. Ronde berikutnya segera dimulai.' : 'Pembahasan dibuka oleh guru.' : snapshot.round_phase === 'locked' ? 'Jawaban terkunci. Menunggu pembahasan guru.' : snapshot.me?.answered ? battle ? 'Jawaban diterima. Menunggu lawan menjawab atau waktu habis.' : 'Jawaban diterima. Menunggu guru membuka pembahasan.' : host ? 'Pantau jumlah jawaban, lalu kunci saat semua siap.' : 'Sekali menjawab, pilihanmu terkunci sampai pembahasan.'}</p>
+    <footer className="live-controls">{message}{fullscreen.error && <p role="alert">{fullscreen.error}</p>}<p role="status">{snapshot.status === 'paused' ? 'Guru menjeda ronde. Jawaban belum dapat dikirim.' : revealed ? snapshot.me?.result ? boss ? snapshot.me.result.correct ? 'Benar! Kontribusimu tercatat untuk kelas.' : 'Belum tepat. Mari lanjut bersama.' : `${snapshot.me.result.correct ? 'Benar!' : 'Belum tepat.'} ${snapshot.me.result.practice ? `+${snapshot.me.result.practice_points} poin latihan` : snapshot.me.result.points > 0 ? `+${snapshot.me.result.points} poin` : '0 poin'}` : battle ? 'Pembahasan otomatis. Ronde berikutnya segera dimulai.' : 'Pembahasan dibuka oleh guru.' : snapshot.round_phase === 'locked' ? 'Jawaban terkunci. Menunggu pembahasan guru.' : snapshot.me?.answered ? battle ? 'Jawaban diterima. Menunggu lawan menjawab atau waktu habis.' : 'Jawaban diterima. Menunggu guru membuka pembahasan.' : host ? 'Pantau jumlah jawaban, lalu kunci saat semua siap.' : puzzleType ? 'Susun jawabanmu, lalu tekan kirim sebelum waktu habis. Satu jawaban per soal.' : 'Sekali menjawab, pilihanmu terkunci sampai pembahasan.'}</p>
       {battle && revealed && <p className="live-muted" role="status">{snapshot.round + 1 === snapshot.count ? 'Hasil Battle' : 'Soal berikutnya'} dalam {Math.ceil(remaining / 1000)} detik.</p>}
       {revealed && question?.explanation && <button className="ui-button" onClick={() => setDialog('question')}>Lihat pembahasan</button>}
       {battle && <button className="ui-button" disabled={disabled} onClick={() => { void control('surrender') }}>Menyerah</button>}
       {host && <div className="live-actions">{snapshot.status === 'paused' ? <button className="ui-button ui-button-primary" disabled={disabled} onClick={() => { void control('resume') }}>Lanjutkan ronde</button> : snapshot.status === 'active' && <>{snapshot.round_phase === 'answering' && <><button className="ui-button" disabled={disabled} onClick={() => { void control('pause') }}>Jeda ronde</button><button className="ui-button ui-button-primary" disabled={disabled} onClick={() => { void control('lock') }}>Kunci jawaban peserta</button></>}{snapshot.round_phase === 'locked' && <button className="ui-button ui-button-primary" disabled={disabled} onClick={() => { void control('reveal') }}>Buka pembahasan</button>}{revealed && <button className="ui-button ui-button-primary" disabled={disabled} onClick={() => { void control('next') }}>{snapshot.round + 1 === snapshot.count ? 'Lihat hasil sesi' : 'Lanjut soal'}</button>}</>}<button className="ui-button" disabled={disabled} onClick={() => { void control('end') }}>Akhiri sesi</button></div>}
     </footer>
-    {dialog && <GameDialog title={dialog === 'participants' ? 'Peserta ' + label : 'Soal dan pembahasan'} onClose={() => setDialog(null)}>{dialog === 'participants' ? <ParticipantList snapshot={snapshot} /> : <><h2>{question?.prompt}</h2>{question?.imageUrl && (imageFailed ? <p role="alert" className="live-error">Gambar soal belum dapat dimuat.</p> : <img key={imageKey} className="live-detail-image" src={liveImageUrl(question.imageUrl)} alt={question.imageAlt ?? 'Gambar soal'} onError={() => setFailedImageKey(imageKey)} />)}<ol>{choices.map((option, index) => <li key={index}>{option.label}{revealed && question?.answer === option.value ? ' · Jawaban benar' : ''}</li>)}</ol>{revealed && <p>{question?.explanation}</p>}</>}</GameDialog>}
+    {dialog && <GameDialog title={dialog === 'participants' ? 'Peserta ' + label : 'Soal dan pembahasan'} onClose={() => setDialog(null)}>{dialog === 'participants' ? <ParticipantList snapshot={snapshot} /> : <><h2>{question?.prompt?.trim() ? question.prompt : question?.title}</h2>{question?.imageUrl && (imageFailed ? <p role="alert" className="live-error">Gambar soal belum dapat dimuat.</p> : <img key={imageKey} className="live-detail-image" src={liveImageUrl(question.imageUrl)} alt={question.imageAlt ?? 'Gambar soal'} onError={() => setFailedImageKey(imageKey)} />)}{puzzleType ? <p>{puzzleType === 'scramble' ? `Kata acak: ${(question?.tokens ?? []).join(' ')}` : puzzleType === 'ordering' ? `Item acak: ${(question?.items ?? []).join(' • ')}` : puzzleType === 'fill' ? `Kalimat: ${(question?.sentence ?? '').replace(/\*([^*]+)\*/g, '[$1]')}` : puzzleType === 'matching' ? `Pasangan kiri: ${(question?.pairs ?? []).map(pair => pair.left).join(' • ')}; pasangan kanan: ${(snapshot.presentation?.matchingRight ?? []).map(right => right.text).join(' • ')}` : `Kelompok: ${(question?.groups ?? []).map(group => group.title).join(' • ')}; item: ${(snapshot.presentation?.groupItems ?? []).map(item => item.text).join(' • ')}`}</p> : <ol>{choices.map((option, index) => <li key={index}>{option.label}{revealed && question?.answer === option.value ? ' · Jawaban benar' : ''}</li>)}</ol>}{puzzleType && revealed && puzzleAnswer && <p className="live-puzzle-answer"><strong>Jawaban benar:</strong> {puzzleAnswer}</p>}{revealed && <p>{question?.explanation}</p>}</>}</GameDialog>}
   </GameViewport>
 }
 

@@ -19,32 +19,30 @@ Kedua repo bersih (tidak ada perubahan tertunda).
 - `[-]` 1.5 Analisis butir soal (ditunda; opsional "5 soal tersulit")
 - `[x]` 1.7 Tipe soal Urutkan (`ordering`) & Hotspot/Label Diagram (`hotspot`) end-to-end + Studio + 12 jenis
 - `[x]` 1.6 Misi Arcade (mode flow `mission`, peta tahap, progres server, editor Studio)
-- `[ ]` **1.8 Paritas tipe soal live** ← **tugas berikutnya**
+- `[x]` **1.8 Paritas tipe soal live** (Menjodohkan, Susun Kata, Melengkapi Kalimat, Pengelompokan, Urutkan)
 
-## 2. Tugas berikutnya: 1.8 Paritas tipe soal live
+## 2. Yang baru selesai: 1.8 Paritas tipe soal live (20 Desember 2026)
 
-**Tujuan (AUDIT §5.4):** perluas `LiveRoomService::TYPES` dan matriks kompatibilitas Live Quiz/Battle/Battle Royale/Boss Raid agar mendukung tipe selain 3 sekarang. Race (`arcade-race`) sudah 12 tipe. Kapasitas 5–10 peserta; tidak perlu ubah infrastruktur.
+**Hasil (AUDIT §5.4):** Live Quiz, Battle (privat/publik), Battle Royale, dan Boss Raid sekarang menerima **8 tipe**: Pilihan Ganda, Benar–Salah, Tebak Gambar (3 lama) + **Menjodohkan, Susun Kata, Melengkapi Kalimat, Pengelompokan, Urutkan**. Race tetap 12 tipe. Kapasitas 5–10 peserta tidak berubah.
 
-**Titik awal yang sudah dicek (hemat eksplorasi):**
+**Keputusan desain:** setiap puzzle live dinilai sebagai **satu jawaban utuh per ronde** (bukan parsial seperti Race). Peserta menyusun jawaban di perangkat lalu menekan tombol kirim; server memvalidasi bentuk dan menilai memakai data asli versi terbit. Kontrak poin live lama dipakai apa adanya (benar 1.000 + bonus kecepatan ≤500; salah/timeout 0; satu jawaban per soal).
 
-Backend (`C:\laragon\www\UtiPlay-API`):
-- `app/Services/LiveRoomService.php`
-  - `const TYPES = ['multiple-choice', 'true-false', 'image-quiz'];` (baris ~32) — dipakai validasi `create()` baris ~113: `if (! $isRace && ! in_array($question['type'], self::TYPES, true))` → pesan "Soal N (...) belum mendukung Battle/Live Quiz."
-  - Mode: `live-quiz`, `battle-private`, `battle-public`, `battle-royale`, `boss-raid`, `arcade-race`.
-  - `answer()` (~baris 480+) menilai jawaban: `award`/`points` berbasis `correct`. Cari bagaimana kunci jawaban dinilai per tipe (saat ini asumsi MC/TF/image-quiz = satu pilihan/boolean). Race punya jalur sendiri (`RaceRoomRules.php`, `race->present`).
-  - `present()` (~baris 500–610) menyajikan soal/opsi/statistik ke peserta & proyektor.
-- `app/Services/ClassroomRoomRules.php` — lifecycle Royale (nyawa) & Boss Raid (target damage/contrib); kemungkinan cukup pakai `correct` boolean per jawaban.
-- `app/Services/BattleRoomRules.php` — aturan duel.
-- `app/Http/Controllers/Api/V1/Runtime/LiveRoomController.php` — baris ~64 menghitung tipe tak didukung: `array_diff(array_unique(array_column($content['questions'], 'type')), LiveRoomService::TYPES)` untuk daftar kompatibilitas pack di lobby publik/Battle.
-- `tests/Feature/RaceRoomTest.php` + `tests/Fixtures/race-questions.php` — pola fixture 12 tipe dan cara menguji tipe baru di live room; `tests/Feature/Api/Runtime/*` untuk live room.
-- Engine Arcade backend `app/Services/ArcadeEngine.php` (`apply`, `units`, `present`, aksi `word/flip/choice/truth/match/group/arrange/label/fill`) — logika penilaian per tipe yang bisa ditiru untuk live (jangan refactor besar engine lama; cukup adapter/handler di LiveRoomService atau service kecil baru).
+**Backend (`C:\laragon\www\UtiPlay-API`):**
+- `app/Services/LivePuzzleRules.php` (baru): `TYPES`, `prepare()` (membekukan round ArcadeEngine: sisi kanan teracak, bank Isian, id item, urutan token), `present()` (soal tanpa kunci; `answer` hanya saat revealed), `validate()`/`grade()`/`submittedText()`/`revealAnswer()` per tipe.
+- `LiveRoomService`: `supportedTypes()`, validasi `create()` memakai `puzzles->supports()`, `answer()` menilai puzzle lewat service baru, `present()` mengirim `question` puzzle + blok `presentation` (matchingRight/fillBank/groupItems) dan jawaban benar hanya setelah pembahasan. Rematch menyalin `puzzle_template`.
+- Migrasi `2026_12_20_000001_add_puzzle_template_to_live_rooms.php` (`live_rooms.puzzle_template`, terenkripsi, guard `Schema::hasColumn`), `LiveRoom` fillable/hidden/cast.
+- `LiveRoomController::packs` memakai `LiveRoomService::supportedTypes()`.
+- Tes: `tests/Feature/LivePuzzleRoomTest.php` (5 tes/192 assertion), fixture `tests/Fixtures/puzzle-questions.php`.
 
-Frontend (`C:\laragon\www\UtiPlay`):
-- `src/games/live-arena/LiveRoomLobby.tsx`, `LiveProjector.tsx`, `TournamentStage.tsx`/`TournamentQuestion.tsx` (Tournament sudah lebih kaya; lihat apakah ada renderer live untuk tantangan selain MC/TF/image-quiz), `LiveArenaPage.tsx` (pemilih mode/level), `live-arena.css`, `race-*` (referensi renderer Race untuk puzzle).
-- `src/services/live-api.ts` (`LiveSnapshot`), `src/games/arcade/ArcadeChallenge.tsx` (renderer Arcade untuk ordering/hotspot/matching/grouping/fill/scramble — bisa diadaptasi untuk mode live tanpa merusak engine lokal).
-- `e2e/live-question-layout.spec.ts` (matriks layout live), `e2e/arcade-arena.spec.ts`, `e2e/race.spec.ts` (pola main Race 12 tipe).
+**Frontend (`C:\laragon\www\UtiPlay`):**
+- `src/services/live-api.ts`: `LiveQuestionType`, `LivePuzzleChoice`, `LivePuzzleAnswer`, `LivePresentation`, `me.choice/result.choice` melebar.
+- `src/games/live-arena/LivePuzzleBoard.tsx` (baru): `LiveMatching` (garis penghubung), `LiveScramble`, `LiveFill`, `LiveGrouping`, `LiveOrdering`, tombol kirim per papan.
+- `live-puzzle-answer.ts` (baru): `isLivePuzzleType()`, `livePuzzleAnswerText()`.
+- `LiveArenaPage.tsx`: cabang papan puzzle (`.live-stage-puzzle`, label tipe dari `QUESTION_LABELS`, dialog pembahasan merangkum kunci puzzle), teks aturan menyebut 8 tipe, status kaki halaman khusus puzzle.
+- `src/games/live-arena/live-puzzle.css` (baru): palet Live Arena + aturan HP 390×844 dan layar pendek 568×320.
+- Tes: `src/test/live-puzzle.test.ts` (2 tes), `e2e/live-puzzle.spec.ts` (5 lulus). Bukti: `docs/arcade/assets/live-puzzle-20261220/` (10 png).
 
-**Saran cakupan bertahap:** mulai dari tipe yang jawabannya paling mudah dinilai boolean di live (`matching`, `scramble`, `fill`, `grouping`, `ordering`) sebelum `word-search`/`memory`/`hotspot`/`audio-quiz` (yang butuh state/layout kompleks). Tentukan dulu daftar tipe target + matriks mode, catat di AUDIT/checkpoint, baru implementasi backend → frontend → tes → e2e → bukti screenshot → docs → commit/push.
+**Belum didukung live (sisa paritas):** Memory, Cari Kata, Hotspot/Label Diagram, Tebak Audio — butuh state per peserta dan endpoint media per ronde.
 
 ## 3. Aturan & konvensi yang wajib diikuti
 

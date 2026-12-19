@@ -396,14 +396,22 @@ Checklist penutupan penuh:
 - Verifikasi: backend `ArcadeMissionTest` 6 tes/116 assertion + seluruh `tests/Feature/Api/Arcade` 216 tes/3434 assertion lulus, `RaceRoomTest` 10 tes, `pint` bersih; frontend `arcade-mission.test.ts` 4 tes, `npm test` 50 file/328 tes, `arcade-mission.spec.ts` 5 e2e lulus, regresi `arcade.spec`+`arcade-flow`+`arcade-visual-editor` 35 lulus, typecheck/lint bersih. Bukti: `docs/arcade/assets/arcade-missions-20261219/`.
 - **Belum / lanjutan (F5B):** matriks acceptance seluruh tipe Arcade untuk misi (rasio unit sudah mendukung semua tipe lewat engine yang sama; perlu tes per tipe + media), kebijakan akses manual/jadwal/kode akses pada misi (F4), rekap guru per tahap. `AUDIT.md` 1.6 `[x]`.
 
-## Handoff context — Arcade Gelombang 1 (19 Desember 2026)
+## Paritas tipe soal live (Gelombang 1.8) — 20 Desember 2026
+
+- Live Quiz, Battle privat/publik, Battle Royale, dan Boss Raid sekarang menerima **8 tipe soal**: Pilihan Ganda, Benar–Salah, Tebak Gambar (3 lama) + Menjodohkan, Susun Kata, Melengkapi Kalimat, Pengelompokan, Urutkan. Race tetap 12 tipe; kapasitas 5–10 peserta tidak berubah.
+- Setiap puzzle live dinilai sebagai **satu jawaban utuh per ronde**. Server membekukan data acak per room di `live_rooms.puzzle_template` (terenkripsi): sisi kanan Menjodohkan, bank Isian, id item Pengelompokan, dan urutan token Susun/Urutkan. Snapshot tidak memuat kunci; kunci + ringkasan jawaban benar hanya dikirim saat fase pembahasan. Poin mengikuti kontrak live: benar 1.000 + bonus kecepatan ≤500, salah/waktu habis 0, satu jawaban per soal. Nyawa Royale dan damage Boss Raid memakai `correct` boolean yang sama.
+- Backend: `LivePuzzleRules` (prepare/present/validate/grade/submittedText/revealAnswer), `LiveRoomService::supportedTypes()` + jalur `answer()`/`present()` puzzle, `LiveRoomController::packs`, migrasi `2026_12_20_000001_add_puzzle_template_to_live_rooms.php` (guard `Schema::hasColumn`), `LiveRoom` fillable/hidden/cast, isi ulang rematch.
+- Frontend: `LivePuzzleBoard.tsx` (lima papan + tombol kirim), `live-puzzle-answer.ts`, tipe baru di `live-api.ts`, integrasi `LiveArenaPage.tsx` (label tipe, dialog pembahasan, aturan 8 tipe), `live-puzzle.css` (desktop + HP 390×844 + pendek 568×320).
+- Verifikasi: backend `LivePuzzleRoomTest` 5 tes/192 assertion, `LiveRoomTest`+`BattleRoomTest`+`ClassroomModesTest`+`LiveRoomReportTest`+`LiveRealtimeTest`+`PuzzleRoomTest`+`RaceRoomTest` 70 tes/1.704 assertion, `pint` bersih; frontend `live-puzzle.test.ts` 2 tes, `npm test` 51 file/330 tes, `typecheck`/`lint`/`e2e:typecheck`/`build` bersih; Playwright `live-puzzle` 5 lulus (+ regresi `live-arena`, `live-question-layout`, `battle`, `live-room-lobby`). Bukti: `docs/arcade/assets/live-puzzle-20261220/` (10 png).
+- Sisa paritas live: Memory, Cari Kata, Hotspot/Label Diagram, Tebak Audio (perlu state per peserta + endpoint media per ronde). `AUDIT.md` 1.8 `[x]`.
+
+## Handoff context — Arcade Gelombang 1 (20 Desember 2026)
 
 Ringkasan status untuk chat berikutnya (detail penuh di [AUDIT.md](../../AUDIT.md)):
 
-- **Selesai & ter-push:** 1.1 (Memory anti-brute-force v7), 1.2 (kulit Papan Warna, maskot, kompak, garis Menjodohkan, batas teks 48/40/32), 1.3 (panduan mode), 1.4 (Live Tournament di beranda), 1.7 (tipe soal Urutkan & Hotspot/Label Diagram end-to-end + Studio + 12 jenis).
+- **Selesai & ter-push:** 1.1 (Memory anti-brute-force v7), 1.2 (kulit Papan Warna, maskot, kompak, garis Menjodohkan, batas teks 48/40/32), 1.3 (panduan mode), 1.4 (Live Tournament di beranda), 1.7 (tipe soal Urutkan & Hotspot/Label Diagram end-to-end + Studio + 12 jenis), 1.6 (Misi Arcade), 1.8 (paritas tipe live 5 puzzle).
 - **Ditunda:** 1.5 analisis butir soal (opsional "5 soal tersulit"), SpeakQuest, Pick A Side motion detection, Live kapasitas 54–100.
-- **1.6 Misi Arcade: BELUM mulai.** PRD §9 (authoring/versi, tahap linear, ambang lulus 80%, percobaan/jeda, progres server monotonic, preview guru, rekap guru). Reuse Bank Soal, engine Arcade, laporan, akses terjadwal. UI peta tahap 2D.
-- **1.8 Paritas tipe live: BELUM.** `LiveRoomService::TYPES` + matriks Battle/Royale/Boss Raid; Race sudah 12 tipe.
+- **1.8 Paritas tipe live: SELESAI.** `LiveRoomService::TYPES` + `LivePuzzleRules::TYPES` = 8 tipe (Pilihan Ganda, Benar–Salah, Tebak Gambar, Menjodohkan, Susun Kata, Melengkapi Kalimat, Pengelompokan, Urutkan) untuk Live Quiz/Battle/Royale/Boss Raid. Race tetap 12 tipe. Sisa live: Memory, Cari Kata, Hotspot, Tebak Audio.
 - **Commit terakhir frontend `main`:** `0a38ce9` (rapikan baseline test) di atas `e89919d` (docs sapuan) di atas `09fd86f` (fitur 1.7). Backend `main`: `0823c8e`.
 - **Verifikasi terakhir:** frontend `npm test` 49 file/324 tes, typecheck/lint/build bersih; Playwright: `arcade-ordering-hotspot` 11, `arcade-viewport` 5 tes terkait, `mobile-layout` 12, `arcade-sync` 9, `arcade-visual-editor`+`assessment-preview`+`bank-sources`+`editor-workspace`+`online` 41/4 skip, `font-floor`+`text-cards` 47. Semua 17 kegagalan baseline sudah dirapikan, tidak ada yang tersisa.
 - **Backend:** PHPUnit `tests/Feature/Api/Arcade` 210 tes/3318 assertion + `RaceRoomTest` 10 tes lulus; `pint` bersih.
