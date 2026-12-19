@@ -75,11 +75,11 @@ Legenda: `[x]` selesai + bukti, `[~]` dikerjakan, `[ ]` belum, `[-]` ditunda ata
 | 1.3 | **Pemilihan mode Arcade lebih jelas**: deskripsi berbasis tujuan + panduan singkat "Bingung pilih arena?" | ★★★★ | S | `[x]` |
 | 1.4 | **Live Tournament di beranda** (kartu ke-6 di "Pilih petualanganmu") | ★★★★ | S | `[x]` |
 | 1.5 | ~~**Analisis butir soal** di laporan guru & Excel~~ → ditunda; diganti opsional **"5 soal tersulit"** di laporan paket | ★★ | S | `[-]` |
-| 1.6 | **Misi Arcade (Learning Path)** — peta tahap linear, ambang lulus, progres server, pembahasan per tahap | ★★★★★ | M | `[ ]` |
+| 1.6 | **Misi Arcade (Learning Path)** — peta tahap linear, ambang lulus, progres server, pembahasan per tahap | ★★★★★ | M | `[x]` |
 | 1.7 | **Tipe soal baru**: Urutkan (ordering) dan Hotspot/Label Diagram | ★★★★★ | M | `[x]` |
 | 1.8 | **Paritas tipe soal live**: matching/grouping/fill/scramble di Live Quiz/Tournament | ★★★★ | M | `[ ]` |
 
-**Urutan eksekusi Gelombang 1:** 1.1 → 1.2 → 1.3 → 1.4 → **1.7** (selesai) → 1.6 → 1.8. (1.5 ditunda; opsional "5 soal tersulit" kapan saja.)
+**Urutan eksekusi Gelombang 1:** 1.1 → 1.2 → 1.3 → 1.4 → 1.7 → **1.6** (selesai) → 1.8. (1.5 ditunda; opsional "5 soal tersulit" kapan saja.)
 
 ### Gelombang 2 — Pendalaman Arcade & Asesmen
 - Isian Singkat & Numerik (auto-grading: toleransi, pecahan, satuan) untuk Asesmen Matematika/IPA.
@@ -128,6 +128,11 @@ Legenda: `[x]` selesai + bukti, `[~]` dikerjakan, `[ ]` belum, `[-]` ditunda ata
 - **Urutkan:** `{ type: 'ordering', prompt, items: string[] }` — urutan array adalah jawaban benar; 2–12 item, ≤80 karakter, unik. Bermain memakai `arrangement` + command `arrange`, posisi benar `pos-<posisi>`, koreksi sampai timeout, skor parsial per posisi.
 - **Hotspot / Label Diagram:** `{ type: 'hotspot', prompt, imageUrl, imageAlt, spots: {id,label,x,y}[] }` — 2–8 titik, label ≤40 karakter unik, x/y persen 1 desimal. Bermain memakai `fill` + command `label`; daring mengirim label lewat `presentation.hotspotLabels` agar jawaban tidak bocor. Reuse `ArcadeImageController`/editor gambar.
 - Berkas utama: `content.ts`/`engine.ts`, `ArcadeChallenge.tsx`, `ArcadeReview.tsx`, `ArcadeGame.tsx`, `ArcadeStructuredFields.tsx`, `ArcadeQuestionFields.tsx`, `arcade-draft.ts`, `arcade-board-skin.css`, `arcade-editor.css`; backend `ArcadeContent.php`, `ArcadeCommandInput.php`, `ArcadeEngine.php`, `ArcadeReportService.php`, `SaveArcadePackRequest.php`, `PresenceController.php`.
+
+### 4.6 Misi Arcade (1.6)
+- **Data:** `arcade_packs.mission` (json), `arcade_runs.mission_version_id/mission_stage/mission_ratio/mission_passed`, tabel `arcade_mission_progress` (unik versi+akun+tahap). Versi terbit menyimpan `content.mission` beku dengan ruleset `arcade.mission.v1`.
+- **Service backend:** `ArcadeMissionService` (normalizeConfig, configForVersion, stageQuestions, status, authorizeStage, createRun, recordAttempt, ratio), `MissionController` (`/arcade/missions`, `/arcade/missions/{pack}`), integrasi `ArcadeRunService` (create/handle/snapshot), `ArcadeEngine` (`missionScoring`), `ArcadePublishing` (ruleset + mission beku), `SaveArcadePackRequest` + `ArcadePackController` (normalisasi mission setelah soal dibersihkan).
+- **Frontend:** `content.ts` (tipe + validasi), `engine.ts` (shared timer & skor ketepatan mission), `arcade-api.ts` (tipe & client misi + `stage` pada createRun), `ArcadeMissions.tsx` + `arcade-missions.css`, `ArcadeGame.tsx` (rute `view=missions`), `ArcadeLobby.tsx` (pintasan Misi Saya), `ArcadeOnline.tsx` (layar selesai tahap & kembali ke peta), `ArcadeFlowFields.tsx` + `ArcadeMissionFields.tsx` + `arcade-editor.css`.
 
 ---
 
@@ -214,8 +219,19 @@ Legenda: `[x]` selesai + bukti, `[~]` dikerjakan, `[ ]` belum, `[-]` ditunda ata
     - bug nyata yang ikut diperbaiki: `mobile-layout` tombol kartu Studio di bawah 44px (`studio-density.css` + `.studio-game-copy .studio-button`), `arcade-sync` backoff (readArcade tanpa retry transport ganda), `arcade-viewport` `match-max`/`phone matching` di layar pendek (baris & gap Menjodohkan lanskap mengecil), `expired login` header 568×320 (chip skor/round dirapatkan), `short matching` (tes menyesuaikan bank ringkas untuk Susun Kata).
     - hasil setelah perapian: `arcade-viewport` 5 tes terkait (568×320, 844×390, expired login, phone matching, short matching) lulus; `mobile-layout` 12 lulus; `arcade-sync` 9 lulus; `arcade-visual-editor`+`arcade-assessment-preview`+`arcade-bank-sources`+`arcade-editor-workspace`+`arcade-online` 41 lulus/4 dilewati; `arcade-font-floor`+`arcade-text-cards` 47 lulus.
 
+### 19 Desember 2026 — Gelombang 1.6: Misi Arcade (Learning Path)
+- **Model & validasi.** Mode flow baru `mission` dengan konfigurasi `mission: { stages: [{ id, title, instructions, seconds, passing_score, question_ids }], attempts_per_stage (1–10 atau null), cooldown_minutes (0–1440) }`. 1–12 tahap linear, setiap soal hanya boleh ada di satu tahap, ambang lulus 1–100, waktu tahap 10–7200 detik, petunjuk ≤300 karakter. Validasi ganda: `content.ts` (`validateArcadePack`) + `ArcadeMissionService::normalizeConfig` + `SaveArcadePackRequest`. Tahap dibekukan di versi terbit (`arcade_versions.content.mission`, ruleset `arcade.mission.v1`); misi memakai soal yang ditulis di paket (bukan kuota Bank Soal).
+- **Engine & kelulusan.** Setiap tahap adalah run Arcade tersendiri (soal tahap saja, `drawnQuestions`) dengan satu timer bersama (`flow.mode=mission`), skor ketepatan tanpa bonus waktu/streak/petunjuk/power-up. Rasio tahap = rata-rata rasio unit benar tiap soal (soal puzzle berbobot sama dengan kuis), dihitung server (`ArcadeMissionService::ratio`); lulus bila `ratio × 100 ≥ passing_score` tanpa pembulatan tampilan. Timeout dihitung parsial per unit. Run misi tidak pernah masuk leaderboard (`record.ranked=false`, `record.mission=true`) dan dikeluarkan dari katalog/lobby biasa.
+- **Progres server.** Tabel `arcade_mission_progress` unik per (versi, akun, tahap): `attempts`, `best_ratio`, `passed_at`, `last_attempt_at`, `cooldown_until`; kolom `arcade_runs.mission_version_id/mission_stage/mission_ratio/mission_passed`. Kelulusan monotonic (nilai rendah tidak mengunci tahap yang sudah terbuka), retry finish tidak dobel (`mission_recorded_at`), satu percobaan aktif per tahap/versi (refresh memulihkan run yang sama), tahap terkunci ditolak server (`authorizeStage`), batas percobaan & jeda dicek server, progres terpisah per versi terbit. Endpoint baru: `GET /api/v1/utiplay/arcade/missions`, `GET /api/v1/utiplay/arcade/missions/{pack}`, `POST /api/v1/utiplay/arcade/catalog/{pack}/runs` menerima `stage`. Snapshot memuat blok `mission` (tahap, rasio, lulus, hasil percobaan); pembahasan hanya tersedia setelah run selesai.
+- **UI siswa.** Halaman `/?game=arcade&view=missions` (`ArcadeMissions.tsx` + `arcade-missions.css`): daftar misi, peta tahap 2D (nomor/lencana, status Terkunci/Siap dikerjakan/Lulus/Kesempatan habis), fakta tahap (soal, waktu, ambang lulus, nilai terbaik, percobaan), tombol mulai/lanjutkan sesuai status + cooldown, kartu "sedang berjalan", progres bar, dan pintasan **Misi Saya** di lobi Arcade. Layar selesai tahap (`ArcadeOnline.tsx`): "Tahap lulus!" / "Tahap belum lulus.", persentase ketepatan + ambang lulus, info tahap berikutnya, tombol **Kembali ke peta misi**, tanpa Leaderboard/kejar rekor. Label header bermain "Misi · {tahap}".
+- **Authoring Studio.** `ArcadeFlowFields` menawarkan mode **Misi** + `ArcadeMissionFields.tsx`: pengaturan batas percobaan & jeda, kartu tahap (nama, petunjuk, waktu, ambang lulus, naik/turun/hapus tahap), pemilih soal per tahap (klik untuk memindahkan soal, satu soal satu tahap), validasi minimal satu soal per tahap, pratinjau ringkas. Draft lokal/cloud menyimpan `mission`.
+- **Verifikasi (lokal, 19 Desember 2026).**
+  - Backend: `tests/Feature/Api/Arcade/ArcadeMissionTest.php` **6 tes / 116 assertion lulus** (validasi authoring; gating tahap, rasio 50% gagal vs 100% lulus, monotonic, anti-farming; batas percobaan & isolasi versi; rasio unit puzzle + timeout parsial; listing publik/privat; tidak masuk katalog & leaderboard); `phpunit tests/Feature/Api/Arcade` **216 tes / 3.434 assertion lulus**; `RaceRoomTest` 10 tes lulus; `pint --dirty` bersih.
+  - Frontend: `src/test/arcade-mission.test.ts` **4 tes**; `npm test` **50 file / 328 tes lulus**; `typecheck`, `e2e:typecheck`, `lint` bersih.
+  - Playwright: `e2e/arcade-mission.spec.ts` **5 lulus** (peta tahap + mulai tahap mengirim `stage`, peta dengan tahap lulus/berjalan + lanjutkan, layar selesai tahap, responsif 390/320/1366, authoring Studio simpan/muat ulang). Regresi terkait: `arcade.spec` + `arcade-flow` + `arcade-visual-editor` **35 lulus** (satu tes preview waktu tahap dibuat deterministik dengan `page.clock`).
+  - Bukti visual: `docs/arcade/assets/arcade-missions-20261219/` — `mission-map-1366x768.png`, `mission-map-390x844.png`, `mission-finish-1366x768.png`, `mission-studio-1280x800.png`.
+
 ### Berikutnya (Gelombang 1 lanjutan)
-1. **1.6 Misi Arcade** sesuai PRD §9.
-2. **1.8 Paritas tipe soal live** (cukup untuk 5–10 peserta saat ini).
+1. **1.8 Paritas tipe soal live** (cukup untuk 5–10 peserta saat ini).
 3. Opsional "5 soal tersulit" di laporan paket (pengganti 1.5 yang ditunda).
 4. Backlog kecil: perbaiki overflow header pada sesi login kedaluwarsa 568×320; evaluasi perluasan kulit Papan Warna ke Pilihan Ganda/Benar-Salah/Tebak Gambar/Audio/Cari Kata setelah guru mencoba 5 tipe pertama; verifikasi rilis Vercel/FTP (baru source yang di-push).

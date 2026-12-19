@@ -216,3 +216,30 @@
 .arcade-hotspot-coords { flex: 0 0 auto; color: #8fb0ca; font-size: 10px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .studio-hotspot-empty { display: flex; align-items: center; gap: 8px; margin: 0; padding: 12px; border: 1px dashed #2f5c86; border-radius: 12px; background: #081829; color: #9dc0d8; font-size: 12px; line-height: 1.5; }
 .studio-hotspot-empty svg { flex: none; width: 18px; height: 18px; color: #7dd3fc; }
+
+/* Misi Arcade: penyusun tahap */
+.arcade-mission-builder { gap: 12px; }
+.arcade-mission-settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 10px 14px; }
+.arcade-mission-stage { display: grid; gap: 10px; padding: 12px; border: 1px solid #28506f; border-radius: 14px; background: #0a2036; }
+.arcade-mission-stage-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.arcade-mission-stage-head > strong { display: inline-flex; align-items: center; gap: 8px; color: #eaf6ff; font-size: 13px; min-width: 0; overflow-wrap: anywhere; }
+.arcade-mission-stage-number { flex: 0 0 26px; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; background: linear-gradient(180deg, #38bdf8, #0284c7); color: #052033; font-size: 12px; font-weight: 900; }
+.arcade-mission-stage-head .arcade-order-actions .studio-button { padding: 5px 7px; }
+.arcade-mission-stage-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr)); gap: 10px; }
+.arcade-mission-pool { display: grid; gap: 6px; }
+.arcade-mission-question-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap: 6px; max-height: 230px; overflow-y: auto; padding: 2px; overscroll-behavior: contain; }
+.arcade-mission-question { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 44px; padding: 6px 8px; border: 1px dashed #31597a; border-radius: 10px; background: #081a2d; color: #c9dff2; font: inherit; text-align: left; cursor: pointer; }
+.arcade-mission-question:hover { border-color: #4e8cb5; }
+.arcade-mission-question.is-in-stage { border-style: solid; border-color: #38f0a8; background: #0d352c; color: #d9ffee; cursor: default; }
+.arcade-mission-question.is-other { border-color: #6b5a2a; color: #d8cba4; }
+.arcade-mission-question > .ui-icon { flex: 0 0 auto; width: 16px; height: 16px; color: #38f0a8; }
+.arcade-mission-question-number { flex: 0 0 22px; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 6px; background: #12324e; color: #9fd8f5; font-size: 11px; font-weight: 800; }
+.arcade-mission-question-copy { display: grid; gap: 1px; min-width: 0; }
+.arcade-mission-question-copy strong { font-size: 12px; font-weight: 750; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; }
+.arcade-mission-question-copy small { color: #8fb0ca; font-size: 10px; }
+.arcade-mission-add-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.studio-pack-meta.is-warning { color: #ffd08a; }
+@media (max-width: 480px) {
+  .arcade-mission-stage { padding: 10px 8px; }
+  .arcade-mission-add-row .studio-button { width: 100%; justify-content: center; }
+}

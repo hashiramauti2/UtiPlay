@@ -22,7 +22,7 @@ export type ArcadeAssessmentReadyInfo = {
   count: number
   flow?: { seconds?: number | null } | null
   attempt_number?: number | null
-  run_kind?: 'main' | 'remedial' | null
+  run_kind?: 'main' | 'remedial' | 'mission' | null
   assessment?: ReadyAssessment | null
 }
 

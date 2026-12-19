@@ -387,6 +387,15 @@ Checklist penutupan penuh:
 
 > Lanjutkan roadmap UtiPlay dari `PRD-UTIPLAY-TOURNAMENT-MISSIONS-ACCESS.md` dan `docs/game-modes/TOURNAMENT-MISSIONS-CHECKPOINT.md`. Baca status aktual dan source kedua repo dahulu. Skenario Sumpah Pemuda: bank 150 soal, 18 kelas × 3 perwakilan = 54 siswa yang menjawab sendiri. Target bank baru 500, kebutuhan live 54 dan uji 60; belum berarti kapasitas itu aktif/terbukti. Kerjakan sesuai fase yang saya minta dan perbarui checkpoint. Roadmap penuh juga mencakup guest, penguncian/jadwal, dan Misi Arcade sesudah Tournament.
 
+## Misi Arcade (Gelombang 1.6) — 19 Desember 2026
+
+- Mode flow baru `mission`: guru menyusun 1–12 tahap linear di Studio (nama, petunjuk, waktu, ambang lulus, pilihan soal; satu soal hanya di satu tahap), batas percobaan 1–10 atau tak terbatas, jeda 0–1440 menit. Konfigurasi dibekukan di versi terbit (ruleset `arcade.mission.v1`).
+- Setiap tahap = run Arcade sendiri dengan satu timer, tanpa bonus waktu/streak/petunjuk/power-up. Rasio tahap = rata-rata rasio unit benar tiap soal (puzzle dan kuis berbobot sama), dihitung server; lulus bila rasio×100 ≥ ambang. Timeout dihitung parsial. Run misi tidak masuk leaderboard/katalog biasa.
+- Progres di `arcade_mission_progress` per versi+akun+tahap: monotonic (nilai rendah tak mengunci ulang), anti-dobel (retry finish), satu percobaan aktif per tahap/versi, gating tahap dicek server, versi baru mulai ledger baru. Endpoint `GET /arcade/missions`, `GET /arcade/missions/{pack}`, `POST /arcade/catalog/{pack}/runs` + `stage`. Snapshot memuat blok `mission`.
+- UI: peta tahap `/?game=arcade&view=missions` (status terkunci/siap/lulus/kesempatan habis, fakta tahap, tombol mulai/lanjutkan, cooldown, kartu berjalan), pintasan "Misi Saya" di lobi, layar selesai tahap (persentase + ambang + tahap berikutnya + kembali ke peta, tanpa leaderboard), editor tahap di dialog alur Studio.
+- Verifikasi: backend `ArcadeMissionTest` 6 tes/116 assertion + seluruh `tests/Feature/Api/Arcade` 216 tes/3434 assertion lulus, `RaceRoomTest` 10 tes, `pint` bersih; frontend `arcade-mission.test.ts` 4 tes, `npm test` 50 file/328 tes, `arcade-mission.spec.ts` 5 e2e lulus, regresi `arcade.spec`+`arcade-flow`+`arcade-visual-editor` 35 lulus, typecheck/lint bersih. Bukti: `docs/arcade/assets/arcade-missions-20261219/`.
+- **Belum / lanjutan (F5B):** matriks acceptance seluruh tipe Arcade untuk misi (rasio unit sudah mendukung semua tipe lewat engine yang sama; perlu tes per tipe + media), kebijakan akses manual/jadwal/kode akses pada misi (F4), rekap guru per tahap. `AUDIT.md` 1.6 `[x]`.
+
 ## Handoff context — Arcade Gelombang 1 (19 Desember 2026)
 
 Ringkasan status untuk chat berikutnya (detail penuh di [AUDIT.md](../../AUDIT.md)):

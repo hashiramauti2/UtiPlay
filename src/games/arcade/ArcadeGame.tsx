@@ -8,6 +8,7 @@ import { ArcadeAudioProvider } from './ArcadeAudio'
 import { useArcadeAudio } from './arcade-audio'
 import { ArcadeLobby } from './ArcadeLobby'
 import { ArcadeAssessments } from './ArcadeAssessments'
+import { ArcadeMissions } from './ArcadeMissions'
 import { ArcadePracticeIntro } from './ArcadePracticeIntro'
 import { AssessmentPreviewReady, AssessmentPreviewResult } from './ArcadeAssessmentPreview'
 import { previewAverage, type AssessmentPreviewAttempt } from './assessment-preview'
@@ -101,7 +102,7 @@ function ArcadeFramePreview() {
   />
 }
 
-type ArcadePageRoute = { run: string | null; pack: string | null; practice: boolean; history?: boolean; review?: boolean; assessments?: boolean; launch?: ArcadeReadyLaunch }
+type ArcadePageRoute = { run: string | null; pack: string | null; practice: boolean; history?: boolean; review?: boolean; assessments?: boolean; missions?: boolean; launch?: ArcadeReadyLaunch }
 type ArcadeBackGuard = () => Promise<boolean>
 type ArcadeHistoryMode = 'push' | 'replace' | 'ready'
 
@@ -115,7 +116,7 @@ function readArcadeShortCode(pathname: string): string | null {
 function readArcadePageRoute(): ArcadePageRoute {
   const params = new URLSearchParams(window.location.search)
   const pack = params.get('pack') ?? readArcadeShortCode(window.location.pathname)
-  return { run: params.get('run'), pack, practice: params.has('demo') || params.has('draft'), history: params.get('history') === '1', review: params.get('review') === '1', assessments: params.get('view') === 'assessments' }
+  return { run: params.get('run'), pack, practice: params.has('demo') || params.has('draft'), history: params.get('history') === '1', review: params.get('review') === '1', assessments: params.get('view') === 'assessments', missions: params.get('view') === 'missions' }
 }
 
 function ArcadePage() {
@@ -140,8 +141,8 @@ function ArcadePage() {
   }, [])
   const setPracticeBackGuard = useCallback((guard: ArcadeBackGuard | null) => { practiceBackGuard.current = guard }, [])
   useArcadePresence(
-    route.assessments ? 'Daftar asesmen' : route.history ? 'Riwayat' : route.practice ? 'Latihan mandiri' : route.run ? 'Memuat permainan' : route.pack ? 'Detail paket' : 'Lobby',
-    route.run ? 'run' : route.practice ? 'practice' : route.assessments ? 'assessment' : route.history ? 'history' : 'lobby',
+    route.missions ? 'Daftar misi' : route.assessments ? 'Daftar asesmen' : route.history ? 'Riwayat' : route.practice ? 'Latihan mandiri' : route.run ? 'Memuat permainan' : route.pack ? 'Detail paket' : 'Lobby',
+    route.run ? 'run' : route.practice ? 'practice' : route.assessments ? 'assessment' : route.missions ? 'mission' : route.history ? 'history' : 'lobby',
     progress,
   )
   const confirmBack = useCallback(() => practiceBackGuard.current?.() ?? confirm({
@@ -182,7 +183,8 @@ function ArcadePage() {
     }
     for (const key of ['run', 'pack', 'demo', 'draft', 'history', 'review']) url.searchParams.delete(key)
     if (values.assessments) url.searchParams.set('view', 'assessments')
-    else if (url.searchParams.get('view') === 'assessments') url.searchParams.set('view', 'play')
+    else if (values.missions) url.searchParams.set('view', 'missions')
+    else if (['assessments', 'missions'].includes(url.searchParams.get('view') ?? '')) url.searchParams.set('view', 'play')
     if (values.run) url.searchParams.set('run', values.run)
     if (values.pack) url.searchParams.set('pack', values.pack)
     if (demo) url.searchParams.set('demo', demo)
@@ -210,19 +212,23 @@ function ArcadePage() {
   if (route.practice) return <ArcadePractice onBack={() => { void goBack() }} onBackGuard={setPracticeBackGuard}
     onSampleChange={(sample) => navigate({ ...route }, 'replace', sample)} onProgressChange={setProgress} />
   return <div className={`ws-shell arcade-scrollbar arcade-mode${route.run ? '' : ' am-hub-shell lobby-shell'}`}><a className="skip-link" href="#arcade-content">Lewati ke permainan</a><AppHeader current="games" backToGames={!route.run} /><main className={`ws-main${route.run ? '' : ' am-hub-main'}`} id="arcade-content">
-    {route.assessments ? (
+    {route.missions ? (
+      <ArcadeMissions onBack={() => { void goBack() }} onHistory={showHistory} onOpenRun={(id) => navigate({ run: id, pack: null, practice: false })} />
+    ) : route.assessments ? (
       <ArcadeAssessments onBack={() => { void goBack() }} onHistory={showHistory} onOpenRun={(id, review) => navigate({ run: id, pack: null, practice: false, review })} />
     ) : route.history ? (
       <ArcadeHistory onBack={() => { void goBack() }} onOpen={(id, review) => navigate({ run: id, pack: null, practice: false, review })} />
     ) : route.run ? (
       <ArcadeOnline key={route.run} runId={route.run} launch={route.launch} reviewRequested={route.review} onHistory={showHistory}
         onPlayingChange={setPlaying} onStarted={keepCoverInHistory} onProgressChange={setProgress}
-        onLobby={() => { void goBack(route.pack) }} onCoverBack={() => { void goBack() }}
+        onLobby={() => { void goBack(route.pack) }} onMissions={() => navigate({ run: null, pack: null, practice: false, missions: true })}
+        onCoverBack={() => { void goBack() }}
         onStart={(id) => navigate({ ...route, run: id, launch: undefined, review: false }, 'replace')} />
     ) : (
       <ArcadeLobby selectedId={route.pack} onSelect={(id) => navigate({ run: null, pack: id, practice: false })}
         onBack={() => { void goBack() }} onHistory={showHistory}
         onAssessments={() => navigate({ run: null, pack: null, practice: false, assessments: true })}
+        onMissions={() => navigate({ run: null, pack: null, practice: false, missions: true })}
         onStart={(run, pack, ranking) => {
           const launch = run.phase === 'ready' ? { run, pack, ranking } : undefined
           navigate({ run: run.id, pack: route.pack, practice: false, launch }, launch ? 'ready' : 'push')

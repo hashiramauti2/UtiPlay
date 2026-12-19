@@ -256,6 +256,28 @@ export type ArcadePresentation = {
   matchingRight?: { id: string; text: string; matched: boolean }[]
   hotspotLabels?: string[]
 }
+export type ArcadeMissionStageState = 'locked' | 'available' | 'exhausted' | 'passed'
+export type ArcadeMissionStage = {
+  index: number; id: string; title: string; instructions: string; seconds: number; passing_score: number
+  questions_count: number; state: ArcadeMissionStageState; unlocked: boolean; passed: boolean
+  attempts: number; attempts_left: number | null; best_ratio: number | null; passed_at: string | null; cooldown_until: string | null
+}
+export type ArcadeMissionStatus = {
+  version: number; ruleset: string; title: string
+  attempts_per_stage: number | null; cooldown_minutes: number
+  stages: ArcadeMissionStage[]; completed: boolean; next_stage: number | null
+  ongoing: { id: string; stage_index: number; phase: string; expires_at: string } | null
+}
+export type ArcadeMissionSnapshot = {
+  stage_index: number; stage_count: number; stage_title: string | null; passing_score: number | null
+  ratio: number; passed: boolean
+  result: { passed: boolean; ratio: number; attempts: number; passed_at: string | null; next_stage: number | null } | null
+}
+export type ArcadeMissionSummary = {
+  id: string; short_code?: string | null; title: string; description: string; subject: string
+  version: number; ruleset: string; cover?: ArcadeCover | null; is_teacher_preview: boolean
+  mission: ArcadeMissionStatus; types: QuestionType[]; questions_count: number
+}
 export type ArcadeSnapshot = {
   id: string; pack_id: string; title: string; version: number; ruleset: string; sequence: number
   index: number; count: number; phase: 'ready' | 'playing' | 'round-result' | 'finished' | 'expired' | 'abandoned'
@@ -270,8 +292,9 @@ export type ArcadeSnapshot = {
   correct_count?: number
   questions_total?: number
   attempt_number?: number | null
-  run_kind?: 'main' | 'remedial' | null
+  run_kind?: 'main' | 'remedial' | 'mission' | null
   assessment?: ArcadeAssessmentAccess | null
+  mission?: ArcadeMissionSnapshot | null
   assessment_session?: { status: 'available' | 'owned' | 'locked' | 'transferable'; revision: string | null; retry_after_ms: number } | null
   friday_prize_date?: string | null
   review_available?: boolean
@@ -536,6 +559,8 @@ export const arcadeApi = {
     const query = params.toString()
     return playApi.readArcade<Data<ArcadeReportResponse>>('/reports/' + pathId(packId) + (query ? '?' + query : '')).then((v) => v.data)
   },
+  missions: () => playApi.readArcade<Data<{ missions: ArcadeMissionSummary[] }>>('/missions').then((v) => v.data.missions),
+  mission: (packId: string) => playApi.readArcade<Data<ArcadeMissionSummary>>('/missions/' + pathId(packId)).then((v) => v.data),
   assessments: () => playApi.readArcade<Data<ArcadeAssessmentListResponse>>('/assessments').then((v) => v.data),
   assessment: (packId: string) => playApi.readArcade<Data<ArcadeAssessmentSummary>>('/assessments/' + pathId(packId)).then((v) => v.data),
   assignRemedial: (packId: string, participantId: string, input: { source_pack_id?: string | null; version?: number; opens_at?: string | null; closes_at?: string | null; note?: string | null } = {}) =>
@@ -616,12 +641,13 @@ export const arcadeApi = {
   restore: (id: string) => playApi.writeArcade<Data<ArcadeCloudPack>>('/packs/' + pathId(id) + '/restore', {}).then(value => value.data),
   deletePack: (id: string) => playApi.writeArcade<Data<null>>('/packs/' + pathId(id), {}, 'DELETE'),
   archiveMany: (ids: string[]) => playApi.writeArcade<Data<{ archived_ids: string[]; changed_count: number }>>('/packs/archive', { ids }).then(value => value.data),
-  createRun: (id: string, requestId: string, version?: number, action: 'start' | 'resume' | 'abandon_and_start' = 'start', previewNisn?: string | null) =>
+  createRun: (id: string, requestId: string, version?: number, action: 'start' | 'resume' | 'abandon_and_start' = 'start', previewNisn?: string | null, stage?: number | null) =>
     playApi.writeArcade<Data<ArcadeSnapshot>>('/catalog/' + pathId(id) + '/runs', {
       request_id: requestId,
       version,
       ...(action !== 'start' ? { action } : {}),
       ...(previewNisn ? { preview_nisn: previewNisn } : {}),
+      ...(stage != null ? { stage } : {}),
     }).then((v) => v.data),
   snapshot: (id: string, assessmentSessionKey?: string) => playApi.readArcade<Data<ArcadeSnapshot>>('/runs/' + pathId(id), assessmentSessionKey).then((v) => v.data),
   command: (run: ArcadeSnapshot, action: 'start' | 'next' | 'challenge', commandId: string, command?: ChallengeCommand, assessmentSessionKey?: string) =>

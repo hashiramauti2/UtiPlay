@@ -32,7 +32,7 @@ function championClassLabel(name?: string | null): string {
   return /^kelas\b/i.test(label) ? label : 'Kelas ' + label
 }
 
-export function ArcadeLobby({ selectedId, onSelect, onBack, onStart, onPractice, onHistory, onAssessments }: { selectedId: string | null; onSelect: (id: string) => void; onBack: () => void; onStart: (run: ArcadeSnapshot, pack: ArcadeCatalogPack, ranking: Ranking | null) => void; onPractice: (sample: ArcadePracticeSample) => void; onHistory: () => void; onAssessments: () => void }) {
+export function ArcadeLobby({ selectedId, onSelect, onBack, onStart, onPractice, onHistory, onAssessments, onMissions }: { selectedId: string | null; onSelect: (id: string) => void; onBack: () => void; onStart: (run: ArcadeSnapshot, pack: ArcadeCatalogPack, ranking: Ranking | null) => void; onPractice: (sample: ArcadePracticeSample) => void; onHistory: () => void; onAssessments: () => void; onMissions: () => void }) {
   const [initialFilters] = useState(() => readArcadeCatalogFilters(window.location.search))
   const [packs, setPacks] = useState<ArcadeCatalogPack[]>([])
   const [selectedPack, setSelected] = useState<ArcadeCatalogPack | null>(null)
@@ -337,6 +337,11 @@ export function ArcadeLobby({ selectedId, onSelect, onBack, onStart, onPractice,
     </section>
     <div className="am-hub-width am-hub-content">
       <div className="am-hub-shortcuts">
+        <button type="button" className="am-history-entry am-missions-entry" aria-label="Misi Saya" onClick={() => { audio.controls.playClick(); onMissions() }}>
+          <span className="am-history-entry-icon"><Icon name="layers" /></span>
+          <span className="am-history-entry-copy"><strong>Misi Saya</strong><small>Jalur belajar bertahap, terbuka per tahap</small></span>
+          <span className="am-history-entry-action">Buka<Icon name="arrowRight" /></span>
+        </button>
         <button type="button" className="am-history-entry am-assess-entry" aria-label="Asesmen Saya" onClick={() => { audio.controls.playClick(); onAssessments() }}>
           <span className="am-history-entry-icon"><Icon name="shield" /></span>
           <span className="am-history-entry-copy"><strong>Asesmen Saya</strong><small>Ujian kelas, remedial &amp; nilai rata-rata</small></span>

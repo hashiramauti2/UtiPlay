@@ -17,8 +17,13 @@ export type ArcadeAssessmentConfig = {
   standalone_remedial?: boolean
   telegram_monitor?: boolean
 }
-export type ArcadeFlow = { mode: 'sprint' | 'staged' | 'learn' | 'assessment'; seconds: number; bonusSeconds: number; bonusCapSeconds: number; shuffleQuestions?: boolean }
-export const FLOW_LABELS = { sprint: 'Sprint', staged: 'Per Babak', learn: 'Belajar', assessment: 'Asesmen' }
+export type ArcadeMissionStageConfig = { id: string; title: string; instructions: string; seconds: number; passing_score: number; question_ids: string[] }
+export type ArcadeMissionConfig = { stages: ArcadeMissionStageConfig[]; attempts_per_stage: number | null; cooldown_minutes: number }
+export type ArcadeFlow = { mode: 'sprint' | 'staged' | 'learn' | 'assessment' | 'mission'; seconds: number; bonusSeconds: number; bonusCapSeconds: number; shuffleQuestions?: boolean }
+export const FLOW_LABELS = { sprint: 'Sprint', staged: 'Per Babak', learn: 'Belajar', assessment: 'Asesmen', mission: 'Misi' }
+export const DEFAULT_ARCADE_MISSION: ArcadeMissionConfig = { stages: [], attempts_per_stage: null, cooldown_minutes: 0 }
+export const MISSION_MAX_STAGES = 12
+export const MISSION_MAX_ATTEMPTS = 10
 export const ASSESSMENT_REVIEW_LABELS: Record<ArcadeAssessmentReview, string> = {
   after_attempt: 'Setelah setiap percobaan',
   after_all_windows_close: 'Setelah jadwal utama & semua susulan ditutup',
@@ -57,7 +62,7 @@ export type OrderingQuestion = BaseQuestion & { type: 'ordering'; prompt: string
 export type HotspotSpot = { id: string; label: string; x: number; y: number }
 export type HotspotQuestion = BaseQuestion & { type: 'hotspot'; prompt: string; imageUrl: string; imageAlt: string; spots: HotspotSpot[] }
 export type ArcadeQuestion = WordSearchQuestion | PairQuestion | ChoiceQuestion | TrueFalseQuestion | ScrambleQuestion | FillQuestion | GroupQuestion | OrderingQuestion | HotspotQuestion
-export type ArcadePack = { id: string; revision: number; title: string; description: string; cover?: ArcadeCover; flow?: ArcadeFlow | null; assessment?: ArcadeAssessmentConfig | null; questions: ArcadeQuestion[] }
+export type ArcadePack = { id: string; revision: number; title: string; description: string; cover?: ArcadeCover; flow?: ArcadeFlow | null; assessment?: ArcadeAssessmentConfig | null; mission?: ArcadeMissionConfig | null; questions: ArcadeQuestion[] }
 export type QuestionType = ArcadeQuestion['type']
 export const QUESTION_LABELS: Record<QuestionType, string> = {
   'word-search': 'Cari Kata', memory: 'Memory / Flip Card', 'multiple-choice': 'Pilihan Ganda', 'image-quiz': 'Tebak Gambar',
@@ -131,7 +136,7 @@ export function validateArcadePack(value: unknown, allowEmpty = false, { preview
   let flow: ArcadeFlow | undefined
   if (value.flow != null) {
     const f = value.flow
-    if (!record(f) || !['sprint', 'staged', 'learn', 'assessment'].includes(String(f.mode)) || !Number.isInteger(f.seconds) || Number(f.seconds) < 10 || Number(f.seconds) > 3600 || !Number.isInteger(f.bonusSeconds) || Number(f.bonusSeconds) < 0 || Number(f.bonusSeconds) > 60 || !Number.isInteger(f.bonusCapSeconds) || Number(f.bonusCapSeconds) < 0 || Number(f.bonusCapSeconds) > 600) throw new Error('Periksa mode, waktu 10–3600 detik, dan batas bonus waktu.')
+    if (!record(f) || !['sprint', 'staged', 'learn', 'assessment', 'mission'].includes(String(f.mode)) || !Number.isInteger(f.seconds) || Number(f.seconds) < 10 || Number(f.seconds) > 3600 || !Number.isInteger(f.bonusSeconds) || Number(f.bonusSeconds) < 0 || Number(f.bonusSeconds) > 60 || !Number.isInteger(f.bonusCapSeconds) || Number(f.bonusCapSeconds) < 0 || Number(f.bonusCapSeconds) > 600) throw new Error('Periksa mode, waktu 10–3600 detik, dan batas bonus waktu.')
     if (f.shuffleQuestions !== undefined && typeof f.shuffleQuestions !== 'boolean') throw new Error('Periksa pengaturan acak urutan soal.')
     flow = { mode: f.mode as ArcadeFlow['mode'], seconds: Number(f.seconds), bonusSeconds: Number(f.bonusSeconds), bonusCapSeconds: Number(f.bonusCapSeconds), ...(f.shuffleQuestions !== undefined ? { shuffleQuestions: f.shuffleQuestions } : {}) }
   }
@@ -227,7 +232,33 @@ export function validateArcadePack(value: unknown, allowEmpty = false, { preview
   if (flow?.mode === 'assessment' && questions.some((question) => !ASSESSMENT_QUESTION_TYPES.includes(question.type as typeof ASSESSMENT_QUESTION_TYPES[number]))) {
     throw new Error('Asesmen hanya mendukung soal pilihan ganda dan benar/salah.')
   }
-  return { id: value.id, revision: value.revision as number, title: value.title.trim(), description: value.description.trim(), ...(cover ? { cover } : {}), ...(flow ? { flow } : {}), ...(assessment ? { assessment } : {}), questions }
+  let mission: ArcadeMissionConfig | undefined
+  if (flow?.mode === 'mission') {
+    const m = value.mission
+    if (!record(m) || !Array.isArray(m.stages) || m.stages.length < 1 || m.stages.length > MISSION_MAX_STAGES) throw new Error(`Misi membutuhkan 1–${MISSION_MAX_STAGES} tahap berurutan.`)
+    const known = new Set(questions.map((question) => question.id))
+    const used = new Set<string>()
+    const stages = (m.stages as unknown[]).map((stage: unknown, index: number): ArcadeMissionStageConfig => {
+      if (!record(stage) || !text(stage.title, 80)) throw new Error(`Nama tahap ${index + 1} wajib diisi, maksimal 80 karakter.`)
+      if (typeof stage.instructions === 'string' && stage.instructions.length > 300) throw new Error(`Petunjuk tahap ${index + 1} maksimal 300 karakter.`)
+      if (!Number.isInteger(stage.seconds) || Number(stage.seconds) < 10 || Number(stage.seconds) > 7200) throw new Error(`Waktu tahap ${index + 1} harus 10–7200 detik.`)
+      if (!Number.isInteger(stage.passing_score) || Number(stage.passing_score) < 1 || Number(stage.passing_score) > 100) throw new Error(`Ambang lulus tahap ${index + 1} harus 1–100.`)
+      if (!Array.isArray(stage.question_ids) || stage.question_ids.length < 1 || stage.question_ids.some((id: unknown) => typeof id !== 'string' || !known.has(id))) throw new Error(`Pilih minimal satu soal untuk tahap ${index + 1}.`)
+      const ids = [...new Set(stage.question_ids as string[])]
+      if (ids.length !== (stage.question_ids as string[]).length) throw new Error(`Soal yang sama tidak boleh dipakai dua kali dalam tahap ${index + 1}.`)
+      for (const id of ids) {
+        if (used.has(id)) throw new Error('Setiap soal hanya boleh dipakai pada satu tahap misi.')
+        used.add(id)
+      }
+      return { id: `stage-${index + 1}`, title: stage.title.trim(), instructions: typeof stage.instructions === 'string' ? stage.instructions.trim() : '', seconds: Number(stage.seconds), passing_score: Number(stage.passing_score), question_ids: ids }
+    })
+    const attempts = m.attempts_per_stage === null || m.attempts_per_stage === undefined ? null : m.attempts_per_stage
+    if (attempts !== null && (!Number.isInteger(attempts) || Number(attempts) < 1 || Number(attempts) > MISSION_MAX_ATTEMPTS)) throw new Error(`Jumlah percobaan tahap harus 1–${MISSION_MAX_ATTEMPTS}, atau kosongkan untuk tidak terbatas.`)
+    const cooldown = m.cooldown_minutes ?? 0
+    if (!Number.isInteger(cooldown) || Number(cooldown) < 0 || Number(cooldown) > 1440) throw new Error('Jeda percobaan ulang harus 0–1440 menit.')
+    mission = { stages, attempts_per_stage: attempts === null ? null : Number(attempts), cooldown_minutes: Number(cooldown) }
+  }
+  return { id: value.id, revision: value.revision as number, title: value.title.trim(), description: value.description.trim(), ...(cover ? { cover } : {}), ...(flow ? { flow } : {}), ...(assessment ? { assessment } : {}), ...(mission ? { mission } : {}), questions }
 }
 
 const pairs: Pair[] = [{ id: 'cat', left: 'Cat', right: 'Kucing' }, { id: 'dog', left: 'Dog', right: 'Anjing' }, { id: 'bird', left: 'Bird', right: 'Burung' }]

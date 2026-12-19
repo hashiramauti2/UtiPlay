@@ -31,10 +31,11 @@ type Pending = { run: ArcadeSnapshot; action: 'start' | 'next' | 'challenge'; id
 
 export type ArcadeReadyLaunch = { run: ArcadeSnapshot; pack: ArcadeCatalogPack; ranking: Ranking | null }
 
-export function ArcadeOnline({ runId, launch, onLobby, onCoverBack, onStart, onStarted, onHistory, onPlayingChange, onProgressChange, reviewRequested = false }: {
+export function ArcadeOnline({ runId, launch, onLobby, onMissions, onCoverBack, onStart, onStarted, onHistory, onPlayingChange, onProgressChange, reviewRequested = false }: {
   runId: string
   launch?: ArcadeReadyLaunch
   onLobby: () => void
+  onMissions?: () => void
   onCoverBack: () => void
   onStart: (id: string) => void
   onStarted: () => void
@@ -80,6 +81,8 @@ export function ArcadeOnline({ runId, launch, onLobby, onCoverBack, onStart, onS
   const [assessmentReadyOpen, setAssessmentReadyOpen] = useState(() => launch?.run.flow?.mode === 'assessment')
   const [otherAssessment, setOtherAssessment] = useState<string | null>(null)
   const isAssessment = snapshot?.flow?.mode === 'assessment'
+  const isMission = snapshot?.flow?.mode === 'mission' || snapshot?.run_kind === 'mission'
+  const mission = snapshot?.mission ?? null
   const assessment = snapshot?.assessment ?? null
   const canViewReview = snapshot?.review_available ?? (!isAssessment || !!assessment?.review_available)
   const prizeDate = snapshot?.friday_prize_date
@@ -324,6 +327,7 @@ export function ArcadeOnline({ runId, launch, onLobby, onCoverBack, onStart, onS
   }, [remaining, snapshot?.phase, audio.controls])
   const replay = async () => {
     if (!snapshot || retrying) return
+    if (isMission && onMissions) { onMissions(); return }
     setRetrying(true)
     try {
       const next = await arcadeApi.createRun(snapshot.pack_id, replayId.current, snapshot.version)
@@ -344,7 +348,7 @@ export function ArcadeOnline({ runId, launch, onLobby, onCoverBack, onStart, onS
   const viewDeadline = (value: number | null | undefined) => value == null || !snapshot ? null : clock.received + value - snapshot.server_now
   const revealUntil = viewDeadline(snapshot?.revealUntil)
   const peekUntil = viewDeadline(snapshot?.peekUntil)
-  const powerUpsEnabled = !!snapshot && snapshot.flow?.mode !== 'assessment' && (['arcade.competitive.v2', 'arcade.competitive.v3', 'arcade.competitive.v4', 'arcade.competitive.v5'].includes(snapshot.ruleset) || isAccuracyRuleset(snapshot.ruleset))
+  const powerUpsEnabled = !!snapshot && snapshot.flow?.mode !== 'assessment' && snapshot.flow?.mode !== 'mission' && (['arcade.competitive.v2', 'arcade.competitive.v3', 'arcade.competitive.v4', 'arcade.competitive.v5'].includes(snapshot.ruleset) || isAccuracyRuleset(snapshot.ruleset))
   const run: ArcadeRun | null = snapshot ? {
     pack: { id: snapshot.pack_id, revision: snapshot.version, title: snapshot.title, description: '', flow: snapshot.flow, questions: [snapshot.question] },
     seed: 0, ruleset: ARCADE_RULESET, puzzles: [snapshot.puzzle], decks: [snapshot.deck], orders: [snapshot.order],
@@ -410,7 +414,7 @@ export function ArcadeOnline({ runId, launch, onLobby, onCoverBack, onStart, onS
       </div>
       <div className="ap-network-card-actions">{recoveryAction}<ReadMore title="Status koneksi" label="Lihat status koneksi">{error}</ReadMore></div>
     </div> : undefined
-    return <ArcadePlayLayout competitive confirmExit={false} run={run} now={viewNow} remaining={remaining} score={score} index={snapshot.index} count={snapshot.count} presentation={snapshot.presentation} powerEnabled={powerUpsEnabled} assessment={isAssessment} blocked={busy || !!pending} sending={slowSend} onAction={(value) => command('challenge', value)} onExit={onLobby} exitLabel="Kembali ke lobby" result={result} onRefresh={refresh} onReleaseAssessment={session?.status === 'owned' ? () => void changeSession('release') : undefined}
+    return <ArcadePlayLayout competitive confirmExit={false} run={run} modeLabel={mission ? `Misi · ${mission.stage_title ?? `Tahap ${mission.stage_index + 1}`}` : undefined} now={viewNow} remaining={remaining} score={score} index={snapshot.index} count={snapshot.count} presentation={snapshot.presentation} powerEnabled={powerUpsEnabled} assessment={isAssessment} blocked={busy || !!pending} sending={slowSend} onAction={(value) => command('challenge', value)} onExit={isMission ? (onMissions ?? onLobby) : onLobby} exitLabel={isMission ? 'Kembali ke peta misi' : 'Kembali ke lobby'} result={result} onRefresh={refresh} onReleaseAssessment={session?.status === 'owned' ? () => void changeSession('release') : undefined}
       resultAction={result && snapshot.autoAdvanceAt != null ? <span role="status">Lanjut otomatis…</span> : result ? <button type="button" className="ui-button ui-button-primary" disabled={busy || !!pending} onClick={() => command('next')}>{snapshot.flow?.mode === 'staged' && snapshot.index + 1 < snapshot.count ? 'Mulai babak berikutnya' : snapshot.index + 1 < snapshot.count ? 'Lanjut ke soal ' + (snapshot.index + 2) : 'Simpan dan lihat hasil'}</button> : undefined}
       feedback={pending && !busy ? 'Koneksi terputus. Ketuk Kirim ulang tindakan.' : busy ? 'Memeriksa…' : remaining === 0 ? 'Menyinkronkan hasil waktu habis…' : isAssessment ? '' : snapshot.feedback === 'found' ? 'Benar! Teruskan.' : snapshot.feedback === 'miss' ? q.type === 'memory' && snapshot.ruleset === ACCURACY_RULESET ? `Belum cocok! −${MEMORY_MISTAKE_POINTS} poin & −${MEMORY_MISTAKE_MS / 1000} detik. Ingat letak kartunya.` : 'Belum tepat, coba lagi.' : snapshot.feedback === 'hint' ? 'Clue terbuka · hasil soal dikurangi 50 poin.' : snapshot.feedback === 'power-up' ? 'Bantuan aktif. Waktu tetap berjalan.' : 'Ayo kejar waktunya!'}
       networkOverlay={networkOverlay}
@@ -477,25 +481,26 @@ export function ArcadeOnline({ runId, launch, onLobby, onCoverBack, onStart, onS
       {stageError}
     </ArcadeAssessmentCover> : <section className="am-finish">
       {!snapshot || !q || !run ? <p role="status">Memuat putaran tersimpan…</p> : <>
-        <div className="am-finish-emblem" aria-hidden="true"><Icon name={snapshot.phase === 'expired' || snapshot.phase === 'abandoned' ? 'clock' : isAssessment ? 'shield' : snapshot.record?.new_top_score ? 'crown' : 'trophy'} /></div>
-        <span className="am-stage-eyebrow">{snapshot.phase === 'abandoned' ? 'Putaran dihentikan' : snapshot.phase === 'expired' ? 'Putaran kedaluwarsa' : isAssessment ? `${snapshot.run_kind === 'remedial' ? 'Remedial' : 'Asesmen'} · Percobaan ${snapshot.attempt_number ?? '—'}` : snapshot.record?.ranked === false || snapshot.access?.is_teacher ? 'Uji coba akun guru' : 'Hasil tersimpan'}</span>
-        <h1 ref={heading} tabIndex={-1}>{snapshot.phase === 'abandoned' ? 'Sesi ini telah dihentikan.' : snapshot.phase === 'expired' ? (isAssessment ? 'Waktu asesmen habis.' : 'Mulai tantangan baru, yuk.') : isAssessment ? (snapshot.run_kind === 'remedial' ? 'Nilai remedial tersimpan.' : 'Nilai percobaan tersimpan.') : snapshot.record?.ranked === false || snapshot.access?.is_teacher ? 'Uji coba selesai!' : 'Rekormu sudah tercatat!'}</h1>
-        <p className="am-stage-caption">{snapshot.title}</p>
+        <div className="am-finish-emblem" aria-hidden="true"><Icon name={snapshot.phase === 'expired' || snapshot.phase === 'abandoned' ? 'clock' : mission ? (mission.passed ? 'crown' : 'shield') : isAssessment ? 'shield' : snapshot.record?.new_top_score ? 'crown' : 'trophy'} /></div>
+        <span className="am-stage-eyebrow">{snapshot.phase === 'abandoned' ? 'Putaran dihentikan' : snapshot.phase === 'expired' ? 'Putaran kedaluwarsa' : mission ? `Misi · Tahap ${mission.stage_index + 1} / ${mission.stage_count}` : isAssessment ? `${snapshot.run_kind === 'remedial' ? 'Remedial' : 'Asesmen'} · Percobaan ${snapshot.attempt_number ?? '—'}` : snapshot.record?.ranked === false || snapshot.access?.is_teacher ? 'Uji coba akun guru' : 'Hasil tersimpan'}</span>
+        <h1 ref={heading} tabIndex={-1}>{mission ? (mission.passed ? 'Tahap lulus!' : 'Tahap belum lulus.') : snapshot.phase === 'abandoned' ? 'Sesi ini telah dihentikan.' : snapshot.phase === 'expired' ? (isAssessment ? 'Waktu asesmen habis.' : 'Mulai tantangan baru, yuk.') : isAssessment ? (snapshot.run_kind === 'remedial' ? 'Nilai remedial tersimpan.' : 'Nilai percobaan tersimpan.') : snapshot.record?.ranked === false || snapshot.access?.is_teacher ? 'Uji coba selesai!' : 'Rekormu sudah tercatat!'}</h1>
+        <p className="am-stage-caption">{mission?.stage_title ? `${snapshot.title} · ${mission.stage_title}` : snapshot.title}</p>
         {(snapshot.record?.ranked === false || snapshot.access?.is_teacher) && (
           <p className="am-stage-caption am-access-preview-note">
             Mode akun guru: skor ini tidak masuk leaderboard maupun laporan siswa.
           </p>
         )}
-        {snapshot.phase === 'finished' && snapshot.record?.new_top_score && snapshot.record?.ranked !== false && !isAssessment && <p className="am-new-record"><Icon name="spark" />Rekor tertinggi baru saat finis!</p>}
+        {snapshot.phase === 'finished' && !mission && snapshot.record?.new_top_score && snapshot.record?.ranked !== false && !isAssessment && <p className="am-new-record"><Icon name="spark" />Rekor tertinggi baru saat finis!</p>}
         <div className="am-result-metrics">
-          <div className="am-finish-score"><strong>{score.toLocaleString('id-ID')}{isAssessment && <small>/100</small>}</strong><span>{snapshot.phase === 'expired' || snapshot.phase === 'abandoned' ? (isAssessment ? 'NILAI SEMENTARA' : 'POIN SEMENTARA · TIDAK DIPERINGKATKAN') : snapshot.record?.ranked === false || snapshot.access?.is_teacher ? 'POIN UJI COBA GURU' : isAssessment ? 'NILAI PERCOBAAN' : 'POIN PUTARAN'}</span></div>
+          <div className="am-finish-score"><strong>{mission ? Math.round(mission.ratio * 100) : score.toLocaleString('id-ID')}{mission ? <small>%</small> : isAssessment && <small>/100</small>}</strong><span>{mission ? `KETEPATAN TAHAP · AMBANG LULUS ${mission.passing_score ?? '—'}%` : snapshot.phase === 'expired' || snapshot.phase === 'abandoned' ? (isAssessment ? 'NILAI SEMENTARA' : 'POIN SEMENTARA · TIDAK DIPERINGKATKAN') : snapshot.record?.ranked === false || snapshot.access?.is_teacher ? 'POIN UJI COBA GURU' : isAssessment ? 'NILAI PERCOBAAN' : 'POIN PUTARAN'}</span></div>
           {isAssessment && assessment && <div className="am-finish-score"><strong>{(assessment.standalone_remedial ? assessment.latest_score : assessment.average)?.toLocaleString('id-ID') ?? '—'}</strong><span>{assessment.standalone_remedial ? 'NILAI' : assessment.final ? 'NILAI' : 'RE-RATA SEMENTARA'} · {ASSESSMENT_STATUS_LABELS[assessment.status] ?? assessment.status}</span></div>}
-          {!isAssessment && snapshot.phase === 'finished' && snapshot.record?.ranked !== false && !snapshot.access?.is_teacher && <button type="button" className="am-personal-badge" onClick={() => setPopup('ranking')} aria-haspopup="dialog"><Icon name="trophy" /><strong>{ranking.ranking?.me ? '#' + ranking.ranking.me.rank : ranking.error || ranking.ranking ? '—' : '…'}</strong><span>PERINGKAT TERBAIKMU</span>{ranking.ranking?.me && <small>Rekor {ranking.ranking.me.score.toLocaleString('id-ID')} poin</small>}</button>}
+          {!isAssessment && !mission && snapshot.phase === 'finished' && snapshot.record?.ranked !== false && !snapshot.access?.is_teacher && <button type="button" className="am-personal-badge" onClick={() => setPopup('ranking')} aria-haspopup="dialog"><Icon name="trophy" /><strong>{ranking.ranking?.me ? '#' + ranking.ranking.me.rank : ranking.error || ranking.ranking ? '—' : '…'}</strong><span>PERINGKAT TERBAIKMU</span>{ranking.ranking?.me && <small>Rekor {ranking.ranking.me.score.toLocaleString('id-ID')} poin</small>}</button>}
         </div>
         {snapshot.active_ms != null && <span className="am-time-badge" title={'Waktu aktif ' + formatActiveTime(snapshot.active_ms, true) + ' (menit:detik,milidetik)'} aria-label={'Waktu aktif ' + formatActiveTime(snapshot.active_ms, true) + ' (menit:detik,milidetik)'} tabIndex={0}><Icon name="clock" />{formatActiveTime(snapshot.active_ms)}</span>}
         {isAssessment && snapshot.phase === 'finished' && <p className="am-stage-caption">{snapshot.correct_count ?? 0} benar dari {snapshot.questions_total ?? snapshot.count} soal. Nilai dihitung dari seluruh soal terbit.</p>}
-        {!isAssessment && snapshot.phase === 'finished' && <ArcadeRecordBadge state={ranking} onClick={() => setPopup('ranking')} />}
-        {!isAssessment && snapshot.phase === 'finished' && <ArcadeTrainingTarget completed={snapshot.results.filter(result => result.status === 'complete').length} total={snapshot.count} />}
+        {mission && <p className="am-stage-caption am-access-finish-note">{mission.passed ? (mission.result?.next_stage != null ? `Tahap ${mission.stage_index + 2} sudah terbuka di peta misi.` : 'Semua tahap misi selesai!') : 'Ketepatan dihitung dari rata-rata unit benar tiap soal; kecepatan tidak menambah nilai. Kamu bisa mencoba ulang sesuai aturan misi.'}{mission.result ? ` Percobaan ke-${mission.result.attempts}${mission.result.passed && mission.result.passed_at ? ' · lulus' : ''}.` : ''}</p>}
+        {!isAssessment && !mission && snapshot.phase === 'finished' && <ArcadeRecordBadge state={ranking} onClick={() => setPopup('ranking')} />}
+        {!isAssessment && !mission && snapshot.phase === 'finished' && <ArcadeTrainingTarget completed={snapshot.results.filter(result => result.status === 'complete').length} total={snapshot.count} />}
         {isAssessment && assessment && (
           <p className="am-stage-caption am-access-finish-note">
             {assessment.remedial?.assigned && <>Remedial {assessment.remedial.used ? 'sudah dikerjakan' : assessment.remedial.open ? 'tersedia' : 'belum dibuka'} · </>}
@@ -511,7 +516,11 @@ export function ArcadeOnline({ runId, launch, onLobby, onCoverBack, onStart, onS
           </p>
         )}
         <div className="am-finish-actions">
-          {isAssessment && assessment ? (
+          {mission ? (
+            <button type="button" className="am-launch-play" onClick={() => (onMissions ?? onLobby)()}>
+              <Icon name="layers" />Kembali ke peta misi
+            </button>
+          ) : isAssessment && assessment ? (
             assessment.ongoing_run ? (
               <button type="button" className="am-launch-play" onClick={() => onStart(assessment.ongoing_run!.id)}>
                 <Icon name="play" />Lanjut
@@ -554,7 +563,7 @@ export function ArcadeOnline({ runId, launch, onLobby, onCoverBack, onStart, onS
               <Icon name="refresh" />{retrying ? 'Menyiapkan…' : 'Main lagi, kejar rekor'}
             </button>
           )}
-          {snapshot.phase === 'finished' && !assessment?.standalone_remedial && <button type="button" className="am-stage-secondary" onClick={() => setPopup('ranking')} aria-haspopup="dialog"><Icon name="trophy" />{isAssessment ? 'Papan Rekor' : 'Leaderboard'}</button>}
+          {snapshot.phase === 'finished' && !mission && !assessment?.standalone_remedial && <button type="button" className="am-stage-secondary" onClick={() => setPopup('ranking')} aria-haspopup="dialog"><Icon name="trophy" />{isAssessment ? 'Papan Rekor' : 'Leaderboard'}</button>}
           {canViewReview && <button type="button" className="am-stage-secondary am-review-button" onClick={() => setPopup('details')} aria-label="Lihat pembahasan" title="Lihat pembahasan" aria-haspopup="dialog"><Icon name="grid" />Lihat pembahasan</button>}
         </div>
         {prizeDate && <ArcadeFridayPrizeCard key={snapshot.pack_id} packId={snapshot.pack_id} date={prizeDate} />}
