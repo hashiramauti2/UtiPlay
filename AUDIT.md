@@ -68,10 +68,10 @@ Legenda: `[x]` selesai + bukti, `[~]` dikerjakan, `[ ]` belum, `[-]` ditunda ata
 
 | # | Inisiatif | Dampak | Effort | Status |
 |---|---|---|---|---|
-| 1.1 | **Memory anti-brute-force**: salah pasangan = −10 poin & −2 detik; ruleset baru `arcade.competitive.v7` (v6 tetap dihitung aturan ketepatan), lokal `arcade.practice.v6` | ★★★★★ | M | `[~]` |
-| 1.2 | **Kulit "Papan Warna" ala Mystery Board** untuk Memory, Menjodohkan, Susun Kata, Melengkapi Kalimat, Pengelompokan (ubin chunky, papan krem, animasi 2D flip/shake/pop) | ★★★★★ | M | `[~]` |
-| 1.3 | **Pemilihan mode Arcade lebih jelas**: deskripsi berbasis tujuan + panduan singkat "Bingung pilih arena?" | ★★★★ | S | `[~]` |
-| 1.4 | **Live Tournament di beranda** (kartu ke-6 di "Pilih petualanganmu") | ★★★★ | S | `[~]` |
+| 1.1 | **Memory anti-brute-force**: salah pasangan = −10 poin & −2 detik; ruleset baru `arcade.competitive.v7` (v6 tetap dihitung aturan ketepatan), lokal `arcade.practice.v6` | ★★★★★ | M | `[x]` |
+| 1.2 | **Kulit "Papan Warna" ala Mystery Board** untuk Memory, Menjodohkan, Susun Kata, Melengkapi Kalimat, Pengelompokan (ubin chunky 2D, papan navy palet Arcade, animasi flip/shake/pop) | ★★★★★ | M | `[x]` |
+| 1.3 | **Pemilihan mode Arcade lebih jelas**: deskripsi berbasis tujuan + panduan singkat "Bingung pilih arena?" | ★★★★ | S | `[x]` |
+| 1.4 | **Live Tournament di beranda** (kartu ke-6 di "Pilih petualanganmu") | ★★★★ | S | `[x]` |
 | 1.5 | **Analisis butir soal** di laporan guru & Excel: distribusi opsi/pengecoh, indeks kesukaran (p), daya beda | ★★★★★ | S–M | `[ ]` |
 | 1.6 | **Misi Arcade (Learning Path)** — peta tahap linear, ambang lulus, progres server, pembahasan per tahap | ★★★★★ | M | `[ ]` |
 | 1.7 | **Tipe soal baru**: Urutkan (ordering) dan Hotspot/Label Diagram | ★★★★★ | M | `[ ]` |
@@ -109,7 +109,7 @@ Legenda: `[x]` selesai + bukti, `[~]` dikerjakan, `[ ]` belum, `[-]` ditunda ata
 ### 4.2 Kulit "Papan Warna" (adaptasi Mystery Board)
 - File baru: `src/games/arcade/arcade-board-skin.css`, diimpor di `ArcadePlayLayout.tsx`.
 - Cakupan: `.arcade-play.ap-type-memory`, `.ap-type-matching`, `.ap-type-scramble`, `.ap-type-fill`, `.ap-type-grouping`.
-- Papan bermain memakai permukaan krem bergaya Mystery Board (pola titik + gradasi krem/pink), ubin pastel chunky dengan sisi bawah tebal (biru langit, kuning, pink, mint, lavender), tinta ungu tua, aksen berry & lime.
+- Vibe chunky 2D Mystery Board dipertahankan, tetapi **warna memakai palet Arcade**: papan navy berpola titik + sorot cyan, ubin cerah cyan/amber/pink/mint/violet dengan sisi bawah tebal dan tinta gelap/putih kontras. Punggung kartu Memory memakai maskot UtiPlay (`/assets/mascots/arcade-reader-v1.webp`).
 - Animasi 2D: kartu Memory berputar dengan pantulan, bergetar saat salah, memantul saat cocok; token terangkat saat hover, tertekan saat disentuh, muncul dengan pop saat dipindahkan.
 - Tidak mengubah ukuran layout terukur (padding/border-width/baris grid) agar kontrak viewport & fit-text tetap lulus.
 
@@ -181,9 +181,17 @@ Legenda: `[x]` selesai + bukti, `[~]` dikerjakan, `[ ]` belum, `[-]` ditunda ata
   - Verifikasi tambahan setelah pemusatan HP + maskot Memory: matriks `arcade-viewport` 320×568, 390×844, 568×320, 1366×650 lulus; `maximum token, slot, matching and group pages…` dan `Memory retains positions…` lulus; `arcade-mixed` 6 lulus; `arcade-font-floor` 13 lulus; `npm test` 310 lulus; typecheck, lint, build lulus.
   - Verifikasi setelah layout Memory HP 4:3: matriks `arcade-viewport` 320×568, 390×844, 568×320, 844×390 + `Memory retains positions…` lulus (5 tes); `arcade-mixed` 6 lulus + `arcade-powerups` 1 lulus/1 dilewati; `npm test` 310 lulus; typecheck, lint, build lulus. Bukti: `memory-phone-390.png` (4 pasang, 2×4), `memory-phone-320.png` (3 pasang, 3×2), `memory-landscape-844x390.png` (6×1), `memory-phone-8-pairs-390.png` (4×4).
 
+### 19 Desember 2026 — Revisi papan Menjodohkan (umpan balik pemilik)
+- **Gutter & garis:** jarak antarkolom Menjodohkan menjadi `clamp(26px, 5vw, 88px)` di desktop/tablet dan 8–22px di HP (sebelumnya 26px/10px), sehingga kartu tidak bersentuhan dan garis penghubung terbaca. Titik ujung garis digambar sebagai cincin berwarna pasangan dengan inti gelap (`stroke-width: 3`).
+- **Tinggi baris adaptif di HP:** `MatchingChallenge` menghitung `--match-row-height` dari tinggi arena; portrait dibatasi 88px agar kartu tidak memanjang, layar pendek (mis. 568×320) memakai baris rapat dengan gap 8px. Berlaku hanya saat presentasi ringkas (`inline`), sehingga tata letak desktop/paginasi lama tidak berubah.
+- **Batas teks pasangan dipendekkan** agar guru tidak menulis kalimat panjang yang merusak papan: 2–4 pasangan = 48 karakter/sisi, 5–6 = 40, 7–8 = 32. Berlaku untuk **Menjodohkan dan Memory** lewat helper bersama `matchingTextLimit()` (frontend `content.ts`, dipakai editor + validasi draf; backend `ArcadeContent::validateAuthoringLimits`). Konten lama tetap dibaca/dimainkan tanpa migrasi; paket lama berisi teks lebih panjang tetap berjalan.
+- **Bukti visual:** `docs/arcade/assets/arcade-skin-20261219/matching-proportional-desktop-1280.png`, `matching-proportional-phone-390.png`, `matching-proportional-phone-390-5-pairs.png`, `matching-proportional-landscape-568x320.png`.
+- **Verifikasi:** `npm test` 310 lulus; `typecheck`, `lint` bersih; Playwright `arcade-text-cards` + `arcade-mixed` + skrip screenshot = **41 lulus** (termasuk 568×320 practice & online); PHPUnit `ArcadeApiTest` filter `limits` 2 lulus / 24 assertion.
+- **Commit:** frontend `0c822a1`, backend `ccc6598` (push `main`).
+
 ### Berikutnya (Gelombang 1 lanjutan)
 1. **1.5 Analisis butir soal** (backend laporan + UI guru + lembar Excel).
 2. **1.6 Misi Arcade** sesuai PRD §9.
 3. **1.7 Tipe soal Urutkan & Hotspot/Label Diagram.**
 4. **1.8 Paritas tipe soal live** (cukup untuk 5–10 peserta saat ini).
-5. Backlog kecil: perbaiki overflow header pada sesi login kedaluwarsa 568×320; evaluasi perluasan kulit Papan Warna ke Pilihan Ganda/Benar-Salah/Tebak Gambar/Audio/Cari Kata setelah guru mencoba 5 tipe pertama.
+5. Backlog kecil: perbaiki overflow header pada sesi login kedaluwarsa 568×320; evaluasi perluasan kulit Papan Warna ke Pilihan Ganda/Benar-Salah/Tebak Gambar/Audio/Cari Kata setelah guru mencoba 5 tipe pertama; verifikasi rilis Vercel/FTP (baru source yang di-push).
