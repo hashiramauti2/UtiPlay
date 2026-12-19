@@ -19,6 +19,8 @@
 - **Pick A Side: deteksi gerak diinginkan, tetapi dianggap berat → dikerjakan nanti.**
 - **Memory:** siswa melakukan *brute force* sehingga hampir pasti benar. Tampilan lama tidak disukai. Pemilik ingin nuansa 2D yang lebih hidup (referensi *Kamar Hilang*) atau tampilan **Mystery Board** yang dinilai keren, diadaptasi ke mode Arcade yang memakai kotak-kotak: **Memory, Mengelompokkan, Menyusun Kata/Kalimat, Menjodohkan, Melengkapi Kalimat**.
 - Guru saat ini **hanya memakai Pilihan Ganda** karena tipe lain terasa kurang menarik/kurang matang.
+- **Analisis butir soal (1.5) ditunda.** Pemilik sudah punya aplikasi CBT untuk ujian resmi; analisis per soal dianggap beban guru. Cukup **sorotan ringan "5 soal tersulit"** di laporan paket bila nanti dibutuhkan. Analisis penuh (p, daya beda, pengecoh) bisa dipertimbangkan lagi setelah guru lain ikut memakai.
+- **Saat ini hanya pemilik yang memakai UtiPlay** (tahap pengembangan); prioritas pada pengalaman bermain Arcade, bukan alat administrasi guru.
 
 ---
 
@@ -72,12 +74,12 @@ Legenda: `[x]` selesai + bukti, `[~]` dikerjakan, `[ ]` belum, `[-]` ditunda ata
 | 1.2 | **Kulit "Papan Warna" ala Mystery Board** untuk Memory, Menjodohkan, Susun Kata, Melengkapi Kalimat, Pengelompokan (ubin chunky 2D, papan navy palet Arcade, animasi flip/shake/pop) | ★★★★★ | M | `[x]` |
 | 1.3 | **Pemilihan mode Arcade lebih jelas**: deskripsi berbasis tujuan + panduan singkat "Bingung pilih arena?" | ★★★★ | S | `[x]` |
 | 1.4 | **Live Tournament di beranda** (kartu ke-6 di "Pilih petualanganmu") | ★★★★ | S | `[x]` |
-| 1.5 | **Analisis butir soal** di laporan guru & Excel: distribusi opsi/pengecoh, indeks kesukaran (p), daya beda | ★★★★★ | S–M | `[ ]` |
+| 1.5 | ~~**Analisis butir soal** di laporan guru & Excel~~ → ditunda; diganti opsional **"5 soal tersulit"** di laporan paket | ★★ | S | `[-]` |
 | 1.6 | **Misi Arcade (Learning Path)** — peta tahap linear, ambang lulus, progres server, pembahasan per tahap | ★★★★★ | M | `[ ]` |
 | 1.7 | **Tipe soal baru**: Urutkan (ordering) dan Hotspot/Label Diagram | ★★★★★ | M | `[ ]` |
 | 1.8 | **Paritas tipe soal live**: matching/grouping/fill/scramble di Live Quiz/Tournament | ★★★★ | M | `[ ]` |
 
-**Urutan eksekusi Gelombang 1:** 1.1 → 1.2 → 1.3 → 1.4 (paket rilis Arcade) → 1.5 → 1.6 → 1.7 → 1.8.
+**Urutan eksekusi Gelombang 1:** 1.1 → 1.2 → 1.3 → 1.4 (paket rilis Arcade, selesai) → 1.6 → 1.7 → 1.8. (1.5 ditunda; opsional "5 soal tersulit" kapan saja.)
 
 ### Gelombang 2 — Pendalaman Arcade & Asesmen
 - Isian Singkat & Numerik (auto-grading: toleransi, pecahan, satuan) untuk Asesmen Matematika/IPA.
