@@ -386,3 +386,18 @@ Checklist penutupan penuh:
 ## Prompt untuk melanjutkan di chat baru
 
 > Lanjutkan roadmap UtiPlay dari `PRD-UTIPLAY-TOURNAMENT-MISSIONS-ACCESS.md` dan `docs/game-modes/TOURNAMENT-MISSIONS-CHECKPOINT.md`. Baca status aktual dan source kedua repo dahulu. Skenario Sumpah Pemuda: bank 150 soal, 18 kelas × 3 perwakilan = 54 siswa yang menjawab sendiri. Target bank baru 500, kebutuhan live 54 dan uji 60; belum berarti kapasitas itu aktif/terbukti. Kerjakan sesuai fase yang saya minta dan perbarui checkpoint. Roadmap penuh juga mencakup guest, penguncian/jadwal, dan Misi Arcade sesudah Tournament.
+
+## Handoff context — Arcade Gelombang 1 (19 Desember 2026)
+
+Ringkasan status untuk chat berikutnya (detail penuh di [AUDIT.md](../../AUDIT.md)):
+
+- **Selesai & ter-push:** 1.1 (Memory anti-brute-force v7), 1.2 (kulit Papan Warna, maskot, kompak, garis Menjodohkan, batas teks 48/40/32), 1.3 (panduan mode), 1.4 (Live Tournament di beranda), 1.7 (tipe soal Urutkan & Hotspot/Label Diagram end-to-end + Studio + 12 jenis).
+- **Ditunda:** 1.5 analisis butir soal (opsional "5 soal tersulit"), SpeakQuest, Pick A Side motion detection, Live kapasitas 54–100.
+- **1.6 Misi Arcade: BELUM mulai.** PRD §9 (authoring/versi, tahap linear, ambang lulus 80%, percobaan/jeda, progres server monotonic, preview guru, rekap guru). Reuse Bank Soal, engine Arcade, laporan, akses terjadwal. UI peta tahap 2D.
+- **1.8 Paritas tipe live: BELUM.** `LiveRoomService::TYPES` + matriks Battle/Royale/Boss Raid; Race sudah 12 tipe.
+- **Commit terakhir frontend `main`:** `0a38ce9` (rapikan baseline test) di atas `e89919d` (docs sapuan) di atas `09fd86f` (fitur 1.7). Backend `main`: `0823c8e`.
+- **Verifikasi terakhir:** frontend `npm test` 49 file/324 tes, typecheck/lint/build bersih; Playwright: `arcade-ordering-hotspot` 11, `arcade-viewport` 5 tes terkait, `mobile-layout` 12, `arcade-sync` 9, `arcade-visual-editor`+`assessment-preview`+`bank-sources`+`editor-workspace`+`online` 41/4 skip, `font-floor`+`text-cards` 47. Semua 17 kegagalan baseline sudah dirapikan, tidak ada yang tersisa.
+- **Backend:** PHPUnit `tests/Feature/Api/Arcade` 210 tes/3318 assertion + `RaceRoomTest` 10 tes lulus; `pint` bersih.
+- **Bukti visual 1.7:** `docs/arcade/assets/arcade-ordering-hotspot-20261219/` (16 png).
+- **Aturan main yang sudah disepakati:** v7 `arcade.competitive.v7`, lokal `arcade.practice.v6`; v6 lama tetap; `isAccuracyRuleset()`; `matchingTextLimit()`; Asesmen hanya `multiple-choice` & `true-false`; backend+frontend rilis bersama; engine online `hotspot` mengirim `presentation.hotspotLabels`, label spot dikosongkan.
+- **Catatan lingkungan:** PHP 8.4/Laravel di `C:\laragon\www\UtiPlay-API` (wajib kurung kurawal, type hint, PHPDoc, `pint --dirty`). Playwright baseURL `http://127.0.0.1:5174`, chrome, worker 1, 1 worker, screenshot sementara dihapus tiap run → bukti permanen ke `docs/arcade/assets/`. Jangan jalankan dua Playwright paralel (port 5174 bentrok).
