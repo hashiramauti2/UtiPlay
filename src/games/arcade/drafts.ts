@@ -12,6 +12,7 @@ export function loadArcadeDrafts(owner: string): SavedDraft[] {
     if (!Array.isArray(data) || data.length > 30) throw new Error()
     return data.map(value => ({
       ...validateArcadePack(value, true),
+      ...(typeof value.subject === 'string' ? { subject: value.subject } : {}),
       ...(Array.isArray(value.archived_questions) ? { archived_questions: value.archived_questions } : {}),
       ...(typeof value.archived_at === 'string' ? { archived_at: value.archived_at } : {}),
     }))
@@ -22,7 +23,7 @@ export function saveArcadeDraft(owner: string, input: ArcadePackSave): SavedDraf
   const drafts = loadArcadeDrafts(owner)
   const previous = drafts.find((item) => item.id === pack.id)
   if (previous?.archived_at) throw new Error('Pulihkan draf dari Arsip sebelum mengeditnya.')
-  const saved = { ...pack, ...(input.archived_questions?.length ? { archived_questions: input.archived_questions } : {}), revision: previous ? previous.revision + 1 : 1 }
+  const saved = { ...pack, ...(typeof input.subject === 'string' ? { subject: input.subject } : {}), ...(input.archived_questions?.length ? { archived_questions: input.archived_questions } : {}), revision: previous ? previous.revision + 1 : 1 }
   const next = [saved, ...drafts.filter((item) => item.id !== saved.id)]
   if (next.length > 30) throw new Error('Maksimal 30 draf lokal. Hapus draf yang tidak dipakai terlebih dahulu.')
   try { localStorage.setItem(key(owner), JSON.stringify(next)) }

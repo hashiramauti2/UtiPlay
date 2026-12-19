@@ -207,7 +207,7 @@ export type ArcadeAssessmentReport = {
   }
 }
 export type ArcadeReportResponse = ArcadePackReport | ArcadeAssessmentReport
-export type ArcadePackSave = ArcadePack & { archived_questions?: ArcadeQuestionDraft[]; question_banks?: ArcadeBankQuota[] | null }
+export type ArcadePackSave = ArcadePack & { subject?: string; archived_questions?: ArcadeQuestionDraft[]; question_banks?: ArcadeBankQuota[] | null }
 export type ArcadePublishAction = 'publish' | 'correction' | 'merge_previous'
 
 export type ArcadeCloudPack = ArcadePackSave & {

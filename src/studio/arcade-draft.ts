@@ -13,7 +13,7 @@ export type ArcadeQuestionDraft = {
   pairRefs: Pair[]; groupRefs: { id: string; title: string }[]
   speechText?: string; speechVoice?: string
 }
-export type ArcadeDraft = { id: string; revision: number; title: string; description: string; cover?: ArcadeCover; flow?: ArcadeFlow | null; assessment?: ArcadeAssessmentConfig | null; question_banks?: ArcadeBankQuota[] | null; questions: ArcadeQuestionDraft[]; archived_questions?: ArcadeQuestionDraft[] }
+export type ArcadeDraft = { id: string; revision: number; title: string; description: string; subject?: string; cover?: ArcadeCover; flow?: ArcadeFlow | null; assessment?: ArcadeAssessmentConfig | null; question_banks?: ArcadeBankQuota[] | null; questions: ArcadeQuestionDraft[]; archived_questions?: ArcadeQuestionDraft[] }
 export const lines = (value: string) => value.split(/\r?\n/).map((entry) => entry.trim()).filter(Boolean)
 export const arcadeChoiceRows = (value: string) => value.split(/\r?\n/)
 export function removeArcadeChoice(question: ArcadeQuestionDraft, index: number): Pick<ArcadeQuestionDraft, 'options' | 'answer'> {

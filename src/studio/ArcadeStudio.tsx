@@ -87,7 +87,7 @@ function ArcadeEditor({ owner, packId, onOpen, onExit, initialPack, navigation }
   const previewCanvasScroll = useRef(0)
   const previewOrigin = useRef('arcade-preview-button')
   const [remote, setRemote] = useState(initialPack ?? null)
-  const [subject, setSubject] = useState(initialPack?.subject ?? 'Umum')
+  const [subject, setSubject] = useState(initialPack?.subject ?? initial.draft?.subject ?? 'Umum')
   const [visibility, setVisibility] = useState<ArcadeVisibility>(initialPack?.visibility ?? 'unlisted')
   const [attemptLimit, setAttemptLimit] = useState<number | null>(initialPack?.attempt_limit ?? null)
   const [opensAtLocal, setOpensAtLocal] = useState(() => toLocalDateTimeInput(initialPack?.opens_at))
@@ -234,7 +234,7 @@ function ArcadeEditor({ owner, packId, onOpen, onExit, initialPack, navigation }
     if (initialPack || draft?.question_banks || fridayPrizeDate || standalone) { void saveAccount(); return }
     if (!draft) return
     try {
-      const saved = saveArcadeDraft(owner, studioPackOf(draft, !isNew || !!draft.archived_questions?.length))
+      const saved = saveArcadeDraft(owner, { ...studioPackOf(draft, !isNew || !!draft.archived_questions?.length), subject })
       const next = draftOf(saved)
       setDraft(next); setBaseline(JSON.stringify(next)); setNotice('Draf latihan tersimpan di browser ini.'); setError('')
       if (isNew) onOpen(saved.id)

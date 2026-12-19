@@ -146,10 +146,10 @@ export function ArcadeEditorWorkspace(props: Props) {
               <p className="studio-help">Nama, mapel, dan deskripsi tampil di kartu tantangan.</p>
             </div>
             <div className="studio-field"><label htmlFor="arcade-pack-name">Nama paket</label><input id="arcade-pack-name" maxLength={120} minLength={3} required value={draft.title} onChange={event => onChange({ ...draft, title: event.target.value })} /></div>
-            {props.remote && <div className="studio-field-row">
-              <div className="studio-field"><label htmlFor="arcade-subject">Mata pelajaran</label><input id="arcade-subject" required maxLength={64} value={props.subject} onChange={event => props.onSubject(event.target.value)} /></div>
-              {prizeDate ? <div className="studio-field"><span>Akses</span><strong>Khusus siswa NISN</strong></div> : <ArcadeVisibilityField id="arcade-visibility" mode={flow.mode} value={props.visibility} onChange={props.onVisibility} disabled={props.busy} />}
-            </div>}
+            <div className="studio-field-row">
+              <div className="studio-field"><label htmlFor="arcade-subject">Mata pelajaran</label><input id="arcade-subject" required maxLength={64} value={props.subject} onChange={event => props.onSubject(event.target.value)} />{!props.remote && !prizeDate && <p className="studio-help">Mapel tampil di katalog dan laporan. Akses tantangan diatur setelah paket tersimpan ke akun.</p>}</div>
+              {prizeDate ? <div className="studio-field"><span>Akses</span><strong>Khusus siswa NISN</strong></div> : props.remote && <ArcadeVisibilityField id="arcade-visibility" mode={flow.mode} value={props.visibility} onChange={props.onVisibility} disabled={props.busy} />}
+            </div>
             <div className="studio-field"><label htmlFor="arcade-pack-description">Deskripsi</label><textarea id="arcade-pack-description" maxLength={500} rows={3} value={draft.description} onChange={event => onChange({ ...draft, description: event.target.value })} /></div>
           </div>
         </section>
