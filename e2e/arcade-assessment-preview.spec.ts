@@ -15,7 +15,7 @@ async function assessmentDraft(page: Page) {
 test('teacher assessment preview follows the student score, average, and attempt count', async ({ page }) => {
   await assessmentDraft(page)
   await page.getByRole('button', { name: 'Pratinjau asesmen', exact: true }).click()
-  await expect(page.getByRole('dialog', { name: 'Siap mulai Asesmen?', exact: true })).toContainText('Pratinjau guru')
+  await expect(page.getByRole('dialog', { name: 'Siap mulai Asesmen?', exact: true })).toContainText('Uji coba guru')
   await page.screenshot({ path: 'test-results/arcade-assessment-ready.png' })
   await page.getByRole('button', { name: 'Mulai percobaan 1', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Benar (True)', exact: true })).toBeVisible({ timeout: 10_000 })

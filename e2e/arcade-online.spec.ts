@@ -71,8 +71,11 @@ test('legacy lobby music plays after a gesture, changes for play, mutes and stop
 test('unavailable catalog leaves practice reachable and missing shared content is explicit', async ({ page }) => {
   await mockUi(page, 'guest')
   await page.goto(lobby + '&pack=missing')
-  await expect(page.getByRole('alert').filter({ hasText: 'Tantangan tidak tersedia' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Masuk untuk membuka tautan' })).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByRole('link', { name: 'Masuk dengan NISN kamu' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Mulai tantangan', exact: true })).toHaveCount(0)
+  // Latihan tetap bisa dibuka dari lobby umum tanpa tautan paket yang hilang.
+  await page.goto(lobby)
   await page.getByRole('button', { name: 'Pemanasan', exact: true }).click()
   await page.getByRole('button', { name: 'Pilih jenis soal', exact: true }).click()
   await page.getByRole('button', { name: 'Jelajah Kata · 3 papan' }).click()

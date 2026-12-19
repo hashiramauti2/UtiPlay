@@ -191,7 +191,7 @@ test('review publishes the saved revision and keeps every question in the packag
       current = { ...current, ...body, revision: 2 }
       writes.push('save')
     } else if (method === 'POST') {
-      expect(route.request().postDataJSON()).toMatchObject({ revision: 2 })
+      expect(route.request().postDataJSON()).toMatchObject({ revision: 2, action: 'publish' })
       current = { ...current, published_version: 2 }
       writes.push('publish')
     }
@@ -205,6 +205,6 @@ test('review publishes the saved revision and keeps every question in the packag
   await page.getByRole('button', { name: 'Simpan perubahan ke akun', exact: true }).click()
   await expect(page.getByRole('tab', { name: /^3 Tinjau/ })).toHaveAttribute('aria-selected', 'true')
   await page.getByRole('button', { name: 'Terbitkan tantangan', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'Versi terbit: 2', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Versi terbit 2', exact: true })).toBeVisible()
   expect(writes).toEqual(['save', 'publish'])
 })

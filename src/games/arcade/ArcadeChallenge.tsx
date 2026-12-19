@@ -101,8 +101,8 @@ function MatchingChallenge({ question, run, onAction, presentation }: Props & { 
   const rowHeight = longText && size.width < 700 ? 104 : 44
   const rows = question.pairs.length
   const shortBoard = size.height > 0 && size.height < 480
-  const matchGap = inline ? (shortBoard ? 8 : rows <= 4 ? 22 : rows <= 5 ? 18 : 12) : 0
-  const matchRowHeight = inline ? Math.round(Math.max(30, Math.min(shortBoard ? 140 : 88, (size.height - 28 - matchGap * (rows - 1)) / Math.max(1, rows)))) : 0
+  const matchGap = inline ? (shortBoard ? 4 : rows <= 4 ? 22 : rows <= 5 ? 18 : 12) : 0
+  const matchRowHeight = inline ? Math.round(Math.max(shortBoard ? 12 : 30, Math.min(shortBoard ? 140 : 88, (size.height - 28 - matchGap * (rows - 1)) / Math.max(1, rows)))) : 0
   const foundRef = useRef(run.found)
   foundRef.current = run.found
   const frameRef = useRef(0)

@@ -145,7 +145,7 @@
   .studio-shell.studio-is-compact .studio-back-games { flex-shrink: 0; width: 40px; min-width: 40px; height: 40px; padding: 8px; gap: 0; font-size: 0; }
   .studio-shell .studio-back-games .ui-icon:last-child { display: none; }
   .studio-drawer-inner .studio-side-nav button { min-height: 42px; }
-  .studio-is-compact :is(.studio-button, .ll-editor .ll-button) { min-height: 40px; }
+  .studio-is-compact :is(.studio-button, .ll-editor .ll-button) { min-height: 44px; }
   .studio-is-compact :is(.studio-form, .studio-field, .studio-create) :is(input:not([type=checkbox], [type=radio]), select) { min-height: 40px; }
   .studio-is-compact .studio-panel-heading .studio-button { width: auto; }
   .studio-is-compact .studio-panel-heading .am-actions { flex-direction: row; flex-wrap: wrap; }

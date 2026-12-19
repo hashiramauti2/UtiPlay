@@ -732,7 +732,7 @@
 .studio-game-copy { display: flex; flex-direction: column; flex: 1; padding: 16px; }
 .studio-game-copy h3 { font-size: 20px; font-weight: 900; letter-spacing: -.035em; line-height: 1.25; }
 .studio-game-copy p { flex: 1; max-width: 38ch; margin-top: 7px; color: #91acce; font-size: 12px; line-height: 1.65; }
-.studio-game-copy .studio-button { width: 100%; margin-top: 16px; justify-content: space-between; color: #42e5f6; border-color: #1b536b; border-radius: 13px; background: #0b2d43; font-size: 12px; font-weight: 900; }
+.studio-game-copy .studio-button { width: 100%; min-height: 44px; margin-top: 16px; justify-content: space-between; color: #42e5f6; border-color: #1b536b; border-radius: 13px; background: #0b2d43; font-size: 12px; font-weight: 900; }
 .studio-flow-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 16px; padding: 10px 0 0; color: #607f9f; font-size: 11px; }
 .studio-flow-note span { display: inline-flex; align-items: center; gap: 8px; }
 .studio-flow-note .ui-icon { width: 16px; height: 16px; }
@@ -851,7 +851,7 @@
   .studio-game-copy { padding: 12px; }
   .studio-game-copy h3 { font-size: 18px; line-height: 1.25; overflow-wrap: anywhere; }
   .studio-game-copy p { min-height: 0; font-size: 12px; line-height: 1.5; }
-  .studio-game-copy .studio-button { margin-top: 14px; padding: 9px 8px; gap: 5px; font-size: 12px; }
+  .studio-game-copy .studio-button { min-height: 44px; margin-top: 14px; padding: 9px 8px; gap: 5px; font-size: 12px; }
   .studio-game-copy .studio-button .ui-icon { flex-shrink: 0; width: 14px; height: 14px; }
   .studio-stat { padding: 12px; }
   .studio-stat-icon { width: 32px; height: 32px; border-radius: 10px; }

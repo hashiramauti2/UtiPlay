@@ -576,9 +576,11 @@ export class PlayApiClient {
   }
 
   async readArcade<T>(path: string, assessmentSessionKey?: string): Promise<T> {
+    // Arcade run reads implement their own backoff and recovery UI, so avoid stacked
+    // transport retries that would delay the "Sambungkan kembali" state.
     return this.request<T>('/api/v1/utiplay/arcade' + path, assessmentSessionKey
       ? { headers: { 'X-Assessment-Session': assessmentSessionKey }, cache: 'default' }
-      : {})
+      : {}, false, DEFAULT_TIMEOUT_MS, 0)
   }
 
   async gameVisibility(): Promise<GameCatalog> {

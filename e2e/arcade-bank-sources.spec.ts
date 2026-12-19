@@ -31,7 +31,7 @@ test('Studio previews, saves and publishes Arcade quotas from four banks', async
     if (method === 'OPTIONS') return route.fallback()
     if (method === 'PUT') saved = { ...pack, ...route.request().postDataJSON(), revision: 2, questions_count: 30 }
     if (method === 'POST') {
-      expect(route.request().postDataJSON()).toEqual({ revision: 2 })
+      expect(route.request().postDataJSON()).toEqual({ revision: 2, action: 'publish' })
       saved = { ...saved, status: 'published', published_version: 1 }
     }
     await route.fulfill({ json: { data: saved } })

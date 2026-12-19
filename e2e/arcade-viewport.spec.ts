@@ -554,7 +554,15 @@ test('short matching and scramble challenges use the phone arena', async ({ page
     await load(page, SAMPLE_MIXED_PACK.questions.find(question => question.type === type)!)
     const usage = await page.locator('.ap-input').evaluate(node => node.firstElementChild!.getBoundingClientRect().height / node.clientHeight)
     expect(usage).toBeGreaterThan(.95)
-    await expect.poll(() => page.locator('.ap-input [data-fit-text]').first().evaluate(node => parseFloat(getComputedStyle(node).fontSize))).toBeGreaterThan(16)
+    if (type === 'matching') {
+      await expect.poll(() => page.locator('.ap-input [data-fit-text]').first().evaluate(node => parseFloat(getComputedStyle(node).fontSize))).toBeGreaterThan(16)
+    } else {
+      // Short tokens use the compact flow bank (design 1.2b): readable tiles sized to text, not stretched to fill.
+      const tokens = page.locator('.am-arrange .am-token-bank .am-token')
+      await expect(tokens).toHaveCount(4)
+      const sizes = await tokens.evaluateAll(nodes => nodes.map(node => ({ h: node.getBoundingClientRect().height, fs: parseFloat(getComputedStyle(node).fontSize), visible: node.getBoundingClientRect().width > 0 })))
+      expect(sizes.every(item => item.visible && item.h >= 40 && item.fs >= 13)).toBe(true)
+    }
     await page.screenshot({ path: 'test-results/adaptive-short-' + type + '.png' })
   }
 })

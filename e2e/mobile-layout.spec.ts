@@ -33,12 +33,12 @@ for (const width of [320, 360, 390, 430]) {
     await mockUi(page)
     await page.goto('/')
     const columns = width < 360 ? 1 : 2
-    await expectCardLayout(page.locator('.arcade-game-grid'), columns, 4)
+    await expectCardLayout(page.locator('.arcade-game-grid'), columns, 6)
     await page.getByRole('link', { name: 'Jelajahi Classroom Action', exact: true }).click()
-    await expectCardLayout(page.locator('.ca-game-grid'), columns, 2)
+    await expectCardLayout(page.locator('.ca-game-grid'), columns, 3)
     await expect(page.getByRole('link', { name: 'Mainkan Pick A Side', exact: true })).toHaveAttribute('href', '?game=pick-a-side-camera-quiz&view=host')
     await page.goto('/?view=studio')
-    await expectCardLayout(page.locator('.studio-game-grid'), columns, 4)
+    await expectCardLayout(page.locator('.studio-game-grid'), columns, 6)
     await page.getByRole('button', { name: 'Kelola paket Pick A Side', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Pick A Side', exact: true })).toBeVisible()
     await expect(page.getByText('Paket Kelas', { exact: true })).toBeVisible()
@@ -69,6 +69,7 @@ for (const width of [320, 360, 430]) {
       challenges: Array.from({ length: 4 }, (_, index) => ({ id: `room-${index}`, title: index === 0 ? 'Tantangan Pengetahuan Alam dan Lingkungan Sekitar' : `Tantangan ${index}`, creator: 'Guru dengan nama yang panjang', subject: 'Pengetahuan Alam', count: 12, seconds: 300, types: ['multiple-choice', 'true-false'], version: 1, is_mine: false })), active: null,
     } } }))
     await page.goto('/?game=battle')
+    await page.getByRole('button', { name: 'Cari lawan publik', exact: true }).click()
     await expectCardLayout(page.locator('.battle-challenges'), width < 360 ? 1 : 2, 4)
     await expect(page.getByRole('button', { name: 'Terima tantangan', exact: true })).toHaveCount(4)
     await expect(page.getByRole('button', { name: 'Terima tantangan', exact: true }).first()).toBeEnabled()

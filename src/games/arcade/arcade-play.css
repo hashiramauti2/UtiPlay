@@ -278,7 +278,10 @@
  .arcade-play .ws-word-list [role='listitem'] > .ui-icon { display: none; }
 }
 @media (max-height: 480px) and (min-width: 500px) {
- .arcade-play .ap-header { flex-wrap: nowrap; }
+ .arcade-play .ap-header { flex-wrap: nowrap; gap: 3px; }
+ .arcade-play .ap-header .mc-round { padding-inline: 4px; font-size: 11px; }
+ .arcade-play .ap-header .mc-score { padding-inline: 4px; font-size: 11px; gap: 3px; }
+ .arcade-play .ap-header .mc-score .ui-icon { display: none; }
  .arcade-play .ap-heading { order: 0; flex-basis: 0; }
  .arcade-play .ap-heading h1 { display: none; }
  .arcade-play .ap-heading > span { font-size: 12px; line-height: 1.2; }
