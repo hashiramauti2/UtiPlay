@@ -22,10 +22,10 @@ export function ArcadeChoiceFields({ q, index, update }: Props) {
 
 export function ArcadePairFields({ q, index, update }: Props) {
   const pairs = q.pairs.split(/\r?\n/).map(line => { const [left, ...right] = line.split('|'); return { left, right: right.join('|') } })
-  const limit = q.type === 'matching' ? matchingTextLimit(pairs.length) : 80
+  const limit = matchingTextLimit(pairs.length)
   const change = (rows: typeof pairs) => update({ pairs: rows.map(pair => `${pair.left}|${pair.right}`).join('\n') })
   return <fieldset className="studio-row-builder"><legend>Pasangan soal {index + 1}</legend>
-    <p className="studio-help">Isi 2–8 pasangan. Setiap kolom harus berisi jawaban yang berbeda.</p>
+    <p className="studio-help">Isi 2–8 pasangan. Setiap kolom harus berisi jawaban yang berbeda. Gunakan kata atau frasa pendek: maksimal {limit} karakter per sisi agar papan tetap rapi.</p>
     {pairs.map((pair, i) => <div className="studio-builder-row" key={i}>
       {(['left', 'right'] as const).map(side => <div className="studio-field" key={side}><label htmlFor={`${side}-${q.id}-${i}`}>{side === 'left' ? 'Kiri' : 'Kanan'} pasangan {i + 1}</label><input id={`${side}-${q.id}-${i}`} required maxLength={limit} pattern="[^|]*" title="Isi satu sisi pasangan tanpa tanda pemisah." value={pair[side]} onChange={event => change(pairs.map((value, j) => j === i ? { ...value, [side]: event.target.value } : value))} /><small>{pair[side].length}/{limit} karakter</small>{pair[side].length > limit && <p role="alert">Ringkas sisi ini menjadi maksimal {limit} karakter.</p>}</div>)}
       <button type="button" className="studio-button" disabled={pairs.length <= 2} aria-label={`Hapus pasangan ${i + 1}`} onClick={() => change(pairs.filter((_, j) => j !== i))}>Hapus</button>

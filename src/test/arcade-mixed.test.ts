@@ -168,9 +168,9 @@ describe('Arcade mixed rules', () => {
 })
 
 
-it('limits matching authoring by pair count while retaining legacy runtime content', () => {
-  for (const [count, limit] of [[4, 80], [6, 60], [8, 40]]) {
-    const question = { id: 'limited-match', type: 'matching' as const, title: 'Pasangkan', seconds: 60, pairs: Array.from({ length: count }, (_, i) => ({ id: String(i), left: 'L' + i, right: 'R' + i })) }
+it('limits matching and memory authoring by pair count while retaining legacy runtime content', () => {
+  for (const type of ['matching', 'memory'] as const) for (const [count, limit] of [[4, 48], [6, 40], [8, 32]]) {
+    const question = { id: 'limited-' + type, type, title: 'Pasangkan', seconds: 60, pairs: Array.from({ length: count }, (_, i) => ({ id: String(i), left: 'L' + i, right: 'R' + i })) }
     const pack = { id: 'matching-limits', revision: 1, title: 'Batas pasangan', description: '', questions: [question] }
     question.pairs[0].right = 'x'.repeat(limit)
     expect(() => packOf(draftOf(pack))).not.toThrow()

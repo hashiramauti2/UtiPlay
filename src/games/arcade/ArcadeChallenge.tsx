@@ -96,6 +96,10 @@ function MatchingChallenge({ question, run, onAction, presentation }: Props & { 
   const longText = question.pairs.some(pair => pair.left.length > 40) || rightOptions.some(pair => pair.text.length > 40)
   // Let ordinary pairs share the available height; reserve taller rows for long text on narrow screens.
   const rowHeight = longText && size.width < 700 ? 104 : 44
+  const rows = question.pairs.length
+  const shortBoard = size.height > 0 && size.height < 480
+  const matchGap = inline ? (shortBoard ? 8 : rows <= 4 ? 22 : rows <= 5 ? 18 : 12) : 0
+  const matchRowHeight = inline ? Math.round(Math.max(30, Math.min(shortBoard ? 140 : 88, (size.height - 28 - matchGap * (rows - 1)) / Math.max(1, rows)))) : 0
   const foundRef = useRef(run.found)
   foundRef.current = run.found
   const frameRef = useRef(0)
@@ -130,7 +134,7 @@ function MatchingChallenge({ question, run, onAction, presentation }: Props & { 
     return () => { cancelAnimationFrame(frameRef.current); frameRef.current = 0; observer.disconnect(); mutations.disconnect(); window.removeEventListener('resize', scheduleLines) }
   }, [ref, scheduleLines, question.id])
   useLayoutEffect(() => { scheduleLines() }, [run.found, run.index, inline, rowHeight, scheduleLines])
-  return <div ref={ref} className="am-matching" style={{ '--pair-count': question.pairs.length } as CSSProperties}>
+  return <div ref={ref} className={`am-matching${inline ? ' is-inline' : ''}`} style={{ '--pair-count': question.pairs.length, ...(inline ? { '--match-row-height': `${matchRowHeight}px`, '--match-gap': `${matchGap}px` } : {}) } as CSSProperties}>
     <div ref={leftRef} role="group" aria-label="Sisi kiri">
       <div className="ap-selection-heading"><h3 className="ap-tile-text">{activeLeft && !inline ? question.pairs.find((pair) => pair.id === activeLeft)?.left : 'Pilih kata'}</h3>{activeLeft && !inline && <ReadMore title="Kata terpilih" label="Baca kata terpilih">{question.pairs.find((pair) => pair.id === activeLeft)?.left}</ReadMore>}</div>
       <PagedGrid label="sisi kiri" maxColumns={1} maxRows={5} rowHeight={rowHeight} items={question.pairs.map(pair => ({ key: pair.id, content: <TextButton minimum={inline ? 6 : 10} text={pair.left} data-match-id={pair.id} data-match-side="left" className={`am-token${activeLeft === pair.id ? ' is-selected' : ''}${run.found.includes(pair.id) ? ' is-matched' : ''}`} disabled={run.found.includes(pair.id)} aria-pressed={activeLeft === pair.id} onClick={() => setLeft(pair.id)}>{run.found.includes(pair.id) && <Icon name="check" />}</TextButton> }))} />
@@ -141,7 +145,7 @@ function MatchingChallenge({ question, run, onAction, presentation }: Props & { 
     </div>
     {lines.length > 0 && <svg className="am-match-lines" aria-hidden="true">{lines.map(line => {
       const middle = (line.x1 + line.x2) / 2
-      return <g key={line.id}><path className="am-match-line" d={`M ${line.x1} ${line.y1} C ${middle} ${line.y1}, ${middle} ${line.y2}, ${line.x2} ${line.y2}`} style={{ stroke: line.color }} /><circle className="am-match-dot" cx={line.x1} cy={line.y1} r="5" style={{ fill: line.color }} /><circle className="am-match-dot" cx={line.x2} cy={line.y2} r="5" style={{ fill: line.color }} /></g>
+      return <g key={line.id}><path className="am-match-line" d={`M ${line.x1} ${line.y1} C ${middle} ${line.y1}, ${middle} ${line.y2}, ${line.x2} ${line.y2}`} style={{ stroke: line.color }} /><circle className="am-match-dot" cx={line.x1} cy={line.y1} r="6" style={{ stroke: line.color }} /><circle className="am-match-dot" cx={line.x2} cy={line.y2} r="6" style={{ stroke: line.color }} /></g>
     })}</svg>}
   </div>
 }

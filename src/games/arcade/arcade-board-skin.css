@@ -315,10 +315,35 @@
 }
 
 /* ---------- Menjodohkan: garis penghubung pasangan ---------- */
-.arcade-play:not(.ap-result-mode).ap-type-matching .am-matching { position: relative; gap: 26px; }
-@media (max-width: 700px) {
-  .arcade-play.ap-phone:not(.ap-result-mode).ap-type-matching .am-matching { gap: 10px; }
+.arcade-play:not(.ap-result-mode).ap-type-matching .am-matching { position: relative; gap: clamp(26px, 5vw, 88px); }
+.arcade-play.ap-phone:not(.ap-result-mode).ap-type-matching .am-matching { gap: var(--match-gap, 12px); }
+.arcade-play.ap-phone:not(.ap-result-mode).ap-type-matching .am-matching.is-inline {
+  align-items: start;
+  align-content: center;
+  grid-template-rows: auto;
 }
+.arcade-play.ap-phone:not(.ap-result-mode).ap-type-matching .am-matching.is-inline > div {
+  height: auto;
+  grid-template-rows: auto;
+  align-content: start;
+  gap: var(--match-gap, 12px);
+}
+.arcade-play.ap-phone:not(.ap-result-mode).ap-type-matching .am-matching.is-inline .ap-inline-grid {
+  height: auto;
+  grid-template-rows: none;
+  grid-auto-rows: var(--match-row-height, 44px);
+  align-content: start;
+}
+.arcade-play.ap-phone:not(.ap-result-mode).ap-type-matching .am-matching.is-inline .ap-page-item,
+.arcade-play.ap-phone:not(.ap-result-mode).ap-type-matching .am-matching.is-inline .ap-tile { height: 100%; min-height: 0; }
+.arcade-play.ap-phone:not(.ap-result-mode).ap-type-matching .am-matching.is-inline .am-token { height: 100%; min-height: 0; }
+.arcade-play.ap-phone:not(.ap-result-mode).ap-type-matching .am-matching.is-inline .ap-page-grid {
+  height: auto;
+  grid-auto-rows: var(--match-row-height, 44px);
+  align-content: start;
+}
+.arcade-play.ap-phone:not(.ap-result-mode).ap-type-matching .ap-stage:has(.am-matching) > .ap-input { overflow-y: auto; }
+.arcade-play:not(.ap-result-mode).ap-type-matching .am-match-dot { stroke-width: 3; }
 .am-match-lines {
   position: absolute;
   inset: 0;
@@ -335,7 +360,7 @@
   filter: drop-shadow(0 0 5px #7dd3fc88);
   animation: board-line-in .3s ease-out both;
 }
-.am-match-dot { stroke: #081829; stroke-width: 2; }
+.am-match-dot { fill: #081829; stroke-width: 3; }
 @keyframes board-line-in {
   from { opacity: 0; }
   to { opacity: 1; }

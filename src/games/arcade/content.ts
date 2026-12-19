@@ -103,7 +103,8 @@ export function instructions(q: ArcadeQuestion, flow?: ArcadeFlow | null, accura
 
 function record(value: unknown): value is Record<string, unknown> { return typeof value === 'object' && value !== null && !Array.isArray(value) }
 export function matchingTextLimit(pairCount: number) {
-  return pairCount <= 4 ? 80 : pairCount <= 6 ? 60 : 40
+  // Batas authoring (Memory/Menjodohkan) dijaga pendek agar papan tetap rapi.
+  return pairCount <= 4 ? 48 : pairCount <= 6 ? 40 : 32
 }
 
 function text(value: unknown, max = 160): value is string { return typeof value === 'string' && !!value.trim() && value.length <= max }

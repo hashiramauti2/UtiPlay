@@ -83,7 +83,7 @@ export function packOf(draft: ArcadeDraft, allowEmpty = false, options?: { previ
     if (['multiple-choice', 'image-quiz', 'audio-quiz'].includes(question.type) && question.options.split(/\r?\n/).some(option => option.trim().length > optionLimit)) {
       throw new Error(`Soal ${index + 1}: setiap pilihan jawaban maksimal ${optionLimit} karakter.`)
     }
-    if (question.type !== 'matching') continue
+    if (question.type !== 'matching' && question.type !== 'memory') continue
     const pairs = question.pairs.split(/\r?\n/)
     const limit = matchingTextLimit(pairs.length)
     if (pairs.some(pair => pair.split('|').some(side => side.trim().length > limit))) {
