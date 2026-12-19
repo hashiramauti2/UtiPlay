@@ -4,6 +4,7 @@ Frontend: `C:\laragon\www\UtiPlay`. Backend terkait: `C:\laragon\www\UtiPlay-API
 
 ## Rencana produk lintas chat
 
+- **Mulai sesi baru dari sini:** [docs/HANDOFF-NEXT-SESSION.md](docs/HANDOFF-NEXT-SESSION.md) — status Gelombang 1, tugas berikutnya (1.8), titik kode penting, aturan, dan perintah verifikasi. Cukup baca file ini + AUDIT.md; tidak perlu membaca seluruh repo.
 - PRD Bank Soal, Live Tournament, Misi Arcade, serta akses tamu/terkunci/terjadwal: [PRD-UTIPLAY-TOURNAMENT-MISSIONS-ACCESS.md](PRD-UTIPLAY-TOURNAMENT-MISSIONS-ACCESS.md).
 - Fase aktif, pekerjaan tersisa, bukti, dan handoff: [docs/game-modes/TOURNAMENT-MISSIONS-CHECKPOINT.md](docs/game-modes/TOURNAMENT-MISSIONS-CHECKPOINT.md).
 - Skenario pengguna: lomba Sumpah Pemuda memakai bank 150 soal; 18 kelas masing-masing 3 perwakilan, total 54 siswa menjawab sendiri. Peringkat individual, kelas asal untuk roster/rekap.
