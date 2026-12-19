@@ -33,10 +33,10 @@
 - Fitur kelas lengkap: Bank Soal, Live Tournament, Asesmen (kuota, rata-rata 0–100, remedial, kebijakan pembahasan), Live Arena (4 mode), Battle, Mystery Board, SpeakQuest.
 
 **Celah utama:**
-1. **Penemuan & pemilihan membingungkan.** Beranda hanya 5 kartu untuk 10 nama game di `GAME_NAMES`; ada 6 format kuis (Live Quiz, Tournament, Battle, Royale, Boss Raid, Mystery Board) + Asesmen. Live Tournament tidak punya kartu di beranda.
+1. **Penemuan & pemilihan (sebagian selesai).** Beranda kini 6 kartu (Live Tournament masuk) untuk 10 nama game di `GAME_NAMES`; ada 6 format kuis (Live Quiz, Tournament, Battle, Royale, Boss Raid, Mystery Board) + Asesmen.
 2. **Tipe soal Asesmen sempit** — hanya `multiple-choice` dan `true-false` (`content.ts:47`, `ArcadeContent.php:17`).
 3. **Misi Arcade (learning path) belum ada** — sudah dirancang di `PRD-UTIPLAY-TOURNAMENT-MISSIONS-ACCESS.md §9`, belum ada kode.
-4. **Paritas tipe soal live rendah** — Live Quiz/Battle/Royale hanya 3 tipe (`LiveRoomService.php:32`); Race sudah 10 tipe.
+4. **Paritas tipe soal live rendah** — Live Quiz/Battle/Royale hanya 3 tipe (`LiveRoomService.php:32`); Race sudah 12 tipe (termasuk Urutkan & Hotspot).
 5. **Belum ada analisis mutu soal** (indeks kesukaran, daya beda, distribusi pengecoh).
 6. **Memory bisa di-brute-force** — salah pasangan hanya menunda 900 ms tanpa biaya skor/waktu.
 7. **Tipe puzzle kotak-kotak terasa datar** (Memory, Pengelompokan, Susun Kata, Menjodohkan, Melengkapi Kalimat) dibanding Mystery Board → guru cenderung hanya memakai Pilihan Ganda.
@@ -49,12 +49,12 @@
 
 | Game | Kekuatan | Celah utama |
 |---|---|---|
-| **Arcade (10 tipe)** | Engine skor lengkap, bonus waktu, streak/charge, leaderboard, TTS, laporan + Excel, Asesmen, remedial, PWA | Memory tanpa penalti; tampilan puzzle kotak-kotak datar; analisis butir belum ada; pemilihan mode membingungkan |
+| **Arcade (12 tipe)** | Engine skor lengkap, bonus waktu, streak/charge, leaderboard, TTS, laporan + Excel, Asesmen, remedial, PWA, Urutkan & Hotspot | Analisis butir belum ada; kulit Papan Warna baru 7 tipe; pemilihan mode sudah dipandu |
 | **Cari Kata mandiri** | Generator solid, 3 tema, keyboard/touch, audio WebAudio | Hasil tidak tersimpan ke akun; tumpang tindih dengan Arcade |
 | **Duel Rasi: Word Pull** | Phaser cosmic, host+controller, recovery online | Kanvas tetap 960×360 → letterbox di portrait; hanya Picture→Word |
 | **Pick A Side** | Lifecycle server-authoritative, privasi kamera | Kamera hanya panggung visual — **belum ada deteksi gerak/zona** (Fase 8 masih riset) |
 | **Mystery Board** | Aturan strategis terkaya (bom, lempar bom, Sudden Death + sisa waktu); visual paling disukai pemilik; roster Direktori Utiverse | Hanya proyektor satu layar; belum ada mode perangkat siswa |
-| **Live Arena** | Boss Raid kooperatif rapi; Race 10 tipe; PIN `L` | Live Quiz/Royale 3 tipe; kapasitas besar belum terbukti (cukup untuk 5–10 peserta saat ini) |
+| **Live Arena** | Boss Raid kooperatif rapi; Race 12 tipe; PIN `L` | Live Quiz/Royale 3 tipe; kapasitas besar belum terbukti (cukup untuk 5–10 peserta saat ini) |
 | **Live Tournament** | 100 peserta di source, bank 500, impor Excel, LCD/HP, koreksi & finalisasi, karakter, laporan | Tidak muncul di beranda; kapasitas/beban hosting belum terbukti |
 | **Battle** | Private PIN, publik, matchmaking FIFO, rematch, tanpa rating | Hanya 3 tipe; lobby publik sepi |
 | **SpeakQuest** | Level bertahap, listening + speaking, TTS, riwayat | Penilaian speaking = cocok kata dari transkripsi; bergantung Web Speech API; hanya Inggris; belum ada AI Lab |
@@ -76,10 +76,10 @@ Legenda: `[x]` selesai + bukti, `[~]` dikerjakan, `[ ]` belum, `[-]` ditunda ata
 | 1.4 | **Live Tournament di beranda** (kartu ke-6 di "Pilih petualanganmu") | ★★★★ | S | `[x]` |
 | 1.5 | ~~**Analisis butir soal** di laporan guru & Excel~~ → ditunda; diganti opsional **"5 soal tersulit"** di laporan paket | ★★ | S | `[-]` |
 | 1.6 | **Misi Arcade (Learning Path)** — peta tahap linear, ambang lulus, progres server, pembahasan per tahap | ★★★★★ | M | `[ ]` |
-| 1.7 | **Tipe soal baru**: Urutkan (ordering) dan Hotspot/Label Diagram | ★★★★★ | M | `[ ]` |
+| 1.7 | **Tipe soal baru**: Urutkan (ordering) dan Hotspot/Label Diagram | ★★★★★ | M | `[x]` |
 | 1.8 | **Paritas tipe soal live**: matching/grouping/fill/scramble di Live Quiz/Tournament | ★★★★ | M | `[ ]` |
 
-**Urutan eksekusi Gelombang 1:** 1.1 → 1.2 → 1.3 → 1.4 (paket rilis Arcade, selesai) → 1.6 → 1.7 → 1.8. (1.5 ditunda; opsional "5 soal tersulit" kapan saja.)
+**Urutan eksekusi Gelombang 1:** 1.1 → 1.2 → 1.3 → 1.4 → **1.7** (selesai) → 1.6 → 1.8. (1.5 ditunda; opsional "5 soal tersulit" kapan saja.)
 
 ### Gelombang 2 — Pendalaman Arcade & Asesmen
 - Isian Singkat & Numerik (auto-grading: toleransi, pecahan, satuan) untuk Asesmen Matematika/IPA.
@@ -124,6 +124,11 @@ Legenda: `[x]` selesai + bukti, `[~]` dikerjakan, `[ ]` belum, `[-]` ditunda ata
 - `landing.css`: sampul `.arcade-cover-live-tournament`.
 - Tes `e2e/game-modes.spec.ts` diperbarui (6 kartu + tautan Live Tournament).
 
+### 4.5 Tipe soal Urutkan & Hotspot/Label Diagram (1.7)
+- **Urutkan:** `{ type: 'ordering', prompt, items: string[] }` — urutan array adalah jawaban benar; 2–12 item, ≤80 karakter, unik. Bermain memakai `arrangement` + command `arrange`, posisi benar `pos-<posisi>`, koreksi sampai timeout, skor parsial per posisi.
+- **Hotspot / Label Diagram:** `{ type: 'hotspot', prompt, imageUrl, imageAlt, spots: {id,label,x,y}[] }` — 2–8 titik, label ≤40 karakter unik, x/y persen 1 desimal. Bermain memakai `fill` + command `label`; daring mengirim label lewat `presentation.hotspotLabels` agar jawaban tidak bocor. Reuse `ArcadeImageController`/editor gambar.
+- Berkas utama: `content.ts`/`engine.ts`, `ArcadeChallenge.tsx`, `ArcadeReview.tsx`, `ArcadeGame.tsx`, `ArcadeStructuredFields.tsx`, `ArcadeQuestionFields.tsx`, `arcade-draft.ts`, `arcade-board-skin.css`, `arcade-editor.css`; backend `ArcadeContent.php`, `ArcadeCommandInput.php`, `ArcadeEngine.php`, `ArcadeReportService.php`, `SaveArcadePackRequest.php`, `PresenceController.php`.
+
 ---
 
 ## 5. Backlog Terperinci (belum dikerjakan)
@@ -143,7 +148,7 @@ Legenda: `[x]` selesai + bukti, `[~]` dikerjakan, `[ ]` belum, `[-]` ditunda ata
 - **Hotspot / Label Diagram:** unggah gambar/diagram, tentukan titik atau seret label; skor parsial per titik. Reuse `ArcadeImageController` & editor.
 
 ### 5.4 Paritas tipe live (Gelombang 1.8)
-- `LiveRoomService::TYPES` dan matriks kompatibilitas Battle/Royale/Boss Raid diperluas bertahap setelah Race sudah 10 tipe.
+- `LiveRoomService::TYPES` dan matriks kompatibilitas Battle/Royale/Boss Raid diperluas bertahap setelah Race sudah 12 tipe.
 - Kapasitas 5–10 peserta saat ini tidak memerlukan perubahan infrastruktur.
 
 ### 5.5 Pick A Side motion detection (ditunda)
@@ -191,9 +196,22 @@ Legenda: `[x]` selesai + bukti, `[~]` dikerjakan, `[ ]` belum, `[-]` ditunda ata
 - **Verifikasi:** `npm test` 310 lulus; `typecheck`, `lint` bersih; Playwright `arcade-text-cards` + `arcade-mixed` + skrip screenshot = **41 lulus** (termasuk 568×320 practice & online); PHPUnit `ArcadeApiTest` filter `limits` 2 lulus / 24 assertion.
 - **Commit:** frontend `0c822a1`, backend `ccc6598` (push `main`).
 
+### 19 Desember 2026 — Gelombang 1.7: Urutkan & Hotspot/Label Diagram
+- **Model soal & validasi.** `OrderingQuestion` (`items: string[]`, urutan array = jawaban benar; 2–12 item, ≤80 karakter, unik case-insensitive) dan `HotspotQuestion` (`imageUrl`, `imageAlt`, `spots: {id,label,x,y}[]`; 2–8 titik, label ≤40 karakter unik, x/y persen 0–100 dibulatkan 1 desimal). Validasi di `content.ts` dan `ArcadeContent.php`; Asesmen tetap hanya `multiple-choice` & `true-false`. Prompt maksimal 500 karakter.
+- **Engine & skor.** Ordering memakai ulang state `arrangement` + command `arrange`; hotspot memakai state `fill` per titik + command baru `label` (`values: (number|null)[]` ke indeks bank label). Posisi benar ordering ditandai `found` ber-id `pos-<posisi>`; hotspot menandai id titik yang labelnya benar. Cek otomatis saat semua terisi, jawaban salah boleh diperbaiki sampai timeout, dan skor parsial `floor(100 × tuntas / total)` saat timeout. Umpan balik: ordering `'arrange'` (parsial) / `'miss'` (penuh tapi salah); hotspot `'label'` (belum lengkap) / `'miss'`.
+- **Anti-bocor online.** Saat daring, `question.items`/`question.spots.label` dikosongkan dan label asli dikirim lewat `presentation.hotspotLabels`; bank label diacak di `round.labels`, urutan tampil mengikuti `run.orders[index]`. Backend: `ArcadeEngine::round/apply/present`, `ArcadeCommandInput` (command `label` + validasi), `ArcadeReportService` (unit & teks jawaban `' → '` dan `label (x%, y%)`), `PresenceController` (daftar tipe progres), `SaveArcadePackRequest` (arsip `items`/`spots`), fixture race `order`/`spot` + `RaceRoomTest` 12 tipe.
+- **UI bermain.** `ArcadeChallenge.tsx`: `OrderingChallenge` (zona urutan bernomor, tombol geser kiri/kanan, hapus/klik balik ke bank, drag & drop) dan `HotspotChallenge` (kanvas gambar rasio asli via container query, pin persen, pilih label lalu ketuk titik atau seret, mode inline HP). `ArcadeReview` menampilkan jawaban urutan (` → `) dan diagram bernomor. Pesan status khusus koreksi ("Belum tepat. Posisi/Label yang benar tetap ditandai…"). Selaraskan dengan kulit Papan Warna; HP portrait memakai zona/bank yang mengisi arena, HP lanskap pendek memakai dua kolom agar bank muat tanpa gulir.
+- **Authoring Studio.** `ArcadeOrderingFields` (2–12 item, naik/turun/hapus, 80 karakter) dan `ArcadeHotspotFields` (kanvas pratinjau gambar, klik untuk tambah titik, seret penanda dengan x/y 1 desimal, input label per titik, batas 8). Editor memakai ulang panel gambar `ArcadeQuestionFields` (unggah `arcadeApi.uploadImage` + URL + `imageAlt`, `imageRequired` untuk hotspot), draft `items`/`spots` tersimpan di draf lokal & cloud. Label Arcade Studio menjadi "12 jenis · Campuran".
+- **Verifikasi (lokal, 19 Desember 2026).**
+  - Backend: `phpunit tests/Feature/Api/Arcade` — **210 tes / 3.318 assertion lulus** (termasuk `test_ordering_and_hotspot_validate_authoring_limits`, `…award_partial_units_and_score_partial_on_timeout`, `…archived_questions_keep_their_editor_fields`); `RaceRoomTest` — **10 tes / 405 assertion lulus** (12 tipe termasuk ordering & hotspot); `pint --dirty` bersih.
+  - Frontend: `npm test` — **49 file / 324 tes lulus** (termasuk `src/test/arcade-ordering-hotspot.test.ts` 10 tes); `npm run typecheck`, `npm run lint`, `npm run build` lulus.
+  - Playwright: `arcade-ordering-hotspot` **11 lulus** (gameplay desktop/HP/touch, koreksi salah, timeout skor parsial, online mock command `arrange` & `label`, review tanpa membocorkan label, editor desktop + HP, bukti screenshot); `arcade-mixed` + `arcade.spec` **20 lulus**; `arcade-visual-editor` **16 lulus**; `arcade-catalog` warmup 4 lulus; `arcade-font-floor` + `arcade-text-cards` **47 lulus**; `arcade-online` (mock) lulus; `mobile-layout` warmup 12 jenis lulus.
+  - Penyesuaian tes lama: `e2e/fixtures/arcade-editor.ts` (`fillArcadeQuestion` ordering/hotspot, arsip soal), `arcade-mixed` (12 soal, langkah urutkan & hotspot), `arcade.spec` (12 jenis), `arcade-visual-editor` (12 tipe, nomor soal), `race.spec` (12 tipe + main ordering/hotspot), `arcade-mobile-audit`, `arcade-online` (pembahasan 12), `mobile-layout` (12 pilihan), `studio-navigation` ("12 jenis · Campuran").
+  - Catatan: dua kegagalan yang terlihat saat verifikasi (`arcade-visual-editor` tinggi panel 1440×900 dan `mobile-layout` jumlah kartu beranda) sudah ada di HEAD sebelum perubahan ini (diverifikasi via `git stash`); yang pertama diperbaiki dengan mengubah `.arcade-editor-panel` menjadi flex kolom (nomor 50 soal + daftar tetap muat), yang kedua memang mengharapkan 4 kartu beranda. `arcade-online` "unavailable catalog" juga gagal di HEAD karena mock 404 baru.
+  - Bukti visual: `docs/arcade/assets/arcade-ordering-hotspot-20261219/` — `ordering-1366x768.png`, `ordering-390x844.png`, `ordering-568x320.png`, `ordering-feedback-*.png` (tanda benar/salah), `hotspot-1366x768.png`, `hotspot-390x844.png`, `hotspot-568x320.png`, `review-dialog-*.png` (diagram bernomor), `studio-ordering-1280x800.png`, `studio-hotspot-1280x800.png`, `studio-ordering-390x844.png`, `studio-hotspot-390x844.png`.
+
 ### Berikutnya (Gelombang 1 lanjutan)
-1. **1.5 Analisis butir soal** (backend laporan + UI guru + lembar Excel).
-2. **1.6 Misi Arcade** sesuai PRD §9.
-3. **1.7 Tipe soal Urutkan & Hotspot/Label Diagram.**
-4. **1.8 Paritas tipe soal live** (cukup untuk 5–10 peserta saat ini).
-5. Backlog kecil: perbaiki overflow header pada sesi login kedaluwarsa 568×320; evaluasi perluasan kulit Papan Warna ke Pilihan Ganda/Benar-Salah/Tebak Gambar/Audio/Cari Kata setelah guru mencoba 5 tipe pertama; verifikasi rilis Vercel/FTP (baru source yang di-push).
+1. **1.6 Misi Arcade** sesuai PRD §9.
+2. **1.8 Paritas tipe soal live** (cukup untuk 5–10 peserta saat ini).
+3. Opsional "5 soal tersulit" di laporan paket (pengganti 1.5 yang ditunda).
+4. Backlog kecil: perbaiki overflow header pada sesi login kedaluwarsa 568×320; evaluasi perluasan kulit Papan Warna ke Pilihan Ganda/Benar-Salah/Tebak Gambar/Audio/Cari Kata setelah guru mencoba 5 tipe pertama; verifikasi rilis Vercel/FTP (baru source yang di-push).

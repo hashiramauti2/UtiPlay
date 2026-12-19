@@ -9,7 +9,8 @@ import { ArcadeAudioQuiz } from './ArcadeAudioQuiz'
 import { PagedGrid, ReadMore, TextButton } from './ArenaContent'
 import { useElementSize } from '../shared/use-element-size'
 import type { ArcadePresentation } from '../../services/arcade-api'
-import { fillParts, groupItems, MEMORY_MISTAKE_MS, MEMORY_MISTAKE_POINTS, type ArcadeRun, type ChallengeCommand, type FillQuestion, type GroupQuestion, type PairQuestion, type ScrambleQuestion } from './engine'
+import { arcadeImageAttributes } from './image-source'
+import { fillParts, groupItems, MEMORY_MISTAKE_MS, MEMORY_MISTAKE_POINTS, type ArcadeRun, type ChallengeCommand, type FillQuestion, type GroupQuestion, type HotspotQuestion, type OrderingQuestion, type PairQuestion, type ScrambleQuestion } from './engine'
 
 type Props = { run: ArcadeRun; onAction: (command: ChallengeCommand) => void; presentation?: ArcadePresentation; now?: number }
 const dragType = 'application/x-utiplay-arcade'
@@ -33,6 +34,8 @@ export function ArcadeChallenge({ run, onAction, presentation, now = Date.now() 
     case 'scramble': return <ScrambleChallenge question={question} run={run} onAction={onAction} />
     case 'fill': return <FillChallenge question={question} run={run} onAction={onAction} presentation={presentation} />
     case 'grouping': return <GroupingChallenge question={question} run={run} onAction={onAction} presentation={presentation} />
+    case 'ordering': return <OrderingChallenge question={question} run={run} onAction={onAction} />
+    case 'hotspot': return <HotspotChallenge question={question} run={run} onAction={onAction} presentation={presentation} />
   }
 }
 
@@ -200,6 +203,91 @@ function FillChallenge({ question, run, onAction, presentation }: Props & { ques
     const value = run.fill[slot]
     return <span key={index} className="am-fill-slot"><button type="button" className={`am-token${active === slot ? ' is-selected' : ''}`} aria-label={`Isian ${slot + 1}${value === null ? ', kosong' : `: ${bank[value]}`}`} aria-pressed={active === slot} onClick={() => setActive(slot)} onDragOver={(event) => event.preventDefault()} onDrop={(event) => { const value = dropped(event, question.id); if (typeof value === 'number') put(slot, value) }}><span>{value === null ? `(${slot + 1}) …` : bank[value]}</span></button>{value !== null && <button type="button" className="ws-icon-button" aria-label={`Kosongkan isian ${slot + 1}`} onClick={() => { put(slot, null); setActive(slot) }}><Icon name="close" /></button>}</span>
   })}</div>{!inline && <div className="ap-slot-nav">{dense && <><button type="button" className="ws-icon-button" aria-label="Isian sebelumnya" disabled={active === 0} onClick={() => setActive(active - 1)}><Icon name="arrowLeft" /></button><span>Isian {active + 1}/{answers.length}</span><button type="button" className="ws-icon-button" aria-label="Isian berikutnya" disabled={active + 1 === answers.length} onClick={() => setActive(active + 1)}><Icon name="arrowRight" /></button></>}<ReadMore title="Kalimat lengkap" label="Baca kalimat">{visibleSentence}</ReadMore></div>}</div><h3>Bank kata</h3><div className={`am-token-bank${compact ? ' is-flow' : ''}`} role="group" aria-label="Bank kata isian">{compact ? <div className="am-bank-flow">{run.orders[run.index].map((index) => <button type="button" key={index} className="am-token am-token-compact" disabled={run.fill.includes(index)} draggable={!run.fill.includes(index)} onDragStart={(event) => drag(event, question.id, index)} onClick={() => put(active, index)}><span>{bank[index]}</span></button>)}</div> : <PagedGrid label="bank kata isian" minWidth={110} rowHeight={bank.some(text => text.length > 40) ? 104 : 60} items={run.orders[run.index].map((index) => ({ key: index, content: <TextButton text={bank[index]} className="am-token" disabled={run.fill.includes(index)} draggable={!run.fill.includes(index)} onDragStart={(event) => drag(event, question.id, index)} onClick={() => put(active, index)} /> }))} />}</div></div>
+}
+
+function OrderingChallenge({ question, run, onAction }: Props & { question: OrderingQuestion }) {
+  const arrange = (order: number[]) => onAction({ kind: 'arrange', order })
+  const insert = (index: number, before?: number) => {
+    const order = run.arrangement.filter((item) => item !== index)
+    const target = before === undefined ? order.length : Math.max(0, order.indexOf(before))
+    order.splice(target, 0, index)
+    arrange(order)
+  }
+  const move = (position: number, delta: number) => {
+    const target = position + delta
+    if (target < 0 || target >= run.arrangement.length) return
+    const order = [...run.arrangement]
+    ;[order[position], order[target]] = [order[target], order[position]]
+    arrange(order)
+  }
+  const bank = run.orders[run.index].filter((index) => !run.arrangement.includes(index))
+  const full = run.arrangement.length === question.items.length
+  return <div className="am-ordering">
+    <p className="am-ordering-prompt">{question.prompt}</p>
+    <div className="ap-arrange-title"><h3>Urutanmu</h3>{run.arrangement.length > 0 && <button type="button" className="am-order-clear" onClick={() => arrange([])}><Icon name="close" /><span>Kosongkan</span></button>}</div>
+    <ol className="am-order-zone" aria-label="Urutan jawaban" onDragOver={(event) => event.preventDefault()} onDrop={(event) => { const value = dropped(event, question.id); if (typeof value === 'number') insert(value) }}>
+      {!run.arrangement.length && <li className="am-order-empty">Ketuk atau seret item di bawah ke sini sesuai urutan yang benar.</li>}
+      {run.arrangement.map((index, position) => {
+        const text = question.items[index]
+        const correct = run.found.includes(`pos-${position}`)
+        return <li key={index} className="am-order-row">
+          <div className={`am-token am-order-token${correct ? ' is-matched' : ''}${full && !correct ? ' is-wrong' : ''}`} draggable onDragStart={(event) => drag(event, question.id, index)} onDragOver={(event) => event.preventDefault()} onDrop={(event) => { const value = dropped(event, question.id); if (typeof value === 'number' && value !== index) insert(value, index) }}>
+            <button type="button" className="am-order-remove" onClick={() => arrange(run.arrangement.filter((item) => item !== index))} aria-label={`Urutan ${position + 1}: ${text}${correct ? ', sudah benar' : ''}. Ketuk untuk mengembalikan ke bank`}><span className="am-order-num" aria-hidden="true">{position + 1}</span><span className="ap-tile-text">{text}</span>{correct && <Icon name="check" />}</button>
+            <span className="am-order-moves">
+              <button type="button" aria-label={`Geser ${text} ke kiri`} disabled={position === 0} onClick={() => move(position, -1)}><Icon name="chevronLeft" /></button>
+              <button type="button" aria-label={`Geser ${text} ke kanan`} disabled={position === run.arrangement.length - 1} onClick={() => move(position, 1)}><Icon name="chevronRight" /></button>
+            </span>
+          </div>
+        </li>
+      })}
+    </ol>
+    <h3>Bank item</h3>
+    <div className="am-token-bank is-flow" role="group" aria-label="Bank item urutan" onDragOver={(event) => event.preventDefault()} onDrop={(event) => { const value = dropped(event, question.id); if (typeof value === 'number') arrange(run.arrangement.filter((item) => item !== value)) }}>
+      {bank.length ? <div className="am-bank-flow">{bank.map((index) => <button type="button" key={index} className="am-token am-token-compact" draggable onDragStart={(event) => drag(event, question.id, index)} onClick={() => insert(index)} aria-label={`Tambahkan ${question.items[index]}`}><span>{question.items[index]}</span></button>)}</div> : <p className="am-order-done">Semua item sudah ada di urutanmu. Ketuk item di atas atau geser untuk mengganti posisinya.</p>}
+    </div>
+  </div>
+}
+
+function HotspotChallenge({ question, run, onAction, presentation }: Props & { question: HotspotQuestion }) {
+  const { inline } = useContext(GameReadingContext)
+  const [selected, setSelected] = useState<number | null>(null)
+  const [ratio, setRatio] = useState<number | null>(null)
+  const labels = presentation?.hotspotLabels ?? question.spots.map((spot) => spot.label)
+  const active = selected !== null && !run.fill.includes(selected) ? selected : null
+  const bank = run.orders[run.index].filter((index) => !run.fill.includes(index))
+  const put = (slot: number, index: number | null) => {
+    const values = run.fill.map((value, at) => at === slot ? index : value)
+    if (index !== null) {
+      for (let at = 0; at < values.length; at++) if (at !== slot && values[at] === index) values[at] = null
+    }
+    onAction({ kind: 'label', values })
+    setSelected(null)
+  }
+  const fit = ratio && Number.isFinite(ratio) && ratio > 0 ? ratio : 1.5
+  const canvasStyle = inline ? undefined : ({ width: `min(100cqw, calc(100cqh * ${fit}))`, aspectRatio: `${fit}` } as CSSProperties)
+  return <div className={`am-hotspot${inline ? ' is-inline' : ''}`}>
+    <p className="am-hotspot-prompt">{question.prompt}</p>
+    <div className="am-hotspot-frame">
+      <div className="am-hotspot-canvas" style={canvasStyle}>
+        <img {...arcadeImageAttributes(question.imageUrl)} alt={question.imageAlt} draggable={false} onLoad={(event) => { const img = event.currentTarget; if (img.naturalWidth > 0 && img.naturalHeight > 0) setRatio(img.naturalWidth / img.naturalHeight) }} />
+        {question.spots.map((spot, slot) => {
+          const value = run.fill[slot]
+          const filled = value !== null && value !== undefined
+          const correct = run.found.includes(spot.id)
+          const x = spot.x < 24 ? '-16%' : spot.x > 76 ? '-84%' : '-50%'
+          const y = spot.y < 14 ? '-16%' : spot.y > 86 ? '-84%' : '-50%'
+          return <button type="button" key={spot.id} className={`am-hotspot-spot${filled ? ' is-filled' : ''}${correct ? ' is-matched' : ''}${filled && !correct ? ' is-wrong' : ''}${active !== null && !correct ? ' is-ready' : ''}`} style={{ left: `${spot.x}%`, top: `${spot.y}%`, '--hotspot-shift': `translate(${x}, ${y})` } as CSSProperties} onDragOver={(event) => event.preventDefault()} onDrop={(event) => { const droppedValue = dropped(event, question.id); if (typeof droppedValue === 'number' && droppedValue >= 0 && droppedValue < labels.length && !run.fill.includes(droppedValue)) put(slot, droppedValue) }} onClick={() => { if (active !== null) put(slot, active); else if (filled) put(slot, null) }} aria-label={`Titik ${slot + 1}${filled ? `: ${labels[value]}${correct ? ', sudah benar' : ', belum tepat'}` : ', kosong'}${active !== null ? `. Pasang label ${labels[active]}` : ''}`}>
+            <span className="am-hotspot-pin" aria-hidden="true">{correct ? <Icon name="check" /> : filled ? <Icon name="close" /> : <span>{slot + 1}</span>}</span>
+            {filled && <span className="am-hotspot-tag">{labels[value]}</span>}
+          </button>
+        })}
+      </div>
+    </div>
+    <div className="am-hotspot-head"><h3>Label</h3><span>{active !== null ? `Ketuk titik untuk memasang “${labels[active]}”.` : 'Ketuk label, lalu ketuk titik pada gambar.'}</span></div>
+    <div className="am-token-bank is-flow" role="group" aria-label="Bank label diagram">
+      {bank.length ? <div className="am-bank-flow">{bank.map((index) => <button type="button" key={index} className={`am-token am-token-compact${active === index ? ' is-selected' : ''}`} draggable onDragStart={(event) => drag(event, question.id, index)} onClick={() => setSelected(active === index ? null : index)} aria-pressed={active === index}><span>{labels[index]}</span></button>)}</div> : <p className="am-hotspot-done">Semua label sudah dipasang. Ketuk titik untuk melepas label yang belum tepat.</p>}
+    </div>
+  </div>
 }
 
 function GroupingChallenge({ question, run, onAction, presentation }: Props & { question: GroupQuestion }) {

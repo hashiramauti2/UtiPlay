@@ -9,6 +9,7 @@ const practiceIcons: Record<QuestionType, IconName> = {
   'word-search': 'search', memory: 'grid', 'multiple-choice': 'check',
   'image-quiz': 'monitor', scramble: 'layers', matching: 'refresh',
   fill: 'plus', grouping: 'layers', 'true-false': 'shield', 'audio-quiz': 'volume',
+  ordering: 'arrowRight', hotspot: 'scan',
 }
 
 export function ArcadeWarmupDialog({ onClose, onPractice }: { onClose: () => void; onPractice: (sample: ArcadePracticeSample) => void }) {

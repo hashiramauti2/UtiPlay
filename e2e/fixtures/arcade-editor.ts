@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 import { QUESTION_LABELS, SAMPLE_ARCADE_PACK, type ArcadeQuestion } from '../../src/games/arcade/engine'
 
 export async function fillArcadeQuestion(page: Page, number: number, question: ArcadeQuestion) {
@@ -49,6 +49,29 @@ export async function fillArcadeQuestion(page: Page, number: number, question: A
         await page.getByLabel(`Nama kategori ${i + 1}`, { exact: true }).fill(group.title)
         await page.getByLabel(`Item kategori ${i + 1}`, { exact: true }).fill(group.items.join(', '))
       }
+      break
+    case 'ordering': {
+      await page.getByLabel(`Pertanyaan soal ${number}`, { exact: true }).fill(question.prompt)
+      const rows = page.locator('.arcade-ordering-builder .studio-builder-row')
+      while (await rows.count() < question.items.length) await page.getByRole('button', { name: 'Tambah item', exact: true }).click()
+      for (const [i, item] of question.items.entries()) await rows.nth(i).locator('input').fill(item)
+      break
+    }
+    case 'hotspot': {
+      await page.getByLabel(`Pertanyaan soal ${number}`, { exact: true }).fill(question.prompt)
+      await page.getByLabel(`URL gambar soal ${number}`, { exact: true }).fill(question.imageUrl!)
+      await page.getByLabel(`Deskripsi gambar soal ${number}`, { exact: true }).fill(question.imageAlt!)
+      const canvas = page.locator('.studio-hotspot-canvas')
+      await expect(canvas.locator('img')).toBeVisible()
+      await expect.poll(() => canvas.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0)
+      for (const spot of question.spots) {
+        const box = (await canvas.boundingBox())!
+        await canvas.click({ position: { x: box.width * spot.x / 100, y: box.height * spot.y / 100 } })
+      }
+      const rows = page.locator('.studio-hotspot-rows .studio-builder-row')
+      for (const [i, spot] of question.spots.entries()) await rows.nth(i).locator('input').fill(spot.label)
+      break
+    }
   }
 }
 
@@ -129,6 +152,5 @@ export async function closeArcadeProperties(page: Page) {
 
 export async function deleteArcadeQuestion(page: Page, number: number) {
   await openArcadeQuestion(page, number)
-  await page.getByRole('button', { name: `Hapus soal ${number}`, exact: true }).click()
-  await page.getByRole('dialog', { name: 'Hapus soal Arcade?' }).getByRole('button', { name: 'Hapus soal', exact: true }).click()
+  await page.getByRole('button', { name: `Arsipkan soal ${number}`, exact: true }).click()
 }

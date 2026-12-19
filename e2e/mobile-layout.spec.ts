@@ -54,7 +54,7 @@ for (const width of [320, 360, 390]) {
     await page.getByRole('button', { name: 'Pemanasan', exact: true }).click()
     await expectCardLayout(page.locator('.am-warmup-choices'), 2, 2)
     await page.getByRole('button', { name: 'Pilih jenis soal', exact: true }).click()
-    await expectCardLayout(page.locator('.am-warmup-types'), 2, 10)
+    await expectCardLayout(page.locator('.am-warmup-types'), 2, 12)
     await page.getByRole('button', { name: 'Latihan Tebak Audio', exact: true }).click()
     await expect(page.getByRole('button', { name: 'Mulai putaran', exact: true })).toBeVisible()
   })

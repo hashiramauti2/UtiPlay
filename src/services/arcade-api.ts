@@ -254,6 +254,7 @@ export type ArcadePresentation = {
   fillBank?: string[]
   groupItems?: { id: string; text: string; groupId: string }[]
   matchingRight?: { id: string; text: string; matched: boolean }[]
+  hotspotLabels?: string[]
 }
 export type ArcadeSnapshot = {
   id: string; pack_id: string; title: string; version: number; ruleset: string; sequence: number

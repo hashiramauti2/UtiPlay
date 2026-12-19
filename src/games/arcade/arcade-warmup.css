@@ -70,7 +70,10 @@
   .am-warmup-choice-action svg { width: 14px; height: 14px; }
   .am-warmup-panel .am-warmup-intro { margin-bottom: 16px; font-size: .85rem; }
   .am-warmup-types { gap: 8px; }
-  .am-warmup-types button { gap: 7px; padding: 9px; font-size: .75rem; }
+  .am-warmup-types button { gap: 7px; padding: 8px 9px; font-size: .75rem; min-height: 62px; }
+  .am-warmup-back { margin-bottom: 6px; }
+  .am-warmup-panel .am-warmup-intro { margin-bottom: 12px; }
+  .am-warmup-extra { margin-top: 10px; padding-top: 8px; }
   .am-warmup-type-icon { width: 30px; height: 32px; border-radius: 10px; }
 }
 @media (max-width: 359px) {

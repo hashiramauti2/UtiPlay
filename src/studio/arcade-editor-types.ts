@@ -12,4 +12,6 @@ export const ARCADE_EDITOR_TYPES: Record<QuestionType, { icon: IconName; hint: s
   scramble: { icon: 'layers', hint: 'Susun kata menjadi kalimat yang benar.', family: 'puzzle' },
   fill: { icon: 'plus', hint: 'Lengkapi bagian kalimat yang kosong.', family: 'puzzle' },
   grouping: { icon: 'studio', hint: 'Tempatkan item ke kategori yang tepat.', family: 'puzzle' },
+  ordering: { icon: 'arrowRight', hint: 'Susun item menjadi urutan yang benar.', family: 'puzzle' },
+  hotspot: { icon: 'scan', hint: 'Pasang label pada titik di gambar atau diagram.', family: 'puzzle' },
 }

@@ -45,12 +45,16 @@ function reducer(state: ViewState, action: Action): ViewState {
     case 'challenge': {
       next = applyChallenge(run, action.command, action.now)
       const question = run.pack.questions[run.index]
+      const lastEvent = next.events.at(-1)?.type
       if (next.powerUpsUsed > run.powerUpsUsed) {
         message = question.type === 'word-search' ? `Huruf awal ${next.wordHint?.word} ditandai. Temukan kata itu!` : question.type === 'memory' ? 'Intip aktif. Ingat letak kartu; waktu tetap berjalan.' : question.type === 'matching' ? 'Satu pasangan dibantu. Waktu tetap berjalan.' : '50:50 aktif. Pilih dari dua jawaban yang tersisa.'
+      } else if (lastEvent === 'miss' && next.phase === 'playing' && (question.type === 'ordering' || question.type === 'hotspot')) {
+        message = question.type === 'ordering' ? 'Belum tepat. Posisi yang benar tetap ditandai; perbaiki item yang belum hijau.' : 'Belum tepat. Label yang benar tetap ditandai; pindahkan label yang belum hijau.'
       } else if (next.found.length > run.found.length) {
         if (sharedArcadeTime(run)) message = 'Benar! Teruskan.'
+        else if (question.type === 'ordering' || question.type === 'hotspot') message = next.phase === 'round-result' ? (question.type === 'ordering' ? 'Urutan tepat! Semua posisi benar.' : 'Semua label tepat!') : 'Ada yang sudah tepat. Lanjutkan sisanya.'
         else message = question.type === 'word-search' ? `${next.found.at(-1)} ditemukan! +10 detik.` : question.type === 'memory' ? 'Pasangan ditemukan! +5 detik.' : question.type === 'matching' ? 'Pasangan benar! +3 detik.' : 'Benar! Lanjutkan tantangannya.'
-      } else if (next.events.at(-1)?.type === 'miss') message = question.type === 'memory' ? `Belum cocok! −${MEMORY_MISTAKE_POINTS} poin & −${MEMORY_MISTAKE_MS / 1000} detik. Ingat letak kartunya.` : 'Belum tepat. Periksa lagi dan coba susunan atau pasangan lain.'
+      } else if (lastEvent === 'miss') message = question.type === 'memory' ? `Belum cocok! −${MEMORY_MISTAKE_POINTS} poin & −${MEMORY_MISTAKE_MS / 1000} detik. Ingat letak kartunya.` : 'Belum tepat. Periksa lagi dan coba susunan atau pasangan lain.'
       else if (action.command.kind === 'hint') message = 'Clue dibuka. Hasil soal ini dikurangi 50 poin, minimal 0.'
       else if (action.command.kind === 'word') message = 'Pilih kata yang belum ditemukan, dalam satu garis lurus.'
       else message = instructions(question, run.pack.flow)

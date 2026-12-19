@@ -13,7 +13,7 @@ export const STUDIO_GAME_ACCESS = {
 
 export const STUDIO_GAMES = [
   { id: 'language-lab', name: 'SpeakQuest', tag: 'Speaking · Listening', description: 'Buat latihan dengar dan bicara dengan level bertahap, respons percakapan, serta pembahasan.', icon: 'mic', launch: '/?game=language-lab' },
-  { id: 'arcade', name: 'Arcade', tag: '10 jenis · Campuran', description: 'Campurkan Tebak Audio, Memory, kuis, Cari Kata, susun kalimat, dan sort tabel dalam satu putaran.', icon: 'game', launch: '/?game=arcade&view=play' },
+  { id: 'arcade', name: 'Arcade', tag: '12 jenis · Campuran', description: 'Campurkan Tebak Audio, Memory, kuis, Cari Kata, susun kalimat, urutkan, label diagram, dan sort tabel dalam satu putaran.', icon: 'game', launch: '/?game=arcade&view=play' },
   { id: 'mystery-board', name: 'Mystery Board', tag: 'Kuis · Proyektor', description: 'Siapkan preset papan, periksa kebutuhan Bank Soal, dan buka hasil sesi kelas.', icon: 'grid', launch: '/?game=mystery-board' },
   { id: 'word-pull', name: 'Word Pull', tag: 'Kosakata · Tim', description: 'Tebak gambar, adu cepat mengetik, dan tarik kemenangan bersama tim.', icon: 'users', launch: '/?view=host&online=1' },
   { id: 'pick-a-side', name: 'Pick A Side', tag: 'Kuis · Gerak', description: 'Dua pilihan, satu jawaban. Ubah kuis kelas menjadi petualangan penuh gerak.', icon: 'run', launch: '/?view=host&game=pick-a-side-camera-quiz' },

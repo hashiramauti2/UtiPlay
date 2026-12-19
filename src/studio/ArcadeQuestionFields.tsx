@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type DragEvent, type ReactNode } from 'rea
 import { DIFFICULTIES, type Difficulty } from '../games/word-search/engine'
 import { type ArcadeQuestionDraft } from './arcade-draft'
 import { Icon } from '../ui/Icon'
-import { ArcadeChoiceFields, ArcadeFillFields, ArcadeGroupFields, ArcadePairFields } from './ArcadeStructuredFields'
+import { ArcadeChoiceFields, ArcadeFillFields, ArcadeGroupFields, ArcadeHotspotFields, ArcadeOrderingFields, ArcadePairFields } from './ArcadeStructuredFields'
 import { readAudioFile, SAMPLE_AUDIO_URL } from '../games/arcade/audio-source'
 import { MAX_IMAGE_BYTES, resolveArcadeImageUrl } from '../games/arcade/image-source'
 import { ArcadeAudioPlayer } from '../games/arcade/ArcadeAudioPlayer'
@@ -32,6 +32,8 @@ export function ArcadeQuestionFields({ q, index, update, timed = true, onAudioBu
   const n = index + 1
   const promptLimit = q.type === 'image-quiz' || q.type === 'audio-quiz' ? 240 : 500
   const supportsClearImage = q.type === 'multiple-choice' || q.type === 'true-false'
+  const imageRequired = q.type === 'image-quiz' || q.type === 'hotspot'
+  const usesImage = imageRequired || supportsClearImage
   const field = (key: string, label: string, children: ReactNode, help?: string) => <div className="studio-field"><label htmlFor={`arcade-${key}-${q.id}`}>{label}</label>{children}{help && <p className="studio-pack-meta">{help}</p>}</div>
   const input = (key: 'imageUrl' | 'imageAlt', label: string, maxLength: number, required = true, help?: string, placeholder?: string) => field(key, label, <input id={`arcade-${key}-${q.id}`} required={required} maxLength={maxLength} placeholder={placeholder} value={q[key]} onChange={(event) => {
     if (key === 'imageUrl') setShowImageFields(true)
@@ -94,9 +96,9 @@ export function ArcadeQuestionFields({ q, index, update, timed = true, onAudioBu
     },
   }
   const previewSrc = resolveArcadeImageUrl(q.imageUrl.trim())
-  const imageDescription = (q.type === 'image-quiz' || hasImage) && input('imageAlt', `Deskripsi gambar soal ${n}`, imageDescriptionLimit, true, 'Teks pembaca layar · otomatis terisi saat unggah file.', 'Contoh: Grafik batang penjualan bulan Mei')
+  const imageDescription = (imageRequired || hasImage) && input('imageAlt', `Deskripsi gambar soal ${n}`, imageDescriptionLimit, true, 'Teks pembaca layar · otomatis terisi saat unggah file.', 'Contoh: Grafik batang penjualan bulan Mei')
   return <>
-    {['multiple-choice', 'image-quiz', 'audio-quiz', 'true-false'].includes(q.type) && <div className="studio-field arcade-prompt-field"><label htmlFor={'arcade-prompt-' + q.id}>{q.type === 'true-false' ? `Pernyataan soal ${n}` : `Pertanyaan soal ${n}`}</label><textarea id={'arcade-prompt-' + q.id} rows={2} maxLength={promptLimit} required placeholder="Tulis pertanyaanmu di sini…" value={q.prompt} onChange={event => update({ prompt: event.target.value })} /><span>{q.prompt.length}/{promptLimit}</span></div>}
+    {['multiple-choice', 'image-quiz', 'audio-quiz', 'true-false', 'ordering', 'hotspot'].includes(q.type) && <div className="studio-field arcade-prompt-field"><label htmlFor={'arcade-prompt-' + q.id}>{q.type === 'true-false' ? `Pernyataan soal ${n}` : `Pertanyaan soal ${n}`}</label><textarea id={'arcade-prompt-' + q.id} rows={2} maxLength={promptLimit} required placeholder="Tulis pertanyaanmu di sini…" value={q.prompt} onChange={event => update({ prompt: event.target.value })} /><span>{q.prompt.length}/{promptLimit}</span></div>}
     {q.type === 'word-search' && <>
       {field('difficulty', `Tingkat soal ${n}`, <select id={`arcade-difficulty-${q.id}`} value={q.difficulty} onChange={(event) => update({ difficulty: event.target.value as Difficulty })}>{(Object.keys(DIFFICULTIES) as Difficulty[]).map((level) => <option key={level} value={level}>{DIFFICULTIES[level].label} · {DIFFICULTIES[level].size} × {DIFFICULTIES[level].size}</option>)}</select>)}
       {area('words', `Daftar kata soal ${n}`, `3–${DIFFICULTIES[q.difficulty].size} kata, masing-masing 2–${DIFFICULTIES[q.difficulty].size} huruf A–Z. Pisahkan dengan baris baru atau koma. ${timed ? 'Setiap kata memberi +10 detik.' : 'Bonus waktu mengikuti pengaturan alur permainan.'}`)}
@@ -111,7 +113,7 @@ export function ArcadeQuestionFields({ q, index, update, timed = true, onAudioBu
       {q.audioUrl && <div className="aq-editor-preview"><ArcadeAudioPlayer source={q.audioUrl} label={`Pratinjau audio soal ${n}`} /></div>}
       {audioError && <p className="studio-error" role="alert">{audioError}</p>}
     </>}
-    {(q.type === 'image-quiz' || supportsClearImage) && <div className="arcade-image-editor">
+    {usesImage && <div className="arcade-image-editor">
       {supportsClearImage && !hasImage && !imageFieldsOpen && <div className={`arcade-image-trigger-bar${isDragging ? ' is-dragging' : ''}`} {...dragProps}>
         <div className="arcade-image-trigger-copy">
           <span className="arcade-image-badge" aria-hidden="true"><Icon name="image" /></span>
@@ -130,12 +132,12 @@ export function ArcadeQuestionFields({ q, index, update, timed = true, onAudioBu
             <div className="arcade-image-header-title">
               <span className="arcade-image-badge" aria-hidden="true"><Icon name="image" /></span>
               <div>
-                <h4>{q.type === 'image-quiz' ? 'Gambar tebak gambar' : 'Ilustrasi soal'}</h4>
-                <p>{q.type === 'image-quiz' ? 'Gambar akan diburamkan saat siswa bermain.' : 'Opsional · tampil jelas bersama soal saat dimainkan.'}</p>
+                <h4>{q.type === 'image-quiz' ? 'Gambar tebak gambar' : q.type === 'hotspot' ? 'Gambar diagram' : 'Ilustrasi soal'}</h4>
+                <p>{q.type === 'image-quiz' ? 'Gambar akan diburamkan saat siswa bermain.' : q.type === 'hotspot' ? 'Wajib · ketuk gambar di editor titik untuk menandai posisi label.' : 'Opsional · tampil jelas bersama soal saat dimainkan.'}</p>
               </div>
             </div>
             <div className="arcade-image-header-actions">
-              <span className={`arcade-image-pill${q.type === 'image-quiz' ? ' is-required' : ''}`}>{q.type === 'image-quiz' ? 'Wajib' : 'Opsional'}</span>
+              <span className={`arcade-image-pill${imageRequired ? ' is-required' : ''}`}>{imageRequired ? 'Wajib' : 'Opsional'}</span>
               {supportsClearImage && !hasImage && <button type="button" className="studio-button arcade-image-toggle" aria-expanded={true} aria-controls={imagePanelId} onClick={() => { setShowImageFields(false); setImageError('') }}>
                 <Icon name="close" />Tutup opsi gambar
               </button>}
@@ -155,14 +157,14 @@ export function ArcadeQuestionFields({ q, index, update, timed = true, onAudioBu
                 </div>
               </div>
               <div className="studio-field arcade-image-url-field">
-                <label htmlFor={`arcade-imageUrl-${q.id}`}>URL gambar soal {n}{supportsClearImage ? ' (opsional)' : ''}</label>
+                <label htmlFor={`arcade-imageUrl-${q.id}`}>URL gambar soal {n}{!imageRequired ? ' (opsional)' : ''}</label>
                 <div className="arcade-image-url-card">
-                  <input id={`arcade-imageUrl-${q.id}`} required={q.type === 'image-quiz'} maxLength={2000} placeholder="https://contoh.com/ilustrasi.webp" value={q.imageUrl} onChange={(event) => { setShowImageFields(true); update({ imageUrl: event.target.value }) }} />
+                  <input id={`arcade-imageUrl-${q.id}`} required={imageRequired} maxLength={2000} placeholder="https://contoh.com/ilustrasi.webp" value={q.imageUrl} onChange={(event) => { setShowImageFields(true); update({ imageUrl: event.target.value }) }} />
                   <p className="studio-pack-meta">Atau tempel tautan gambar HTTPS langsung.</p>
                 </div>
               </div>
             </div>
-            {q.type === 'image-quiz' && imageDescription}
+            {imageRequired && imageDescription}
           </> : <div className="arcade-image-stage-grid">
             <div className={`arcade-image-stage${isDragging ? ' is-dragging' : ''}`} {...dragProps}>
               <div className="arcade-image-frame">
@@ -179,10 +181,11 @@ export function ArcadeQuestionFields({ q, index, update, timed = true, onAudioBu
               </div>
             </div>
             <div className="arcade-image-details">
-              {!isUploadedImage && input('imageUrl', `URL gambar soal ${n}${supportsClearImage ? ' (opsional)' : ''}`, 2000, q.type === 'image-quiz', undefined, 'https://contoh.com/ilustrasi.webp')}
+              {!isUploadedImage && input('imageUrl', `URL gambar soal ${n}${!imageRequired ? ' (opsional)' : ''}`, 2000, imageRequired, undefined, 'https://contoh.com/ilustrasi.webp')}
               {imageDescription}
               <div className="arcade-image-actions">
                 {q.type === 'image-quiz' && <p className="arcade-image-blur-note">Gambar akan diburamkan saat dimainkan.</p>}
+                {q.type === 'hotspot' && <p className="arcade-image-blur-note">Tentukan titik label pada gambar di bawah.</p>}
                 {(supportsClearImage || isUploadedImage) && <button type="button" className={`studio-button${supportsClearImage ? ' arcade-image-remove' : ''}`} onClick={() => {
                   setShowImageFields(false)
                   setImageError('')
@@ -203,5 +206,7 @@ export function ArcadeQuestionFields({ q, index, update, timed = true, onAudioBu
     {q.type === 'scramble' && area('sentence', `Kalimat benar soal ${n}`, 'Tulis kalimat dalam urutan yang benar, 2–24 potongan kata. Kata-katanya akan diacak saat dimainkan.')}
     {q.type === 'fill' && <><ArcadeFillFields q={q} index={index} update={update} />{area('distractors', `Kata pengecoh soal ${n}`, 'Opsional, maksimal 12 kata. Pisahkan dengan koma atau baris baru.', false)}</>}
     {q.type === 'grouping' && <ArcadeGroupFields q={q} index={index} update={update} />}
+    {q.type === 'ordering' && <ArcadeOrderingFields q={q} index={index} update={update} />}
+    {q.type === 'hotspot' && <ArcadeHotspotFields q={q} index={index} update={update} />}
   </>
 }

@@ -20,7 +20,8 @@
 .arcade-editor .arcade-editor-tabs small { font-size: 10px; margin-top: 2px; }
 .arcade-editor .arcade-step-number { flex: 0 0 26px; height: 26px; border-radius: 8px; font-size: 11px; }
 .arcade-editor .arcade-editor-panel { flex: 1; min-height: 0; overflow: auto; padding: 8px 22px 22px; }
-.arcade-editor[data-step=questions] .arcade-editor-panel { padding: 0; overflow: hidden; }
+.arcade-editor[data-step=questions] .arcade-editor-panel { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+.arcade-editor[data-step=questions] .arcade-question-workspace { flex: 1 1 auto; min-height: 0; height: auto; }
 .arcade-editor .am-editor-fields > :is(.studio-error, .studio-notice) { flex-shrink: 0; margin: 0 20px 10px; max-height: 80px; overflow: auto; font-size: 12px; }
 .arcade-editor .arcade-step-navigation { flex-shrink: 0; gap: 8px; margin: 0; padding: 9px 20px; border-top: 1px solid #203b53; background: #081a2d; }
 .arcade-step-navigation > span { font-size: 10px; }
@@ -48,6 +49,15 @@
 .arcade-question-legend { flex-wrap: wrap; gap: 5px 9px; padding-inline: 2px; color: #b6cddf; font-size: 10px; }
 .arcade-question-legend i { flex: 0 0 9px; height: 9px; border-radius: 3px; }
 .arcade-question-sidebar .arcade-add-question { justify-content: center; min-height: 40px; padding: 8px; border-radius: 8px; font-size: 12px; }
+/* Layar pendek: rapatkan sidebar agar semua nomor soal (hingga 50) tetap terlihat tanpa gulir. */
+@media (min-width: 701px) and (max-height: 700px) {
+  .arcade-question-sidebar { gap: 6px; padding: 8px; }
+  .arcade-question-list-heading h3 { font-size: 13px; }
+  .arcade-question-legend { gap: 3px 7px; font-size: 9px; }
+  .arcade-question-numbers ol { gap: 3px; }
+  .arcade-question-numbers button { height: clamp(18px, 3.3dvh, 26px); font-size: 10px; }
+  .arcade-question-sidebar .arcade-add-question { min-height: 34px; padding: 6px; }
+}
 .arcade-question-main { display: flex; flex-direction: column; min-height: 0; background: radial-gradient(ellipse at 50% 0, #16395b66, transparent 70%), #06162a; }
 .arcade-question-toolbar { display: flex; flex-shrink: 0; align-items: center; justify-content: space-between; gap: 10px; margin: 0; padding: 10px 22px; border-bottom: 1px solid #203b53; }
 .arcade-question-heading { display: flex; align-items: center; gap: 10px; min-width: 0; }

@@ -305,7 +305,7 @@ test.describe('Arcade with real local API and isolated test accounts', () => {
     await act(player.getByRole('button', { name: 'Simpan dan lihat hasil', exact: true }))
     await expect(player.getByRole('heading', { name: 'Rekormu sudah tercatat!' })).toBeVisible()
     await player.getByRole('button', { name: 'Lihat pembahasan', exact: true }).click()
-    await expect(player.getByRole('list', { name: 'Pembahasan setiap soal' }).locator('li')).toHaveCount(10)
+    await expect(player.getByRole('list', { name: 'Pembahasan setiap soal' }).locator('li')).toHaveCount(12)
     await player.getByRole('button', { name: 'Tutup detail', exact: true }).click()
     await player.getByRole('button', { name: 'Leaderboard', exact: true }).click()
     await expect(player.getByRole('list', { name: 'Peringkat pemain' }).locator('li')).toHaveCount(1)

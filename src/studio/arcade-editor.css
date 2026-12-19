@@ -200,3 +200,19 @@
 .arcade-assessment-draw-heading { margin: 12px 0 6px; color: #9dc0d8; font-size: 12px; }
 .arcade-assessment-draw li span { flex: 1 1 auto; min-width: 0; }
 .arcade-assessment-draw li small { flex: none; color: #8fb0ca; font-size: 9px; text-transform: uppercase; letter-spacing: .04em; }
+
+/* Urutkan & Hotspot / Label Diagram */
+.arcade-ordering-builder .studio-builder-row, .studio-hotspot-builder .studio-builder-row { align-items: center; }
+.arcade-order-actions { display: flex; flex-wrap: wrap; gap: 6px; flex: 0 0 auto; }
+.arcade-order-actions .studio-button { min-height: 30px; padding: 5px 9px; font-size: 11px; }
+.studio-hotspot-canvas { position: relative; display: inline-block; max-width: 100%; justify-self: start; line-height: 0; border-radius: 12px; cursor: crosshair; touch-action: manipulation; background: #07192b; box-shadow: 0 0 0 2px #2b4d66; }
+.studio-hotspot-canvas > img { display: block; max-width: 100%; max-height: 360px; width: auto; height: auto; border-radius: 10px; user-select: none; -webkit-user-drag: none; pointer-events: none; }
+.studio-hotspot-spot { position: absolute; transform: translate(-50%, -50%); display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border-radius: 50%; border: 3px solid #ffffff; background: linear-gradient(180deg, #38bdf8, #0284c7); color: #ffffff; font: inherit; font-weight: 900; font-size: 13px; line-height: 1; box-shadow: 0 3px 0 #075985, 0 4px 10px #00000080; cursor: grab; touch-action: none; z-index: 1; }
+.studio-hotspot-spot:hover { filter: brightness(1.08); }
+.studio-hotspot-spot.is-dragging { cursor: grabbing; transform: translate(-50%, -50%) scale(1.12); box-shadow: 0 0 0 4px #fbbf2499, 0 6px 14px #00000099; }
+.arcade-hotspot-label-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.arcade-hotspot-label-row input { flex: 1 1 auto; min-width: 0; }
+.arcade-hotspot-badge { flex: 0 0 26px; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; border: 2px solid #ffffff; background: linear-gradient(180deg, #38bdf8, #0284c7); color: #ffffff; font-size: 12px; font-weight: 900; line-height: 1; box-shadow: 0 2px 0 #075985; }
+.arcade-hotspot-coords { flex: 0 0 auto; color: #8fb0ca; font-size: 10px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.studio-hotspot-empty { display: flex; align-items: center; gap: 8px; margin: 0; padding: 12px; border: 1px dashed #2f5c86; border-radius: 12px; background: #081829; color: #9dc0d8; font-size: 12px; line-height: 1.5; }
+.studio-hotspot-empty svg { flex: none; width: 18px; height: 18px; color: #7dd3fc; }

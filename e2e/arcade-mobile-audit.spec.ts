@@ -20,11 +20,13 @@ function maximum(question: ArcadeQuestion): ArcadeQuestion {
     case 'scramble': return { ...base, tokens: Array.from({ length: 24 }, (_, i) => long(`Kata ${i + 1}`, 80)) }
     case 'fill': return { ...base, sentence: Array.from({ length: 8 }, (_, i) => `Konteks sebelum isian ${i + 1} *jawaban${i}*`).join(' '), distractors: Array.from({ length: 12 }, (_, i) => long(`Pengecoh ${i + 1}`, 80)) }
     case 'grouping': return { ...base, groups: Array.from({ length: 4 }, (_, i) => ({ id: `g${i}`, title: long(`Kategori ${i + 1}`, 80), items: Array.from({ length: 6 }, (_, j) => long(`Item ${i + 1}-${j + 1}`, 80)) })) }
+    case 'ordering': return { ...base, prompt: long('Pertanyaan', 500), items: Array.from({ length: 12 }, (_, i) => long(`Item ${i + 1}`, 80)) }
+    case 'hotspot': return { ...base, prompt: long('Pertanyaan', 500), imageUrl: '/assets/brand/utiplay-icon.png', imageAlt: long('Diagram', 160), spots: Array.from({ length: 8 }, (_, i) => ({ id: `s${i}`, label: long(`Label ${i + 1}`, 40), x: 10 + (i % 4) * 25, y: 20 + Math.floor(i / 4) * 50 })) }
   }
 }
 
 for (const [width, height] of [[320, 568], [360, 640], [390, 844], [412, 915], [568, 320], [844, 390]]) {
-  test(`mobile audit all ten games ${width}x${height}`, async ({ page }) => {
+  test(`mobile audit all twelve games ${width}x${height}`, async ({ page }) => {
     test.setTimeout(180_000)
     await page.setViewportSize({ width, height })
     await mockUi(page)
@@ -44,7 +46,7 @@ for (const [width, height] of [[320, 568], [360, 640], [390, 844], [412, 915], [
       await expectArcadeFittedText(page)
       const record = await page.locator('.arcade-play').evaluate(arena => {
         const visible = (el: Element) => { const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none' }
-        const boxes = Array.from(arena.querySelectorAll<HTMLElement>('.ap-header,.ap-hud,.ap-stage,.ap-input,.ap-footer,.ap-paged,.ap-page-grid,.ap-pagination,.ws-board,.ap-memory,.am-memory-grid,.am-choice-challenge,.ap-picture,.ap-prompt,.ap-choice-options,.am-arrange,.am-matching,.am-fill,.am-sort,.am-token-bank,.am-fill-sentence,.am-sort-table,.ap-controls,.aq-player,.aq-question,.aq-error,.tf-challenge,.tf-prompt,.tf-options,.mc-options,.mc-question-panel,.mc-question-copy,.ap-slot-nav')).filter(visible).map(el => {
+        const boxes = Array.from(arena.querySelectorAll<HTMLElement>('.ap-header,.ap-hud,.ap-stage,.ap-input,.ap-footer,.ap-paged,.ap-page-grid,.ap-pagination,.ws-board,.ap-memory,.am-memory-grid,.am-choice-challenge,.ap-picture,.ap-prompt,.ap-choice-options,.am-arrange,.am-matching,.am-fill,.am-sort,.am-token-bank,.am-fill-sentence,.am-sort-table,.ap-controls,.aq-player,.aq-question,.aq-error,.tf-challenge,.tf-prompt,.tf-options,.mc-options,.mc-question-panel,.mc-question-copy,.ap-slot-nav,.am-ordering,.am-ordering-prompt,.am-order-zone,.am-hotspot,.am-hotspot-prompt,.am-hotspot-frame,.am-hotspot-canvas,.am-hotspot-head')).filter(visible).map(el => {
           const r = el.getBoundingClientRect()
           return { name: el.className, box: [r.x, r.y, r.width, r.height].map(n => Math.round(n)), outside: r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1, overflow: el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1 }
         })

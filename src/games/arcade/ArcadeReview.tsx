@@ -13,10 +13,17 @@ export function AnswerReview({ question: q }: { question: ArcadeQuestion }) {
     case 'word-search': answer = q.words.join(', '); break
     case 'memory': case 'matching': answer = q.pairs.map(p => `${p.left} → ${p.right}`).join(' · '); break
     case 'grouping': answer = q.groups.map(g => `${g.title}: ${g.items.join(', ')}`).join(' · '); break
+    case 'ordering': answer = q.items.join(' → '); break
+    case 'hotspot': answer = q.spots.map(spot => `${spot.label} (${spot.x}%, ${spot.y}%)`).join(' · '); break
   }
   const imageSource = 'imageUrl' in q ? q.imageUrl : ''
   const imageAlt = 'imageAlt' in q && q.imageAlt ? q.imageAlt : 'Ilustrasi soal'
-  return <div className="am-answer-review">{imageSource && <img {...arcadeImageAttributes(imageSource)} alt={imageAlt} />}<p>Jawaban benar: <strong>{answer}</strong></p>{q.explanation && <p>{q.explanation}</p>}{q.type === 'audio-quiz' && <ArcadeAudioPlayer source={q.audioUrl ?? ''} label="Audio pembahasan" />}</div>
+  const hotspot = q.type === 'hotspot'
+  return <div className={`am-answer-review${hotspot ? ' am-answer-hotspot' : ''}`}>
+    {imageSource && (hotspot
+      ? <figure className="am-review-diagram"><span className="am-hotspot-canvas"><img {...arcadeImageAttributes(imageSource)} alt={imageAlt} />{q.spots.map((spot, index) => <span key={spot.id} className="am-review-spot" style={{ left: `${spot.x}%`, top: `${spot.y}%` }}><span className="am-hotspot-pin" aria-hidden="true">{index + 1}</span></span>)}</span></figure>
+      : <img {...arcadeImageAttributes(imageSource)} alt={imageAlt} />)}
+    <p>Jawaban benar: <strong>{answer}</strong></p>{q.explanation && <p>{q.explanation}</p>}{q.type === 'audio-quiz' && <ArcadeAudioPlayer source={q.audioUrl ?? ''} label="Audio pembahasan" />}</div>
 }
 
 export function ArcadeReview({ questions, results }: { questions: ArcadeQuestion[]; results: RoundResult[] }) {

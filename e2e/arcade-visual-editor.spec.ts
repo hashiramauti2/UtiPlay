@@ -5,14 +5,14 @@ import { closeArcadeProperties, fillArcadeQuestion, openArcadeProperties, openAr
 
 const API = process.env.E2E_PLAY_API_BASE_URL || 'http://127.0.0.1:8010'
 
-test('the palette adds all ten game types and restores keyboard focus on cancel', async ({ page }) => {
+test('the palette adds all twelve game types and restores keyboard focus on cancel', async ({ page }) => {
   await mockUi(page)
   await page.goto('/?view=studio&game=arcade&pack=new-mixed')
   await openArcadeQuestion(page, 1)
   const add = page.getByRole('button', { name: 'Tambah soal', exact: true })
   await add.click()
   const palette = page.getByRole('dialog', { name: 'Tambah soal', exact: true })
-  await expect(palette.getByRole('button', { name: /^Tambah soal / })).toHaveCount(10)
+  await expect(palette.getByRole('button', { name: /^Tambah soal / })).toHaveCount(12)
   await page.screenshot({ path: 'test-results/arcade-visual-editor-palette-desktop.png' })
   await palette.press('Escape')
   await expect(palette).toHaveCount(0)
@@ -29,8 +29,9 @@ test('the palette adds all ten game types and restores keyboard focus on cancel'
   }
   await page.getByRole('button', { name: 'Simpan draf latihan', exact: true }).click()
   await page.reload()
-  await openArcadeQuestion(page, 20)
-  await expect(page.getByLabel('Jenis permainan soal 20', { exact: true })).toHaveValue('audio-quiz')
+  const audioNumber = SAMPLE_MIXED_PACK.questions.length + Object.keys(QUESTION_LABELS).indexOf('audio-quiz') + 1
+  await openArcadeQuestion(page, audioNumber)
+  await expect(page.getByLabel(`Jenis permainan soal ${audioNumber}`, { exact: true })).toHaveValue('audio-quiz')
 })
 
 test('answer cards keep the key attached to the intended choice through removal and save', async ({ page }) => {
@@ -92,7 +93,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1366, height: 768
     expect(await dialog.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true)
     await dialog.getByRole('button', { name: 'Tambah soal Pengelompokan / Sort Tabel', exact: true }).click()
     await expect(page.getByLabel('Nama kategori 1', { exact: true })).toBeVisible()
-    await fillArcadeQuestion(page, 11, SAMPLE_MIXED_PACK.questions.find(question => question.type === 'grouping')!)
+    await fillArcadeQuestion(page, SAMPLE_MIXED_PACK.questions.length + 1, SAMPLE_MIXED_PACK.questions.find(question => question.type === 'grouping')!)
     await page.getByRole('button', { name: 'Simpan draf latihan', exact: true }).click()
     await page.reload()
     await openArcadeQuestion(page, 3)
@@ -237,7 +238,7 @@ test('mobile cards choose the key directly and property actions preserve the ori
   await page.getByRole('button', { name: 'Arsipkan soal 4', exact: true }).click()
   await showArcadeQuestionNumbers(page)
   const numbers = page.getByRole('navigation', { name: 'Daftar soal Arcade' })
-  await expect(numbers.getByRole('button')).toHaveCount(10)
+  await expect(numbers.getByRole('button')).toHaveCount(12)
   await numbers.getByRole('button', { name: /^Buka soal 3 ·/ }).click()
   await expect(key).toBeChecked()
   await page.getByRole('button', { name: 'Simpan draf latihan', exact: true }).click()

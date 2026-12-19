@@ -1,5 +1,5 @@
 import { matchingTextLimit } from '../games/arcade/content'
-import { validateArcadePack, type ArcadePack, type ArcadeQuestion, type Pair, type QuestionType } from '../games/arcade/engine'
+import { validateArcadePack, type ArcadePack, type ArcadeQuestion, type HotspotSpot, type Pair, type QuestionType } from '../games/arcade/engine'
 import type { Difficulty } from '../games/word-search/engine'
 import type { ArcadeCover } from '../games/arcade/covers'
 import type { ArcadeFlow, ArcadeAssessmentConfig } from '../games/arcade/content'
@@ -9,7 +9,7 @@ import { SAMPLE_AUDIO_URL } from '../games/arcade/audio-source'
 export type ArcadeQuestionDraft = {
   id: string; type: QuestionType; title: string; seconds: number; difficulty: Difficulty; words: string
   pairs: string; prompt: string; options: string; answer: number; truth: boolean | null; imageUrl: string; imageAlt: string; audioUrl: string
-  sentence: string; distractors: string; groups: string; stageStart?: boolean; stageSeconds?: number; explanation?: string
+  sentence: string; distractors: string; groups: string; items: string[]; spots: HotspotSpot[]; stageStart?: boolean; stageSeconds?: number; explanation?: string
   pairRefs: Pair[]; groupRefs: { id: string; title: string }[]
   speechText?: string; speechVoice?: string
 }
@@ -30,7 +30,7 @@ export function toggleFillAnswer(sentence: string, index: number): string {
 }
 const words = (value: string) => value.split(/[,;\n]+/).map((entry) => entry.trim()).filter(Boolean)
 export function newArcadeQuestion(type: QuestionType = 'word-search'): ArcadeQuestionDraft {
-  return { id: crypto.randomUUID(), type, title: 'Tantangan baru', seconds: 30, difficulty: 'easy', words: '', pairs: '|\n|', prompt: '', options: '\n\n\n', answer: -1, truth: null, audioUrl: '', imageUrl: '', imageAlt: '', sentence: '', distractors: '', groups: '|\n|', pairRefs: [], groupRefs: [] }
+  return { id: crypto.randomUUID(), type, title: 'Tantangan baru', seconds: 30, difficulty: 'easy', words: '', pairs: '|\n|', prompt: '', options: '\n\n\n', answer: -1, truth: null, audioUrl: '', imageUrl: '', imageAlt: '', sentence: '', distractors: '', groups: '|\n|', items: ['', ''], spots: [], pairRefs: [], groupRefs: [] }
 }
 export function questionDraftOf(question: ArcadeQuestion): ArcadeQuestionDraft {
   const draft = { ...newArcadeQuestion(question.type), id: question.id, title: question.title, seconds: question.seconds, stageStart: question.stageStart, stageSeconds: question.stageSeconds, explanation: question.explanation }
@@ -42,6 +42,8 @@ export function questionDraftOf(question: ArcadeQuestion): ArcadeQuestionDraft {
     case 'scramble': return { ...draft, sentence: question.tokens.join(' ') }
     case 'fill': return { ...draft, sentence: question.sentence, distractors: question.distractors.join('\n') }
     case 'grouping': return { ...draft, groups: question.groups.map((g) => `${g.title}|${g.items.join(', ')}`).join('\n'), groupRefs: question.groups.map((g) => ({ id: g.id, title: g.title })) }
+    case 'ordering': return { ...draft, prompt: question.prompt, items: [...question.items] }
+    case 'hotspot': return { ...draft, prompt: question.prompt, imageUrl: question.imageUrl, imageAlt: question.imageAlt, spots: question.spots.map((spot) => ({ ...spot })) }
   }
 }
 export function draftOf(pack: ArcadePackSave): ArcadeDraft {
@@ -76,7 +78,7 @@ export function studioPackOf(draft: ArcadeDraft, allowEmpty = false, options?: {
 export function packOf(draft: ArcadeDraft, allowEmpty = false, options?: { preview?: boolean }): ArcadePack {
   for (const [index, question] of draft.questions.entries()) {
     const promptLimit = question.type === 'image-quiz' || question.type === 'audio-quiz' ? 240 : 500
-    if (['multiple-choice', 'image-quiz', 'audio-quiz', 'true-false'].includes(question.type) && question.prompt.trim().length > promptLimit) {
+    if (['multiple-choice', 'image-quiz', 'audio-quiz', 'true-false', 'ordering', 'hotspot'].includes(question.type) && question.prompt.trim().length > promptLimit) {
       throw new Error(`Soal ${index + 1}: pertanyaan maksimal ${promptLimit} karakter agar tetap nyaman dibaca.`)
     }
     const optionLimit = question.type === 'image-quiz' || question.type === 'audio-quiz' ? 120 : 200
@@ -109,6 +111,8 @@ export function packOf(draft: ArcadeDraft, allowEmpty = false, options?: { previ
       case 'scramble': return { ...base, tokens: q.sentence.trim().split(/\s+/).filter(Boolean) }
       case 'fill': return { ...base, sentence: q.sentence, distractors: words(q.distractors) }
       case 'grouping': return { ...base, groups: lines(q.groups).map((line, index) => { const [rawTitle, ...items] = line.split('|'); const title = rawTitle.trim(); return { id: q.groupRefs.find((group) => group.title === title)?.id ?? nextId(`group-${index + 1}`), title, items: words(items.join('|')) } }) }
+      case 'ordering': return { ...base, prompt: q.prompt, items: q.items.map((item) => item.trim()) }
+      case 'hotspot': return { ...base, prompt: q.prompt, imageUrl: q.imageUrl.trim(), imageAlt: q.imageAlt, spots: q.spots.map((spot) => ({ id: spot.id, label: spot.label, x: spot.x, y: spot.y })) }
     }
   }) }, allowEmpty, options)
 }

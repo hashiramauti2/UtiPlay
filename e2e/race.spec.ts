@@ -189,7 +189,7 @@ test.describe('Arcade Race through the isolated API', () => {
       await slow.goto('/')
       await slow.getByRole('link', { name: /Lanjutkan Arcade Race/ }).click()
       await expect(slow.locator('.ws-board')).toBeVisible({ timeout: 15000 })
-      const types = ['word-search', 'memory', 'multiple-choice', 'image-quiz', 'true-false', 'audio-quiz', 'matching', 'scramble', 'fill', 'grouping']
+      const types = ['word-search', 'memory', 'multiple-choice', 'image-quiz', 'true-false', 'audio-quiz', 'matching', 'scramble', 'fill', 'grouping', 'ordering', 'hotspot']
       for (const type of types) {
         const arena = fast.locator('.arcade-play.ap-type-' + type)
         await expect(arena).toBeVisible({ timeout: 12000 })
@@ -241,18 +241,32 @@ test.describe('Arcade Race through the isolated API', () => {
             await fast.getByRole('button', { name: 'Taruh di ' + group, exact: true }).click()
             if (item === 'Apel') await expect(fast.getByRole('group', { name: 'Bank item', exact: true }).getByRole('button', { name: item, exact: true })).toHaveCount(0)
           }
+        } else if (type === 'ordering') {
+          const bank = fast.getByRole('group', { name: 'Bank item urutan', exact: true })
+          for (const item of ['Satu', 'Dua', 'Tiga']) {
+            await bank.getByRole('button', { name: 'Tambahkan ' + item, exact: true }).click()
+            if (item !== 'Tiga') await expect(fast.getByRole('button', { name: `Urutan 1: ${item}, sudah benar`, exact: true })).toBeVisible()
+          }
+        } else if (type === 'hotspot') {
+          await expect.poll(() => fast.locator('.am-hotspot-canvas img').evaluate((node: HTMLImageElement) => node.naturalWidth)).toBeGreaterThan(0)
+          const bank = fast.getByRole('group', { name: 'Bank label diagram', exact: true })
+          for (const [label, spot] of [['Utara', 1], ['Selatan', 2]] as const) {
+            await bank.getByRole('button', { name: label, exact: true }).click()
+            await fast.getByRole('button', { name: new RegExp(`^Titik ${spot}\\b`) }).click()
+          }
+          await expect(fast.getByRole('button', { name: /^Titik 1: Utara, sudah benar$/ })).toBeVisible()
         }
       }
       await expect(fast.getByRole('heading', { name: 'Putaranmu selesai', exact: true })).toBeVisible({ timeout: 10000 })
       await expect(page.getByRole('heading', { name: 'Papan peringkat', exact: true })).toBeVisible()
-      await expect(page.getByRole('list', { name: 'Daftar peringkat sementara' })).toContainText('10/10 soal')
+      await expect(page.getByRole('list', { name: 'Daftar peringkat sementara' })).toContainText('12/12 soal')
       await fast.reload()
       await expect(fast.getByRole('heading', { name: 'Putaranmu selesai', exact: true })).toBeVisible({ timeout: 18000 })
       await page.getByRole('button', { name: 'Akhiri sesi', exact: true }).click()
       await page.getByRole('dialog').getByRole('button', { name: 'Akhiri sesi', exact: true }).click()
       await expect(page.getByRole('heading', { name: 'Podium Arcade Race', exact: true })).toBeVisible()
       await page.getByRole('button', { name: 'Buka rekap kelas', exact: true }).click()
-      await expect(fast.getByRole('table')).toContainText('10/10')
+      await expect(fast.getByRole('table')).toContainText('12/12')
       await expect(page.getByRole('table').getByRole('row')).toHaveCount(3)
       await expect(slow.getByRole('table').getByRole('row')).toHaveCount(2)
       await page.screenshot({ path: 'test-results/race-results.png', fullPage: true })

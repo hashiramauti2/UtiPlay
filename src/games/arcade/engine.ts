@@ -8,7 +8,7 @@ export const WORD_BONUS_MS = 10_000
 export const MEMORY_MISTAKE_POINTS = 10
 export const MEMORY_MISTAKE_MS = 2000
 export type RoundResult = { questionId: string; questionType: QuestionType; title: string; status: 'complete' | 'timeout' | 'incorrect'; found: number; total: number; score: number; remainingMs: number; powerUpsUsed?: number; submitted?: string; mistakes?: number }
-export type ArcadeEvent = { sequence: number; at: number; round: number; type: 'start' | 'found' | 'pause' | 'resume' | 'complete' | 'timeout' | 'next' | 'finish' | 'flip' | 'miss' | 'answer' | 'arrange' | 'fill' | 'hint' | 'incorrect' | 'power-up'; word?: string; cells?: Cell[]; values?: number[]; item?: string }
+export type ArcadeEvent = { sequence: number; at: number; round: number; type: 'start' | 'found' | 'pause' | 'resume' | 'complete' | 'timeout' | 'next' | 'finish' | 'flip' | 'miss' | 'answer' | 'arrange' | 'fill' | 'label' | 'hint' | 'incorrect' | 'power-up'; word?: string; cells?: Cell[]; values?: number[]; item?: string }
 export type MemoryCard = { pairId: string; text: string }
 export type ArcadeAssistState = {
   streak: number; charges: number; powerUpsUsed: number; roundPowerUpsUsed: number
@@ -33,6 +33,7 @@ export type ChallengeCommand =
   | { kind: 'group'; item: string; group: string }
   | { kind: 'arrange'; order: number[] }
   | { kind: 'fill'; values: (number | null)[] }
+  | { kind: 'label'; values: (number | null)[] }
   | { kind: 'hint' }
   | { kind: 'power-up' }
 
@@ -40,7 +41,7 @@ export function seededRandom(seed: number) {
   let value = seed >>> 0
   return () => { value += 0x6d2b79f5; let result = Math.imul(value ^ value >>> 15, 1 | value); result ^= result + Math.imul(result ^ result >>> 7, 61 | result); return ((result ^ result >>> 14) >>> 0) / 4294967296 }
 }
-function emptyRound(q: ArcadeQuestion) { return { found: [] as string[], opened: [] as number[], revealUntil: null, arrangement: [] as number[], fill: q.type === 'fill' ? fillParts(q.sentence).answers.map(() => null) : [], hintUsed: false, roundPowerUpsUsed: 0, wordHint: null, peekUntil: null, eliminatedChoices: [] as number[], mistakes: 0 } }
+function emptyRound(q: ArcadeQuestion) { return { found: [] as string[], opened: [] as number[], revealUntil: null, arrangement: [] as number[], fill: q.type === 'fill' ? fillParts(q.sentence).answers.map(() => null) : q.type === 'hotspot' ? q.spots.map(() => null) : [], hintUsed: false, roundPowerUpsUsed: 0, wordHint: null, peekUntil: null, eliminatedChoices: [] as number[], mistakes: 0 } }
 export function sharedArcadeTime(run: ArcadeRun): boolean { return run.pack.flow?.mode === 'sprint' || run.pack.flow?.mode === 'staged' || run.pack.flow?.mode === 'assessment' }
 export function arcadeStageEnd(run: ArcadeRun): boolean { return run.index + 1 === run.pack.questions.length || run.pack.flow?.mode === 'staged' && !!run.pack.questions[run.index + 1].stageStart }
 function shuffleQuestionsForRun(pack: ArcadePack, random: () => number): ArcadeQuestion[] {
@@ -69,9 +70,9 @@ export function createArcadeRun(input: ArcadePack, seed = crypto.getRandomValues
   const puzzles = pack.questions.map((q) => q.type === 'word-search' ? createPuzzle(q.words, q.difficulty, random) : null)
   const decks = pack.questions.map((q) => q.type === 'memory' ? shuffled(q.pairs.flatMap((pair) => [{ pairId: pair.id, text: pair.left }, { pairId: pair.id, text: pair.right }]), random) : [])
   const orders = pack.questions.map((q) => {
-    const count = q.type === 'multiple-choice' || q.type === 'image-quiz' || q.type === 'audio-quiz' ? q.options.length : q.type === 'scramble' ? q.tokens.length : q.type === 'fill' ? fillParts(q.sentence).answers.length + q.distractors.length : q.type === 'matching' ? q.pairs.length : q.type === 'grouping' ? groupItems(q).length : 0
+    const count = q.type === 'multiple-choice' || q.type === 'image-quiz' || q.type === 'audio-quiz' ? q.options.length : q.type === 'scramble' ? q.tokens.length : q.type === 'fill' ? fillParts(q.sentence).answers.length + q.distractors.length : q.type === 'matching' ? q.pairs.length : q.type === 'grouping' ? groupItems(q).length : q.type === 'ordering' ? q.items.length : q.type === 'hotspot' ? q.spots.length : 0
     const order = shuffled(Array.from({ length: count }, (_, i) => i), random)
-    return q.type === 'scramble' && order.every((value, index) => value === index) ? [...order.slice(1), order[0]] : order
+    return (q.type === 'scramble' || q.type === 'ordering' || q.type === 'hotspot') && order.every((value, index) => value === index) ? [...order.slice(1), order[0]] : order
   })
   return { pack, seed, ruleset: ARCADE_RULESET, puzzles, decks, orders, phase: 'ready', index: 0, remainingMs: pack.questions[0].seconds * 1000, deadline: null, results: [], events: [], streak: 0, charges: 0, powerUpsUsed: 0, memoryPenalty: true, ...emptyRound(pack.questions[0]) }
 }
@@ -82,7 +83,7 @@ export function remainingTime(run: ArcadeRun, now: number): number { return run.
 function finishRound(run: ArcadeRun, status: RoundResult['status'], at: number): ArcadeRun {
   const question = run.pack.questions[run.index]
   const remainingMs = remainingTime(run, at)
-  const partial = ['word-search', 'memory', 'matching', 'grouping'].includes(question.type)
+  const partial = ['word-search', 'memory', 'matching', 'grouping', 'ordering', 'hotspot'].includes(question.type)
   const scoringTime = sharedArcadeTime(run) ? Math.min(remainingMs, 30_000) : remainingMs
   const assessment = run.pack.flow?.mode === 'assessment'
   const rawScore = assessment ? (status === 'complete' ? 100 : 0) : status === 'complete' ? 100 + Math.floor(scoringTime / 1000) * 10 : status === 'timeout' && partial ? Math.floor(100 * run.found.length / totalUnits(question)) : 0
@@ -196,6 +197,15 @@ export function applyChallenge(run: ArcadeRun, command: ChallengeCommand, now: n
       return item.groupId === command.group ? award(current, item.id, now) : event(current, 'miss', now, { item: item.id })
     }
     case 'arrange': {
+      if (q.type === 'ordering') {
+        if (command.order.length > q.items.length || new Set(command.order).size !== command.order.length || command.order.some((index) => !Number.isInteger(index) || index < 0 || index >= q.items.length)) return current
+        const tokens = command.order.map((index) => q.items[index])
+        const found = q.items.flatMap((item, position) => tokens[position] === item ? [`pos-${position}`] : [])
+        const next = event({ ...current, arrangement: [...command.order], found }, 'arrange', now, { values: [...command.order] })
+        if (command.order.length < q.items.length) return next
+        const submitted = { ...next, submitted: tokens.join(' → ') }
+        return found.length === q.items.length ? finishRound(submitted, 'complete', now) : event(submitted, 'miss', now)
+      }
       if (q.type !== 'scramble' || command.order.length > q.tokens.length || new Set(command.order).size !== command.order.length || command.order.some((index) => !Number.isInteger(index) || index < 0 || index >= q.tokens.length)) return current
       const next = event({ ...current, arrangement: [...command.order] }, 'arrange', now, { values: [...command.order] })
       if (command.order.length !== q.tokens.length) return next
@@ -210,6 +220,20 @@ export function applyChallenge(run: ArcadeRun, command: ChallengeCommand, now: n
       const next = event({ ...current, fill: [...command.values] }, 'fill', now, { values: command.values.map((value) => value ?? -1) })
       if (used.length !== answers.length) return next
       return command.values.every((index, position) => bank[index!].trim().toLocaleLowerCase() === answers[position].trim().toLocaleLowerCase()) ? award(next, 'sentence', now) : event(next, 'miss', now)
+    }
+    case 'label': {
+      if (q.type !== 'hotspot') return current
+      const labels = q.spots.map((spot) => spot.label)
+      const used = command.values.filter((index): index is number => index !== null)
+      if (command.values.length !== labels.length || new Set(used).size !== used.length || used.some((index) => !Number.isInteger(index) || index < 0 || index >= labels.length)) return current
+      const found = q.spots.flatMap((spot, position) => {
+        const value = command.values[position]
+        return value !== null && value !== undefined && labels[value] === spot.label ? [spot.id] : []
+      })
+      const values = command.values.map((value) => value ?? -1)
+      if (found.length === labels.length) return finishRound(event({ ...current, fill: [...command.values], found, submitted: labels.join(' · ') }, 'label', now, { values }), 'complete', now)
+      const next = { ...current, fill: [...command.values], found }
+      return used.length === labels.length ? event(next, 'miss', now, { values }) : event(next, 'label', now, { values })
     }
     case 'hint': return q.type === 'image-quiz' && !current.hintUsed ? event({ ...current, hintUsed: true }, 'hint', now) : current
     case 'power-up': return activatePowerUp(current, now)

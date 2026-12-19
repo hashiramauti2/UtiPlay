@@ -53,7 +53,10 @@ export type TrueFalseQuestion = BaseQuestion & { type: 'true-false'; prompt: str
 export type ScrambleQuestion = BaseQuestion & { type: 'scramble'; tokens: string[] }
 export type FillQuestion = BaseQuestion & { type: 'fill'; sentence: string; distractors: string[] }
 export type GroupQuestion = BaseQuestion & { type: 'grouping'; groups: { id: string; title: string; items: string[] }[] }
-export type ArcadeQuestion = WordSearchQuestion | PairQuestion | ChoiceQuestion | TrueFalseQuestion | ScrambleQuestion | FillQuestion | GroupQuestion
+export type OrderingQuestion = BaseQuestion & { type: 'ordering'; prompt: string; items: string[] }
+export type HotspotSpot = { id: string; label: string; x: number; y: number }
+export type HotspotQuestion = BaseQuestion & { type: 'hotspot'; prompt: string; imageUrl: string; imageAlt: string; spots: HotspotSpot[] }
+export type ArcadeQuestion = WordSearchQuestion | PairQuestion | ChoiceQuestion | TrueFalseQuestion | ScrambleQuestion | FillQuestion | GroupQuestion | OrderingQuestion | HotspotQuestion
 export type ArcadePack = { id: string; revision: number; title: string; description: string; cover?: ArcadeCover; flow?: ArcadeFlow | null; assessment?: ArcadeAssessmentConfig | null; questions: ArcadeQuestion[] }
 export type QuestionType = ArcadeQuestion['type']
 export const QUESTION_LABELS: Record<QuestionType, string> = {
@@ -61,6 +64,8 @@ export const QUESTION_LABELS: Record<QuestionType, string> = {
   matching: 'Menjodohkan', scramble: 'Susun Kata / Kalimat', fill: 'Melengkapi Kalimat', grouping: 'Pengelompokan / Sort Tabel',
   'true-false': 'Benar atau Salah',
   'audio-quiz': 'Tebak Audio',
+  ordering: 'Urutkan',
+  hotspot: 'Hotspot / Label Diagram',
 }
 export function fillParts(sentence: string) {
   const parts = sentence.split(/\*([^*]+)\*/g)
@@ -73,10 +78,12 @@ export function totalUnits(q: ArcadeQuestion): number {
   if (q.type === 'word-search') return q.words.length
   if (q.type === 'memory' || q.type === 'matching') return q.pairs.length
   if (q.type === 'grouping') return groupItems(q).length
+  if (q.type === 'ordering') return q.items.length
+  if (q.type === 'hotspot') return q.spots.length
   return 1
 }
 export function unitLabel(q: ArcadeQuestion): string {
-  return q.type === 'word-search' ? 'kata' : q.type === 'memory' || q.type === 'matching' ? 'pasangan' : q.type === 'grouping' ? 'item' : 'tantangan'
+  return q.type === 'word-search' ? 'kata' : q.type === 'memory' || q.type === 'matching' ? 'pasangan' : q.type === 'grouping' ? 'item' : q.type === 'ordering' ? 'posisi' : q.type === 'hotspot' ? 'titik' : 'tantangan'
 }
 export function instructions(q: ArcadeQuestion, flow?: ArcadeFlow | null, accuracyScoring = false): string {
   if (flow?.mode === 'assessment') {
@@ -98,6 +105,8 @@ export function instructions(q: ArcadeQuestion, flow?: ArcadeFlow | null, accura
     case 'scramble': return 'Susun potongan menjadi kalimat yang benar. Ketuk atau seret untuk memindahkannya.'
     case 'fill': return 'Isi bagian kosong dari bank kata. Ketuk bagian kosong, lalu pilih kata.'
     case 'grouping': return 'Pindahkan setiap item ke kolom yang tepat. Ketuk item lalu kolom, atau seret item.'
+    case 'ordering': return 'Susun item ke urutan yang benar. Ketuk item untuk memasukkannya, atau seret ke posisinya.'
+    case 'hotspot': return 'Pasang setiap label ke titik yang tepat pada gambar. Ketuk label lalu titik, atau seret labelnya.'
   }
 }
 
@@ -196,6 +205,20 @@ export function validateArcadePack(value: unknown, allowEmpty = false, { preview
           if (!unique(groups.map((g) => g.id)) || !unique(groups.map((g) => g.title)) || !unique(groups.flatMap((g) => g.items)) || groups.flatMap((g) => g.items).length > 24) throw new Error('Gunakan judul/item yang berbeda, maksimal 24 item per soal.')
           return { ...base, type: q.type, groups }
         }
+        case 'ordering': {
+          if (!text(q.prompt, 500) || !strings(q.items, 2, 12, 80)) throw new Error('Isi pertanyaan dan 2–12 item urutan, masing-masing maksimal 80 karakter.')
+          const items = (q.items as string[]).map((item) => item.trim())
+          if (!unique(items)) throw new Error('Gunakan item yang berbeda agar urutannya tidak ambigu.')
+          return { ...base, type: q.type, prompt: (q.prompt as string).trim(), items }
+        }
+        case 'hotspot': {
+          if (!text(q.prompt, 500) || !Array.isArray(q.spots) || q.spots.length < 2 || q.spots.length > 8) throw new Error('Isi pertanyaan dan 2–8 titik pada gambar.')
+          if (!validImageSource(typeof q.imageUrl === 'string' ? q.imageUrl.trim() : q.imageUrl) || !text(q.imageAlt, 160)) throw new Error('Tambahkan gambar HTTPS/unggahan PNG, JPG, atau WebP dan deskripsi gambarnya.')
+          if (q.spots.some((spot) => !record(spot) || !text(spot.id, 100) || !text(spot.label, 40) || typeof spot.x !== 'number' || !Number.isFinite(spot.x) || spot.x < 0 || spot.x > 100 || typeof spot.y !== 'number' || !Number.isFinite(spot.y) || spot.y < 0 || spot.y > 100)) throw new Error('Setiap titik butuh ID, label maksimal 40 karakter, dan posisi 0–100.')
+          const spots = (q.spots as HotspotQuestion['spots']).map((spot) => ({ id: spot.id, label: spot.label.trim(), x: Math.round(spot.x * 10) / 10, y: Math.round(spot.y * 10) / 10 }))
+          if (!unique(spots.map((spot) => spot.id)) || !unique(spots.map((spot) => spot.label))) throw new Error('Gunakan ID dan label titik yang berbeda agar jawabannya tidak ambigu.')
+          return { ...base, type: q.type, prompt: (q.prompt as string).trim(), imageUrl: (q.imageUrl as string).trim(), imageAlt: (q.imageAlt as string).trim(), spots }
+        }
         default: throw new Error('Jenis permainan belum dikenal.')
       }
     } catch (error) { throw new Error(`Periksa soal ${index + 1}: ${error instanceof Error ? error.message : 'Isi soal tidak valid.'}`) }
@@ -220,6 +243,8 @@ export const PRACTICE_QUESTIONS = {
   grouping: { id: 'groups', type: 'grouping', title: 'Masukkan ke tabel yang tepat', seconds: 40, groups: [{ id: 'animals', title: 'Hewan', items: ['Kucing', 'Anjing'] }, { id: 'fruits', title: 'Buah', items: ['Apel', 'Pisang'] }] },
   'true-false': { id: 'bumi', type: 'true-false', title: 'Jelajah angkasa', seconds: 30, prompt: 'Bumi mengelilingi Matahari.', answer: true },
   'audio-quiz': { id: 'audio-notes', type: 'audio-quiz', title: 'Dengarkan dan hitung', seconds: 30, prompt: 'Berapa bunyi yang kamu dengar?', audioUrl: SAMPLE_AUDIO_URL, options: ['Dua', 'Tiga', 'Empat', 'Lima'], answer: 1, explanation: 'Terdengar tiga bunyi pendek, dengan jeda di antaranya.' },
+  ordering: { id: 'morning', type: 'ordering', title: 'Urutan pagi', seconds: 40, prompt: 'Urutkan kegiatan pagi dari yang pertama.', items: ['Bangun tidur', 'Mandi', 'Sarapan', 'Berangkat sekolah'] },
+  hotspot: { id: 'robot-parts', type: 'hotspot', title: 'Bagian maskot', seconds: 40, prompt: 'Pasang label pada bagian maskot yang tepat.', imageUrl: '/assets/brand/utiplay-icon.png', imageAlt: 'Maskot robot biru dengan cincin di sekelilingnya', spots: [{ id: 'head', label: 'Kepala', x: 50, y: 22 }, { id: 'body', label: 'Badan', x: 50, y: 68 }, { id: 'ring', label: 'Cincin', x: 12, y: 50 }] },
 } satisfies { [Type in QuestionType]: ArcadeQuestion & { type: Type } }
 
 export const SAMPLE_MIXED_PACK: ArcadePack = {

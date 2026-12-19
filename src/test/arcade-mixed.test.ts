@@ -117,6 +117,56 @@ describe('Arcade mixed rules', () => {
     expect(applyChallenge(resumed, { kind: 'fill', values: [0, 1] }, 90_000).results[0].status).toBe('complete')
     expect(fillParts('I *go* to *school*.').answers).toEqual(['go', 'school'])
   })
+  it('scores an ordering round per correct position and keeps a partial arrangement open', () => {
+    const ordering = question('ordering') as import('../games/arcade/content').OrderingQuestion
+    expect(ordering.items).toEqual(['Bangun tidur', 'Mandi', 'Sarapan', 'Berangkat sekolah'])
+
+    let run = fresh('ordering')
+    const partial = applyChallenge(run, { kind: 'arrange', order: [0, 1] }, 1000)
+    expect(partial.phase).toBe('playing')
+    expect(partial.arrangement).toEqual([0, 1])
+    expect(partial.found).toEqual(['pos-0', 'pos-1'])
+
+    expect(applyChallenge(run, { kind: 'arrange', order: [0, 0, 1, 2] }, 1000)).toBe(run)
+    expect(applyChallenge(run, { kind: 'arrange', order: [0, 1, 2, 9] }, 1000)).toBe(run)
+
+    run = applyChallenge(run, { kind: 'arrange', order: [0, 1, 2, 3] }, 1000)
+    expect(run.phase).toBe('round-result')
+    expect(run.results[0]).toMatchObject({ status: 'complete', found: 4, total: 4 })
+    expect(run.submitted).toBe('Bangun tidur → Mandi → Sarapan → Berangkat sekolah')
+
+    const swapped = applyChallenge(fresh('ordering'), { kind: 'arrange', order: [0, 1, 3, 2] }, 1000)
+    expect(swapped.phase).toBe('playing')
+    expect(swapped.found).toEqual(['pos-0', 'pos-1'])
+    expect(applyChallenge(swapped, { kind: 'arrange', order: [0, 1, 2, 3] }, 1000).results[0].status).toBe('complete')
+    const expired = fresh('ordering')
+    expect(tickArcade(expired, expired.deadline!).results[0]).toMatchObject({ status: 'timeout', found: 0, total: 4, score: 0 })
+    expect(tickArcade(swapped, swapped.deadline!).results[0]).toMatchObject({ status: 'timeout', found: 2, total: 4, score: 50 })
+  })
+  it('labels hotspot spots by position and rejects reused or out-of-range labels', () => {
+    const hotspot = question('hotspot') as import('../games/arcade/content').HotspotQuestion
+    expect(hotspot.spots.map((spot) => spot.label)).toEqual(['Kepala', 'Badan', 'Cincin'])
+
+    const run = fresh('hotspot')
+    expect(run.fill).toEqual([null, null, null])
+
+    const partial = applyChallenge(run, { kind: 'label', values: [0, null, null] }, 1000)
+    expect(partial.phase).toBe('playing')
+    expect(partial.fill).toEqual([0, null, null])
+    expect(partial.found).toEqual(['head'])
+
+    expect(applyChallenge(run, { kind: 'label', values: [0, 0, null] }, 1000)).toBe(run)
+    expect(applyChallenge(run, { kind: 'label', values: [0, 1, 3] }, 1000)).toBe(run)
+
+    const done = applyChallenge(run, { kind: 'label', values: [0, 1, 2] }, 1000)
+    expect(done.phase).toBe('round-result')
+    expect(done.results[0]).toMatchObject({ status: 'complete', found: 3, total: 3 })
+
+    const wrong = applyChallenge(run, { kind: 'label', values: [2, 1, 0] }, 1000)
+    expect(wrong.phase).toBe('playing')
+    expect(wrong.found).toEqual(['body'])
+    expect(tickArcade(fresh('hotspot'), fresh('hotspot').deadline!).results[0]).toMatchObject({ status: 'timeout', found: 0, total: 3, score: 0 })
+  })
   it('keeps incorrectly sorted items in the bank and calculates partial credit from correct items only', () => {
     let run = fresh('grouping')
     run = applyChallenge(run, { kind: 'group', item: '0:0', group: 'fruits' }, 1000)
@@ -142,13 +192,15 @@ describe('Arcade mixed rules', () => {
         case 'scramble': run = applyChallenge(run, { kind: 'arrange', order: q.tokens.map((_, index) => index) }, 1000); break
         case 'fill': run = applyChallenge(run, { kind: 'fill', values: fillParts(q.sentence).answers.map((_, index) => index) }, 1000); break
         case 'grouping': for (const item of groupItems(q)) run = applyChallenge(run, { kind: 'group', item: item.id, group: item.groupId }, 1000); break
+        case 'ordering': run = applyChallenge(run, { kind: 'arrange', order: q.items.map((_, index) => index) }, 1000); break
+        case 'hotspot': run = applyChallenge(run, { kind: 'label', values: q.spots.map((_, index) => index) }, 1000); break
       }
       expect(run.results.at(-1)?.status).toBe('complete')
       run = nextArcadeRound(run, 1000)
     }
     expect(run.phase).toBe('finished')
     expect(run.results).toHaveLength(Object.keys(QUESTION_LABELS).length)
-    expect(run.results.reduce((sum, result) => sum + result.score, 0)).toBe(5090)
+    expect(run.results.reduce((sum, result) => sum + result.score, 0)).toBe(6090)
     expect(run.events.filter((event) => event.type === 'finish')).toHaveLength(1)
   })
   it('rejects invalid keys, ambiguous pairs, malformed blanks, duplicate categories and unsafe images', () => {
