@@ -5,7 +5,7 @@ export function isStoredAudioPath(value: string): boolean {
   return /^\/api\/v1\/utiplay\/arcade\/audio\/[0-9A-HJKMNP-TV-Z]{26}$/.test(value)
 }
 export function isRunAudioPath(value: string): boolean {
-  return /^\/api\/v1\/utiplay\/(?:arcade\/runs\/[0-9A-HJKMNP-TV-Z]{26}\/audio\/\d{1,2}|rooms\/[0-9A-HJKMNP-TV-Z]{26}\/media\/(?:[0-9]|[1-4][0-9]))$/.test(value)
+  return /^\/api\/v1\/utiplay\/(?:arcade\/runs\/[0-9A-HJKMNP-TV-Z]{26}\/audio\/\d{1,2}|rooms\/[0-9A-HJKMNP-TV-Z]{26}\/(?:media\/(?:[0-9]|[1-4][0-9])|audio\?round=(?:[0-9]|[1-4][0-9])))$/.test(value)
 }
 
 export function runAudioUrl(path: string): string {

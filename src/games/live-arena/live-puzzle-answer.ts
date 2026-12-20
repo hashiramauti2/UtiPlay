@@ -12,5 +12,5 @@ export function livePuzzleAnswerText(answer: LivePuzzleAnswer | undefined): stri
 
 /** Apakah soal live dikirim sebagai satu jawaban utuh (puzzle) atau satu pilihan. */
 export function isLivePuzzleType(type: string | undefined): boolean {
-  return type === 'matching' || type === 'scramble' || type === 'fill' || type === 'grouping' || type === 'ordering' || type === 'hotspot'
+  return type === 'matching' || type === 'scramble' || type === 'fill' || type === 'grouping' || type === 'ordering' || type === 'hotspot' || type === 'memory' || type === 'word-search'
 }

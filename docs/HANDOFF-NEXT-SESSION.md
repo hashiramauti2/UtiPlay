@@ -6,10 +6,10 @@ Baca file ini dulu; tidak perlu membaca seluruh codebase. Detail lengkap ada di 
 
 | Repo | Path lokal | HEAD `main` |
 |---|---|---|
-| Frontend | `C:\laragon\www\UtiPlay` | `2fafd9e` (Misi 1.6) → `7a6e64c` handoff → `0a38ce9` rapikan tes baseline |
-| Backend | `C:\laragon\www\UtiPlay-API` | `436e7ff` (Misi 1.6) |
+| Frontend | `C:\laragon\www\UtiPlay` | `d4bb914` (1.8 Hotspot) → commit 1.8b Memory/Cari Kata/Tebak Audio |
+| Backend | `C:\laragon\www\UtiPlay-API` | `f05bc1d` (1.8b Memory/Cari Kata/Tebak Audio) |
 
-Kedua repo bersih (tidak ada perubahan tertunda).
+Kedua repo bersih setelah commit 1.8b.
 
 **Gelombang 1:**
 - `[x]` 1.1 Memory anti-brute-force v7 (salah pasangan −10 poin & −2 detik; v6 lama tetap; `isAccuracyRuleset()`)
@@ -19,11 +19,11 @@ Kedua repo bersih (tidak ada perubahan tertunda).
 - `[-]` 1.5 Analisis butir soal (ditunda; opsional "5 soal tersulit")
 - `[x]` 1.7 Tipe soal Urutkan (`ordering`) & Hotspot/Label Diagram (`hotspot`) end-to-end + Studio + 12 jenis
 - `[x]` 1.6 Misi Arcade (mode flow `mission`, peta tahap, progres server, editor Studio)
-- `[x]` **1.8 Paritas tipe soal live** (Menjodohkan, Susun Kata, Melengkapi Kalimat, Pengelompokan, Urutkan, Hotspot/Label Diagram)
+- `[x]` **1.8 Paritas tipe soal live (12 tipe)** (Menjodohkan, Susun Kata, Melengkapi Kalimat, Pengelompokan, Urutkan, Hotspot/Label Diagram, Memory, Cari Kata, Tebak Audio)
 
 ## 2. Yang baru selesai: 1.8 Paritas tipe soal live (20 Desember 2026)
 
-**Hasil (AUDIT §5.4):** Live Quiz, Battle (privat/publik), Battle Royale, dan Boss Raid sekarang menerima **9 tipe**: Pilihan Ganda, Benar–Salah, Tebak Gambar (3 lama) + **Menjodohkan, Susun Kata, Melengkapi Kalimat, Pengelompokan, Urutkan, Hotspot/Label Diagram**. Race tetap 12 tipe. Kapasitas 5–10 peserta tidak berubah.
+**Hasil (AUDIT §5.4):** Live Quiz, Battle (privat/publik), Battle Royale, dan Boss Raid sekarang menerima **12 tipe**: Pilihan Ganda, Benar–Salah, Tebak Gambar (3 lama) + **Menjodohkan, Susun Kata, Melengkapi Kalimat, Pengelompokan, Urutkan, Hotspot/Label Diagram, Memory, Cari Kata, Tebak Audio**. Race tetap 12 tipe. Kapasitas 5–10 peserta tidak berubah.
 
 **Keputusan desain:** setiap puzzle live dinilai sebagai **satu jawaban utuh per ronde** (bukan parsial seperti Race). Peserta menyusun jawaban di perangkat lalu menekan tombol kirim; server memvalidasi bentuk dan menilai memakai data asli versi terbit. Kontrak poin live lama dipakai apa adanya (benar 1.000 + bonus kecepatan ≤500; salah/timeout 0; satu jawaban per soal).
 
@@ -38,11 +38,17 @@ Kedua repo bersih (tidak ada perubahan tertunda).
 - `src/services/live-api.ts`: `LiveQuestionType`, `LivePuzzleChoice`, `LivePuzzleAnswer`, `LivePresentation`, `me.choice/result.choice` melebar.
 - `src/games/live-arena/LivePuzzleBoard.tsx` (baru): `LiveMatching` (garis penghubung), `LiveScramble`, `LiveFill`, `LiveGrouping`, `LiveOrdering`, `LiveHotspot` (kanvas gambar rasio asli, pin titik, pilih/seret label, kirim), tombol kirim per papan.
 - `live-puzzle-answer.ts` (baru): `isLivePuzzleType()` (6 tipe), `livePuzzleAnswerText()`.
-- `LiveArenaPage.tsx`: cabang papan puzzle (`.live-stage-puzzle`, label tipe dari `QUESTION_LABELS`, dialog pembahasan merangkum kunci puzzle), teks aturan menyebut 9 tipe, status kaki halaman khusus puzzle; Hotspot tidak merender gambar soal di panel atas (gambar ada di papan, `live-has-image` tetap satu kolom untuk puzzle).
+- `LiveArenaPage.tsx`: cabang papan puzzle (`.live-stage-puzzle`, label tipe dari `QUESTION_LABELS`, dialog pembahasan merangkum kunci puzzle), teks aturan menyebut 12 tipe, status kaki halaman khusus puzzle; Hotspot tidak merender gambar soal di panel atas (gambar ada di papan, `live-has-image` tetap satu kolom untuk puzzle).
 - `src/games/live-arena/live-puzzle.css` (baru): palet Live Arena + aturan HP 390×844 dan layar pendek 568×320; Hotspot desktop 2 kolom (gambar kiri, label kanan), layar pendek gambar kiri/label kanan.
-- Tes: `src/test/live-puzzle.test.ts` (2 tes), `e2e/live-puzzle.spec.ts` (8 lulus). Bukti: `docs/arcade/assets/live-puzzle-20261220/` (14 png, termasuk 4 hotspot).
+- Tes: `src/test/live-puzzle.test.ts` (3 tes: 8 tipe + non-puzzle), `e2e/live-puzzle.spec.ts` (18 lulus, termasuk memory/cari-kata/audio-quiz). Bukti: `docs/arcade/assets/live-puzzle-20261220/` (27 png).
 
-**Belum didukung live (sisa paritas):** Memory, Cari Kata, Tebak Audio — butuh state per peserta dan endpoint media per ronde.
+**Paritas live 12 tipe SELESAI:** Memory, Cari Kata, dan Tebak Audio didukung live di Quiz/Battle/Royale/Boss Raid.
+
+**1.8b Memory, Cari Kata, Tebak Audio (20 Desember 2026):**
+- Backend: `LivePuzzleRules::TYPES` 8 (tambah `memory`, `word-search`); `LiveRoomService::TYPES` tambah `audio-quiz`; endpoint `GET /api/v1/utiplay/rooms/{room}/audio?round=N` (`utiplay.rooms.audio`, response bytes + `Cache-Control: private, no-store`). Bentuk jawaban: `memory` → `{matches:[[idx,idx],...]}`, `word-search` → `{answers:[{start:{row,col},end:{row,col}}]}`, `audio-quiz` → indeks opsi orisinal. Fixture `puzzle-questions.php` 9 soal (index 6-8 memory/word-search/audio).
+- Tes backend: `LivePuzzleRoomTest` 9 lulus/388 assertion (9 ronde skor 13500, audio endpoint tanpa base64, validasi ketat), gabungan live terkait 35 lulus/1105 assertion, `tests/Feature/Api/Arcade` 216 lulus/3434 assertion, `pint` bersih.
+- Frontend: `LivePuzzleBoard.tsx` tambah `LiveMemory` (kartu terbuka `data-memory-card`, pilih 2 kartu → pasangan, klik kartu terpasang untuk lepas, reveal cocokkan `question.answer.pairs`), `LiveWordSearch` (papan `data-ws-cell`, pilih awal–akhir kata, daftar kata `ws-live-words`, reveal `data.placements`), `LiveArenaPage.tsx` bungkus `ArcadeAudioProvider silent`, panel `ArcadeAudioPlayer` untuk audio-quiz, dialog pembahasan audio + memory + word-search, aturan menyebut 12 tipe; `audio-source.ts` `isRunAudioPath` terima `rooms/{ulid}/audio?round=N`.
+- Tes frontend: `live-puzzle.test.ts` 3 tes (8 tipe puzzle, non-puzzle termasuk audio-quiz), `arcade-audio.test.ts` 3 tes (room audio valid + unsafe ditolak), `npm test` 51 file/330 tes lulus; typecheck/lint/e2e:typecheck/build bersih; `e2e/live-puzzle.spec.ts` 18 lulus (memory/word-search/audio-quiz desktop + HP 390×844 + pendek 568×320). Bukti: `docs/arcade/assets/live-puzzle-20261220/` (27 png, termasuk `memory-*`, `wordsearch-*`, `audioquiz-*`).
 
 ## 3. Aturan & konvensi yang wajib diikuti
 

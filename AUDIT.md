@@ -36,7 +36,7 @@
 1. **Penemuan & pemilihan (sebagian selesai).** Beranda kini 6 kartu (Live Tournament masuk) untuk 10 nama game di `GAME_NAMES`; ada 6 format kuis (Live Quiz, Tournament, Battle, Royale, Boss Raid, Mystery Board) + Asesmen.
 2. **Tipe soal Asesmen sempit** — hanya `multiple-choice` dan `true-false` (`content.ts:47`, `ArcadeContent.php:17`).
 3. **Misi Arcade (learning path) belum ada** — sudah dirancang di `PRD-UTIPLAY-TOURNAMENT-MISSIONS-ACCESS.md §9`, belum ada kode.
-4. **Paritas tipe soal live** — Live Quiz/Battle/Royale/Boss Raid kini 9 tipe (`LiveRoomService::TYPES` + `LivePuzzleRules::TYPES`); Race 12 tipe. Sisa: Memory, Cari Kata, Tebak Audio.
+4. **Paritas tipe soal live** — Live Quiz/Battle/Royale/Boss Raid kini 12 tipe (4 pilihan + 8 puzzle: Pilihan Ganda, Benar–Salah, Tebak Gambar, Menjodohkan, Susun Kata, Melengkapi Kalimat, Pengelompokan, Urutkan, Hotspot/Label Diagram, Memory, Cari Kata, Tebak Audio); Race 12 tipe. Paritas live Gelombang 1.8 SELESAI.
 5. **Belum ada analisis mutu soal** (indeks kesukaran, daya beda, distribusi pengecoh).
 6. **Memory bisa di-brute-force** — salah pasangan hanya menunda 900 ms tanpa biaya skor/waktu.
 7. **Tipe puzzle kotak-kotak terasa datar** (Memory, Pengelompokan, Susun Kata, Menjodohkan, Melengkapi Kalimat) dibanding Mystery Board → guru cenderung hanya memakai Pilihan Ganda.
@@ -152,11 +152,12 @@ Legenda: `[x]` selesai + bukti, `[~]` dikerjakan, `[ ]` belum, `[-]` ditunda ata
 - **Urutkan (ordering):** drag/tap urutan (sejarah, prosedur, siklus), skor parsial per posisi.
 - **Hotspot / Label Diagram:** unggah gambar/diagram, tentukan titik atau seret label; skor parsial per titik. Reuse `ArcadeImageController` & editor.
 
-### 5.4 Paritas tipe live (Gelombang 1.8) — selesai bertahap
-- `LiveRoomService::TYPES` (Pilihan Ganda, Benar–Salah, Tebak Gambar) diperluas lewat `LivePuzzleRules::TYPES`: Menjodohkan, Susun Kata, Melengkapi Kalimat, Pengelompokan, Urutkan, dan Hotspot/Label Diagram. Matriks kompatibilitas pack (`LiveRoomController::packs`) memakai `LiveRoomService::supportedTypes()`, jadi paket 9 tipe ini kompatibel untuk Live Quiz, Battle, Battle Royale, dan Boss Raid.
-- Setiap puzzle dinilai sebagai **satu jawaban utuh per ronde** (bukan parsial seperti Race): peserta menyusun jawaban di perangkat, menekan tombol kirim sebelum waktu habis, lalu server memvalidasi bentuk dan menilai memakai data asli versi terbit. Data acak (sisi kanan Menjodohkan, bank Isian, id item Pengelompokan, urutan token, bank label Hotspot) dibekukan di `live_rooms.puzzle_template` (terenkripsi) saat room dibuat, sehingga tidak ada kunci maupun urutan jawaban di snapshot. Gambar Hotspot memakai endpoint `GET /rooms/{id}/image?round=N` yang sama dengan soal bergambar lain.
+### 5.4 Paritas tipe live (Gelombang 1.8) — SELESAI 12 tipe
+- `LiveRoomService::TYPES` = 4 tipe pilihan langsung (`multiple-choice`, `true-false`, `image-quiz`, `audio-quiz`); `LivePuzzleRules::TYPES` = 8 tipe puzzle satu jawaban utuh (`matching`, `scramble`, `fill`, `grouping`, `ordering`, `hotspot`, `memory`, `word-search`). Matriks kompatibilitas pack (`LiveRoomController::packs`) memakai `LiveRoomService::supportedTypes()` (12 tipe), jadi paket 12 tipe kompatibel untuk Live Quiz, Battle privat/publik, Battle Royale, dan Boss Raid; tidak ada lagi tipe Race-only.
+- Setiap puzzle dinilai sebagai **satu jawaban utuh per ronde** (bukan parsial seperti Race): peserta menyusun jawaban di perangkat, menekan tombol kirim sebelum waktu habis, lalu server memvalidasi bentuk dan menilai memakai data asli versi terbit. Data acak (sisi kanan Menjodohkan, bank Isian, id item Pengelompokan, urutan token Susun/Urutkan, bank label Hotspot, kartu Memory teracak, papan+placement Cari Kata) dibekukan di `live_rooms.puzzle_template` (terenkripsi) saat room dibuat; snapshot tidak memuat kunci (Cari Kata hanya mengirim `placements` saat revealed).
+- Bentuk jawaban: `memory` → `{matches:[[idx,idx],...]}` (satu entri per pasangan); `word-search` → `{answers:[{start:{row,col},end:{row,col}}]}` (urutan bebas, server cocokkan maju/mundur ke placement belum terpakai); `audio-quiz` → indeks opsi orisinal (`LiveChoice` integer) dengan audio via `GET /rooms/{id}/audio?round=N` (sumber `room-audio` dibaca dari versi terbit; respons bytes + `Cache-Control: private, no-store`).
 - Poin mengikuti kontrak live lama: benar 1.000 + bonus kecepatan hingga 500, salah/waktu habis 0, satu jawaban per soal. Battle Royale (nyawa), Boss Raid (damage), dan Battle otomatis tetap memakai `correct` boolean yang sama.
-- Sisa tipe yang belum didukung live: Memory, Cari Kata, dan Tebak Audio (butuh state/layout kompleks dan endpoint media per ronde). Kapasitas 5–10 peserta tidak berubah.
+- Bukti: `docs/arcade/assets/live-puzzle-20261220/` (27 png + `verification.md`, termasuk `memory-*`, `wordsearch-*`, `audioquiz-*`).
 
 ### 5.5 Pick A Side motion detection (ditunda)
 - Pendekatan: on-device ringan tanpa simpan frame (mis. selisih piksel per zona / model ringan), tetap anonim, fallback host manual.

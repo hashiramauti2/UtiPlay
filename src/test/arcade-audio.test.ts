@@ -25,6 +25,13 @@ describe('Tebak Audio', () => {
       expect(() => runAudioUrl(unsafe)).toThrow('tidak valid')
     }
     expect(validAudioSource(path)).toBe(false)
+    const liveAudio = '/api/v1/utiplay/rooms/01J00000000000000000000000/audio?round=8'
+    expect(isRunAudioPath(liveAudio)).toBe(true)
+    expect(runAudioUrl(liveAudio)).toMatch(/\/api\/v1\/utiplay\/rooms\/.+\/audio\?round=8$/)
+    for (const unsafe of ['https://example.test' + liveAudio, liveAudio + '&token=x', liveAudio.replace('round=8', 'round=50'), liveAudio.replace('/audio', '/media')]) {
+      expect(isRunAudioPath(unsafe)).toBe(false)
+      expect(() => runAudioUrl(unsafe)).toThrow('tidak valid')
+    }
   })
   it('preserves recording and key through validation and Studio drafts', () => {
     expect(packOf(draftOf(SAMPLE_AUDIO_PACK))).toEqual(validateArcadePack(SAMPLE_AUDIO_PACK))

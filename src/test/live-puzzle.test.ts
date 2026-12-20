@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { isLivePuzzleType, livePuzzleAnswerText } from '../games/live-arena/live-puzzle-answer'
 
 describe('live puzzle parity helpers', () => {
-  it('recognises the six puzzle types that are answered as one whole answer', () => {
-    for (const type of ['matching', 'scramble', 'fill', 'grouping', 'ordering', 'hotspot']) expect(isLivePuzzleType(type)).toBe(true)
-    for (const type of ['multiple-choice', 'true-false', 'image-quiz', 'memory', undefined]) expect(isLivePuzzleType(type)).toBe(false)
+  it('recognises the eight puzzle types that are answered as one whole answer', () => {
+    for (const type of ['matching', 'scramble', 'fill', 'grouping', 'ordering', 'hotspot', 'memory', 'word-search']) expect(isLivePuzzleType(type)).toBe(true)
+    for (const type of ['multiple-choice', 'true-false', 'image-quiz', 'audio-quiz', undefined]) expect(isLivePuzzleType(type)).toBe(false)
   })
 
   it('summarises every reveal answer shape without leaking anything else', () => {

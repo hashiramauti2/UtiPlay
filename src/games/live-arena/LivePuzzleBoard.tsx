@@ -2,8 +2,9 @@ import { useCallback, useContext, useLayoutEffect, useRef, useState, type CSSPro
 import { Icon } from '../../ui/Icon'
 import { GameReadingContext } from '../shared/game-reading-context'
 import { useElementSize } from '../shared/use-element-size'
-import type { LivePuzzleChoice, LiveQuestion, LiveSnapshot } from '../../services/live-api'
+import type { LivePuzzleChoice, LiveQuestion, LiveSnapshot, LiveWordSearchCell } from '../../services/live-api'
 import { fillParts } from '../arcade/content'
+import { cellKey, normalizeWord, selectionPath } from '../word-search/engine'
 import { liveImageUrl } from '../../services/live-api'
 
 type Props = {
@@ -28,7 +29,7 @@ function dropped(event: DragEvent, question: string): unknown {
   } catch { return null }
 }
 
-/** Papan satu jawaban utuh untuk soal puzzle live (Menjodohkan, Susun Kata, Isian, Kelompok, Urutan). */
+/** Papan satu jawaban utuh untuk soal puzzle live (Menjodohkan, Susun Kata, Isian, Kelompok, Urutan, Hotspot, Memory, Cari Kata). */
 export function LivePuzzleBoard({ snapshot, question, disabled, remaining, onAnswer }: Props) {
   switch (question.type) {
     case 'matching': return <LiveMatching snapshot={snapshot} question={question} disabled={disabled} onAnswer={onAnswer} />
@@ -37,6 +38,8 @@ export function LivePuzzleBoard({ snapshot, question, disabled, remaining, onAns
     case 'grouping': return <LiveGrouping snapshot={snapshot} question={question} disabled={disabled} onAnswer={onAnswer} />
     case 'ordering': return <LiveOrdering snapshot={snapshot} question={question} disabled={disabled} onAnswer={onAnswer} />
     case 'hotspot': return <LiveHotspot snapshot={snapshot} question={question} disabled={disabled} onAnswer={onAnswer} />
+    case 'memory': return <LiveMemory snapshot={snapshot} question={question} disabled={disabled} onAnswer={onAnswer} />
+    case 'word-search': return <LiveWordSearch snapshot={snapshot} question={question} disabled={disabled} onAnswer={onAnswer} />
     default: return null
   }
 }
@@ -340,5 +343,104 @@ function LiveHotspot({ snapshot, question, disabled, onAnswer }: BoardProps) {
     </div>
     {correctLabels && <div className="live-puzzle-answer" role="status">{correctLabels.map(spot => <p key={spot.point}><strong>Titik {spot.point}:</strong> {spot.label}</p>)}</div>}
     {!blocked && !revealed && <button type="button" className="ui-button ui-button-primary live-puzzle-submit" disabled={!complete} onClick={() => onAnswer({ labels: spots.map((_, index) => assigned[index]) })}>Kirim label</button>}
+  </div>
+}
+
+function LiveMemory({ snapshot, question, disabled, onAnswer }: BoardProps) {
+  const deck = snapshot.presentation?.memoryDeck ?? []
+  const [matches, setMatches] = useState<[number, number][]>([])
+  const [selected, setSelected] = useState<number | null>(null)
+  const blocked = lockedFor({ snapshot, question, disabled, onAnswer })
+  const revealed = snapshot.round_phase === 'revealed'
+  const result = question.answer
+  const answerPairs = revealed && result && typeof result === 'object' && 'pairs' in result && Array.isArray(result.pairs) ? result.pairs : null
+  const pairKey = (a: string, b: string) => (a <= b ? `${a}|${b}` : `${b}|${a}`)
+  const correctKeys = new Set((answerPairs ?? []).map(pair => pairKey(normalizeWord(pair.left), normalizeWord(pair.right))))
+  const textOf = (index: number) => deck.find(card => card.index === index)?.text ?? ''
+  const pairIsCorrect = (match: [number, number]) => correctKeys.has(pairKey(normalizeWord(textOf(match[0])), normalizeWord(textOf(match[1]))))
+  const paired = (index: number) => matches.some(match => match.includes(index))
+  const pairOf = (index: number) => matches.find(match => match.includes(index))
+  const pick = (index: number) => {
+    if (blocked || revealed) return
+    const existing = matches.findIndex(match => match.includes(index))
+    if (existing !== -1) {
+      setMatches(current => current.filter((_, at) => at !== existing))
+      if (selected === index) setSelected(null)
+      return
+    }
+    if (selected === null) { setSelected(index); return }
+    if (selected === index) { setSelected(null); return }
+    setMatches(current => [...current, [selected, index]])
+    setSelected(null)
+  }
+  const total = Math.floor(deck.length / 2)
+  const complete = total > 0 && deck.every(card => paired(card.index))
+  return <div className="am-memory is-live" style={{ '--memory-cols': deck.length <= 6 ? 3 : deck.length <= 8 ? 4 : deck.length <= 12 ? 4 : 5 } as CSSProperties}>
+    <div className="ap-selection-heading"><h3>{revealed ? 'Pasangan kartu' : `Ketuk dua kartu berpasangan · ${matches.length}/${total}`}</h3></div>
+    <div className="am-memory-grid" role="group" aria-label="Kartu memory">
+      {deck.map(card => {
+        const match = pairOf(card.index)
+        const status = revealed && match ? (pairIsCorrect(match) ? ' is-matched' : ' is-wrong') : match ? ' is-matched' : ''
+        return <button type="button" key={card.index} data-memory-card={card.index} className={`am-token am-memory-card${selected === card.index ? ' is-selected' : ''}${status}`} disabled={blocked || revealed} aria-pressed={selected === card.index} aria-label={`${card.text}${selected === card.index ? ', dipilih' : match ? ', sudah dipasang' : ''}`} onClick={() => pick(card.index)}>
+          <span>{card.text}</span>{match && <Icon name={revealed && !pairIsCorrect(match) ? 'close' : 'check'} />}
+        </button>
+      })}
+    </div>
+    <p className="live-puzzle-hint">{revealed ? 'Pasangan yang benar ditandai hijau di papan.' : 'Semua kartu terbuka. Ketuk pasangan yang cocok; ketuk kartu terpasang untuk melepasnya.'}</p>
+    {revealed && answerPairs && <p className="live-puzzle-answer" role="status">Jawaban benar: <strong>{answerPairs.map(pair => `${pair.left} → ${pair.right}`).join('; ')}</strong></p>}
+    {!blocked && !revealed && <button type="button" className="ui-button ui-button-primary live-puzzle-submit" disabled={!complete} onClick={() => onAnswer({ matches })}>Kirim pasangan</button>}
+  </div>
+}
+
+function LiveWordSearch({ snapshot, question, disabled, onAnswer }: BoardProps) {
+  const data = snapshot.presentation?.wordSearch
+  const size = data?.size ?? 0
+  const grid = data?.grid ?? []
+  const words = data?.words ?? []
+  const [found, setFound] = useState<{ start: LiveWordSearchCell; end: LiveWordSearchCell; word: string }[]>([])
+  const [origin, setOrigin] = useState<LiveWordSearchCell | null>(null)
+  const [note, setNote] = useState('')
+  const blocked = lockedFor({ snapshot, question, disabled, onAnswer })
+  const revealed = snapshot.round_phase === 'revealed'
+  const placements = revealed ? data?.placements ?? [] : []
+  const foundWords = new Set(found.map(item => item.word))
+  const foundKeys = new Set(found.flatMap(item => selectionPath(item.start, item.end, size).map(cellKey)))
+  const answerKeys = new Set(placements.flatMap(placement => placement.cells.map(cellKey)))
+  const pick = (cell: LiveWordSearchCell) => {
+    if (blocked || revealed) return
+    setNote('')
+    if (!origin) { setOrigin(cell); return }
+    if (origin.row === cell.row && origin.col === cell.col) { setOrigin(null); return }
+    const path = selectionPath(origin, cell, size)
+    if (path.length < 2) { setNote('Pilih huruf akhir pada satu garis lurus.'); setOrigin(cell); return }
+    const text = normalizeWord(path.map(item => grid[item.row]?.[item.col] ?? '').join(''))
+    const reverse = [...text].reverse().join('')
+    const target = words.find(word => { const normalized = normalizeWord(word); return !foundWords.has(word) && (normalized === text || normalized === reverse) })
+    if (!target) { setNote('Belum cocok dengan kata yang tersisa. Coba lagi.'); setOrigin(null); return }
+    setFound(current => [...current, { start: origin, end: cell, word: target }])
+    setOrigin(null)
+  }
+  const complete = words.length > 0 && found.length === words.length
+  return <div className="ws-live is-live">
+    <div className="ws-live-main">
+      <div className="ws-live-grid" role="group" aria-label="Papan cari kata" style={{ '--ws-size': Math.max(1, size) } as CSSProperties}>
+        {grid.map((row, r) => row.map((letter, c) => {
+          const key = `${r}:${c}`
+          const selected = origin?.row === r && origin?.col === c
+          const matched = answerKeys.has(key) || foundKeys.has(key)
+          return <button type="button" key={key} data-ws-cell={key} className={`ws-live-cell${selected ? ' is-selected' : ''}${matched ? ' is-matched' : ''}`} disabled={blocked || revealed} aria-pressed={selected} aria-label={`${letter}, baris ${r + 1}, kolom ${c + 1}`} onClick={() => pick({ row: r, col: c })}>{letter}</button>
+        }))}
+      </div>
+      <p className="live-puzzle-hint">{revealed ? 'Kata yang benar ditandai hijau di papan.' : origin ? 'Pilih huruf akhir kata pada satu garis lurus.' : 'Ketuk huruf awal lalu huruf akhir setiap kata.'}</p>
+      {note && <p className="live-puzzle-note" role="status">{note}</p>}
+    </div>
+    <aside className="ws-live-side">
+      <h3>Kata yang dicari</h3>
+      <ul className="ws-live-words" aria-label="Daftar kata">
+        {words.map(word => { const done = foundWords.has(word) || revealed; return <li key={word} className={done ? 'is-found' : ''}>{done && <Icon name="check" />}<span>{word}</span></li> })}
+      </ul>
+    </aside>
+    {revealed && words.length > 0 && <p className="live-puzzle-answer" role="status">Jawaban benar: <strong>{words.join(', ')}</strong></p>}
+    {!blocked && !revealed && <button type="button" className="ui-button ui-button-primary live-puzzle-submit" disabled={!complete} onClick={() => onAnswer({ answers: found.map(({ start, end }) => ({ start, end })) })}>Kirim jawaban</button>}
   </div>
 }

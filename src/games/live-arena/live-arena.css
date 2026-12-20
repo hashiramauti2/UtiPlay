@@ -116,9 +116,6 @@
 }
 .live-image-zoom-btn svg { width: 18px; height: 18px; }
 .live-image-fallback { margin: 0; font-size: .85rem; }
-.live-question h1 { margin: 0; font-size: clamp(1.1rem, 2.3vw, 2.2rem); overflow-wrap: anywhere; text-align: left; text-shadow: 0 3px 4px #0006; }
-.live-prompt-fit { --fit-max: 36; flex: 1; height: 100%; min-height: 0; min-width: 0; width: 100%; display: flex; align-items: center; justify-content: flex-start; overflow: hidden; }
-.live-read-btn { align-self: flex-start; flex-shrink: 0; font-size: .8rem; padding: 7px 12px; min-height: 36px; }
 .live-options {
   min-height: 0; min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-template-rows: repeat(var(--mc-rows, 2), minmax(0, 1fr)); gap: clamp(10px, 1.8vh, 16px); padding-bottom: 6px;
@@ -379,3 +376,27 @@
 .live-form-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
 .live-create-btn { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; font-size: 1rem; font-weight: 900; }
 .live-reload-btn { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; }
+
+/* Tebak Audio live: pemutar audio di bawah soal; desktop berbagi kolom dengan pilihan. */
+.live-active:not(.live-phone).live-has-audio .live-stage {
+  grid-template-columns: minmax(0, .95fr) minmax(0, 1.15fr); grid-template-rows: minmax(0, 1fr);
+}
+.live-audio-panel { flex: 0 0 auto; min-width: 0; display: flex; }
+.live-audio-panel .aq-player { flex: 1; width: 100%; padding: 10px 14px; gap: 6px; border: 2px solid #2f7cb8; border-radius: 16px; background: radial-gradient(ellipse at top, #164f77, #071b36); }
+.live-audio-panel .aq-signal { height: 36px; }
+.live-audio-panel .aq-signal i { height: 12px; }
+.live-audio-panel .aq-signal i:nth-of-type(2n) { height: 24px; }
+.live-audio-panel .aq-signal i:nth-of-type(3) { height: 32px; }
+.live-audio-panel .aq-signal .ui-icon { width: 24px; height: 24px; }
+.live-phone .live-audio-panel .aq-player { padding: 6px 10px; gap: 4px; border-radius: 13px; }
+.live-phone .live-audio-panel .aq-signal { height: 20px; }
+.live-phone .live-audio-panel .aq-signal i { height: 9px; }
+.live-phone .live-audio-panel .aq-signal i:nth-of-type(2n) { height: 15px; }
+.live-phone .live-audio-panel .aq-signal i:nth-of-type(3) { height: 20px; }
+.live-phone .live-audio-panel .aq-signal .ui-icon { width: 20px; height: 20px; }
+@media (max-height: 450px) {
+  .live-audio-panel .aq-player { padding: 5px 8px; gap: 3px; border-radius: 11px; }
+  .live-audio-panel .aq-signal { display: none; }
+  .live-audio-panel .aq-player audio { height: 32px; }
+  .live-audio-panel .aq-hint { font-size: 10px; }
+}
