@@ -259,5 +259,5 @@ Legenda: `[x]` selesai + bukti, `[~]` dikerjakan, `[ ]` belum, `[-]` ditunda ata
 
 ### Berikutnya (setelah Gelombang 1)
 1. Opsional "5 soal tersulit" di laporan paket (pengganti 1.5 yang ditunda).
-2. Perluasan paritas live lanjutan bila diperlukan: Memory, Cari Kata, Hotspot, Tebak Audio (state/media per ronde).
+2. Perluasan paritas live lanjutan bila diperlukan: Memory, Cari Kata, Tebak Audio (state/media per ronde).
 3. Backlog kecil: perbaiki overflow header pada sesi login kedaluwarsa 568×320; evaluasi perluasan kulit Papan Warna ke Pilihan Ganda/Benar-Salah/Tebak Gambar/Audio/Cari Kata setelah guru mencoba 5 tipe pertama; verifikasi rilis Vercel/FTP (baru source yang di-push).
