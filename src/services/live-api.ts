@@ -5,21 +5,23 @@ import type { LiveRealtimeCredentials } from './live-realtime'
 
 export type LiveAction = 'start' | 'pause' | 'resume' | 'lock' | 'reveal' | 'next' | 'end' | 'cancel' | 'ready' | 'unready' | 'surrender' | 'leave'
 export type LiveChoice = number | boolean
-export type LivePuzzleChoice = { pairs?: string[]; order?: number[]; values?: (number | null)[]; groups?: string[] }
-export type LivePuzzleType = 'matching' | 'scramble' | 'fill' | 'grouping' | 'ordering'
+export type LivePuzzleChoice = { pairs?: string[]; order?: number[]; values?: (number | null)[]; groups?: string[]; labels?: number[] }
+export type LivePuzzleType = 'matching' | 'scramble' | 'fill' | 'grouping' | 'ordering' | 'hotspot'
 export type LiveQuestionType = 'multiple-choice' | 'true-false' | 'image-quiz' | LivePuzzleType
 export type LiveQuestion = {
   title: string; type: LiveQuestionType; prompt: string; seconds: number; options?: string[]; imageUrl?: string; imageAlt?: string
   answer?: LiveChoice | LivePuzzleAnswer | null; explanation?: string; distractors?: string[]
   pairs?: { id: string; left: string; right?: string }[]; tokens?: string[]; sentence?: string
   groups?: { id: string; title: string; items?: string[] }[]; items?: string[]
+  spots?: { id: string; label: string; x: number; y: number }[]
 }
 export type LivePuzzleAnswer =
   | { pairs: { left: string; right: string }[] }
   | { items: string[] }
   | { words: string[] }
   | { groups: { title: string; items: string[] }[] }
-export type LivePresentation = { matchingRight?: { id: string; text: string }[]; fillBank?: string[]; groupItems?: { id: string; text: string }[] }
+  | { labels: { point: number; label: string; x: number; y: number }[] }
+export type LivePresentation = { matchingRight?: { id: string; text: string }[]; fillBank?: string[]; groupItems?: { id: string; text: string }[]; hotspotLabels?: string[] }
 export type LiveParticipant = { id: string; name: string; score: number; answered: boolean; is_me: boolean; rank?: number; ready?: boolean; completed?: number; finished?: boolean; lives?: number; eliminated?: boolean; contribution?: number; connected?: boolean; connection?: 'online' | 'idle' | 'disconnected' | 'unknown'; last_seen_ms?: number | null; idle_ms?: number | null }
 export type LiveSnapshot = {
   id: string; pin: string; mode: 'live-quiz' | 'battle-private' | 'battle-public' | 'arcade-race' | 'battle-royale' | 'boss-raid'; ruleset: string; title: string; role: 'host' | 'participant'

@@ -19,30 +19,30 @@ Kedua repo bersih (tidak ada perubahan tertunda).
 - `[-]` 1.5 Analisis butir soal (ditunda; opsional "5 soal tersulit")
 - `[x]` 1.7 Tipe soal Urutkan (`ordering`) & Hotspot/Label Diagram (`hotspot`) end-to-end + Studio + 12 jenis
 - `[x]` 1.6 Misi Arcade (mode flow `mission`, peta tahap, progres server, editor Studio)
-- `[x]` **1.8 Paritas tipe soal live** (Menjodohkan, Susun Kata, Melengkapi Kalimat, Pengelompokan, Urutkan)
+- `[x]` **1.8 Paritas tipe soal live** (Menjodohkan, Susun Kata, Melengkapi Kalimat, Pengelompokan, Urutkan, Hotspot/Label Diagram)
 
 ## 2. Yang baru selesai: 1.8 Paritas tipe soal live (20 Desember 2026)
 
-**Hasil (AUDIT §5.4):** Live Quiz, Battle (privat/publik), Battle Royale, dan Boss Raid sekarang menerima **8 tipe**: Pilihan Ganda, Benar–Salah, Tebak Gambar (3 lama) + **Menjodohkan, Susun Kata, Melengkapi Kalimat, Pengelompokan, Urutkan**. Race tetap 12 tipe. Kapasitas 5–10 peserta tidak berubah.
+**Hasil (AUDIT §5.4):** Live Quiz, Battle (privat/publik), Battle Royale, dan Boss Raid sekarang menerima **9 tipe**: Pilihan Ganda, Benar–Salah, Tebak Gambar (3 lama) + **Menjodohkan, Susun Kata, Melengkapi Kalimat, Pengelompokan, Urutkan, Hotspot/Label Diagram**. Race tetap 12 tipe. Kapasitas 5–10 peserta tidak berubah.
 
 **Keputusan desain:** setiap puzzle live dinilai sebagai **satu jawaban utuh per ronde** (bukan parsial seperti Race). Peserta menyusun jawaban di perangkat lalu menekan tombol kirim; server memvalidasi bentuk dan menilai memakai data asli versi terbit. Kontrak poin live lama dipakai apa adanya (benar 1.000 + bonus kecepatan ≤500; salah/timeout 0; satu jawaban per soal).
 
 **Backend (`C:\laragon\www\UtiPlay-API`):**
-- `app/Services/LivePuzzleRules.php` (baru): `TYPES`, `prepare()` (membekukan round ArcadeEngine: sisi kanan teracak, bank Isian, id item, urutan token), `present()` (soal tanpa kunci; `answer` hanya saat revealed), `validate()`/`grade()`/`submittedText()`/`revealAnswer()` per tipe.
-- `LiveRoomService`: `supportedTypes()`, validasi `create()` memakai `puzzles->supports()`, `answer()` menilai puzzle lewat service baru, `present()` mengirim `question` puzzle + blok `presentation` (matchingRight/fillBank/groupItems) dan jawaban benar hanya setelah pembahasan. Rematch menyalin `puzzle_template`.
+- `app/Services/LivePuzzleRules.php` (baru): `TYPES` (6 tipe termasuk `hotspot`), `prepare()` (membekukan round ArcadeEngine: sisi kanan teracak, bank Isian, id item, urutan token, bank label Hotspot), `present()` (soal tanpa kunci; `answer` hanya saat revealed; `spot.label=''` + `presentation.hotspotLabels` sampai pembahasan), `validate()`/`grade()`/`submittedText()`/`revealAnswer()` per tipe (Hotspot: `{labels:[indeks bank per titik]}`).
+- `LiveRoomService`: `supportedTypes()`, validasi `create()` memakai `puzzles->supports()`, `answer()` menilai puzzle lewat service baru, `present()` mengirim `question` puzzle + blok `presentation` (matchingRight/fillBank/groupItems/hotspotLabels) dan jawaban benar hanya setelah pembahasan; guard `LiveRoom::supportsPuzzles()` agar room lama tetap jalan sebelum migrasi hosting; Rematch menyalin `puzzle_template`.
 - Migrasi `2026_12_20_000001_add_puzzle_template_to_live_rooms.php` (`live_rooms.puzzle_template`, terenkripsi, guard `Schema::hasColumn`), `LiveRoom` fillable/hidden/cast.
 - `LiveRoomController::packs` memakai `LiveRoomService::supportedTypes()`.
-- Tes: `tests/Feature/LivePuzzleRoomTest.php` (5 tes/192 assertion), fixture `tests/Fixtures/puzzle-questions.php`.
+- Tes: `tests/Feature/LivePuzzleRoomTest.php` (6 tes/244 assertion termasuk Hotspot & guard kolom), fixture `tests/Fixtures/puzzle-questions.php` (6 tipe).
 
 **Frontend (`C:\laragon\www\UtiPlay`):**
 - `src/services/live-api.ts`: `LiveQuestionType`, `LivePuzzleChoice`, `LivePuzzleAnswer`, `LivePresentation`, `me.choice/result.choice` melebar.
-- `src/games/live-arena/LivePuzzleBoard.tsx` (baru): `LiveMatching` (garis penghubung), `LiveScramble`, `LiveFill`, `LiveGrouping`, `LiveOrdering`, tombol kirim per papan.
-- `live-puzzle-answer.ts` (baru): `isLivePuzzleType()`, `livePuzzleAnswerText()`.
-- `LiveArenaPage.tsx`: cabang papan puzzle (`.live-stage-puzzle`, label tipe dari `QUESTION_LABELS`, dialog pembahasan merangkum kunci puzzle), teks aturan menyebut 8 tipe, status kaki halaman khusus puzzle.
-- `src/games/live-arena/live-puzzle.css` (baru): palet Live Arena + aturan HP 390×844 dan layar pendek 568×320.
-- Tes: `src/test/live-puzzle.test.ts` (2 tes), `e2e/live-puzzle.spec.ts` (5 lulus). Bukti: `docs/arcade/assets/live-puzzle-20261220/` (10 png).
+- `src/games/live-arena/LivePuzzleBoard.tsx` (baru): `LiveMatching` (garis penghubung), `LiveScramble`, `LiveFill`, `LiveGrouping`, `LiveOrdering`, `LiveHotspot` (kanvas gambar rasio asli, pin titik, pilih/seret label, kirim), tombol kirim per papan.
+- `live-puzzle-answer.ts` (baru): `isLivePuzzleType()` (6 tipe), `livePuzzleAnswerText()`.
+- `LiveArenaPage.tsx`: cabang papan puzzle (`.live-stage-puzzle`, label tipe dari `QUESTION_LABELS`, dialog pembahasan merangkum kunci puzzle), teks aturan menyebut 9 tipe, status kaki halaman khusus puzzle; Hotspot tidak merender gambar soal di panel atas (gambar ada di papan, `live-has-image` tetap satu kolom untuk puzzle).
+- `src/games/live-arena/live-puzzle.css` (baru): palet Live Arena + aturan HP 390×844 dan layar pendek 568×320; Hotspot desktop 2 kolom (gambar kiri, label kanan), layar pendek gambar kiri/label kanan.
+- Tes: `src/test/live-puzzle.test.ts` (2 tes), `e2e/live-puzzle.spec.ts` (8 lulus). Bukti: `docs/arcade/assets/live-puzzle-20261220/` (14 png, termasuk 4 hotspot).
 
-**Belum didukung live (sisa paritas):** Memory, Cari Kata, Hotspot/Label Diagram, Tebak Audio — butuh state per peserta dan endpoint media per ronde.
+**Belum didukung live (sisa paritas):** Memory, Cari Kata, Tebak Audio — butuh state per peserta dan endpoint media per ronde.
 
 ## 3. Aturan & konvensi yang wajib diikuti
 

@@ -50,6 +50,14 @@ const matching: Scenario = {
   presentation: { matchingRight: [{ id: 'r1', text: 'Satu' }, { id: 'r2', text: 'Dua' }] },
 }
 
+/** Diagram 640x400 (rasio 1.6) agar papan hotspot terlihat seperti soal sungguhan. */
+const diagram = 'data:image/svg+xml;base64,' + Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400"><rect width="640" height="400" fill="#e8f4ff"/><rect x="0" y="0" width="640" height="150" fill="#7dd3fc"/><rect x="0" y="250" width="640" height="150" fill="#fbbf24"/><text x="320" y="90" font-family="sans-serif" font-size="34" fill="#062a45" text-anchor="middle">LANGIT</text><text x="320" y="340" font-family="sans-serif" font-size="34" fill="#3d2600" text-anchor="middle">TANAH</text><circle cx="320" cy="200" r="52" fill="#22c55e"/></svg>').toString('base64')
+const hotspotQuestion: NonNullable<Scenario['question']> = {
+  title: 'Hotspot', type: 'hotspot', prompt: 'Pasang label pada bagian diagram.', seconds: 60,
+  imageUrl: diagram, imageAlt: 'Diagram langit dan tanah',
+  spots: [{ id: 'north', label: '', x: 50, y: 12 }, { id: 'south', label: '', x: 50, y: 88 }],
+}
+
 test('matching pairs are joined by a tap sequence and sent as one answer', async ({ page }) => {
   const sent = await mockRoom(page, matching)
   await page.getByRole('button', { name: 'One', exact: true }).click()
@@ -100,11 +108,57 @@ test('scramble, fill, grouping and ordering submit their own whole answer', asyn
 })
 
 test('reveal shows the answer summary without offering submit again', async ({ page }) => {
-  await mockRoom(page, { ...matching, phase: 'revealed', answer: { choice: 'x', correct: true, points: 1400, result: { pairs: [{ left: 'One', right: 'Satu' }, { left: 'Two', right: 'Dua' }] } as never } })
+  await mockRoom(page, { question: { ...matching.question, answer: { pairs: [{ left: 'One', right: 'Satu' }, { left: 'Two', right: 'Dua' }] } }, presentation: matching.presentation, phase: 'revealed', answer: { choice: 'x', correct: true, points: 1400 } })
   await expect(page.getByRole('button', { name: 'Kirim pasangan', exact: true })).toHaveCount(0)
-  await expect(page.locator('.am-matching').getByText('Satu', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'One Satu', exact: true })).toBeVisible()
   await expect(page.locator('.live-controls')).toContainText('Benar!')
   await page.screenshot({ path: shot('matching-revealed-1280.png') })
+})
+
+test('hotspot places labels on the diagram and sends one answer', async ({ page }) => {
+  const sent = await mockRoom(page, {
+    question: hotspotQuestion,
+    presentation: { hotspotLabels: ['Selatan', 'Utara'] },
+  })
+  const bank = page.getByRole('group', { name: 'Bank label diagram', exact: true })
+  await expect(bank.getByRole('button')).toHaveCount(2)
+  await bank.getByRole('button', { name: 'Utara', exact: true }).click()
+  await page.getByRole('button', { name: /^Titik 1/ }).click()
+  await page.getByRole('button', { name: 'Selatan', exact: true }).click()
+  await page.getByRole('button', { name: /^Titik 2/ }).click()
+  const submit = page.getByRole('button', { name: 'Kirim label', exact: true })
+  await expect(submit).toBeEnabled()
+  await expect.poll(() => page.locator('.am-hotspot-canvas img').evaluate((el: HTMLImageElement) => el.naturalWidth), { timeout: 15_000 }).toBeGreaterThan(0)
+  await page.screenshot({ path: shot('hotspot-desktop-1280.png') })
+  await submit.click()
+  await expect.poll(() => sent.length).toBe(1)
+  expect((sent[0] as { choice: { labels: number[] } }).choice.labels).toEqual([1, 0])
+  await expect(page.getByText('Jawaban diterima. Menunggu guru membuka pembahasan.', { exact: true })).toBeVisible()
+})
+
+test('hotspot reveal lists the correct label per point', async ({ page }) => {
+  const answer = { labels: [{ point: 1, label: 'Utara', x: 50, y: 12 }, { point: 2, label: 'Selatan', x: 50, y: 88 }] }
+  await mockRoom(page, {
+    question: { ...hotspotQuestion, spots: [{ id: 'north', label: 'Utara', x: 50, y: 12 }, { id: 'south', label: 'Selatan', x: 50, y: 88 }], answer },
+    presentation: { hotspotLabels: ['Selatan', 'Utara'] },
+    phase: 'revealed',
+    answer: { choice: 'x', correct: true, points: 1200 },
+  })
+  await expect(page.getByRole('button', { name: 'Kirim label', exact: true })).toHaveCount(0)
+  await expect(page.locator('.live-puzzle-answer')).toContainText('Titik 1: Utara')
+  await page.screenshot({ path: shot('hotspot-revealed-1280.png') })
+})
+
+test('hotspot keeps the diagram and label bank inside a phone viewport', async ({ page }) => {
+  for (const [width, height] of [[390, 844], [568, 320]] as const) {
+    await page.setViewportSize({ width, height })
+    await mockRoom(page, { question: hotspotQuestion, presentation: { hotspotLabels: ['Selatan', 'Utara'] } })
+    const arena = page.getByRole('region', { name: 'Arena Live Quiz', exact: true })
+    await expect.poll(() => arena.evaluate(root => root.scrollWidth <= root.clientWidth + 1 && root.scrollHeight <= root.clientHeight + 1)).toBe(true)
+    await page.getByRole('group', { name: 'Bank label diagram', exact: true }).getByRole('button', { name: 'Utara', exact: true }).click()
+    await page.getByRole('button', { name: /^Titik 1/ }).click()
+    await page.screenshot({ path: shot(`hotspot-${width}x${height}.png`) })
+  }
 })
 
 test('puzzle board stays inside the phone viewport at 390x844 and 568x320', async ({ page }) => {

@@ -4,6 +4,7 @@ import { GameReadingContext } from '../shared/game-reading-context'
 import { useElementSize } from '../shared/use-element-size'
 import type { LivePuzzleChoice, LiveQuestion, LiveSnapshot } from '../../services/live-api'
 import { fillParts } from '../arcade/content'
+import { liveImageUrl } from '../../services/live-api'
 
 type Props = {
   snapshot: LiveSnapshot
@@ -35,6 +36,7 @@ export function LivePuzzleBoard({ snapshot, question, disabled, remaining, onAns
     case 'fill': return <LiveFill snapshot={snapshot} question={question} disabled={disabled} remaining={remaining} onAnswer={onAnswer} />
     case 'grouping': return <LiveGrouping snapshot={snapshot} question={question} disabled={disabled} onAnswer={onAnswer} />
     case 'ordering': return <LiveOrdering snapshot={snapshot} question={question} disabled={disabled} onAnswer={onAnswer} />
+    case 'hotspot': return <LiveHotspot snapshot={snapshot} question={question} disabled={disabled} onAnswer={onAnswer} />
     default: return null
   }
 }
@@ -277,5 +279,66 @@ function LiveOrdering({ snapshot, question, disabled, onAnswer }: BoardProps) {
     </div>
     {correctItems && <p className="live-puzzle-answer" role="status">Urutan benar: <strong>{correctItems.join(' → ')}</strong></p>}
     {!blocked && !revealed && <button type="button" className="ui-button ui-button-primary live-puzzle-submit" disabled={order.length !== items.length} onClick={() => onAnswer({ order })}>Kirim urutan</button>}
+  </div>
+}
+
+function LiveHotspot({ snapshot, question, disabled, onAnswer }: BoardProps) {
+  const { inline } = useContext(GameReadingContext)
+  const spots = question.spots ?? []
+  const labels = snapshot.presentation?.hotspotLabels ?? []
+  const [assigned, setAssigned] = useState<Record<number, number>>({})
+  const [selected, setSelected] = useState<number | null>(null)
+  const [ratio, setRatio] = useState<number | null>(null)
+  const blocked = lockedFor({ snapshot, question, disabled, onAnswer })
+  const revealed = snapshot.round_phase === 'revealed'
+  const result = question.answer
+  const correctLabels = revealed && result && typeof result === 'object' && 'labels' in result ? result.labels : null
+  const used = Object.values(assigned)
+  const active = selected !== null && !used.includes(selected) ? selected : null
+  const bank = labels.map((_, index) => index).filter(index => !used.includes(index))
+  const put = (slot: number, value: number | null) => {
+    if (blocked || revealed) return
+    setAssigned(current => {
+      const next = { ...current }
+      if (value === null) {
+        delete next[slot]
+      } else {
+        for (const [at, label] of Object.entries(next)) {
+          if (label === value) delete next[Number(at)]
+        }
+        next[slot] = value
+      }
+      return next
+    })
+    setSelected(null)
+  }
+  const complete = spots.every((_, index) => assigned[index] !== undefined)
+  const fit = ratio && Number.isFinite(ratio) && ratio > 0 ? ratio : 1.5
+  const canvasStyle = inline ? undefined : ({ width: `min(100cqw, calc(100cqh * ${fit}))`, aspectRatio: `${fit}` } as CSSProperties)
+  return <div className={`am-hotspot is-live${inline ? ' is-inline' : ''}`}>
+    <div className="am-hotspot-frame">
+      <div className="am-hotspot-canvas" style={canvasStyle}>
+        <img src={liveImageUrl(question.imageUrl ?? '')} alt={question.imageAlt ?? 'Gambar diagram'} draggable={false} onLoad={event => { const img = event.currentTarget; if (img.naturalWidth > 0 && img.naturalHeight > 0) setRatio(img.naturalWidth / img.naturalHeight) }} />
+        {spots.map((spot, slot) => {
+          const value = assigned[slot]
+          const filled = value !== undefined
+          const correct = correctLabels ? correctLabels[slot]?.label === spot.label : false
+          const x = spot.x < 24 ? '-16%' : spot.x > 76 ? '-84%' : '-50%'
+          const y = spot.y < 14 ? '-16%' : spot.y > 86 ? '-84%' : '-50%'
+          return <button type="button" key={spot.id} className={`am-hotspot-spot${filled ? ' is-filled' : ''}${revealed && correct ? ' is-matched' : ''}${revealed && filled && !correct ? ' is-wrong' : ''}${active !== null && !filled ? ' is-ready' : ''}`} style={{ left: `${spot.x}%`, top: `${spot.y}%`, '--hotspot-shift': `translate(${x}, ${y})` } as CSSProperties} disabled={blocked || revealed} onDragOver={event => event.preventDefault()} onDrop={event => { const droppedValue = dropped(event, question.title); if (typeof droppedValue === 'number' && droppedValue >= 0 && droppedValue < labels.length && !used.includes(droppedValue)) put(slot, droppedValue) }} onClick={() => { if (active !== null) put(slot, active); else if (filled) put(slot, null) }} aria-label={`Titik ${slot + 1}${filled ? `: ${labels[value]}${revealed ? correct ? ', sudah benar' : ', belum tepat' : ''}` : ', kosong'}${active !== null ? `. Pasang label ${labels[active]}` : ''}`}>
+            <span className="am-hotspot-pin" aria-hidden="true">{revealed && correct ? <Icon name="check" /> : filled ? <span>{slot + 1}</span> : <span>{slot + 1}</span>}</span>
+            {filled && <span className="am-hotspot-tag">{labels[value]}</span>}
+          </button>
+        })}
+      </div>
+    </div>
+    <div className="am-hotspot-side">
+      <div className="am-hotspot-head"><h3>Label</h3><span>{active !== null ? `Ketuk titik untuk memasang “${labels[active]}”.` : 'Ketuk label, lalu ketuk titik pada gambar.'}</span></div>
+      <div className="am-token-bank is-flow" role="group" aria-label="Bank label diagram">
+        {bank.length ? <div className="am-bank-flow">{bank.map(index => <button type="button" key={index} className={`am-token am-token-compact${active === index ? ' is-selected' : ''}`} disabled={blocked || revealed} draggable={!blocked && !revealed} onDragStart={event => drag(event, question.title, index)} onClick={() => setSelected(active === index ? null : index)} aria-pressed={active === index}><span>{labels[index]}</span></button>)}</div> : !revealed && <p className="am-hotspot-done">Semua label sudah dipasang. Ketuk titik untuk melepas label.</p>}
+      </div>
+    </div>
+    {correctLabels && <div className="live-puzzle-answer" role="status">{correctLabels.map(spot => <p key={spot.point}><strong>Titik {spot.point}:</strong> {spot.label}</p>)}</div>}
+    {!blocked && !revealed && <button type="button" className="ui-button ui-button-primary live-puzzle-submit" disabled={!complete} onClick={() => onAnswer({ labels: spots.map((_, index) => assigned[index]) })}>Kirim label</button>}
   </div>
 }
