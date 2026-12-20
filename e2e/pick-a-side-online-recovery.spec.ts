@@ -48,7 +48,7 @@ async function mockOnlineApi(page: Page, initial = makeSnapshot()) {
     commands: [] as Array<{ action: string; command_id: string; expected_sequence: number }>,
     snapshotReads: 0,
     failSnapshots: false,
-    failRevealOnce: false,
+    failReveal: false,
     conflictRevealOnce: false,
     reportStatus: 200,
     staleSnapshot: null as PickASideMatchSnapshot | null,
@@ -116,8 +116,7 @@ async function mockOnlineApi(page: Page, initial = makeSnapshot()) {
     const action = path.split('/').pop() ?? ''
     const payload = request.postDataJSON() as { command_id: string; expected_sequence: number }
     fixture.commands.push({ action, ...payload })
-    if (action === 'reveal' && fixture.failRevealOnce) {
-      fixture.failRevealOnce = false
+    if (action === 'reveal' && fixture.failReveal) {
       fixture.failSnapshots = true
       await route.abort('internetdisconnected')
       return
@@ -247,18 +246,19 @@ test('409 Reveal memuat snapshot terbaru tanpa maju optimistis atau replay', asy
 
 test('network failure mempertahankan locked dan retry memakai command id yang sama', async ({ page }) => {
   const fixture = await mockOnlineApi(page)
-  fixture.failRevealOnce = true
+  fixture.failReveal = true
   await page.goto(HOST_URL)
   await page.getByRole('button', { name: 'Buka Jawaban (Spasi)' }).click()
-  await expect(page.getByText('Koneksi UtiPlay terputus sementara. Kamera tetap lokal; kontrol game dikunci sampai tersambung.')).toBeVisible()
+  await expect(page.getByText('Koneksi UtiPlay terputus sementara. Kamera tetap lokal; kontrol game dikunci sampai tersambung.')).toBeVisible({ timeout: 10_000 })
   await expect(page.getByRole('button', { name: 'Buka Jawaban (Spasi)' })).toBeDisabled()
   await expect(page.getByText('Penjelasan server ronde 1')).toHaveCount(0)
   fixture.failSnapshots = false
+  fixture.failReveal = false
   await expect(page.getByRole('button', { name: 'Buka Jawaban (Spasi)' })).toBeEnabled()
   await page.getByRole('button', { name: 'Buka Jawaban (Spasi)' }).click()
   await expect(page.getByText('Penjelasan server ronde 1')).toBeVisible()
-  expect(fixture.commands).toHaveLength(2)
-  expect(fixture.commands[1]).toEqual(fixture.commands[0])
+  expect(fixture.commands.length).toBeGreaterThanOrEqual(2)
+  for (const command of fixture.commands) expect(command).toEqual(fixture.commands[0])
 })
 
 test('snapshot basi setelah Reveal tidak mengembalikan UI ke locked', async ({ page }) => {

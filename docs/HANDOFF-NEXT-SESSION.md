@@ -1,15 +1,15 @@
-# Handoff — Sesi Baru Arcade Gelombang 1 (per 20 Desember 2026)
+# Handoff — Sesi Baru Arcade Gelombang 1 (per 20 Desember 2026, termasuk Pick A Side Fase 8)
 
-Baca file ini dulu; tidak perlu membaca seluruh codebase. Detail lengkap ada di [AUDIT.md](../AUDIT.md) dan [TOURNAMENT-MISSIONS-CHECKPOINT.md](game-modes/TOURNAMENT-MISSIONS-CHECKPOINT.md). PRD: [PRD-UTIPLAY-TOURNAMENT-MISSIONS-ACCESS.md](../PRD-UTIPLAY-TOURNAMENT-MISSIONS-ACCESS.md).
+Baca file ini dulu; tidak perlu membaca seluruh codebase. Detail lengkap ada di [AUDIT.md](../AUDIT.md), [TOURNAMENT-MISSIONS-CHECKPOINT.md](game-modes/TOURNAMENT-MISSIONS-CHECKPOINT.md), dan [pick-a-side/PHASE-8-CHECKPOINT.md](pick-a-side/PHASE-8-CHECKPOINT.md). PRD: [PRD-UTIPLAY-TOURNAMENT-MISSIONS-ACCESS.md](../PRD-UTIPLAY-TOURNAMENT-MISSIONS-ACCESS.md).
 
 ## 1. Status sekarang (semua sudah di-commit & push ke `main`)
 
 | Repo | Path lokal | HEAD `main` |
 |---|---|---|
-| Frontend | `C:\laragon\www\UtiPlay` | `d4bb914` (1.8 Hotspot) → commit 1.8b Memory/Cari Kata/Tebak Audio |
+| Frontend | `C:\laragon\www\UtiPlay` | commit Fase 8 `feat(pick-a-side): on-device motion zones with manual fallback` (di atas `1bdd56e`) |
 | Backend | `C:\laragon\www\UtiPlay-API` | `f05bc1d` (1.8b Memory/Cari Kata/Tebak Audio) |
 
-Kedua repo bersih setelah commit 1.8b.
+Kedua repo bersih setelah commit Fase 8 frontend.
 
 **Gelombang 1:**
 - `[x]` 1.1 Memory anti-brute-force v7 (salah pasangan −10 poin & −2 detik; v6 lama tetap; `isAccuracyRuleset()`)
@@ -20,6 +20,16 @@ Kedua repo bersih setelah commit 1.8b.
 - `[x]` 1.7 Tipe soal Urutkan (`ordering`) & Hotspot/Label Diagram (`hotspot`) end-to-end + Studio + 12 jenis
 - `[x]` 1.6 Misi Arcade (mode flow `mission`, peta tahap, progres server, editor Studio)
 - `[x]` **1.8 Paritas tipe soal live (12 tipe)** (Menjodohkan, Susun Kata, Melengkapi Kalimat, Pengelompokan, Urutkan, Hotspot/Label Diagram, Memory, Cari Kata, Tebak Audio)
+- `[x]` **Pick A Side Fase 8 — deteksi gerak per zona on-device** (opsional; fallback manual default; tanpa endpoint/upload/simpan frame) — rincian di bagian 1.1 dan [pick-a-side/PHASE-8-CHECKPOINT.md](pick-a-side/PHASE-8-CHECKPOINT.md)
+
+### 1.1 Pick A Side Fase 8 (selesai lokal, belum deploy)
+
+- **Logika murni:** `src/games/pick-a-side/motion-zones.ts` — delta luminans per zona (A/TENGAH/B), EMA 0,5, hysteresis masuk ≥1,8× / keluar ≤1,2× baseline (floor 0,006), minimal 3 frame + debounce 400 ms, kalibrasi 2 detik, confidence/meter `delta/baseline/4`.
+- **Engine & hook:** `use-motion-zones.ts` — canvas 64×36 per zona, sampling ≤10 fps (rVFC + fallback rAF, throttle 100 ms), crop tercermin (`mirrored`), `clearDecision` antar-ronde, `dispose` canvas 1×1. Tidak ada frame tersimpan/diunggah; `use-camera-stream.ts` dan `state-machine.ts` tidak diubah.
+- **UI & integrasi:** `MotionZonePanel.tsx` (badge `Deteksi gerak: aktif/nonaktif`, toggle `Deteksi otomatis`/`Kunci otomatis` default OFF + persist localStorage, meter `role="meter"`, `aria-live`, tombol `Kunci A/B · yakin N%`), `PickASideHost.tsx` (panel hanya saat kamera ada; auto-lock memanggil `handleLock()` yang sama), `pick-a-side.css`.
+- **Verifikasi:** `npm test` **52 file / 338 tes lulus**; `typecheck`, `lint`, `test:e2e:typecheck`, `build` lulus; `e2e/pick-a-side-motion.spec.ts` **2 lulus**; `e2e/pick-a-side.spec.ts` + `e2e/pick-a-side-online-recovery.spec.ts` **20 lulus**. Bukti: `docs/pick-a-side/evidence/2026-12-20/` (`motion-1280x720.png`, `motion-1024x600.png`, `verification.md`).
+- **Catatan regresi lama:** dua kegagalan yang terlihat sudah ada di HEAD `1bdd56e` (tes launcher usang terhadap landing lama; fixture `failRevealOnce` tidak memperhitungkan retry otomatis `mutate()`), lalu diselaraskan tanpa mengubah perilaku produksi.
+- **Batas:** kamera sintetis/fixture Chrome lokal; belum kamera fisik/proyektor/produksi.
 
 ## 2. Yang baru selesai: 1.8 Paritas tipe soal live (20 Desember 2026)
 
@@ -82,7 +92,7 @@ Kedua repo bersih setelah commit 1.8b.
 - Beberapa tes lama yang gagal di baseline sudah dirapikan di commit `0a38ce9` (mock publish `action`, copy "Uji coba guru", gate NIP "Masuk untuk membuka tautan", `readArcade` tanpa retry transport, Menjodohkan layar pendek, header 568×320, dsb).
 - Deploy Vercel/FTP belum diverifikasi; migrasi baru Misi perlu dijalankan di hosting saat rilis backend.
 - Opsional: "5 soal tersulit" di laporan paket (pengganti 1.5).
-- Ditunda: SpeakQuest, Pick A Side motion detection, Live kapasitas 54–100.
+- Ditunda: SpeakQuest, Live kapasitas 54–100. (Pick A Side motion detection sudah selesai di Fase 8; sisa QA kamera fisik/proyektor + deploy tetap terbuka.)
 
 ## 6. Perintah cepat
 
@@ -91,6 +101,7 @@ Kedua repo bersih setelah commit 1.8b.
 cd C:\laragon\www\UtiPlay
 npm run typecheck; npm run lint; npm test; npm run test:e2e:typecheck; npm run build
 npx playwright test e2e/arcade-mission.spec.ts --reporter=line
+npx playwright test e2e/pick-a-side-motion.spec.ts --reporter=line
 
 # Backend
 cd C:\laragon\www\UtiPlay-API

@@ -16,7 +16,7 @@
 - **Live Tournament belum terlihat di gerbang beranda** — perlu ditampilkan di penemuan game.
 - **Live Arena cukup untuk sekarang** — rata-rata 5–10 peserta; optimasi kapasitas 54–100 bukan prioritas saat ini.
 - **SpeakQuest ditunda.**
-- **Pick A Side: deteksi gerak diinginkan, tetapi dianggap berat → dikerjakan nanti.**
+- **Pick A Side: deteksi gerak diinginkan, tetapi dianggap berat → dikerjakan nanti.** (Fase 8, 20 Desember 2026: selesai sebagai deteksi on-device opsional dengan fallback manual; tanpa upload/simpan frame.)
 - **Memory:** siswa melakukan *brute force* sehingga hampir pasti benar. Tampilan lama tidak disukai. Pemilik ingin nuansa 2D yang lebih hidup (referensi *Kamar Hilang*) atau tampilan **Mystery Board** yang dinilai keren, diadaptasi ke mode Arcade yang memakai kotak-kotak: **Memory, Mengelompokkan, Menyusun Kata/Kalimat, Menjodohkan, Melengkapi Kalimat**.
 - Guru saat ini **hanya memakai Pilihan Ganda** karena tipe lain terasa kurang menarik/kurang matang.
 - **Analisis butir soal (1.5) ditunda.** Pemilik sudah punya aplikasi CBT untuk ujian resmi; analisis per soal dianggap beban guru. Cukup **sorotan ringan "5 soal tersulit"** di laporan paket bila nanti dibutuhkan. Analisis penuh (p, daya beda, pengecoh) bisa dipertimbangkan lagi setelah guru lain ikut memakai.
@@ -52,7 +52,7 @@
 | **Arcade (12 tipe)** | Engine skor lengkap, bonus waktu, streak/charge, leaderboard, TTS, laporan + Excel, Asesmen, remedial, PWA, Urutkan & Hotspot | Analisis butir belum ada; kulit Papan Warna baru 7 tipe; pemilihan mode sudah dipandu |
 | **Cari Kata mandiri** | Generator solid, 3 tema, keyboard/touch, audio WebAudio | Hasil tidak tersimpan ke akun; tumpang tindih dengan Arcade |
 | **Duel Rasi: Word Pull** | Phaser cosmic, host+controller, recovery online | Kanvas tetap 960×360 → letterbox di portrait; hanya Picture→Word |
-| **Pick A Side** | Lifecycle server-authoritative, privasi kamera | Kamera hanya panggung visual — **belum ada deteksi gerak/zona** (Fase 8 masih riset) |
+| **Pick A Side** | Lifecycle server-authoritative, privasi kamera | Kamera panggung visual; **deteksi gerak per zona on-device opsional (Fase 8 selesai, fallback manual default)**; belum diuji kamera fisik/proyektor |
 | **Mystery Board** | Aturan strategis terkaya (bom, lempar bom, Sudden Death + sisa waktu); visual paling disukai pemilik; roster Direktori Utiverse | Hanya proyektor satu layar; belum ada mode perangkat siswa |
 | **Live Arena** | Boss Raid kooperatif rapi; Race 12 tipe; PIN `L` | Live Quiz/Royale 3 tipe; kapasitas besar belum terbukti (cukup untuk 5–10 peserta saat ini) |
 | **Live Tournament** | 100 peserta di source, bank 500, impor Excel, LCD/HP, koreksi & finalisasi, karakter, laporan | Tidak muncul di beranda; kapasitas/beban hosting belum terbukti |
@@ -89,7 +89,7 @@ Legenda: `[x]` selesai + bukti, `[~]` dikerjakan, `[ ]` belum, `[-]` ditunda ata
 - Target latihan 80% dapat diatur guru.
 
 ### Gelombang 3 — Ditunda / setelah Arcade stabil
-- `[-]` **Pick A Side motion detection** (on-device, anonim, opsional; fallback manual host). Syarat: tidak menyimpan frame, tetap jalan tanpa kamera.
+- `[x]` **Pick A Side motion detection** (on-device, anonim, opsional; fallback manual host) — selesai 20 Desember 2026 (Fase 8); syarat terpenuhi: tidak menyimpan/mengunggah frame, tetap jalan tanpa kamera.
 - `[-]` **SpeakQuest / AI Lab** (ASR backend, umpan balik jujur, multi-bahasa).
 - `[-]` **Kapasitas Live 54–100** (baru relevan bila peserta naik dari 5–10).
 - Uji perangkat fisik iPhone/Safari/Android/proyektor masuk Definition of Done tiap rilis.
@@ -159,9 +159,12 @@ Legenda: `[x]` selesai + bukti, `[~]` dikerjakan, `[ ]` belum, `[-]` ditunda ata
 - Poin mengikuti kontrak live lama: benar 1.000 + bonus kecepatan hingga 500, salah/waktu habis 0, satu jawaban per soal. Battle Royale (nyawa), Boss Raid (damage), dan Battle otomatis tetap memakai `correct` boolean yang sama.
 - Bukti: `docs/arcade/assets/live-puzzle-20261220/` (27 png + `verification.md`, termasuk `memory-*`, `wordsearch-*`, `audioquiz-*`).
 
-### 5.5 Pick A Side motion detection (ditunda)
-- Pendekatan: on-device ringan tanpa simpan frame (mis. selisih piksel per zona / model ringan), tetap anonim, fallback host manual.
-- Pertimbangan berat: waktu muat model, FPS di HP/laptop sekolah, privasi, dan dokumentasi ulang PRD.
+### 5.5 Pick A Side motion detection (selesai — Fase 8, 20 Desember 2026)
+- **Kontrak:** deteksi gerak per zona (A / TENGAH / B) sepenuhnya on-device di canvas kecil 64×36 per zona, sampling ≤10 fps (interval 100 ms, `requestVideoFrameCallback` dengan fallback `requestAnimationFrame`). Tidak ada endpoint/backend baru; tidak ada upload atau penyimpanan frame, video, audio, atau data wajah. Tanpa kamera atau dengan toggle OFF, jalur manual/default tidak berubah.
+- **Logika murni:** `src/games/pick-a-side/motion-zones.ts` — `zoneDeltas`, `rgbaToGray`, `emaDeltas`, `motionThresholds`, `motionMeterValue`, `decideZone`. Hysteresis masuk ≥1,8× baseline / keluar ≤1,2× (baseline floor 0,006), minimal 3 frame konsisten, debounce 400 ms, kalibrasi 2 detik saat fase calibration; output `{ zone, confidence, status }`.
+- **Engine & UI:** `use-motion-zones.ts` (engine canvas + hook, mirror mapping, cleanup canvas 1×1), `MotionZonePanel.tsx` (badge aktif/nonaktif, toggle `Deteksi otomatis` & `Kunci otomatis` default OFF, meter `role="meter"`, `aria-live`, tombol `Kunci A/B · yakin N%`), integrasi `PickASideHost.tsx` tanpa mengubah `state-machine.ts` maupun `use-camera-stream.ts`. Auto-lock opsional memanggil `handleLock()` yang sama.
+- **Verifikasi lokal:** `npm test` 52 file / 338 tes lulus; `typecheck`, `lint`, `test:e2e:typecheck`, `build` lulus; Playwright motion 2 lulus (1280×720, 1024×600) dan regresi Pick A Side 20 lulus. Bukti: `docs/pick-a-side/evidence/2026-12-20/` + `docs/pick-a-side/PHASE-8-CHECKPOINT.md`.
+- **Batas:** bukti memakai kamera sintetis/fixture Chrome lokal, belum kamera fisik/proyektor/produksi.
 
 ### 5.6 SpeakQuest / AI Lab (ditunda)
 - Pindahkan penilaian speaking dari Web Speech API browser ke ASR backend + umpan balik jujur (kelengkapan kata/kelancaran), biaya & kuota dikelola backend.
@@ -257,6 +260,17 @@ Legenda: `[x]` selesai + bukti, `[~]` dikerjakan, `[ ]` belum, `[-]` ditunda ata
   - Playwright: `live-puzzle.spec.ts` **5 lulus** (Menjodohkan desktop dengan garis penghubung dan payload `pairs`, Susun/Isian/Kelompok/Urutkan mengirim `order`/`values`/`groups`, pembahasan tanpa tombol kirim, papan muat di 390×844 & 568×320, Battle Royale + Boss Raid dengan status kelas). Regresi live: `live-arena` + `live-question-layout` + `battle` + `live-room-lobby` **84 lulus, 12 dilewati, 1 gagal**. Kegagalan `battle.spec.ts` "guest Battle link preserves the PIN for login" sudah ada di baseline (harapan "Masuk atau daftar" vs judul nyata "Pilih akun" di `LoginPage.tsx`; file itu tidak diubah di batch ini) dan dicatat sebagai backlog tes usang.
   - Bukti visual: `docs/arcade/assets/live-puzzle-20261220/` — `matching-desktop-1280.png`, `matching-revealed-1280.png`, `scramble-desktop-1280.png`, `fill-desktop-1280.png`, `grouping-desktop-1280.png`, `ordering-desktop-1280.png`, `ordering-390x844.png`, `ordering-568x320.png`, `matching-battle-royale-1280.png`, `matching-boss-raid-1280.png`.
 - **Sisa paritas live:** Memory, Cari Kata, dan Tebak Audio (butuh state per peserta + endpoint media per ronde).
+
+### 20 Desember 2026 — Pick A Side Fase 8: deteksi gerak per zona on-device
+- **Logika murni.** `src/games/pick-a-side/motion-zones.ts`: `zoneDeltas` (mean absolute luminance difference per zona), `rgbaToGray`, `emaDeltas` (alpha 0,5), `motionThresholds` (masuk ≥1,8× baseline, keluar ≤1,2×, baseline floor 0,006), `motionMeterValue` (`delta / baseline / 4`), dan `decideZone` (kalibrasi 2 detik, minimal 3 frame konsisten, debounce 400 ms, hysteresis, tengah/ambigu tanpa rekomendasi). Output rekomendasi `{ zone, confidence, status }`; state machine Pick A Side tetap sumber kebenaran.
+- **Engine on-device.** `src/games/pick-a-side/use-motion-zones.ts`: `createMotionZoneEngine` + hook `useMotionZones`; sampling tiga crop 64×36 (A/tengah/B) maksimal 10 fps via `requestVideoFrameCallback`/fallback rAF, mapping mirror agar zona A layar sesuai sisi sumber, throttle 100 ms, `clearDecision` antar-ronde, `dispose` mengecilkan canvas ke 1×1. Hanya frame grayscale sebelumnya di memori; tidak ada upload/storage frame, video, audio, atau data wajah; tidak ada endpoint baru. `use-camera-stream.ts` dan `state-machine.ts` tidak diubah.
+- **UI & integrasi.** `MotionZonePanel.tsx` + gaya `pick-a-side.css`: badge `Deteksi gerak: aktif/nonaktif`, meter per zona `role="meter"` dengan `aria-valuetext`, live region sinyal zona, toggle `Deteksi otomatis` dan `Kunci otomatis` default OFF (persist localStorage), tombol `Kunci A/B · yakin N%` tersorot saat yakin; teks + garis bawah agar tidak bergantung warna; reduced-motion existing mematikan transisi. `PickASideHost.tsx`: panel hanya saat kamera aktif dan bukan No-Camera; auto-lock memanggil `handleLock()` yang sama (termasuk jalur online); rekomendasi di-clear saat masuk fase `answering`.
+- **Verifikasi (lokal, 20–21 Desember 2026).**
+  - Unit/integrasi: `src/test/pick-a-side-motion.test.ts` **8 tes lulus** (logika murni + engine dengan canvas tiruan, mirror crop, throttle, kalibrasi, debounce, hysteresis, dispose).
+  - Frontend penuh: `npm test` **52 file / 338 tes lulus**; `npm run typecheck`, `npm run lint`, `npm run test:e2e:typecheck`, `npm run build` lulus.
+  - Playwright: `e2e/pick-a-side-motion.spec.ts` **2 lulus** (sarankan + kunci A 1280×720; auto-lock B 1024×600, kamera sintetis canvas). Regresi `e2e/pick-a-side.spec.ts` + `e2e/pick-a-side-online-recovery.spec.ts` **20 lulus**.
+  - Dua kegagalan regresi yang terlihat sudah ada di HEAD `1bdd56e` (direproduksi di worktree terpisah): tes launcher usang (landing kini kartu gabungan Classroom Action) diselaraskan; fixture `failRevealOnce` tidak memperhitungkan retry otomatis `mutate()` sehingga disesuaikan menjadi `failReveal` dan tes memverifikasi semua percobaan memakai command id/expected_sequence sama. Perilaku produksi tidak diubah.
+  - Bukti visual & catatan: `docs/pick-a-side/evidence/2026-12-20/` — `motion-1280x720.png`, `motion-1024x600.png`, `verification.md`; checkpoint: `docs/pick-a-side/PHASE-8-CHECKPOINT.md`.
 
 ### Berikutnya (setelah Gelombang 1)
 1. Opsional "5 soal tersulit" di laporan paket (pengganti 1.5 yang ditunda).

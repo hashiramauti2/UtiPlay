@@ -12,6 +12,8 @@ import {
   StableCommandIds,
 } from './online-runtime'
 import { useCameraStream } from './use-camera-stream'
+import { useMotionZones } from './use-motion-zones'
+import { MotionZonePanel } from './MotionZonePanel'
 import { useAudioPreference } from '../shared/use-audio-preference'
 import { useReducedMotion } from '../shared/use-reduced-motion'
 import { pickASideApi, type PickASidePack, type PickASideMatchSnapshot, type PickASideReport } from '../../services/pick-a-side-api'
@@ -23,12 +25,18 @@ function StageVideo({
   stream,
   mirrored,
   noCamera,
+  onVideoElement,
 }: {
   stream: MediaStream | null
   mirrored: boolean
   noCamera: boolean
+  onVideoElement?: (element: HTMLVideoElement | null) => void
 }) {
   const videoRef = useRef<HTMLVideoElement>(null)
+  const assignVideo = useCallback((element: HTMLVideoElement | null) => {
+    videoRef.current = element
+    onVideoElement?.(element)
+  }, [onVideoElement])
 
   useEffect(() => {
     const video = videoRef.current
@@ -51,7 +59,7 @@ function StageVideo({
 
   return (
     <video
-      ref={videoRef}
+      ref={assignVideo}
       className={mirrored ? 'pick-side-video is-mirrored' : 'pick-side-video'}
       autoPlay
       muted
@@ -94,6 +102,7 @@ function CameraStage({
   noCamera,
   hideOptions = false,
   countdown = 3,
+  onVideoElement,
 }: {
   question: PickASideQuestion
   phase: string
@@ -102,6 +111,7 @@ function CameraStage({
   noCamera: boolean
   hideOptions?: boolean
   countdown?: number
+  onVideoElement?: (element: HTMLVideoElement | null) => void
 }) {
   const revealed = phase === 'revealed' && Boolean(question.correctOption)
   const sideClass = revealed && question.correctOption
@@ -110,7 +120,7 @@ function CameraStage({
 
   return (
     <section className={`pick-side-stage ${sideClass}`} aria-hidden={hideOptions || undefined}>
-      <StageVideo stream={stream} mirrored={mirrored} noCamera={noCamera} />
+      <StageVideo stream={stream} mirrored={mirrored} noCamera={noCamera} onVideoElement={onVideoElement} />
 
       {/* Framing guides and zone division */}
       <div className="pick-side-zones">
@@ -193,6 +203,15 @@ export function PickASideHost() {
   const [directionChecked, setDirectionChecked] = useState(false)
   const [safetyChecked, setSafetyChecked] = useState(false)
   const [isFullscreen, setIsFullscreen] = useState(false)
+  const [videoElement, setVideoElement] = useState<HTMLVideoElement | null>(null)
+  const [motionEnabled, setMotionEnabled] = useState(() => {
+    if (typeof window === 'undefined') return false
+    return localStorage.getItem('utiplay.pick-a-side.motion') === 'true'
+  })
+  const [autoLockEnabled, setAutoLockEnabled] = useState(() => {
+    if (typeof window === 'undefined') return false
+    return localStorage.getItem('utiplay.pick-a-side.auto-lock') === 'true'
+  })
 
   // Phase 3 & 4: Online Match, Lifecycle & Report State
   const [onlineMatch, setOnlineMatch] = useState<PickASideMatchSnapshot | null>(null)
@@ -222,6 +241,12 @@ export function PickASideHost() {
   const camera = useCameraStream()
   const audio = useAudioPreference()
   const prefersReducedMotion = useReducedMotion()
+  const motion = useMotionZones({
+    video: videoElement,
+    stream: camera.stream,
+    enabled: motionEnabled && !noCamera,
+    mirrored,
+  })
   const stopCamera = camera.stop
 
   const activateOfflinePractice = useCallback(() => {
@@ -357,6 +382,25 @@ export function PickASideHost() {
   useEffect(() => {
     sessionStorage.setItem('utiplay.pick-a-side.no-camera', String(noCamera))
   }, [noCamera])
+
+  useEffect(() => {
+    localStorage.setItem('utiplay.pick-a-side.motion', String(motionEnabled))
+  }, [motionEnabled])
+
+  useEffect(() => {
+    localStorage.setItem('utiplay.pick-a-side.auto-lock', String(autoLockEnabled))
+  }, [autoLockEnabled])
+
+  useEffect(() => {
+    if (!motionEnabled) setAutoLockEnabled(false)
+  }, [motionEnabled])
+
+  // A recommendation belongs to the round where it was detected. Clearing it
+  // when movement starts prevents an old zone from auto-locking the next round.
+  const clearMotionDecision = motion.clearDecision
+  useEffect(() => {
+    if (state.phase === 'answering') clearMotionDecision()
+  }, [clearMotionDecision, state.currentQuestion, state.phase])
 
   // Cleanup camera when match finishes
   useEffect(() => {
@@ -564,6 +608,15 @@ export function PickASideHost() {
       pickASideApi.lock(match.public_id, roundSequence, commandId, match.sequence))
     setIsMutating(false)
   }, [executeServerCommand, state.currentQuestion, state.isPractice, state.phase])
+
+  // Auto-lock is opt-in. Detection only supplies the signal; LOCK still flows
+  // through the same authoritative handler used by the manual button.
+  useEffect(() => {
+    if (!motionEnabled || !autoLockEnabled) return
+    if (state.phase !== 'answering' || !motion.zone) return
+    if (isMutating || isReconnecting) return
+    void handleLock()
+  }, [autoLockEnabled, handleLock, isMutating, isReconnecting, motion.zone, motionEnabled, state.phase])
 
   const handleReveal = useCallback(async () => {
     if (state.phase !== 'locked') return
@@ -847,6 +900,19 @@ export function PickASideHost() {
       dispatch({ type: 'CAMERA_READY' })
     }
   }
+
+  const handleMotionEnabledChange = useCallback((next: boolean) => {
+    setMotionEnabled(next)
+    if (!next) setAutoLockEnabled(false)
+  }, [])
+
+  const handleAutoLockChange = useCallback((next: boolean) => {
+    setAutoLockEnabled(next)
+  }, [])
+
+  const handleMotionLock = useCallback(() => {
+    void handleLock()
+  }, [handleLock])
 
   const handleContinueSetup = async () => {
     if (useLocalDemo) {
@@ -1266,7 +1332,22 @@ export function PickASideHost() {
           stream={camera.stream}
           mirrored={mirrored}
           noCamera={noCamera}
+          onVideoElement={setVideoElement}
         />
+
+        {camera.stream && !noCamera && (
+          <MotionZonePanel
+            decision={motion}
+            enabled={motionEnabled}
+            autoLock={autoLockEnabled}
+            canLock={false}
+            showLock={false}
+            variant="calibration"
+            onEnabledChange={handleMotionEnabledChange}
+            onAutoLockChange={handleAutoLockChange}
+            onLockZone={handleMotionLock}
+          />
+        )}
 
         <section className="pick-side-calibration">
           {onlineError && (
@@ -1513,9 +1594,23 @@ export function PickASideHost() {
           noCamera={noCamera}
           hideOptions={isReadingStage}
           countdown={visibleCountdown}
+          onVideoElement={setVideoElement}
         />
         {isReadingStage && <ReadingPanel question={question} phase={visiblePhase} />}
       </div>
+
+      {camera.stream && !noCamera && (
+        <MotionZonePanel
+          decision={motion}
+          enabled={motionEnabled}
+          autoLock={autoLockEnabled}
+          canLock={state.phase === 'answering' && !isMutating && !isReconnecting}
+          showLock={state.phase === 'answering'}
+          onEnabledChange={handleMotionEnabledChange}
+          onAutoLockChange={handleAutoLockChange}
+          onLockZone={handleMotionLock}
+        />
+      )}
 
       <footer className="pick-side-controls">
         <div className="pick-side-instruction" role="status" aria-live="polite">

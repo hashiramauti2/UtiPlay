@@ -148,8 +148,11 @@ test('launcher tetap membuka Pick A Side dan Duel Rasi', async ({ page }) => {
   await mockUnauthenticatedApi(page)
   await page.goto('/')
 
-  await expect(page.getByRole('heading', { name: 'Pick A Side' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Duel Rasi' })).toBeVisible()
+  const modes = page.getByRole('region', { name: 'Pilih petualanganmu', exact: true })
+  await expect(modes.getByRole('heading', { name: 'Classroom Action', exact: true })).toBeVisible()
+  const classroomAction = modes.locator('[data-mode="classroom-action"]')
+  await expect(classroomAction.getByText('Duel Rasi · Pick A Side · Mystery Board', { exact: true })).toBeVisible()
+  await expect(classroomAction.getByRole('link', { name: 'Jelajahi Classroom Action', exact: true })).toHaveAttribute('href', '?game=classroom-action')
   await expect(page.locator('canvas')).toHaveCount(0)
 })
 
