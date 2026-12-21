@@ -5,6 +5,7 @@ import { playLoginUrl, type PlaySession } from '../../services/play-api'
 import { roomJoinPath } from '../../services/room-links'
 import { TournamentCharacterPicker } from './TournamentCharacter'
 import { preferredTournamentCharacter, rememberTournamentCharacter } from './tournament-characters'
+import { scheduleJoinBlocker } from './tournament-schedule'
 
 /** Identity step after the shared entrance has verified a Tournament PIN. */
 export function TournamentEntry({ pin, info, session, accountError, onRetryAccount, onBack, onEnter }: {
@@ -17,11 +18,28 @@ export function TournamentEntry({ pin, info, session, accountError, onRetryAccou
   const [error, setError] = useState('')
   const [takeover, setTakeover] = useState(false)
   const [character, setCharacter] = useState(preferredTournamentCharacter)
+  const [schedule, setSchedule] = useState(info.schedule ?? null)
+  const [checkingSchedule, setCheckingSchedule] = useState(false)
   const form = useRef<HTMLFormElement>(null)
   const school = session?.identities.some(identity => identity.provider === 'uticlass')
   const student = session?.school_student
   const account = info.identity_mode === 'account'
-  const canJoin = !account || session?.status === 'active' && (!school || !!student?.class_name)
+  const blocker = scheduleJoinBlocker(schedule)
+  const waitingForOpen = schedule?.status === 'scheduled'
+  const canJoin = (!account || session?.status === 'active' && (!school || !!student?.class_name)) && !waitingForOpen
+
+  const recheckSchedule = async () => {
+    if (checkingSchedule) return
+    setCheckingSchedule(true)
+    try {
+      const fresh = await competitionApi.info(pin)
+      setSchedule(fresh.schedule ?? null)
+    } catch {
+      // Status server tetap diperiksa saat peserta menekan tombol masuk.
+    } finally {
+      setCheckingSchedule(false)
+    }
+  }
 
   const join = async (replaceSession = false) => {
     if (busy || !canJoin || !form.current?.reportValidity()) return
@@ -52,6 +70,7 @@ export function TournamentEntry({ pin, info, session, accountError, onRetryAccou
           : <p className="join-error" role="alert">Data kelas UtiClass belum lengkap. Perbarui data sekolah lalu login ulang, atau gunakan akun Google.</p>
           : <div className="join-name-fields"><label>Nama peserta<input value={name} onChange={event => setName(event.target.value)} autoComplete="name" minLength={2} maxLength={80} required disabled={busy} placeholder="Nama kamu" /></label><label>Kelas asal<input value={className} onChange={event => setClassName(event.target.value)} maxLength={40} placeholder="VIII A" required disabled={busy} /></label></div>}
       {account && session && session.status !== 'active' && <p className="join-error" role="alert">Akunmu belum aktif untuk bermain. Hubungi pengelola.</p>}
+      {blocker && <p className="tor-schedule-gate" role="status"><Icon name="clock" />{blocker} <button type="button" className="join-link-button" disabled={checkingSchedule} onClick={() => { void recheckSchedule() }}>{checkingSchedule ? 'Memeriksa…' : 'Periksa ulang'}</button></p>}
       {canJoin && info.characters && <TournamentCharacterPicker value={character} disabled={busy} onChange={id => { setCharacter(id); rememberTournamentCharacter(id) }} />}
       {error && <p className="join-error" role="alert">{error}</p>}
       {takeover && <button type="button" className="join-takeover" disabled={busy} onClick={() => { void join(true) }}>Lanjutkan di perangkat ini dan tutup sesi lama</button>}

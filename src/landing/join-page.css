@@ -131,3 +131,6 @@
 .join-scanner { display: grid; gap: 12px; text-align: center; }
 .join-scanner video { width: min(100%, 480px); max-height: 47dvh; min-height: 96px; margin: 0 auto; border: 1px solid #578da4; border-radius: 12px; background: #06111c; object-fit: contain; }
 .join-scanner p { margin: 0; }
+.join-page .tor-schedule-gate button { border: 0; padding: 2px 4px; color: #9aefff; background: transparent; text-decoration: underline; cursor: pointer; }
+.tor-schedule-gate { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; padding: 10px 12px; border: 1px solid #edba7470; border-radius: 10px; color: #ffe0ad; background: #3d2b27c9; font-size: 12px; overflow-wrap: anywhere; }
+.tor-schedule-gate .ui-icon { width: 14px; height: 14px; flex: 0 0 auto; }

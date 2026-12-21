@@ -446,3 +446,5 @@
   .ts-question-screen.ts-controller .ts-phone-prompt p { margin: 4px 0; font-size: 12px; }
   .ts-question-screen.ts-controller .ts-phone-standing { margin: 4px 0; }
 }
+.ts-lobby .tor-schedule { width: min(100%, 920px); margin: 18px auto 0; padding: 14px 18px; border: 1px solid #2e4c68; border-radius: 14px; background: #0b1e33; }
+.ts-lobby .tor-schedule-head p { color: #d7ecfa; }

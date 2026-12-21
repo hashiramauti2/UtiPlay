@@ -5,6 +5,7 @@ import { competitionCsvUrl, tournamentReportPath, type TournamentCommand, type T
 import './tournament-stage.css'
 import { TournamentQuestion } from './TournamentQuestion'
 import { TournamentPodium } from './TournamentPodium'
+import { TournamentSchedulePanel } from './TournamentSchedulePanel'
 import { PlayerAvatar } from './TournamentCharacter'
 
 type Props = {
@@ -165,6 +166,7 @@ export function TournamentStage({ snapshot: s, results, remaining, busy, connect
         ) : (
           <><div className="ts-lobby-heading"><div><span className="ts-kicker">ARENA SUDAH SIAP</span><h1>Siapa yang siap bermain?</h1><p>Buka <strong>{window.location.host}/join</strong>, masukkan PIN, lalu ikuti petunjuk masuk.</p></div>{host && <button className="ts-button" onClick={() => setShareOpen(true)}>Bagikan PIN / QR ↗</button>}</div><div className="ts-roster-heading"><h2>Pemain di lobby <span>{s.joined_count}/{s.capacity}</span></h2><span>{s.joined_count === s.capacity ? 'Lobby penuh' : 'Menunggu pemain bergabung'}</span></div><div className="ts-player-grid">{players.slice(0, limit).map(player => <PlayerCard key={player.id} player={player} />)}</div>{!players.length && <div className="ts-empty"><PlayerAvatar id={s.id} /><h2>Tempatmu sudah disiapkan</h2><p>Nama dan avatar pemain akan muncul di sini.</p></div>}{players.length > limit && <button className="ts-more" onClick={() => setPlayersOpen(true)}>+{players.length - limit} lainnya · Lihat semua pemain</button>}</>
         )}
+        <TournamentSchedulePanel schedule={s.schedule} canEdit={host && s.can_edit_schedule === true} busy={busy} onSave={input => execute('schedule', input)} />
       </section>}
 
       {s.phase === 'countdown' && !s.question && s.status === 'active' && (

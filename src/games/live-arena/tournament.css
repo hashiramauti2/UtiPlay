@@ -128,3 +128,26 @@
   .tor-playing .tor-question h2, .tor-playing .tor-choice, .tor-playing .tor-choice span { font-size: 12px; }
   .tor-playing .tor-choice { min-height: 44px; padding: 6px 8px; }
 }
+
+/* F4 akses terjadwal: status selalu terbaca, edit hanya sebelum mulai */
+.tor-schedule { display: grid; gap: 10px; margin-top: 14px; color: #e9faff; }
+.tor-schedule-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.tor-schedule-head p { margin: 0; color: #c9e6f5; font-size: 13px; line-height: 1.5; }
+.tor-schedule-badge { display: inline-flex; align-items: center; padding: 4px 10px; border: 1px solid #4d7a9c; border-radius: 999px; background: #12314b; font-size: 11px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
+.tor-schedule-badge.is-scheduled { border-color: #e9c46a; color: #ffe6b0; background: #3a2f1d; }
+.tor-schedule-badge.is-open { border-color: #59d6b0; color: #c8ffec; background: #123a33; }
+.tor-schedule-badge.is-closed { border-color: #ef8f8f; color: #ffd6d6; background: #3d2323; }
+.tor-schedule-times { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0; }
+.tor-schedule-times div { display: grid; gap: 2px; }
+.tor-schedule-times dt { color: #9fc3d8; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; }
+.tor-schedule-times dd { margin: 0; font-size: 13px; font-weight: 700; }
+.tor-schedule-edit { display: grid; gap: 8px; justify-items: start; }
+.tor-schedule-form { display: grid; gap: 10px; width: 100%; padding: 12px; border: 1px solid #2e4c68; border-radius: 12px; background: #0d2538; }
+.tor-schedule-form p { margin: 0; }
+.tor-schedule-form label { display: grid; gap: 6px; font-size: 12px; font-weight: 700; }
+.tor-schedule-form input { box-sizing: border-box; width: 100%; min-width: 0; padding: 10px 12px; border: 1px solid #5988aa; border-radius: 10px; color: #e8f6ff; background: #06162bd9; font: inherit; font-size: 14px; }
+.tor-schedule-form .tor-grid, .tor-schedule-setup .tor-grid { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+.tor-schedule-problem { margin: 0; color: #ffd6d6; font-size: 12px; }
+.tor-schedule-setup { display: grid; gap: 8px; margin: 0; padding: 12px; border: 1px solid #2e4c68; border-radius: 12px; }
+.tor-schedule-setup legend { padding: 0 6px; color: #cfe8f8; font-size: 12px; font-weight: 800; }
+.tor-schedule-setup p { margin: 0; }

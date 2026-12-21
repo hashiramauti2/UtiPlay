@@ -1,6 +1,23 @@
 # Checkpoint — Bank Soal, Tournament, Misi, dan Akses
 
-Terakhir diperbarui: 12 November 2026 (WITA).
+Terakhir diperbarui: 21 Desember 2026 (WITA).
+
+## F4 akses terjadwal — slice Tournament — 21 Desember 2026
+
+- **Kontrak reusable backend.** `AccessScheduleService` (`app/Services/AccessScheduleService.php`) menghitung `status(opens_at, starts_at, closes_at, ...)` murni dari jam server saat request (`always|scheduled|open|closed`), `isOpen()`, `meta()` (data aman untuk peserta), dan `assertChronology()` (urutan buka < mulai < tutup). `ArcadeAccessService::scheduleStatus()` didelegasikan ke service yang sama sehingga aturan tidak diduplikasi. **Tidak ada scheduler/job**: kegagalan scheduler tidak mungkin membuka lebih awal atau menutup salah.
+- **Tournament.** Migrasi forward-safe `2026_12_21_000001_add_access_schedule_to_tournament_events.php` menambah kolom nullable UTC `opens_at`, `starts_at`, `closes_at` di `tournament_events` (guard `Schema::hasColumn`); `TournamentEvent` fillable + cast datetime.
+  - `opens_at`: sebelum waktunya lobby belum dibuka; peserta ditolak, snapshot pra-buka hanya untuk host, `info` publik hanya metadata aman (tanpa bank/soal/kunci). Setelah waktunya lobby terbuka otomatis.
+  - `starts_at`: host tetap memulai manual, tetapi command `start` ditolak sebelum jadwal mulai.
+  - `closes_at`: join peserta baru ditolak; peserta sah yang sudah ada (sesi guest/akun lama, roster `admitted`) tetap bisa rejoin dan melanjutkan sampai selesai.
+  - Edit jadwal hanya saat `status=lobby && round_number=0` melalui action command `schedule` (idempoten lewat `tournament_commands`). Histori menyimpan `details.previous` + nilai baru terenkripsi; start yang sudah terjadi tidak di-reset. Capability `schedule`, snapshot memuat `schedule` + `can_edit_schedule`.
+  - Input diterima/ditampilkan WITA (UTC+8) di frontend, disimpan UTC di backend; validasi urutan di controller/service + frontend.
+- **Frontend.** `src/services/tournament-api.ts` (tipe jadwal + capability `schedule`), `src/games/live-arena/tournament-schedule.ts` (konversi WITA ↔ UTC, validasi urutan, label status, pesan gate), `TournamentSchedulePanel.tsx` (badge status, daftar waktu WITA, form edit hanya host di lobby), `TournamentPage.tsx` (fieldset jadwal opsional di setup + panel lobby legacy), `TournamentStage.tsx` (panel di lobby), `TournamentEntry.tsx` (gate halaman masuk + tombol **Periksa ulang** memanggil info server). CSS di `tournament.css`, `tournament-stage.css`, `join-page.css`.
+- **Verifikasi (lokal).**
+  - Backend: `TournamentScheduleTest` 5 tes lulus; `--filter=Tournament` 72 lulus; `--filter="Arcade|Tournament|LiveRoom"` **337 lulus / 4.738 assertion**; `pint --dirty` bersih.
+  - Frontend: `src/test/tournament-schedule.test.ts` 4 tes; `npm test` **53 file / 342 tes lulus**; `typecheck`, `lint`, `test:e2e:typecheck`, `build` lulus; `e2e/tournament-schedule.spec.ts` **2 lulus**.
+  - Regresi Playwright berurutan (`join-page`, `tournament-live-controls`, `tournament-reports`, `tournament`, `live-arena`, `tournament-cycle`): 50 lulus, 14 dilewati, 4 gagal **pre-existing** di HEAD `97934d5` (heading auth `Masuk atau daftar` tidak ada di `src`; label durasi baca soal mismatch).
+  - Bukti & rincian: [evidence/2026-12-21/verification.md](evidence/2026-12-21/verification.md), screenshot `schedule-join-gate-1280x720.png`, `schedule-lobby-host-1280x720.png`.
+- **Sisa F4 lanjutan (belum):** integrasi penuh Misi Arcade dan Asesmen ke `AccessScheduleService`/kebijakan akses gabungan, endpoint/UI riwayat perubahan jadwal, uji produksi/gladi hosting. Ini slice Tournament pertama; F4 belum ditandai selesai penuh.
 
 ## Keterbacaan Live Arena dan Tournament — 12 November 2026
 

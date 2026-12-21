@@ -11,12 +11,14 @@ import { JoinPage } from '../../landing/JoinPage'
 import { roomJoinPath } from '../../services/room-links'
 import './live-arena.css'
 import './tournament.css'
+import { TournamentSchedulePanel } from './TournamentSchedulePanel'
 import { TournamentStage } from './TournamentStage'
+import { validateScheduleFields, witaInputToIso } from './tournament-schedule'
 
 export function TournamentPage() {
   const params = new URLSearchParams(window.location.search)
   const [room, setRoom] = useState(params.get('room') ?? '')
-  const [caps, setCaps] = useState<{ enabled: boolean; capacity: number; account_join?: boolean; presentation?: boolean; bank_cycles?: boolean; question_intro?: boolean } | null>(null)
+  const [caps, setCaps] = useState<{ enabled: boolean; capacity: number; account_join?: boolean; presentation?: boolean; bank_cycles?: boolean; question_intro?: boolean; schedule?: boolean } | null>(null)
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
   const enter = useCallback((snapshot: TournamentSnapshot) => { window.history.replaceState({}, '', '/?game=live-tournament&room=' + encodeURIComponent(snapshot.id)); setRoom(snapshot.id) }, [])
@@ -27,7 +29,7 @@ export function TournamentPage() {
     {error && <p className="live-error" role="alert">{error} <button onClick={() => setAttempt(v => v + 1)}>Coba lagi</button></p>}
     {!caps && !error && <p role="status">Menyiapkan Tournament…</p>}
     {caps && !caps.enabled && <section className="live-panel"><h2>Tournament belum tersedia</h2><p>Hubungi pengelola untuk membuka layanan lomba. Game lain tetap dapat dimainkan.</p><a className="ui-button" href="/?game=live-arena">Kembali ke Live Arena</a></section>}
-    {caps?.enabled && <TournamentHostSetup questionIntro={caps.question_intro === true} accountJoin={caps.account_join === true} presentation={caps.presentation === true} bankCycles={caps.bank_cycles === true} capacity={caps.capacity} onEnter={enter} />}
+    {caps?.enabled && <TournamentHostSetup questionIntro={caps.question_intro === true} accountJoin={caps.account_join === true} presentation={caps.presentation === true} bankCycles={caps.bank_cycles === true} schedule={caps.schedule === true} capacity={caps.capacity} onEnter={enter} />}
   </main></div>
 }
 
@@ -37,7 +39,7 @@ function downloadRoster(rows: TournamentRoster[]) {
   const url = URL.createObjectURL(new Blob([data], { type: 'text/csv;charset=utf-8' })); const a = document.createElement('a'); a.href = url; a.download = 'daftar-kode-peserta-tournament.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-function TournamentHostSetup({ capacity, accountJoin, presentation, bankCycles, questionIntro, onEnter }: { questionIntro: boolean; capacity: number; accountJoin: boolean; presentation: boolean; bankCycles: boolean; onEnter: (value: TournamentSnapshot) => void }) {
+function TournamentHostSetup({ capacity, accountJoin, presentation, bankCycles, questionIntro, schedule, onEnter }: { questionIntro: boolean; capacity: number; accountJoin: boolean; presentation: boolean; bankCycles: boolean; schedule: boolean; onEnter: (value: TournamentSnapshot) => void }) {
   const { confirm } = useUi()
   const [session, setSession] = useState<PlaySession | null>()
   const [banks, setBanks] = useState<QuestionBankSummary[]>([]), [events, setEvents] = useState<{ id: string; title: string; pin: string; status: string }[]>([])
@@ -55,6 +57,7 @@ function TournamentHostSetup({ capacity, accountJoin, presentation, bankCycles, 
   const [readingSeconds, setReadingSeconds] = useState(0)
   const [displayMode, setDisplayMode] = useState<'projector' | 'devices'>('projector')
   const [speedScoring, setSpeedScoring] = useState(true)
+  const [opensAt, setOpensAt] = useState(''), [startsAt, setStartsAt] = useState(''), [closesAt, setClosesAt] = useState('')
   const requiredLogin = bank?.published_requires_login ?? bank?.requires_login ?? false
   const identityMode = requiredLogin ? 'account' : identity
 
@@ -100,7 +103,11 @@ function TournamentHostSetup({ capacity, accountJoin, presentation, bankCycles, 
   const create = async () => {
     if (!bank || !presentation) return
     if (identityMode === 'roster' && !roster.length) { setError('Siapkan dan unduh kode peserta dahulu.'); return }
-    const body = { title: title === 'Kuis live' ? bank.title : title, bank_id: bank.id, version: bank.published_version!, capacity: size, questions_per_round: perRound, reserve_count: cycling ? 0 : reserve, round_limit: roundLimit ? Number(roundLimit) : null, identity_mode: identityMode, roster_limit: classLimit, roster: identityMode === 'roster' ? roster : [], presentation: { display_mode: displayMode, speed_scoring: speedScoring, ...(questionIntro && readingSeconds > 0 ? { reading_seconds: readingSeconds } : {}) }, ...(bankCycles ? { use_bank_cycle: cycling } : {}) }
+    const scheduleWindow = { opens_at: opensAt.trim() ? witaInputToIso(opensAt) : null, starts_at: startsAt.trim() ? witaInputToIso(startsAt) : null, closes_at: closesAt.trim() ? witaInputToIso(closesAt) : null }
+    if ((opensAt.trim() && !scheduleWindow.opens_at) || (startsAt.trim() && !scheduleWindow.starts_at) || (closesAt.trim() && !scheduleWindow.closes_at)) { setError('Format waktu jadwal tidak dikenali.'); return }
+    const scheduleProblem = validateScheduleFields(scheduleWindow)
+    if (scheduleProblem) { setError(scheduleProblem); return }
+    const body = { title: title === 'Kuis live' ? bank.title : title, bank_id: bank.id, version: bank.published_version!, capacity: size, questions_per_round: perRound, reserve_count: cycling ? 0 : reserve, round_limit: roundLimit ? Number(roundLimit) : null, identity_mode: identityMode, roster_limit: classLimit, roster: identityMode === 'roster' ? roster : [], presentation: { display_mode: displayMode, speed_scoring: speedScoring, ...(questionIntro && readingSeconds > 0 ? { reading_seconds: readingSeconds } : {}) }, ...(bankCycles ? { use_bank_cycle: cycling } : {}), ...(schedule ? scheduleWindow : {}) }
     const signature = JSON.stringify(body)
     if (!createAttempt.current || createAttempt.current.signature !== signature) createAttempt.current = { signature, id: crypto.randomUUID() }
     setBusy(true); setError('')
@@ -118,6 +125,7 @@ function TournamentHostSetup({ capacity, accountJoin, presentation, bankCycles, 
     <label htmlFor="tor-count">Soal per babak</label><input id="tor-count" type="number" min={1} max={50} value={perRound} onChange={e => setPerRound(Number(e.target.value))} required disabled={busy} />
     {bankCycles && <fieldset className="tor-bank-cycle"><legend>Undian soal</legend><label><input type="checkbox" checked={useBankCycle} disabled={busy} onChange={e => setUseBankCycle(e.target.checked)} /> Lanjutkan siklus bank antar permainan</label>{cycling && <><p>Soal diacak tanpa pengulangan sampai habis. Permainan berikutnya otomatis memulai siklus baru.</p>{cycle?.bankId === selected ? <p role="status">Versi {cycle.version} · Siklus {cycle.number} · {cycle.total - cycle.remaining}/{cycle.total} soal sudah diundi · {cycle.remaining} tersisa{cycle.remaining === 0 ? ` · Berikutnya siklus ${cycle.number + 1}` : ''}</p> : selected && <p role="status">Memeriksa sisa soal…</p>}<small>Soal dihitung terpakai saat babaknya dimulai. Siklus memakai semua soal tanpa cadangan seri; versi terbit baru mempunyai siklus sendiri.</small></>}</fieldset>}
     <div className="tor-grid"><div><label htmlFor="tor-title">Nama permainan</label><input id="tor-title" value={title} onChange={e => setTitle(e.target.value)} minLength={3} maxLength={120} required disabled={busy} /></div><div><label htmlFor="tor-capacity">Batas pemain</label><input id="tor-capacity" type="number" min={1} max={capacity} value={size} onChange={e => { setSize(Number(e.target.value)); setRoster([]) }} required disabled={busy} /></div></div>
+    {schedule && <fieldset className="tor-schedule-setup"><legend>Jadwal akses (opsional)</legend><p><small>Waktu diisi dalam WITA (UTC+8); server menyimpan UTC. Lobby dibuka otomatis pada jadwal buka, permainan tetap dimulai panitia setelah jadwal mulai, dan pendaftaran peserta baru ditutup pada jadwal tutup.</small></p><div className="tor-grid"><div><label htmlFor="tor-opens-at">Lobby dibuka (WITA)</label><input id="tor-opens-at" type="datetime-local" value={opensAt} onChange={e => setOpensAt(e.target.value)} disabled={busy} /></div><div><label htmlFor="tor-starts-at">Mulai lomba (WITA)</label><input id="tor-starts-at" type="datetime-local" value={startsAt} onChange={e => setStartsAt(e.target.value)} disabled={busy} /></div><div><label htmlFor="tor-closes-at">Pendaftaran baru ditutup (WITA)</label><input id="tor-closes-at" type="datetime-local" value={closesAt} onChange={e => setClosesAt(e.target.value)} disabled={busy} /></div></div></fieldset>}
     <fieldset className="tor-display-modes"><legend>Tampilan soal</legend><label className={displayMode === 'projector' ? 'is-active' : ''}><input type="radio" name="display-mode" value="projector" checked={displayMode === 'projector'} onChange={() => setDisplayMode('projector')} disabled={busy} /><span><strong>Pakai LCD / proyektor</strong><small>Soal di layar guru. HP siswa hanya tombol A–D.</small></span></label><label className={displayMode === 'devices' ? 'is-active' : ''}><input type="radio" name="display-mode" value="devices" checked={displayMode === 'devices'} onChange={() => setDisplayMode('devices')} disabled={busy} /><span><strong>Tanpa LCD</strong><small>Soal dan pilihan lengkap juga muncul di HP.</small></span></label></fieldset>
     <p>{requiredLogin ? 'Bank ini mewajibkan login Google / UtiClass sesuai pengaturan editor.' : identityMode === 'guest' ? 'Siswa masuk dengan PIN, nama, dan kelas. Tidak perlu login.' : 'Cara masuk mengikuti pengaturan lanjutan.'} Waktu mengikuti tiap soal di editor; jawaban ditutup saat waktu habis atau semua sudah menjawab.</p>
     <details className="tor-setup-advanced"><summary>Pengaturan lanjutan</summary><div className="tor-form">
@@ -300,6 +308,7 @@ function TournamentRoom({ id, projection }: { id: string; projection: boolean })
     <main className="live-width"><header className="tor-room-header"><div><span className="tor-eyebrow">UtiPlay · Live Tournament</span><h1>{snapshot.title}</h1><p>Babak {snapshot.round || '—'}{snapshot.kind === 'tie' ? ' · Pemecah seri' : ''} · {snapshot.count ? `Soal ${snapshot.index + 1}/${snapshot.count}` : 'Persiapan'} · {snapshot.joined_count} peserta</p></div><button className="ui-button" onClick={() => { void fullscreen.toggle() }}>{fullscreen.active ? 'Keluar layar penuh' : 'Layar penuh'}</button></header>
     {(!room.connected || room.error) && <p className="live-error" role="alert">{room.error || 'Menyambungkan kembali…'} Jawaban resmi hanya yang diterima server. <button onClick={() => { void room.refresh() }}>Coba lagi</button></p>}{problem && <p className="live-error" role="alert">{problem}</p>}
     {snapshot.status === 'lobby' && <section className="live-panel tor-lobby-panel"><div><h2>Lobby Tournament</h2><p>PIN lomba</p><strong className="tor-pin">{snapshot.pin}</strong><p>{snapshot.ready_count}/{snapshot.joined_count} peserta menyatakan siap.</p>{host && <><p>{snapshot.identity_mode === 'roster' ? 'Bagikan tautan atau QR, lalu kode pribadi kepada masing-masing peserta.' : 'Bagikan satu PIN, tautan, atau QR kepada seluruh siswa.'}</p><a href={joinUrl}>{joinUrl}</a><p>{snapshot.remaining_questions} soal utama · {snapshot.reserve_count} cadangan · {snapshot.questions_per_round} soal/babak</p></>}{snapshot.me && <><h3>{snapshot.me.name} · {snapshot.me.class_name}</h3><p>Periksa nama dan kelas. Pastikan perangkat siap sebelum guru memulai.</p><button className="ui-button ui-button-primary" disabled={busy} onClick={() => { setBusy(true); void competitionApi.ready(id, !snapshot.me!.ready).then(room.accept).catch(error => setProblem(competitionError(error))).finally(() => setBusy(false)) }}>{snapshot.me.ready ? 'Batalkan kesiapan' : 'Saya siap'}</button></>}</div>{host && qr && <img className="tor-qr" src={qr} alt="QR untuk bergabung Tournament" width={240} height={240} />}</section>}
+    {snapshot.status === 'lobby' && <section className="live-panel tor-schedule-panel"><TournamentSchedulePanel schedule={snapshot.schedule} canEdit={host && snapshot.can_edit_schedule === true} busy={busy} onSave={input => execute('schedule', input)} /></section>}
     {snapshot.status === 'lobby' && (host || projection) && <section className="live-panel tor-lobby-roster"><h2>Peserta di lobby</h2><p role="status">{snapshot.joined_count}/{snapshot.capacity} masuk · {snapshot.ready_count} siap</p><div className="tor-player-grid">{snapshot.participants.filter(p => p.joined && !p.revoked).map(p => <article key={p.id} className={p.ready ? 'is-ready' : ''}><span>{p.name.trim().slice(0, 1).toUpperCase()}</span><div><strong>{p.name}</strong><small>{p.class_name}</small></div><small>{!p.connected ? 'Menyambung…' : p.ready ? 'Siap' : 'Menunggu siap'}</small></article>)}</div>{!snapshot.joined_count && <p>Bagikan PIN. Nama siswa akan muncul di sini saat bergabung.</p>}</section>}
     {snapshot.status === 'paused' && <section className="live-panel"><h2>Lomba dijeda panitia</h2><p>Jawaban sementara dikunci. Tunggu panitia melanjutkan.</p></section>}
     {snapshot.phase === 'countdown' && !snapshot.question && snapshot.status === 'active' && <section className="live-panel tor-countdown" aria-live="polite"><h2>Bersiap menjawab</h2><strong>{Math.max(1, Math.ceil(remaining / 1000))}</strong><p>Soal berikutnya dibuka bersama.</p></section>}

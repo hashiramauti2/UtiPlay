@@ -43,6 +43,8 @@
 8. **QA perangkat fisik** (iPhone/Safari, Android, proyektor) masih terbuka; bukti saat ini berbasis Chrome lokal/fixture.
 9. **PWA offline** baru untuk aset publik; latihan offline belum ada.
 
+- **Akses terjadwal F4 — slice Tournament (21 Desember 2026):** `opens_at`/`starts_at`/`closes_at` UTC + tampil WITA di Tournament, validasi urutan, gate jam server tanpa scheduler, lobby buka otomatis, host tetap mulai setelah `starts_at`, `closes_at` menutup join baru namun peserta sah tetap lanjut, edit jadwal hanya sebelum aktif dengan histori `details.previous`. `AccessScheduleService` reusable; `ArcadeAccessService::scheduleStatus` mendelegasikan ke service yang sama. Status: `[~]` slice Tournament selesai & teruji lokal; integrasi penuh Misi/Asesmen, riwayat jadwal, dan gladi hosting masih terbuka.
+
 ---
 
 ## 2. Peta Game & Kondisi
@@ -78,6 +80,7 @@ Legenda: `[x]` selesai + bukti, `[~]` dikerjakan, `[ ]` belum, `[-]` ditunda ata
 | 1.6 | **Misi Arcade (Learning Path)** — peta tahap linear, ambang lulus, progres server, pembahasan per tahap | ★★★★★ | M | `[x]` |
 | 1.7 | **Tipe soal baru**: Urutkan (ordering) dan Hotspot/Label Diagram | ★★★★★ | M | `[x]` |
 | 1.8 | **Paritas tipe soal live**: Menjodohkan, Susun Kata, Melengkapi Kalimat, Pengelompokan, Urutkan, Hotspot di Live Quiz/Battle/Royale/Boss Raid (satu jawaban utuh per ronde) | ★★★★ | M | `[x]` |
+| F4 | **Akses terjadwal/gabungan** (slice Tournament selesai 21 Des 2026; sisa integrasi Misi/Asesmen) | ★★★★ | M | `[~]` |
 
 **Urutan eksekusi Gelombang 1:** 1.1 → 1.2 → 1.3 → 1.4 → 1.7 → **1.6** (selesai) → 1.8. (1.5 ditunda; opsional "5 soal tersulit" kapan saja.)
 
@@ -271,6 +274,13 @@ Legenda: `[x]` selesai + bukti, `[~]` dikerjakan, `[ ]` belum, `[-]` ditunda ata
   - Playwright: `e2e/pick-a-side-motion.spec.ts` **2 lulus** (sarankan + kunci A 1280×720; auto-lock B 1024×600, kamera sintetis canvas). Regresi `e2e/pick-a-side.spec.ts` + `e2e/pick-a-side-online-recovery.spec.ts` **20 lulus**.
   - Dua kegagalan regresi yang terlihat sudah ada di HEAD `1bdd56e` (direproduksi di worktree terpisah): tes launcher usang (landing kini kartu gabungan Classroom Action) diselaraskan; fixture `failRevealOnce` tidak memperhitungkan retry otomatis `mutate()` sehingga disesuaikan menjadi `failReveal` dan tes memverifikasi semua percobaan memakai command id/expected_sequence sama. Perilaku produksi tidak diubah.
   - Bukti visual & catatan: `docs/pick-a-side/evidence/2026-12-20/` — `motion-1280x720.png`, `motion-1024x600.png`, `verification.md`; checkpoint: `docs/pick-a-side/PHASE-8-CHECKPOINT.md`.
+
+### 21 Desember 2026 — F4 slice Tournament: jadwal akses terjadwal
+- **Kontrak.** `AccessScheduleService` (backend) menghitung status dari jam server saat request: `always|scheduled|open|closed`, `isOpen()`, `meta()` aman untuk peserta, `assertChronology()` untuk urutan `opens_at < starts_at < closes_at`. Tidak memakai scheduler. `ArcadeAccessService::scheduleStatus()` didelegasikan ke service ini.
+- **Tournament backend.** Migrasi forward-safe `2026_12_21_000001_add_access_schedule_to_tournament_events.php` (nullable UTC, guard `Schema::hasColumn`); `TournamentEvent` fillable + cast. `TournamentService`: validasi urutan saat create/update, gate join (tutup sebelum `opens_at`, tolak peserta baru sesudah `closes_at` namun peserta sah tetap rejoin/lanjut), gate `start` terhadap `starts_at`, action command `schedule` (hanya lobby babak 0, idempoten, histori `details.previous` terenkripsi), snapshot `schedule` + `can_edit_schedule`; `TournamentController` capability `schedule` + validasi input + metadata aman.
+- **Tournament frontend.** `src/services/tournament-api.ts` tipe jadwal; `tournament-schedule.ts` (konversi WITA ↔ UTC, validasi, label status, pesan gate); `TournamentSchedulePanel.tsx` (badge, waktu WITA, form edit hanya host lobby); setup jadwal opsional di `TournamentPage.tsx`; panel lobby di `TournamentStage.tsx`; gate halaman masuk + **Periksa ulang** di `TournamentEntry.tsx`; CSS terkait.
+- **Verifikasi (lokal, 21 Desember 2026).** Backend: `TournamentScheduleTest` **5 tes lulus**, `--filter=Tournament` **72 lulus**, `--filter="Arcade|Tournament|LiveRoom"` **337 lulus / 4.738 assertion**, `pint --dirty` bersih. Frontend: `npm test` **53 file / 342 tes lulus** (termasuk `src/test/tournament-schedule.test.ts` 4 tes), `typecheck`/`lint`/`test:e2e:typecheck`/`build` lulus; Playwright `e2e/tournament-schedule.spec.ts` **2 lulus**. Regresi terkait berurutan: 50 lulus, 14 dilewati, 4 gagal **pre-existing** di HEAD `97934d5` (`join-page` text `Masuk atau daftar` tidak ada di source; `tournament-live-controls` label durasi baca soal mismatch). Bukti: `docs/game-modes/evidence/2026-12-21/verification.md` + 2 screenshot.
+- **Status/batas.** Slice Tournament selesai; F4 penuh belum (Misi/Asesmen belum terintegrasi ke `AccessScheduleService`, riwayat jadwal belum diekspos API/UI, belum uji hosting/produksi).
 
 ### Berikutnya (setelah Gelombang 1)
 1. Opsional "5 soal tersulit" di laporan paket (pengganti 1.5 yang ditunda).
