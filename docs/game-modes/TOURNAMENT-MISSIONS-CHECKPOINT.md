@@ -400,6 +400,12 @@ Checklist penutupan penuh:
 - [ ] Status lokal, remote, migrasi, deployment, dan gladi dibedakan.
 - [ ] Fase aktif dan langkah berikutnya cukup jelas bagi chat baru.
 
+## Cleanup Playwright pasca-F4 — 21 Desember 2026
+
+- Suite penuh awal (949 tes, 1 worker, baseURL `http://127.0.0.1:5174`): **869 lulus, 56 dilewati, 24 gagal pre-existing** pada 13 spec usang. Tidak ada source produksi yang diubah; hanya `e2e/` yang diselaraskan dengan UI/transport aktual.
+- Perbaikan mencakup heading login (`Pilih akun`/`Masuk ke UtiPlay`), label durasi baca `(opsional, detik)`, link `Masuk langsung lewat UtiClass`, retry otomatis command Language Lab, gate akses offline, flag retry simpan/outage sesi persisten, klik koordinat untuk mempertahankan scroll Studio, dan pembersihan storage/penantian snapshot cover sebelum preset Mystery Board.
+- Verifikasi akhir: 13 spec terdampak dijalankan ulang berurutan **219 tes — 212 lulus, 7 dilewati, 0 gagal**; `npm run lint`, `npm run test:e2e:typecheck` lulus. Semua screenshot sementara dipulihkan sebelum commit. Backend tidak berubah (`0e2bddb`); frontend cleanup di atas `c643a3a`.
+
 ## Prompt untuk melanjutkan di chat baru
 
 > Lanjutkan roadmap UtiPlay dari `PRD-UTIPLAY-TOURNAMENT-MISSIONS-ACCESS.md` dan `docs/game-modes/TOURNAMENT-MISSIONS-CHECKPOINT.md`. Baca status aktual dan source kedua repo dahulu. Skenario Sumpah Pemuda: bank 150 soal, 18 kelas × 3 perwakilan = 54 siswa yang menjawab sendiri. Target bank baru 500, kebutuhan live 54 dan uji 60; belum berarti kapasitas itu aktif/terbukti. Kerjakan sesuai fase yang saya minta dan perbarui checkpoint. Roadmap penuh juga mencakup guest, penguncian/jadwal, dan Misi Arcade sesudah Tournament.

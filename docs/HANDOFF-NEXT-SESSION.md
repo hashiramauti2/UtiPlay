@@ -6,20 +6,19 @@ Baca file ini dulu; tidak perlu membaca seluruh codebase. Detail lengkap ada di 
 
 | Repo | Path lokal | HEAD `main` |
 |---|---|---|
-| Frontend | `C:\laragon\www\UtiPlay` | commit F4 jadwal Tournament (di atas `97934d5` Pick A Side Fase 8) |
-| Backend | `C:\laragon\www\UtiPlay-API` | commit F4 jadwal Tournament (di atas `f05bc1d` 1.8b Memory/Cari Kata/Tebak Audio) |
+| Frontend | `C:\laragon\www\UtiPlay` | cleanup Playwright (di atas `c643a3a` F4 slice Tournament) |
+| Backend | `C:\laragon\www\UtiPlay-API` | F4 slice Tournament (di atas `f05bc1d` 1.8b Memory/Cari Kata/Tebak Audio) |
 
 **Yang baru (F4 slice Tournament — 21 Desember 2026):**
 - Backend: `AccessScheduleService`, migrasi `2026_12_21_000001_add_access_schedule_to_tournament_events.php`, gate jadwal di `TournamentService` (join/start/create/snapshot), command `schedule` + histori `details.previous`, capability `schedule`, `ArcadeAccessService::scheduleStatus` delegasi ke service baru. Tes `tests/Feature/TournamentScheduleTest.php` 5 lulus.
 - Frontend: tipe jadwal di `src/services/tournament-api.ts`, helper + panel di `src/games/live-arena/tournament-schedule.ts` & `TournamentSchedulePanel.tsx`, setup jadwal WITA di `TournamentPage.tsx`, panel lobby di `TournamentStage.tsx`, gate halaman masuk + **Periksa ulang** di `TournamentEntry.tsx`. Unit `src/test/tournament-schedule.test.ts` 4 lulus; E2E `e2e/tournament-schedule.spec.ts` 2 lulus.
 - Bukti: `docs/game-modes/evidence/2026-12-21/` (`verification.md`, `schedule-join-gate-1280x720.png`, `schedule-lobby-host-1280x720.png`).
 
-**Verifikasi terakhir:** backend `TournamentScheduleTest` 5/5; `--filter=Tournament` 72/72; `--filter="Arcade|Tournament|LiveRoom"` 337/337 (4.738 assertion); `pint --dirty` bersih. Frontend `npm test` 53 file / 342 tes lulus; `typecheck`, `lint`, `test:e2e:typecheck`, `build` lulus; Playwright `e2e/tournament-schedule.spec.ts` 2 lulus.
+**Verifikasi terakhir:** backend `TournamentScheduleTest` 5/5; `--filter=Tournament` 72/72; `--filter="Arcade|Tournament|LiveRoom"` 337/337 (4.738 assertion); `pint --dirty` bersih. Frontend `npm test` 53 file / 342 tes lulus; `typecheck`, `lint`, `test:e2e:typecheck`, `build` lulus; Playwright `e2e/tournament-schedule.spec.ts` 2 lulus. Cleanup Playwright pasca-F4: 13 spec terdampak dijalankan ulang berurutan **219 tes — 212 lulus, 7 dilewati, 0 gagal**; `lint` dan `test:e2e:typecheck` lulus; seluruh 24 kegagalan pre-existing pada suite awal (949 tes) sudah dirapikan tanpa mengubah source produksi.
 
-**Kegagalan regresi pre-existing (bukan regresi F4, sudah ada di HEAD `97934d5`):**
-- `e2e/join-page.spec.ts:150` (3 tes B/L/T) mencari teks `Masuk atau daftar` yang tidak ada di `src`.
-- `e2e/tournament-live-controls.spec.ts:30` mencari label `Waktu membaca sebelum hitung mundur (detik)` padahal UI `... (opsional, detik)`.
-- Regresi lain pada sapuan (`tournament-reports`, `tournament`, `live-arena`, `tournament-cycle`) lulus; total 50 lulus, 14 dilewati, 4 gagal pre-existing.
+**Cleanup Playwright pasca-F4 (21 Desember 2026):**
+- Perbaikan hanya di `e2e/` (13 spec): heading login, label durasi baca `(opsional, detik)`, link `Masuk langsung lewat UtiClass`, retry otomatis command Language Lab, gate akses offline, flag retry simpan/outage sesi persisten, klik koordinat scroll Studio, dan penantian snapshot/preset Mystery Board.
+- Suite penuh awal: 869 lulus, 56 dilewati, 24 gagal (semua pre-existing). Spec lain sudah lulus pada run awal; seluruh 13 spec terdampak kini hijau.
 
 ## 2. Yang masih terbuka di F4 (lanjutan)
 - Integrasi penuh Misi Arcade dan Asesmen ke `AccessScheduleService` / kebijakan akses gabungan (PRD §8: syarat AND antara kode/akun + waktu + status acara).
@@ -37,7 +36,7 @@ Baca file ini dulu; tidak perlu membaca seluruh codebase. Detail lengkap ada di 
 - F5B Misi semua tipe Arcade (matriks acceptance semua tipe, kebijakan akses Misi, rekap guru per tahap).
 - Opsional "5 soal tersulit" di laporan paket (pengganti 1.5 yang ditunda).
 - QA/deploy: uji beban/hosting, perangkat fisik/proyektor, migrasi produksi.
-- Perbaiki 2 tes Playwright usang pre-existing di atas bila disepakati.
+- Cleanup tes Playwright pre-existing sudah selesai 21 Desember 2026; lanjutkan F4/F5B.
 
 ## 5. Perintah cepat
 

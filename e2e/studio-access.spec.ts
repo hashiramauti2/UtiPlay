@@ -77,7 +77,8 @@ test('an unavailable account hides Studio while keeping direct sign-in available
   await expect(page.locator('a[href*="view=studio"]')).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'Masuk ke UtiPlay', exact: true })).toBeVisible()
   await page.getByRole('link', { name: 'Masuk ke UtiPlay', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'Masuk atau daftar', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Masuk ke UtiPlay', exact: true })).toBeVisible({ timeout: 15000 })
+  await expect(page.getByRole('link', { name: 'Masuk langsung lewat UtiClass', exact: true })).toBeVisible()
 })
 
 for (const width of [320, 1440]) {
@@ -113,7 +114,7 @@ for (const destination of [
     await expect(page).toHaveURL('http://127.0.0.1:5174/')
     await expect(page.getByRole('button', { name: `Menu akun ${student.name}`, exact: true })).toBeVisible()
     await expect(page.locator('.studio-layout')).toHaveCount(0)
-    expect(requests.some((request) => request.includes('/utiplay/') && !request.endsWith('/game-visibility'))).toBe(false)
+    expect(requests.some((request) => request.includes('/utiplay/') && !request.endsWith('/game-visibility') && !request.endsWith('/rooms/my-race'))).toBe(false)
   })
 }
 

@@ -93,9 +93,9 @@ for (const destination of ['/?view=studio', '/?view=studio&game=word-pull&pack=w
     await expect(page.locator('.studio-layout')).toHaveCount(0)
     expect(requests.some((request) => request.includes('/utiplay/') && !request.endsWith('/game-visibility'))).toBe(false)
     await dialog.getByRole('link', { name: 'Masuk ke UtiPlay' }).click()
-    await expect(page.getByRole('heading', { name: 'Masuk atau daftar' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Pilih akun' })).toBeVisible()
     expect(new URL(page.url()).searchParams.get('return_to')).toBe(destination)
-    await expect(page.getByRole('link', { name: 'Lanjutkan dengan UtiClass' })).toHaveAttribute('href', `${API}/auth/uticlass/redirect?return_to=${encodeURIComponent(destination)}`)
+    await expect(page.getByRole('link', { name: 'Masuk langsung lewat UtiClass' })).toHaveAttribute('href', `${API}/auth/uticlass/redirect?return_to=${encodeURIComponent(destination)}`)
   })
 }
 
@@ -115,11 +115,13 @@ test('guests see no Studio entry points on landing or Arcade', async ({ page }) 
 
 test('session outage fails closed and retry can recover into authenticated Studio', async ({ page }) => {
   await mockUi(page)
-  await page.route(API + '/api/v1/auth/session', (route) => route.abort('connectionrefused'), { times: 1 })
+  let outage = true
+  await page.route(API + '/api/v1/auth/session', (route) => outage ? route.abort('connectionrefused') : route.fallback())
   await page.goto('/?view=studio&game=word-pull')
   const dialog = page.getByRole('dialog', { name: 'Akun belum bisa diperiksa' })
   await expect(dialog).toBeVisible()
   await expect(page.locator('.studio-layout')).toHaveCount(0)
+  outage = false
   await dialog.getByRole('button', { name: 'Coba lagi', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Word Pull', exact: true })).toBeVisible()
 })

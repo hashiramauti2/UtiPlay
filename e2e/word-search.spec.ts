@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { mockUi } from './fixtures/studio'
 
+const API = process.env.E2E_PLAY_API_BASE_URL || 'http://127.0.0.1:8010'
 const route = '/?game=cari-kata&view=play'
 
 async function probeAudio(page: Page) {
@@ -177,7 +178,7 @@ test('keyboard arrows and Enter select a word and Escape cancels selection', asy
 })
 
 test('game remains playable when account API and browser storage are unavailable', async ({ page }) => {
-  await mockUi(page, 'offline')
+  await page.route(`${API}/api/v1/auth/session`, (request) => request.abort('connectionrefused'))
   await page.addInitScript(() => { Storage.prototype.setItem = () => { throw new Error('Storage disabled') } })
   await page.reload()
   await startCustom(page)

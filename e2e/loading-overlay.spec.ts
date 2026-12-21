@@ -73,7 +73,7 @@ test('callback uses the general backdrop without checking providers and releases
   await expect(overlay).toHaveCount(0)
   await expect(page.getByRole('heading', { name: 'Masuk belum berhasil' })).toBeVisible()
   await page.getByRole('link', { name: 'Coba masuk lagi' }).click()
-  await expect(page.getByRole('heading', { name: 'Masuk atau daftar' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Pilih akun' })).toBeVisible()
 })
 
 for (const game of [

@@ -145,14 +145,14 @@ test('permission denial does not spend an attempt', async ({ page }) => {
   expect(state.commands).toHaveLength(0)
 })
 
-test('lost response retries the same command without a duplicate attempt', async ({ page }) => {
+test('lost response retries the same command automatically without a duplicate attempt', async ({ page }) => {
   const state = await fixture(page, { failAnswer: true, speech: 'unsupported' })
   await page.goto('/?game=language-lab&run=lab-run')
   await page.getByRole('button', { name: 'Gunakan latihan ketik' }).click()
   await page.getByRole('textbox').fill('Open your book')
   await page.getByRole('button', { name: 'Kirim jawaban' }).click()
-  await page.getByRole('button', { name: 'Kirim ulang jawaban' }).click()
   await expect(page.getByText('Percobaan 1/3')).toBeVisible()
+  expect(state.commands).toHaveLength(2)
   expect(state.commands[0].command_id).toBe(state.commands[1].command_id)
 })
 

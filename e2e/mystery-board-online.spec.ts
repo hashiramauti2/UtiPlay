@@ -617,7 +617,10 @@ test('guru menyimpan rencana soal di Studio dan membuka preset tersimpan di laya
   await sessionBank.selectOption('01BANKPUBLIK00000000000002')
   await expect(page.getByRole('button', { name: 'Simpan Sesi' })).toBeEnabled()
 
+  await page.addInitScript(() => sessionStorage.clear())
   await page.goto('/?game=mystery-board')
+  // Wait for the authenticated hub cover to load the saved session snapshot so its action buttons stop changing.
+  await expect(page.locator('.pk-intro-description')).toContainText('poin/soal')
   await page.getByRole('button', { name: '+ Buat Permainan', exact: true }).click()
   const picker = page.getByLabel('Preset dari Studio')
   await picker.selectOption({ label: 'Fisika untuk layar kelas' })

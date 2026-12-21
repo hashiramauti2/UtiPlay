@@ -26,7 +26,7 @@ for (const width of [320, 390, 1440]) {
     await expect(page.locator('.app-header')).toHaveJSProperty('scrollWidth', await page.locator('.app-header').evaluate((el) => el.clientWidth))
     await page.screenshot({ path: `test-results/ui-home-${width}.png` })
     await page.getByRole('link', { name: 'Masuk', exact: true }).click()
-    await expect(page.getByRole('heading', { name: 'Masuk atau daftar', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Pilih akun', exact: true })).toBeVisible()
     await expect(page.locator('.studio-layout')).toHaveCount(0)
   })
 }
@@ -106,7 +106,9 @@ test('scope tabs and main navigation protect unsaved changes, while saving relea
 test('backend outage exposes recovery and never claims an active connection', async ({ page }) => {
   await mockUi(page, 'offline')
   await page.goto('/?view=host&online=1')
-  await expect(page.getByText('Koneksi bermasalah', { exact: true })).toBeVisible()
+  const gate = page.getByRole('region', { name: 'Status akses game' })
+  await expect(gate).toContainText('Status akses belum dapat diperiksa. Coba lagi.')
+  await expect(gate.getByRole('button', { name: 'Coba lagi' })).toBeVisible()
   await expect(page.getByText('Tersambung', { exact: true })).toHaveCount(0)
   await page.getByRole('button', { name: 'Layanan akun belum tersedia' }).click()
   await expect(page.locator('.account-popover').getByRole('button', { name: 'Coba lagi' })).toBeVisible()

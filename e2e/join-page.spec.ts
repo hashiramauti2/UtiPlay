@@ -159,7 +159,7 @@ for (const pin of ['B123456', 'L123456', 'T123456']) test(`both provider links a
     await page.getByRole('button', { name: 'Gabung Tournament', exact: true }).click()
     await page.getByRole('link', { name: 'Masuk dengan Google / UtiClass', exact: true }).click()
   } else await page.getByRole('button', { name: pin.startsWith('B') ? 'Masuk & gabung Battle' : 'Masuk & gabung Live Arena', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'Masuk atau daftar', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Pilih akun', exact: true })).toBeVisible()
   let returnTo = ''
   for (const provider of ['Utiverse', 'UtiClass']) {
     const href = await page.getByRole('link', { name: 'Lanjutkan dengan ' + provider, exact: true }).getAttribute('href')

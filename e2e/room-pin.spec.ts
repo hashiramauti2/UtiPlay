@@ -17,7 +17,7 @@ test('Tournament PIN on landing forwards a guest without an account or login red
   await page.getByRole('button', { name: 'Gabung Tournament', exact: true }).click()
   await expect(page).toHaveURL(/\/join\?pin=T123456/)
   await expect(page.getByRole('alert')).toContainText('Tournament belum tersedia')
-  await expect(page.getByRole('heading', { name: 'Masuk atau daftar', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Pilih akun', exact: true })).toHaveCount(0)
 })
 
 for (const width of [320, 1280]) test(`dedicated PIN page detects the mode and allows correction at ${width}px`, async ({ page }) => {
@@ -61,7 +61,7 @@ for (const pin of ['B123456', 'L123456']) test(`shared PIN link preserves ${pin}
   await page.goto('/?view=join&pin=' + pin)
   await expect(page.locator('.join-page')).toBeVisible()
   await page.getByRole('button', { name: pin.startsWith('B') ? 'Masuk & gabung Battle' : 'Masuk & gabung Live Arena', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'Masuk atau daftar', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Pilih akun', exact: true })).toBeVisible()
   const returnTo = new URL(page.url()).searchParams.get('return_to')
   expect(returnTo).toBe('/join?pin=' + pin)
   await mockUi(page)

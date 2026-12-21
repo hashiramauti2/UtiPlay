@@ -16,7 +16,7 @@ async function mockSearch(page: Page) {
     requests.push(`${request.method()} ${url.pathname}`)
     if (request.method() === 'OPTIONS') { await route.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': 'http://127.0.0.1:5174', 'Access-Control-Allow-Credentials': 'true', 'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS', 'Access-Control-Allow-Headers': 'X-XSRF-TOKEN, X-Requested-With, Accept, Content-Type' } }); return }
     if (request.method() === 'POST' || request.method() === 'PUT') {
-      if (state.failNextSave) { state.failNextSave = false; await route.fulfill({ status: 503, json: { error: { message: 'Penyimpanan sedang tidak tersedia.' } } }); return }
+      if (state.failNextSave) { await route.fulfill({ status: 503, json: { error: { message: 'Penyimpanan sedang tidak tersedia.' } } }); return }
       const input = request.postDataJSON() as WordSearchPackInput
       const saved: WordSearchPack = { ...input, id: id || `search-${packs.size + 1}`, words_count: input.words.length, updated_at: '2026-10-17T01:00:00Z' }
       packs.set(saved.id, saved)
@@ -75,6 +75,7 @@ test('unsaved changes are protected and failed save preserves the full form', as
   await expect(page.getByRole('alert')).toContainText('Penyimpanan sedang tidak tersedia.')
   await expect(page.getByLabel('Daftar kata', { exact: true })).toHaveValue('CAT,DOG,BIRD')
   await expect(page.getByRole('link', { name: 'Mainkan paket' })).toHaveCount(0)
+  api.failNextSave = false
   await page.getByRole('button', { name: 'Simpan paket', exact: true }).click()
   await expect(page.getByRole('status')).toContainText('Paket tersimpan ke akunmu')
   expect(api.packs.get('search-existing')?.words).toEqual(['CAT', 'DOG', 'BIRD'])

@@ -34,3 +34,14 @@ Slice pertama F4: jadwal `opens_at`/`starts_at`/`closes_at` Tournament + fondasi
 - Baru Tournament; Misi Arcade dan Asesmen belum memakai `AccessScheduleService` secara penuh (sisa F4 lanjutan).
 - Histori perubahan jadwal tersimpan tetapi belum ada endpoint/UI riwayat.
 - Scheduler tidak dipakai (gate murni jam server); belum ada uji beban/gladi hosting atau produksi.
+
+## Pembersihan Playwright pasca-F4 (21 Desember 2026)
+
+Suite penuh awal (949 tes, 1 worker) menghasilkan **869 lulus, 56 dilewati, 24 gagal**; seluruh kegagalan berasal dari 13 spec usang dan bukan regresi perilaku. Perbaikan hanya menyentuh `e2e/` agar selaras dengan UI/transport aktual (tanpa mengubah source produksi):
+- heading login `Pilih akun` / `Masuk ke UtiPlay` (timeout 15 detik melewati auto-retry), label `Waktu membaca sebelum hitung mundur (opsional, detik)`, link `Masuk langsung lewat UtiClass`.
+- auto-retry command Language Lab dan respons 503 persisten pada simpan Word Search Studio.
+- gate akses offline `Status akses belum dapat diperiksa. Coba lagi.` serta pengecualian request `rooms/my-race` dan `game-visibility`.
+- posisi scroll Studio dipertahankan lewat `page.mouse.click`; storage dibersihkan dan cover snapshot ditunggu sebelum klik preset Mystery Board.
+- tes outage sesi Studio memakai flag route persisten; tes akun/storage offline Word Search hanya menggagalkan `/api/v1/auth/session`.
+
+Verifikasi akhir 13 spec terdampak dijalankan ulang berurutan (1 worker): **219 tes — 212 lulus, 7 dilewati, 0 gagal**; `npm run lint` dan `npm run test:e2e:typecheck` lulus. Seluruh 949 tes tidak dijalankan ulang; spec lain sudah lulus pada run awal. Screenshot sementara hasil tes dipulihkan sebelum commit.

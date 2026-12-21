@@ -244,7 +244,9 @@ test('unsaved Studio preview fills viewport and restores draft, editor position 
   const preview = page.getByRole('button', { name: 'Pratinjau putaran', exact: true })
   await preview.scrollIntoViewIfNeeded()
   const scroll = await page.locator('.studio-body').evaluate((node) => node.scrollTop)
-  await preview.click()
+  // Click at the current position: locator.click() auto-scrolls the sticky toolbar to the top first.
+  const previewBox = (await preview.boundingBox())!
+  await page.mouse.click(previewBox.x + previewBox.width / 2, previewBox.y + previewBox.height / 2)
   await page.getByRole('button', { name: 'Mulai putaran', exact: true }).click()
   await page.getByRole('button', { name: 'Yes, aku siap!' }).click()
   await fit(page)
