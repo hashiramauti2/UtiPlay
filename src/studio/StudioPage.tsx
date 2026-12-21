@@ -52,11 +52,18 @@ function readPackedId(): string | null {
   return new URLSearchParams(window.location.search).get('pack')
 }
 
-function writePackedId(packId: string | null): void {
+function writePackedId(packId: string | null, pushIndex?: number): void {
   const url = new URL(window.location.href)
   if (packId) url.searchParams.set('pack', packId)
   else url.searchParams.delete('pack')
-  window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`)
+  if (pushIndex !== undefined) {
+    window.history.pushState({ ...(window.history.state ?? {}), studioIndex: pushIndex, studioPack: packId }, '', `${url.pathname}${url.search}${url.hash}`)
+    return
+  }
+  const state = { ...(window.history.state ?? {}) }
+  if (packId === null) delete state.studioPack
+  else if (state.studioPack) state.studioPack = packId
+  window.history.replaceState(state, '', `${url.pathname}${url.search}${url.hash}`)
 }
 
 function errorMessage(error: unknown): string {
@@ -138,12 +145,24 @@ export function StudioPage({ session }: { session: PlaySession }) {
   }, [tab, section, game, canAuthor, loadPacks, pickAvailable])
 
   const openPack = (packId: string) => {
+    const alreadyOpen = editingPackId !== null || Boolean(window.history.state?.studioPack)
     setEditingPackId(packId)
-    writePackedId(packId)
+    if (alreadyOpen) {
+      writePackedId(packId)
+      return
+    }
+    const nextIndex = (window.history.state?.studioIndex ?? historyIndex.current) + 1
+    historyIndex.current = nextIndex
+    writePackedId(packId, nextIndex)
   }
 
   const closePack = () => {
     setEditingPackId(null)
+    if (window.history.state?.studioPack) {
+      approvedPop.current = true
+      window.history.back()
+      return
+    }
     writePackedId(null)
   }
 

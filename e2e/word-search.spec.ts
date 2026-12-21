@@ -147,6 +147,27 @@ test('hints mark only the start cell and cancelled reset preserves the round', a
   await expect(page.locator('.ws-result dl')).toContainText('Petunjuk dipakai1')
 })
 
+test('browser Back protects an active board and returns to setup after confirmation', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('link', { name: 'Mainkan Arcade', exact: true }).click()
+  await page.getByRole('button', { name: 'Pemanasan', exact: true }).click()
+  await page.getByRole('link', { name: 'Buka Cari Kata mandiri', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Pilih petualanganmu' })).toBeVisible()
+  await startCustom(page)
+  const board = page.getByRole('group', { name: 'Papan huruf 8 kali 8' })
+  await page.goBack()
+  const dialog = page.getByRole('dialog', { name: 'Akhiri permainan ini?' })
+  await expect(dialog).toBeVisible()
+  await dialog.getByRole('button', { name: 'Lanjut bermain' }).click()
+  await expect(board).toBeVisible()
+  await expect(page).toHaveURL(route)
+  await page.goBack()
+  await expect(dialog).toBeVisible()
+  await dialog.getByRole('button', { name: 'Akhiri permainan', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Pilih petualanganmu' })).toBeVisible()
+  await expect(board).toHaveCount(0)
+})
+
 test('hiding the tab pauses the round until the player explicitly resumes', async ({ page }) => {
   await page.clock.install()
   await startCustom(page)

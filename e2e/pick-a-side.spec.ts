@@ -273,6 +273,17 @@ test('fake camera meminta video tanpa audio dan track berhenti saat sesi diakhir
   expect(unsafeUploads).toEqual([])
 })
 
+test('browser Back from local practice returns to setup', async ({ page }) => {
+  await openLocalPractice(page)
+  await page.getByRole('button', { name: 'Lanjut Tanpa Kamera', exact: true }).click()
+  await completeCalibration(page)
+  await page.getByRole('button', { name: 'Mulai Pemanasan (Spasi)' }).click()
+  await expect(page.getByText('Pemanasan', { exact: true })).toBeVisible()
+  await page.goBack()
+  await expect(page.getByRole('heading', { name: 'Siapkan permainan kelas' })).toBeVisible()
+  await expect(page.getByText('Mode latihan', { exact: true })).toBeVisible()
+})
+
 test('permission denial menampilkan fallback tanpa dead-end', async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {

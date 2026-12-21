@@ -161,7 +161,7 @@ test('browser Back protects unsaved editor changes and Forward restores the game
   await page.goBack()
   await expect(dialog).toBeVisible()
   await dialog.getByRole('button', { name: 'Buang perubahan' }).click()
-  await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Word Pull', exact: true })).toBeVisible()
   await page.goForward()
   await expect(page.getByLabel('Nama paket', { exact: true })).toHaveValue('Kosakata Kelas')
 })

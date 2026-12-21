@@ -237,6 +237,7 @@ export function PickASideHost() {
   const serverClockOffsetRef = useRef(0)
   const commandIdsRef = useRef(new StableCommandIds())
   const commandBusyRef = useRef(false)
+  const popRestoreTokenRef = useRef(0)
 
   const camera = useCameraStream()
   const audio = useAudioPreference()
@@ -248,6 +249,17 @@ export function PickASideHost() {
     mirrored,
   })
   const stopCamera = camera.stop
+
+  const writeOnlineMatchHistory = useCallback((matchId: string, mode: 'push' | 'replace') => {
+    const url = new URL(window.location.href)
+    url.searchParams.set('game', 'pick-a-side-camera-quiz')
+    url.searchParams.set('view', 'host')
+    url.searchParams.set('match', matchId)
+    const nextState = { ...(window.history.state ?? {}), pickASideActive: 'online', pickASideMatch: matchId }
+    const destination = `${url.pathname}${url.search}${url.hash}`
+    if (mode === 'push') window.history.pushState(nextState, '', destination)
+    else window.history.replaceState(nextState, '', destination)
+  }, [])
 
   const activateOfflinePractice = useCallback(() => {
     setUseLocalDemo(true)
@@ -319,6 +331,7 @@ export function PickASideHost() {
           try {
             const snapshot = await pickASideApi.snapshot(matchId)
             if (isCancelled || !snapshot) return
+            if (new URLSearchParams(window.location.search).get('match') !== matchId) return
             applyServerSnapshot(snapshot)
 
             if (snapshot.status === 'finished') {
@@ -338,8 +351,11 @@ export function PickASideHost() {
             setRestoreError(error instanceof Error ? error.message : 'Match tidak ditemukan atau kedaluwarsa.')
             searchParams.delete('match')
             const cleanQuery = searchParams.toString()
+            const cleanState = { ...(window.history.state ?? {}) }
+            delete cleanState.pickASideActive
+            delete cleanState.pickASideMatch
             window.history.replaceState(
-              {},
+              cleanState,
               '',
               `${window.location.pathname}${cleanQuery ? `?${cleanQuery}` : ''}${window.location.hash}`,
             )
@@ -373,6 +389,81 @@ export function PickASideHost() {
       isCancelled = true
     }
   }, [applyServerSnapshot])
+
+  // Browser/device Back returns from an active match to setup; Forward restores
+  // an online match from the URL so the history entry stays shareable.
+  useEffect(() => {
+    const resetToSetup = () => {
+      stopCamera()
+      onlineMatchRef.current = null
+      setOnlineMatch(null)
+      setReportData(null)
+      setOnlineError(null)
+      setRestoreError(null)
+      setIsLoadingReport(false)
+      setIsReconnecting(false)
+      setNoCamera(false)
+      setDirectionChecked(false)
+      setSafetyChecked(false)
+      setObsSurvivors('')
+      setObsLeft('')
+      setObsRight('')
+      dispatch({ type: 'RESET' })
+    }
+
+    const onPopState = () => {
+      const matchId = new URLSearchParams(window.location.search).get('match')
+      if (matchId) {
+        if (onlineMatchRef.current?.public_id === matchId) return
+        const token = ++popRestoreTokenRef.current
+        setIsRestoringMatch(true)
+        setRestoreError(null)
+        setOnlineError(null)
+        setReportData(null)
+        setIsLoadingReport(false)
+        void (async () => {
+          try {
+            const snapshot = await pickASideApi.snapshot(matchId)
+            if (token !== popRestoreTokenRef.current) return
+            if (!snapshot) throw new Error('Match tidak ditemukan atau kedaluwarsa.')
+            applyServerSnapshot(snapshot)
+            if (snapshot.status === 'finished') {
+              setIsLoadingReport(true)
+              try {
+                const report = await pickASideApi.report(snapshot.public_id)
+                if (token === popRestoreTokenRef.current) setReportData(report)
+              } catch (error) {
+                if (token === popRestoreTokenRef.current) {
+                  setOnlineError(error instanceof Error ? error.message : 'Laporan server belum dapat dimuat.')
+                }
+              } finally {
+                if (token === popRestoreTokenRef.current) setIsLoadingReport(false)
+              }
+            }
+          } catch (error) {
+            if (token !== popRestoreTokenRef.current) return
+            setRestoreError(error instanceof Error ? error.message : 'Match tidak ditemukan atau kedaluwarsa.')
+            const url = new URL(window.location.href)
+            url.searchParams.delete('match')
+            const cleanState = { ...(window.history.state ?? {}) }
+            delete cleanState.pickASideActive
+            delete cleanState.pickASideMatch
+            window.history.replaceState(cleanState, '', `${url.pathname}${url.search}${url.hash}`)
+            resetToSetup()
+          } finally {
+            if (token === popRestoreTokenRef.current) setIsRestoringMatch(false)
+          }
+        })()
+        return
+      }
+      popRestoreTokenRef.current += 1
+      setIsRestoringMatch(false)
+      if (onlineMatchRef.current || stateRef.current.phase !== 'setup') resetToSetup()
+    }
+
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [applyServerSnapshot, stopCamera])
 
   // Sync mirror preference
   useEffect(() => {
@@ -767,6 +858,11 @@ export function PickASideHost() {
 
   const handleRematch = useCallback(async () => {
     if (!onlineMatch) {
+      if (window.history.state?.pickASideActive === 'demo') {
+        setQuestions((current) => rotatePickASideQuestions(current, state.questionCount))
+        window.history.back()
+        return
+      }
       setNoCamera(false)
       setDirectionChecked(false)
       setSafetyChecked(false)
@@ -780,17 +876,13 @@ export function PickASideHost() {
       pickASideApi.rematch(match.public_id, commandId, match.sequence))
     if (newSnapshot) {
       setReportData(null)
-      const searchParams = new URLSearchParams(window.location.search)
-      searchParams.set('game', 'pick-a-side-camera-quiz')
-      searchParams.set('view', 'host')
-      searchParams.set('match', newSnapshot.public_id)
-      window.history.replaceState({}, '', `${window.location.pathname}?${searchParams.toString()}`)
+      writeOnlineMatchHistory(newSnapshot.public_id, 'replace')
       setDirectionChecked(false)
       setSafetyChecked(false)
       if (noCamera) dispatch({ type: 'USE_NO_CAMERA' })
     }
     setIsMutating(false)
-  }, [executeServerCommand, noCamera, onlineMatch, state.questionCount])
+  }, [executeServerCommand, noCamera, onlineMatch, state.questionCount, writeOnlineMatchHistory])
 
   // 1-second conditional polling loop for background sync
   useEffect(() => {
@@ -916,6 +1008,11 @@ export function PickASideHost() {
 
   const handleContinueSetup = async () => {
     if (useLocalDemo) {
+      if (window.history.state?.pickASideActive !== 'demo') {
+        const nextState = { ...(window.history.state ?? {}), pickASideActive: 'demo' }
+        delete nextState.pickASideMatch
+        window.history.pushState(nextState, '', window.location.href)
+      }
       dispatch({
         type: 'CONTINUE_SETUP',
         roundSeconds,
@@ -944,11 +1041,7 @@ export function PickASideHost() {
       applyServerSnapshot(snapshot)
       if (noCamera) dispatch({ type: 'USE_NO_CAMERA' })
 
-      const searchParams = new URLSearchParams(window.location.search)
-      searchParams.set('game', 'pick-a-side-camera-quiz')
-      searchParams.set('view', 'host')
-      searchParams.set('match', snapshot.public_id)
-      window.history.replaceState({}, '', `${window.location.pathname}?${searchParams.toString()}`)
+      writeOnlineMatchHistory(snapshot.public_id, 'push')
 
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Gagal membuat sesi match online.'

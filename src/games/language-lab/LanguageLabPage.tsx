@@ -18,19 +18,34 @@ export function LanguageLabPage() {
   const [route, setRoute] = useState(readRoute)
   useEffect(() => { const pop = () => setRoute(readRoute()); window.addEventListener('popstate', pop); return () => window.removeEventListener('popstate', pop) }, [])
   useEffect(() => { document.querySelector('.ll-shell')?.scrollTo(0, 0) }, [route.pack, route.run, route.history, route.page])
-  const navigate = (run: string | null = null, history = false, pack = route.pack, page = route.page) => {
+  const destinationFor = (run: string | null = null, history = false, pack = route.pack, page = route.page) => {
     const url = new URL(window.location.href)
     url.searchParams.delete('run'); url.searchParams.delete('history'); url.searchParams.delete('pack'); url.searchParams.delete('page'); url.hash = ''
     if (run) url.searchParams.set('run', run)
     if (history) url.searchParams.set('history', '1')
     if (pack) url.searchParams.set('pack', pack)
     if (page > 1) url.searchParams.set('page', String(page))
-    window.history.pushState({}, '', url.pathname + url.search); setRoute({ run, history, pack, page })
+    return url.pathname + url.search
+  }
+  const navigate = (run: string | null = null, history = false, pack = route.pack, page = route.page) => {
+    const destination = destinationFor(run, history, pack, page)
+    const previous = window.location.pathname + window.location.search
+    window.history.pushState({ ...(window.history.state ?? {}), llPrevious: previous }, '', destination)
+    setRoute({ run, history, pack, page })
+  }
+  const navigateBack = (run: string | null = null, history = false, pack = route.pack, page = route.page) => {
+    const destination = destinationFor(run, history, pack, page)
+    if (window.history.state?.llPrevious === destination) {
+      window.history.back()
+      return
+    }
+    window.history.replaceState(window.history.state ?? {}, '', destination)
+    setRoute({ run, history, pack, page })
   }
   return <div className="ll-shell lobby-shell arcade-scrollbar"><AppHeader current="games" backToGames /><main className={'ll-main' + (route.run || route.history ? ' ll-width ll-inner-page' : '')}>
-    {route.run ? <LabSession key={route.run} id={route.run} onExit={() => navigate(null, true)} onCatalog={pack => navigate(null, false, pack)} /> :
-      route.history ? <LabHistory onOpen={id => navigate(id)} onBack={() => navigate()} /> :
-        <LabCatalogView key={(route.pack ?? 'lobby') + ':' + route.page} packId={route.pack} page={route.page} onPack={id => navigate(null, false, id)} onPage={page => navigate(null, false, null, page)} onBack={() => navigate(null, false, null)} onStart={(id, pack) => navigate(id, false, pack)} onHistory={() => navigate(null, true)} />}
+    {route.run ? <LabSession key={route.run} id={route.run} onExit={() => navigateBack(null, true)} onCatalog={pack => navigateBack(null, false, pack)} /> :
+      route.history ? <LabHistory onOpen={id => navigate(id)} onBack={() => navigateBack(null, false)} /> :
+        <LabCatalogView key={(route.pack ?? 'lobby') + ':' + route.page} packId={route.pack} page={route.page} onPack={id => navigate(null, false, id)} onPage={page => navigate(null, false, null, page)} onBack={() => navigateBack(null, false, null)} onStart={(id, pack) => navigate(id, false, pack)} onHistory={() => navigate(null, true)} />}
   </main></div>
 }
 

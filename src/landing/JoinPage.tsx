@@ -16,14 +16,17 @@ import './join-page.css'
 export function JoinPage({ onNavigate = destination => window.location.assign(destination) }: { onNavigate?: (destination: string) => void }) {
   const { catalog } = useGameVisibility()
   const viewport = useVisualViewport<HTMLDivElement>()
-  const [lastPin, setLastPin] = useState(() => (new URLSearchParams(window.location.search).get('pin') ?? '').replace(/\s+/g, '').toUpperCase())
+  const [lastPin, setLastPin] = useState(() => (window.history.state?.joinTournamentPin ?? window.history.state?.joinPin ?? new URLSearchParams(window.location.search).get('pin') ?? '').replace(/\s+/g, '').toUpperCase())
   const [session, setSession] = useState<PlaySession | null>()
   const [accountError, setAccountError] = useState('')
   const [attempt, setAttempt] = useState(0)
   const [scanOpen, setScanOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [tournament, setTournament] = useState<{ pin: string; info: TournamentInfo } | null>(null)
+  const [tournament, setTournament] = useState<{ pin: string; info: TournamentInfo } | null>(() => {
+    const state = window.history.state
+    return state?.joinTournamentPin && state.joinTournamentInfo ? { pin: state.joinTournamentPin, info: state.joinTournamentInfo } : null
+  })
   const mounted = useRef(false)
 
   useEffect(() => {
@@ -31,8 +34,20 @@ export function JoinPage({ onNavigate = destination => window.location.assign(de
     const previousTitle = document.title
     document.title = 'Gabung dengan PIN · UtiPlay'
     // Keep old shared links working while giving participants one address.
-    window.history.replaceState({}, '', roomJoinPath(new URLSearchParams(window.location.search).get('pin') ?? ''))
-    return () => { mounted.current = false; document.title = previousTitle }
+    window.history.replaceState(window.history.state ?? {}, '', roomJoinPath(new URLSearchParams(window.location.search).get('pin') ?? ''))
+    const syncTournament = () => {
+      const state = window.history.state
+      if (state?.joinTournamentPin && state.joinTournamentInfo) {
+        setTournament({ pin: state.joinTournamentPin, info: state.joinTournamentInfo })
+        setLastPin(state.joinTournamentPin)
+        return
+      }
+      setTournament(null)
+      setLastPin((new URLSearchParams(window.location.search).get('pin') ?? state?.joinPin ?? '').replace(/\s+/g, '').toUpperCase())
+      setError('')
+    }
+    window.addEventListener('popstate', syncTournament)
+    return () => { mounted.current = false; window.removeEventListener('popstate', syncTournament); document.title = previousTitle }
   }, [])
 
   useEffect(() => {
@@ -46,7 +61,7 @@ export function JoinPage({ onNavigate = destination => window.location.assign(de
   const join = async (pin: string) => {
     if (busy) return
     setError('')
-    window.history.replaceState({}, '', roomJoinPath(pin))
+    window.history.replaceState(window.history.state ?? {}, '', roomJoinPath(pin))
     const game = pinGame(pin)
     const access = game && catalog?.games[game]
     if (game && access && !access.available) { setError(`${GAME_NAMES[game]} · ${gameAccessLabel(access)}`); return }
@@ -60,7 +75,15 @@ export function JoinPage({ onNavigate = destination => window.location.assign(de
         const caps = await competitionApi.capabilities()
         if (!caps.enabled) { if (mounted.current) setError('Tournament belum tersedia. Hubungi guru atau panitia.'); return }
         const info = await competitionApi.info(pin)
-        if (mounted.current) { setLastPin(pin); setTournament({ pin, info }) }
+        if (mounted.current) {
+          setLastPin(pin)
+          setTournament({ pin, info })
+          window.history.pushState(
+            { ...(window.history.state ?? {}), joinTournamentPin: pin, joinTournamentInfo: info, joinPin: pin },
+            '',
+            roomJoinPath(pin),
+          )
+        }
       } else {
         const room = await liveApi.join(pin, crypto.randomUUID())
         if (mounted.current) onNavigate('/?game=' + (room.mode.startsWith('battle-') && room.mode !== 'battle-royale' ? 'battle' : 'live-arena') + '&room=' + encodeURIComponent(room.id))
@@ -98,7 +121,7 @@ export function JoinPage({ onNavigate = destination => window.location.assign(de
           <p className="join-subtitle">{tournament ? 'Tinggal selangkah lagi. Kenalan dulu, yuk!' : 'Masukkan PIN dari guru atau temanmu.'}</p>
         </div>
         <div className="join-card">
-          {tournament ? <TournamentEntry pin={tournament.pin} info={tournament.info} session={session} accountError={accountError} onRetryAccount={retryAccount} onEnter={snapshot => onNavigate('/?game=live-tournament&room=' + encodeURIComponent(snapshot.id))} onBack={() => { setTournament(null); setError('') }} /> : <>
+          {tournament ? <TournamentEntry pin={tournament.pin} info={tournament.info} session={session} accountError={accountError} onRetryAccount={retryAccount} onEnter={snapshot => onNavigate('/?game=live-tournament&room=' + encodeURIComponent(snapshot.id))} onBack={() => { setTournament(null); setError(''); if (window.history.state?.joinTournamentPin) window.history.back() }} /> : <>
             <div className="join-card-heading"><span><Icon name="game" />GABUNG PERMAINAN</span><span className="join-card-stars" aria-hidden="true"><Icon name="star" /><Icon name="star" /><Icon name="star" /></span></div>
             <RoomPinForm pin={lastPin} busy={busy} disabled={session === undefined || session !== null && session.status !== 'active'} loginRequired={session === null} onPinChange={pin => { setLastPin(pin); setError('') }} onJoin={pin => { void join(pin) }} onScan={() => setScanOpen(true)} />
             {error && <p className="join-error" role="alert">{error}</p>}

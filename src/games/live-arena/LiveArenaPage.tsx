@@ -61,9 +61,19 @@ export function LiveArenaPage({ onNavigate }: { onNavigate: (destination: string
     const url = new URL(window.location.href)
     for (const key of ['pin', 'pack', 'version', 'view']) url.searchParams.delete(key)
     url.searchParams.set('game', snapshot.mode.startsWith('battle-') && snapshot.mode !== 'battle-royale' ? 'battle' : 'live-arena'); url.searchParams.set('room', snapshot.id)
-    onNavigate(url.pathname + url.search)
+    const destination = url.pathname + url.search
+    if (new URLSearchParams(window.location.search).get('room') === snapshot.id) {
+      window.history.replaceState(window.history.state ?? {}, '', destination)
+    } else {
+      onNavigate(destination)
+    }
     setRoomId(snapshot.id)
   }
+  useEffect(() => {
+    const syncRoom = () => setRoomId(new URLSearchParams(window.location.search).get('room') ?? '')
+    window.addEventListener('popstate', syncRoom)
+    return () => window.removeEventListener('popstate', syncRoom)
+  }, [])
   if (session?.status === 'active' && roomId) return <ArcadeAudioProvider silent><LiveRoom key={roomId} id={roomId} onEnter={enter} /></ArcadeAudioProvider>
   return <div className="live-page arcade-scrollbar lobby-shell"><AppHeader current="games" backToGames /><main className="live-width">
     <LiveHero mode={battle ? 'battle' : 'live-arena'} label={battle ? 'Battle · 1 lawan 1' : 'Live Arena · Main bersama'} title={<>{battle ? 'Tantang teman.' : 'Belajar bersama.'}<br /><span className="live-hero-highlight">{battle ? 'Siap bersama.' : 'Jawab bersama.'}</span></>} description={battle ? 'Adu cepat dalam duel privat atau temukan lawan di Battle publik.' : 'Pilih permainan, siapkan materi, lalu ajak satu kelompok atau sekelas bermain.'} icon={battle ? 'bolt' : 'users'} />

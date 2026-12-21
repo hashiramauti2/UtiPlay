@@ -1,6 +1,7 @@
 import { useGameFullscreen } from '../shared/use-game-fullscreen'
 import { Brand } from '../../ui/Brand'
 import { Icon } from '../../ui/Icon'
+import { useEffect } from 'react'
 import { useMockMatch } from './use-mock-match'
 import { PROMPTS } from './mock-match'
 import { WordPullPhaserArena } from './WordPullPhaserArena'
@@ -15,9 +16,19 @@ export function WordPullHost() {
   const fullscreen = useGameFullscreen()
   function toggleFullscreen() { void fullscreen.toggle() }
 
+  useEffect(() => {
+    const onPopState = () => {
+      if (!window.history.state?.wordPullHostActive) dispatch({ type: 'RESET' })
+    }
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [dispatch])
 
   function startMatch() {
     playCue('start')
+    if (!window.history.state?.wordPullHostActive) {
+      window.history.pushState({ ...(window.history.state ?? {}), wordPullHostActive: true }, '', window.location.href)
+    }
     dispatch({ type: 'START' })
   }
 

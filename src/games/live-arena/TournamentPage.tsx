@@ -15,16 +15,29 @@ import { TournamentSchedulePanel } from './TournamentSchedulePanel'
 import { TournamentStage } from './TournamentStage'
 import { validateScheduleFields, witaInputToIso } from './tournament-schedule'
 
-export function TournamentPage() {
+export function TournamentPage({ onNavigate }: { onNavigate: (destination: string) => void }) {
   const params = new URLSearchParams(window.location.search)
   const [room, setRoom] = useState(params.get('room') ?? '')
   const [caps, setCaps] = useState<{ enabled: boolean; capacity: number; account_join?: boolean; presentation?: boolean; bank_cycles?: boolean; question_intro?: boolean; schedule?: boolean } | null>(null)
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
-  const enter = useCallback((snapshot: TournamentSnapshot) => { window.history.replaceState({}, '', '/?game=live-tournament&room=' + encodeURIComponent(snapshot.id)); setRoom(snapshot.id) }, [])
+  const enter = useCallback((snapshot: TournamentSnapshot) => {
+    const destination = '/?game=live-tournament&room=' + encodeURIComponent(snapshot.id)
+    if (new URLSearchParams(window.location.search).get('room') === snapshot.id) {
+      window.history.replaceState(window.history.state ?? {}, '', destination)
+    } else {
+      onNavigate(destination)
+    }
+    setRoom(snapshot.id)
+  }, [onNavigate])
+  useEffect(() => {
+    const syncRoom = () => setRoom(new URLSearchParams(window.location.search).get('room') ?? '')
+    window.addEventListener('popstate', syncRoom)
+    return () => window.removeEventListener('popstate', syncRoom)
+  }, [])
   useEffect(() => { let alive = true; void competitionApi.capabilities().then(value => { if (alive) { setCaps(value); setError('') } }).catch(problem => { if (alive) setError(competitionError(problem)) }); return () => { alive = false } }, [attempt])
   if (room) return <TournamentRoom id={room} projection={params.get('projection') === '1'} />
-  if (!params.has('host')) return <JoinPage />
+  if (!params.has('host')) return <JoinPage onNavigate={onNavigate} />
   return <div className="live-page arcade-scrollbar lobby-shell"><AppHeader current="games" backToGames /><main className="live-width tournament-lobby">
     {error && <p className="live-error" role="alert">{error} <button onClick={() => setAttempt(v => v + 1)}>Coba lagi</button></p>}
     {!caps && !error && <p role="status">Menyiapkan Tournament…</p>}

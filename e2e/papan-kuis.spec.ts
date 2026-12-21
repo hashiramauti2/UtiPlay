@@ -318,6 +318,31 @@ test('bermain 2 babak adil, lempar bom, sudden death, hingga podium', async ({ p
   await expect(page.getByRole('button', { name: 'Mulai permainan' })).toBeVisible()
 })
 
+test('browser Back asks before leaving an unfinished demo board', async ({ page }) => {
+  await mockUi(page, 'guest')
+  await page.addInitScript(() => { Math.random = () => 0.9999 })
+  await page.clock.install()
+  await page.goto(demoPath)
+  await expect(page.getByRole('heading', { name: 'Mystery Board' })).toBeVisible()
+  await page.getByRole('button', { name: 'Mulai permainan' }).click()
+  await expect(page.getByRole('heading', { name: 'Papan segera dibuka' })).toBeVisible()
+  await page.clock.fastForward(2700)
+  await expect(page.getByRole('region', { name: 'Papan permainan' })).toBeVisible()
+
+  await page.goBack()
+  const dialog = page.getByRole('dialog', { name: 'Akhiri permainan ini?' })
+  await expect(dialog).toBeVisible()
+  await dialog.getByRole('button', { name: 'Lanjut bermain' }).click()
+  await expect(page.getByRole('region', { name: 'Papan permainan' })).toBeVisible()
+
+  await page.goBack()
+  await expect(dialog).toBeVisible()
+  await dialog.getByRole('button', { name: 'Akhiri permainan', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Mystery Board' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Mulai permainan' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Papan permainan' })).toHaveCount(0)
+})
+
 test('panggung 20 petak muat satu layar di laptop 1366x768 dan cover serta soal rapi di HP 390x844', async ({ page }, testInfo) => {
   await mockUi(page, 'guest')
   await page.setViewportSize({ width: 390, height: 844 })

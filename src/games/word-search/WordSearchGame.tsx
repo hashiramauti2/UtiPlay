@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { AppHeader } from '../../ui/AppHeader'
 import { Brand } from '../../ui/Brand'
 import { Icon } from '../../ui/Icon'
@@ -50,6 +50,9 @@ export function WordSearchGame() {
   const [storageNote, setStorageNote] = useState('')
   const audio = useWordSearchAudio()
   const main = useRef<HTMLElement>(null)
+  const roundControl = useRef<WordSearchRoundControl | null>(null)
+  const roundEntryOpenRef = useRef(false)
+  const approvedBack = useRef(false)
   const config = DIFFICULTIES[settings.difficulty]
 
   useEffect(() => {
@@ -80,10 +83,47 @@ export function WordSearchGame() {
       }
       setError('')
       audio.controls.start(true)
+      if (round === null) {
+        window.history.pushState({ ...(window.history.state ?? {}), wsRound: true }, '', window.location.href)
+        roundEntryOpenRef.current = true
+      }
       setRound({ puzzle, title: sourcePack?.name ?? (settings.theme === 'custom' ? 'Kata Pilihanku' : theme.name), difficulty: settings.difficulty })
       setRoundNumber((current) => current + 1)
     } catch (problem) { setError(problem instanceof Error ? problem.message : 'Papan belum bisa dibuat. Coba lagi.') }
   }
+
+  const exitToSetup = useCallback(() => {
+    audio.controls.pause()
+    setRound(null)
+    setRoundNumber((current) => current + 1)
+    const leave = roundEntryOpenRef.current && window.history.state?.wsRound
+    roundEntryOpenRef.current = false
+    if (leave) {
+      approvedBack.current = true
+      window.history.back()
+    }
+  }, [audio.controls])
+
+  useEffect(() => {
+    const onPopState = () => {
+      if (approvedBack.current) {
+        approvedBack.current = false
+        roundEntryOpenRef.current = false
+        return
+      }
+      const control = roundControl.current
+      if (!control) return
+      // Keep the current board mounted while the player decides.
+      window.history.pushState({ ...(window.history.state ?? {}), wsRound: true }, '', window.location.href)
+      roundEntryOpenRef.current = true
+      void control.requestLeave().then(approved => {
+        if (!approved) return
+        exitToSetup()
+      })
+    }
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [exitToSetup])
 
   useEffect(() => {
     main.current?.focus({ preventScroll: true })
@@ -94,7 +134,7 @@ export function WordSearchGame() {
     <a className="skip-link" href="#word-search-content">Lewati ke permainan</a>
     <AppHeader current="games" backToGames />
     <main id="word-search-content" className="ws-main" ref={main} tabIndex={-1}>
-      {packLoading ? <p role="status">Memuat paket Cari Kata…</p> : packError ? <section className="ws-setup"><h1>Paket belum terbuka</h1><p role="alert">{packError.message}</p><div className="ws-round-actions">{packError.login ? <a className="ui-button ui-button-primary" href={playLoginUrl()}>Masuk untuk membuka paket</a> : <button type="button" className="ui-button" onClick={() => setPackAttempt((value) => value + 1)}>Coba lagi</button>}<a className="ui-button" href="/?game=cari-kata&view=play">Pilih tema siap main</a></div></section> : round ? <WordSearchRound key={roundNumber} round={round} audio={audio.controls} soundButton={<SoundButton muted={audio.muted} unavailable={audio.unavailable} onToggle={audio.toggle} />} onReplay={start} onSetup={() => { audio.controls.pause(); setRound(null); setRoundNumber((current) => current + 1) }} /> : <>
+      {packLoading ? <p role="status">Memuat paket Cari Kata…</p> : packError ? <section className="ws-setup"><h1>Paket belum terbuka</h1><p role="alert">{packError.message}</p><div className="ws-round-actions">{packError.login ? <a className="ui-button ui-button-primary" href={playLoginUrl()}>Masuk untuk membuka paket</a> : <button type="button" className="ui-button" onClick={() => setPackAttempt((value) => value + 1)}>Coba lagi</button>}<a className="ui-button" href="/?game=cari-kata&view=play">Pilih tema siap main</a></div></section> : round ? <WordSearchRound key={roundNumber} round={round} audio={audio.controls} control={roundControl} soundButton={<SoundButton muted={audio.muted} unavailable={audio.unavailable} onToggle={audio.toggle} />} onReplay={start} onSetup={exitToSetup} /> : <>
         <div className="ws-setup-toolbar"><a className="ws-back" href="/#games"><Icon name="arrowLeft" />Koleksi game</a><SoundButton muted={audio.muted} unavailable={audio.unavailable} onToggle={audio.toggle} /></div>
         <section className="ws-intro" aria-labelledby="ws-title"><div><span className="ws-eyebrow"><Icon name="search" />Petualangan kosakata</span><h1 id="ws-title">Cari kata.<br /><span>Temukan serunya.</span></h1><p>Di antara huruf-huruf ini, ada kata yang menunggumu. Seberapa jeli matamu?</p><div className="ws-meta"><span><Icon name="user" />1 pemain</span><span><Icon name="monitor" />HP & laptop</span><span><Icon name="clock" />Tanpa batas waktu</span></div></div><PreviewBoard /></section>
         <section className="ws-setup" aria-labelledby="ws-setup-title">
@@ -119,7 +159,9 @@ function SoundButton({ muted, unavailable, onToggle }: { muted: boolean; unavail
   return <button type="button" className="ui-button ws-sound-button" aria-label={unavailable ? 'Suara tidak tersedia' : muted ? 'Aktifkan musik dan efek suara' : 'Matikan musik dan efek suara'} aria-pressed={!muted && !unavailable} title="Musik latar dan efek suara" disabled={unavailable} onClick={onToggle}><Icon name={muted || unavailable ? 'volumeOff' : 'volume'} /><span>{unavailable ? 'Suara tidak tersedia' : muted ? 'Suara mati' : 'Suara aktif'}</span></button>
 }
 
-function WordSearchRound({ round, audio, soundButton, onReplay, onSetup }: { round: Round; audio: WordSearchAudioControls; soundButton: ReactNode; onReplay: () => void; onSetup: () => void }) {
+type WordSearchRoundControl = { requestLeave: () => Promise<boolean> }
+
+function WordSearchRound({ round, audio, soundButton, control, onReplay, onSetup }: { round: Round; audio: WordSearchAudioControls; soundButton: ReactNode; control: { current: WordSearchRoundControl | null }; onReplay: () => void; onSetup: () => void }) {
   const { puzzle, title, difficulty } = round
   const { confirm } = useUi()
   const fullscreen = useGameFullscreen()
@@ -243,13 +285,20 @@ function WordSearchRound({ round, audio, soundButton, onReplay, onSetup }: { rou
     setNow(timestamp)
     setClock((current) => current.since === null ? { ...current, since: timestamp } : { elapsed: current.elapsed + Math.max(0, timestamp - current.since), since: null })
   }
-  const leave = async (action: () => void) => {
-    if (finished) { action(); return }
+  const askLeave = async () => {
+    if (finished) return true
     const wasRunning = clock.since !== null
     if (wasRunning) togglePause()
     const approved = await confirm({ title: 'Akhiri permainan ini?', message: 'Progres papan ini akan hilang. Kamu bisa memulai papan baru setelahnya.', confirmLabel: 'Akhiri permainan', cancelLabel: 'Lanjut bermain' })
-    if (approved) action()
-    else if (wasRunning) { const timestamp = Date.now(); setNow(timestamp); setClock((current) => ({ ...current, since: timestamp })) }
+    if (!approved && wasRunning) { const timestamp = Date.now(); setNow(timestamp); setClock((current) => ({ ...current, since: timestamp })) }
+    return approved
+  }
+  useEffect(() => {
+    control.current = { requestLeave: askLeave }
+    return () => { control.current = null }
+  })
+  const leave = async (action: () => void) => {
+    if (await askLeave()) action()
   }
 
   return <GameViewport className="solo-play" label="Arena Cari Kata">

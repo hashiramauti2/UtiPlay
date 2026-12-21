@@ -3,6 +3,7 @@ import { canAccessStudio } from '../../auth/studio-access'
 import { playApi, playLoginUrl, type PlaySession } from '../../services/play-api'
 import type { MysteryBoardSnapshot } from '../../services/mystery-board-api'
 import { Icon } from '../../ui/Icon'
+import { useUi } from '../../ui/UiContext'
 import { fireArcadeConfetti } from '../arcade/arcade-fx'
 import { useGameFullscreen } from '../shared/use-game-fullscreen'
 import { useReducedMotion } from '../shared/use-reduced-motion'
@@ -404,16 +405,30 @@ function SetupDialog({
 }
 
 export function QuizBoardPage() {
+  const { confirm } = useUi()
   const queryParams = useMemo(() => new URLSearchParams(window.location.search), [])
   const bankParam = queryParams.get('bank')
   const matchParam = queryParams.get('match')
   const presetParam = queryParams.get('preset')
+  const [pendingInitialMatchId, setPendingInitialMatchId] = useState<string | null>(matchParam)
 
   const [session, setSession] = useState<PlaySession | null>()
   const [activeServerMatch, setActiveServerMatch] = useState<{
     snapshot: MysteryBoardSnapshot
     countdown: boolean
   } | null>(null)
+  const stageRef = useRef<'hub' | 'demo' | 'server'>('hub')
+  const demoFinishedRef = useRef(false)
+  const stageEntryRef = useRef<Record<string, unknown> | null>(null)
+  const stageEntryOpenRef = useRef(false)
+  const approvedBack = useRef(false)
+  const pushStageEntry = useCallback((stage: 'demo' | 'server') => {
+    if (stageEntryOpenRef.current) return
+    const entry = { ...(window.history.state ?? {}), mbStage: stage }
+    window.history.pushState(entry, '', window.location.href)
+    stageEntryRef.current = entry
+    stageEntryOpenRef.current = true
+  }, [])
 
   const [match, setMatch] = useState(() => presetParam ? null : restoreMatch())
   const keepStoredDemo = useRef(Boolean(presetParam))
@@ -456,6 +471,55 @@ export function QuizBoardPage() {
     : null
   const lastPresentedPhase = useRef(phase)
   const lastCalledKey = useRef<string | null>(match ? `${match.roundStage}-${match.turn}` : null)
+  stageRef.current = activeServerMatch ? 'server' : match ? 'demo' : 'hub'
+  demoFinishedRef.current = Boolean(match && match.phase.kind === 'finished')
+
+  useEffect(() => {
+    const clearDemoState = () => {
+      setMatch(null)
+      setCountdown(null)
+      setCalloutKey(null)
+      setConfirmReset(false)
+      setCeremonyDismissedFor(null)
+      setCeremonyChampionFor(null)
+      lastCalledKey.current = null
+    }
+    const onPopState = () => {
+      if (approvedBack.current) {
+        approvedBack.current = false
+        stageEntryOpenRef.current = false
+        if (stageRef.current === 'server') setActiveServerMatch(null)
+        else if (stageRef.current === 'demo') clearDemoState()
+        return
+      }
+      const stage = stageRef.current
+      if (stage === 'hub') return
+      if (stage === 'server') {
+        stageEntryOpenRef.current = false
+        setActiveServerMatch(null)
+        return
+      }
+      if (demoFinishedRef.current) {
+        stageEntryOpenRef.current = false
+        clearDemoState()
+        return
+      }
+      // Restore the stage entry before asking so the board stays mounted while deciding.
+      if (stageEntryRef.current) window.history.pushState(stageEntryRef.current, '', window.location.href)
+      void confirm({
+        title: 'Akhiri permainan ini?',
+        message: 'Progres permainan ini akan hilang. Kamu bisa memulai sesi baru setelahnya.',
+        confirmLabel: 'Akhiri permainan',
+        cancelLabel: 'Lanjut bermain',
+      }).then(approved => {
+        if (!approved) return
+        approvedBack.current = true
+        window.history.back()
+      })
+    }
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [confirm])
 
   const unlockAudio = useCallback(() => {
     setAudioUnlocked(true)
@@ -590,6 +654,7 @@ export function QuizBoardPage() {
 
   const startNewMatch = useCallback((nextDraft: DraftConfig) => {
     unlockAudio()
+    if (stageRef.current === 'hub') pushStageEntry('demo')
     setDraft(nextDraft)
     setShowSetup(false)
     setConfirmReset(false)
@@ -599,7 +664,7 @@ export function QuizBoardPage() {
     setCeremonyChampionFor(null)
     setMatch(createMatch(buildMatchConfig(nextDraft)))
     setCountdown(reducedMotion ? null : 3)
-  }, [reducedMotion, unlockAudio])
+  }, [pushStageEntry, reducedMotion, unlockAudio])
 
   const handleDraw = useCallback(() => {
     if (!match || match.phase.kind !== 'waiting' || countdown !== null) return
@@ -644,6 +709,12 @@ export function QuizBoardPage() {
     setCeremonyDismissedFor(null)
     setCeremonyChampionFor(null)
     lastCalledKey.current = null
+    const leaveStage = stageEntryOpenRef.current && window.history.state?.mbStage === 'demo'
+    stageEntryOpenRef.current = false
+    if (leaveStage) {
+      approvedBack.current = true
+      window.history.back()
+    }
   }
 
   const handleCeremonyChampion = useCallback(() => {
@@ -671,7 +742,15 @@ export function QuizBoardPage() {
       <MysteryBoardServerStage
         initialSnapshot={activeServerMatch.snapshot}
         startWithCountdown={activeServerMatch.countdown}
-        onExitToHub={() => setActiveServerMatch(null)}
+        onExitToHub={() => {
+          const leaveStage = stageEntryOpenRef.current && window.history.state?.mbStage === 'server'
+          stageEntryOpenRef.current = false
+          setActiveServerMatch(null)
+          if (leaveStage) {
+            approvedBack.current = true
+            window.history.back()
+          }
+        }}
       />
     )
   }
@@ -716,7 +795,7 @@ export function QuizBoardPage() {
         userName={session.name}
         preselectedBankId={bankParam}
         initialPresetId={presetParam}
-        initialMatchId={matchParam}
+        initialMatchId={pendingInitialMatchId}
         demoPreview={{
           teams: activeConfig.teams,
           size: activeConfig.size,
@@ -728,6 +807,8 @@ export function QuizBoardPage() {
         }}
         onOpenMatch={(snapshot, options) => {
           unlockAudio()
+          setPendingInitialMatchId(null)
+          if (stageRef.current === 'hub') pushStageEntry('server')
           setActiveServerMatch({ snapshot, countdown: Boolean(options?.countdown) })
         }}
         onStartDemo={() => startNewMatch(draft)}

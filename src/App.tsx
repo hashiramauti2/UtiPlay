@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react'
 import { getGame } from './games/registry'
 import { GameVisibilityProvider } from './games/GameVisibilityProvider'
 import { GameAccessGate } from './games/GameAccessGate'
@@ -40,8 +40,17 @@ function AppRoute() {
   const [location, setLocation] = useState(() => window.location.href)
   const url = new URL(location)
   const params = url.searchParams
+  useEffect(() => {
+    const sync = () => setLocation(window.location.href)
+    window.addEventListener('popstate', sync)
+    return () => window.removeEventListener('popstate', sync)
+  }, [])
   const replaceLocation = useCallback((destination: string) => {
-    window.history.replaceState({}, '', destination)
+    window.history.replaceState(window.history.state ?? {}, '', destination)
+    setLocation(window.location.href)
+  }, [])
+  const navigate = useCallback((destination: string) => {
+    window.history.pushState({}, '', destination)
     setLocation(window.location.href)
   }, [])
   const view = params.get('view')
@@ -73,12 +82,12 @@ function AppRoute() {
   if (!params.get('room') && !params.has('host') && view !== 'host' && (
     /^\/join\/?$/.test(url.pathname) || view === 'join' || gameSlug === 'live-tournament' || /^[BLT]\d{6}$/i.test(params.get('pin') ?? '')
   )) {
-    const join = <JoinPage onNavigate={replaceLocation} />
+    const join = <JoinPage onNavigate={navigate} />
     return gameSlug === 'live-tournament' ? gamePage('live-tournament', join) : <Suspense fallback={<PageLoading />}>{join}</Suspense>
   }
 
   if (gameSlug === 'live-tournament') {
-    return gamePage('live-tournament', <TournamentPage />)
+    return gamePage('live-tournament', <TournamentPage onNavigate={navigate} />)
   }
 
   if (gameSlug === 'classroom-action' || (!gameSlug && !view && url.hash === '#classroom-action')) {
@@ -98,7 +107,7 @@ function AppRoute() {
   }
 
   if (gameSlug === 'live-arena' || gameSlug === 'battle' || view === 'join') {
-    return gamePage(gameSlug === 'battle' ? 'battle' : 'live-arena', <LiveArenaPage onNavigate={replaceLocation} />)
+    return gamePage(gameSlug === 'battle' ? 'battle' : 'live-arena', <LiveArenaPage onNavigate={navigate} />)
   }
 
   if (gameSlug === 'arcade' || /^\/a\/[a-z0-9]+\/?$/i.test(url.pathname)) {

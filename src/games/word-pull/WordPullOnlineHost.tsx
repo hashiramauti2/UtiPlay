@@ -14,12 +14,15 @@ import { useAudioPreference } from './use-audio-preference'
 import { WordPullPhaserArena, type ArenaPhase } from './WordPullPhaserArena'
 import { useOnlineMatch } from './use-online-match'
 
-function setMatchUrl(matchId: string) {
+function setMatchUrl(matchId: string, mode: 'push' | 'replace') {
   const url = new URL(window.location.href)
   url.searchParams.set('view', 'host')
   url.searchParams.set('online', '1')
   url.searchParams.set('match', matchId)
-  window.history.replaceState({}, '', `${url.pathname}${url.search}`)
+  const nextState = { ...(window.history.state ?? {}), wordPullHostMatch: matchId }
+  const destination = `${url.pathname}${url.search}${url.hash}`
+  if (mode === 'push') window.history.pushState(nextState, '', destination)
+  else window.history.replaceState(nextState, '', destination)
 }
 
 function arenaPhase(snapshot: MatchSnapshot): ArenaPhase {
@@ -75,6 +78,21 @@ export function WordPullOnlineHost({ matchId }: { matchId?: string }) {
   const readyPacks = packs.filter((pack) => pack.pilot_ready)
 
   useEffect(() => {
+    const syncFromLocation = () => {
+      const urlMatch = new URLSearchParams(window.location.search).get('match') || undefined
+      setActiveMatchId(urlMatch)
+      setCreated((current) => {
+        if (!current) return current
+        return urlMatch && current.match.id === urlMatch ? current : null
+      })
+      setReport(null)
+      setActionError(null)
+    }
+    window.addEventListener('popstate', syncFromLocation)
+    return () => window.removeEventListener('popstate', syncFromLocation)
+  }, [])
+
+  useEffect(() => {
     if (requestedMatchId) return
     let active = true
     setPackState('loading')
@@ -119,7 +137,7 @@ export function WordPullOnlineHost({ matchId }: { matchId?: string }) {
       if (next) {
         setCreated(next)
         setActiveMatchId(next.match.id)
-        setMatchUrl(next.match.id)
+        setMatchUrl(next.match.id, 'push')
       }
     } catch (error) {
       if (error instanceof UtiPlayApiError && error.status === 401) {
@@ -157,7 +175,7 @@ export function WordPullOnlineHost({ matchId }: { matchId?: string }) {
         previousPull.current = null
         setCreated(next)
         setActiveMatchId(next.match.id)
-        setMatchUrl(next.match.id)
+        setMatchUrl(next.match.id, 'replace')
       }
     } catch (error) {
       setActionError(error instanceof Error ? error.message : 'Aksi match tidak dapat diproses.')
